@@ -61,11 +61,11 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
     for (final machine in provider.machines) {
       _designControllers[machine.machineNo] = TextEditingController();
       _stitchControllers[machine.machineNo] = TextEditingController();
-      _rateControllers[machine.machineNo] = TextEditingController(text: _globalRateController.text);
-      _headsControllers[machine.machineNo] = TextEditingController(text: machine.headCapacity.toString());
+      _rateControllers[machine.machineNo] = TextEditingController();
+      _headsControllers[machine.machineNo] = TextEditingController();
       _frameControllers[machine.machineNo] = TextEditingController();
-      _threadBreakControllers[machine.machineNo] = TextEditingController(text: '0');
-      _embTimeControllers[machine.machineNo] = TextEditingController(text: '00:00');
+      _threadBreakControllers[machine.machineNo] = TextEditingController();
+      _embTimeControllers[machine.machineNo] = TextEditingController();
       _operatorSelections[machine.machineNo] = '';
       _breakdownFlags[machine.machineNo] = false;
       _stitchFocusNodes[machine.machineNo] = FocusNode();
@@ -129,13 +129,15 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
 
   double get _totalAmount {
     final provider = context.read<ProductionProvider>();
+    final fallbackRate = double.tryParse(_globalRateController.text) ?? provider.settings.defaultRate;
     double sum = 0;
-    for (var machineNo in _stitchControllers.keys) {
+    for (final machine in provider.machines) {
+      final machineNo = machine.machineNo;
       if (_breakdownFlags[machineNo] == true) continue;
-      final text = _stitchControllers[machineNo]!.text.replaceAll(',', '').trim();
+      final text = _stitchControllers[machineNo]?.text.replaceAll(',', '').trim() ?? '';
       final stitches = int.tryParse(text) ?? 0;
-      final rate = double.tryParse(_rateControllers[machineNo]!.text) ?? 0.5;
-      final heads = int.tryParse(_headsControllers[machineNo]!.text) ?? 32;
+      final rate = double.tryParse(_rateControllers[machineNo]?.text ?? '') ?? fallbackRate;
+      final heads = int.tryParse(_headsControllers[machineNo]?.text ?? '') ?? machine.headCapacity;
       final calc = CalculationEngine.calculate(
         totalStitch: stitches,
         rate: rate,
@@ -179,7 +181,8 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
         designNo = 'GENERAL';
       }
 
-      final rate = double.tryParse(_rateControllers[machineNo]?.text ?? '') ?? provider.settings.defaultRate;
+      final fallbackRate = double.tryParse(_globalRateController.text) ?? provider.settings.defaultRate;
+      final rate = double.tryParse(_rateControllers[machineNo]?.text ?? '') ?? fallbackRate;
       final heads = int.tryParse(_headsControllers[machineNo]?.text ?? '') ?? machine.headCapacity;
       final frame = _frameControllers[machineNo]?.text.trim() ?? '';
       final threadBreak = int.tryParse(_threadBreakControllers[machineNo]?.text.trim() ?? '0') ?? 0;
@@ -478,7 +481,8 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                   final machineNo = machine.machineNo;
                   final isBreakdown = _breakdownFlags[machineNo] ?? false;
                   final stitches = int.tryParse(_stitchControllers[machineNo]?.text.replaceAll(',', '') ?? '') ?? 0;
-                  final rate = double.tryParse(_rateControllers[machineNo]?.text ?? '') ?? 0.5;
+                  final fallbackRate = double.tryParse(_globalRateController.text) ?? provider.settings.defaultRate;
+                  final rate = double.tryParse(_rateControllers[machineNo]?.text ?? '') ?? fallbackRate;
                   final heads = int.tryParse(_headsControllers[machineNo]?.text ?? '') ?? machine.headCapacity;
 
                   final calc = CalculationEngine.calculate(
@@ -637,6 +641,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                             style: const TextStyle(fontSize: 12),
                             decoration: InputDecoration(
                               isDense: true,
+                              hintText: machine.headCapacity.toString(),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                             ),
@@ -654,6 +659,9 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                             style: const TextStyle(fontSize: 12),
                             decoration: InputDecoration(
                               isDense: true,
+                              hintText: _globalRateController.text.isEmpty
+                                  ? provider.settings.defaultRate.toString()
+                                  : _globalRateController.text,
                               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                             ),
