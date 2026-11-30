@@ -27,6 +27,12 @@ WizardStyle=modern
 ArchitecturesInstallIn64BitMode=x64
 DisableWelcomePage=no
 DisableDirPage=no
+UsePreviousAppDir=yes
+UsePreviousGroup=yes
+UsePreviousTasks=yes
+CloseApplications=yes
+CloseApplicationsFilter=*.exe
+RestartApplications=yes
 PrivilegesRequired=lowest
 UninstallDisplayIcon={app}\{#MyAppExeName}
 
@@ -48,3 +54,32 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+function GetInstalledVersion(var InstalledVer: String): Boolean;
+var
+  RegKey: String;
+begin
+  RegKey := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{9F57BA42-D64B-4819-B581-80C261EC73A1}_is1';
+  Result := RegQueryStringValue(HKCU, RegKey, 'DisplayVersion', InstalledVer) or
+            RegQueryStringValue(HKLM, RegKey, 'DisplayVersion', InstalledVer);
+end;
+
+function InitializeSetup(): Boolean;
+var
+  InstalledVer: String;
+  PromptMsg: String;
+begin
+  Result := True;
+  if GetInstalledVersion(InstalledVer) then
+  begin
+    PromptMsg :=
+      '{#MyAppName} (v' + InstalledVer + ') is already installed on this PC.' + #13#10 + #13#10 +
+      'Do you want to UPDATE to v{#MyAppVersion}?' + #13#10 +
+      '(All your existing database, party records & settings will remain 100% safe.)';
+    if MsgBox(PromptMsg, mbConfirmation, MB_YESNO) = IDNO then
+    begin
+      Result := False;
+    end;
+  end;
+end;
