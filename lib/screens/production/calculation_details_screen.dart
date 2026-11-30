@@ -77,12 +77,20 @@ class CalculationDetailsScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: AppTheme.slateBorder),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceAround,
+                        spacing: 16,
+                        runSpacing: 10,
                         children: [
                           _infoItem('Design No.', record.designNo),
                           _infoItem('Machine No.', record.machineNo),
                           _infoItem('Date', record.formattedDate),
+                          _infoItem('Shift', record.shift),
+                          if (record.operatorName.isNotEmpty) _infoItem('Operator', record.operatorName),
+                          if (record.frame.isNotEmpty) _infoItem('Frame', record.frame),
+                          _infoItem('Thread Break', record.threadBreakingCount.toString()),
+                          _infoItem('Emb Time', record.embDesignTime),
+                          if (record.notes.isNotEmpty) _infoItem('Notes', record.notes),
                         ],
                       ),
                     ),

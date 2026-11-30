@@ -6,6 +6,7 @@ import '../../core/localization/app_strings.dart';
 import '../../models/machine_model.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/widgets.dart';
+import '../../widgets/keyboard_dialog_shortcuts.dart';
 
 class MachinesScreen extends StatefulWidget {
   const MachinesScreen({super.key});
@@ -39,7 +40,56 @@ class _MachinesScreenState extends State<MachinesScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
-          return AlertDialog(
+          Future<void> submitMachine() async {
+            if (!formKey.currentState!.validate()) return;
+            final provider = ctx.read<ProductionProvider>();
+            final machineNo = noCtrl.text.trim().toUpperCase();
+            final heads = int.tryParse(headsCtrl.text.trim()) ?? 12;
+            final duplicate = provider.machines.any(
+              (m) => m.machineNo.toUpperCase() == machineNo && m.id != machine?.id,
+            );
+            if (duplicate) {
+              ScaffoldMessenger.of(ctx).showSnackBar(
+                SnackBar(
+                  content: Text('Machine No. "$machineNo" already exists!'),
+                  backgroundColor: AppTheme.dangerRed,
+                ),
+              );
+              return;
+            }
+            try {
+              if (machine == null) {
+                await provider.addMachine(MachineModel(
+                  machineNo: machineNo,
+                  name: nameCtrl.text.trim(),
+                  headCapacity: heads,
+                  isActive: isActive,
+                ));
+              } else {
+                await provider.updateMachine(machine.copyWith(
+                  machineNo: machineNo,
+                  name: nameCtrl.text.trim(),
+                  headCapacity: heads,
+                  isActive: isActive,
+                ));
+              }
+              if (ctx.mounted) Navigator.pop(ctx);
+            } catch (e) {
+              if (ctx.mounted) {
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  SnackBar(
+                    content: Text('Error saving machine: $e'),
+                    backgroundColor: AppTheme.dangerRed,
+                  ),
+                );
+              }
+            }
+          }
+
+          return KeyboardDialogShortcuts(
+            onCancel: () => Navigator.pop(ctx),
+            onSubmit: submitMachine,
+            child: AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Text(
               machine == null ? 'Add Machine' : 'Edit Machine',
@@ -113,57 +163,11 @@ class _MachinesScreenState extends State<MachinesScreen> {
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                 ),
-                onPressed: () async {
-                  if (!formKey.currentState!.validate()) return;
-                  final provider = ctx.read<ProductionProvider>();
-                  final machineNo = noCtrl.text.trim().toUpperCase();
-
-                  final isDuplicate = provider.machines.any(
-                    (m) => m.machineNo.toUpperCase() == machineNo && m.id != machine?.id,
-                  );
-                  if (isDuplicate) {
-                    ScaffoldMessenger.of(ctx).showSnackBar(
-                      SnackBar(
-                        content: Text('Machine number "$machineNo" already exists!'),
-                        backgroundColor: AppTheme.dangerRed,
-                      ),
-                    );
-                    return;
-                  }
-
-                  final heads = int.parse(headsCtrl.text.trim());
-
-                  try {
-                    if (machine == null) {
-                      await provider.addMachine(MachineModel(
-                        machineNo: machineNo,
-                        name: nameCtrl.text.trim(),
-                        headCapacity: heads,
-                        isActive: isActive,
-                      ));
-                    } else {
-                      await provider.updateMachine(machine.copyWith(
-                        machineNo: machineNo,
-                        name: nameCtrl.text.trim(),
-                        headCapacity: heads,
-                        isActive: isActive,
-                      ));
-                    }
-                    if (ctx.mounted) Navigator.pop(ctx);
-                  } catch (e) {
-                    if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        SnackBar(
-                          content: Text('Error saving machine: $e'),
-                          backgroundColor: AppTheme.dangerRed,
-                        ),
-                      );
-                    }
-                  }
-                },
+                onPressed: submitMachine,
                 child: const Text('Save Machine'),
               ),
             ],
+          ),
           );
         },
       ),

@@ -12,6 +12,7 @@ import '../../providers/production_provider.dart';
 import '../../widgets/searchable_product_picker.dart';
 import '../../widgets/searchable_supplier_picker.dart';
 import '../../widgets/app_svg_icon.dart';
+import '../../widgets/keyboard_dialog_shortcuts.dart';
 import 'add_edit_material_product_dialog.dart';
 import 'add_edit_supplier_dialog.dart';
 
@@ -518,25 +519,32 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
     );
 
     if (widget.asScreen) {
-      return Container(
-        color: Colors.transparent,
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Screen Header with Back Button and Quick Save
-              _buildTopHeaderBar(context, accent, isDark, isEditing),
-              const SizedBox(height: 18),
+      return KeyboardDialogShortcuts(
+        onCancel: _handleCancel,
+        onSubmit: _submit,
+        child: Container(
+          color: Colors.transparent,
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Screen Header with Back Button and Quick Save
+                _buildTopHeaderBar(context, accent, isDark, isEditing),
+                const SizedBox(height: 18),
 
-              formContent,
-            ],
+                formContent,
+              ],
+            ),
           ),
         ),
       );
     }
 
-    return Dialog(
+    return KeyboardDialogShortcuts(
+      onCancel: _handleCancel,
+      onSubmit: _submit,
+      child: Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       backgroundColor: AppTheme.cardBg(context),
       child: ConstrainedBox(
@@ -599,6 +607,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

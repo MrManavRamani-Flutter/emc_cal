@@ -20,6 +20,7 @@ class SettingsModel {
   final double fontScale; // 0.85 to 1.30, default 1.0
 
   static const List<String> defaultRoles = [
+    'MACHINE OPERATOR',
     'OPERATOR',
     'MASTER',
     'KARIGAR',

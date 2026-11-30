@@ -29,6 +29,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
   late TextEditingController _stitchController;
   late TextEditingController _rateController;
   late TextEditingController _headsController;
+  late TextEditingController _frameController;
+  late TextEditingController _threadBreakController;
+  late TextEditingController _embTimeController;
+  late TextEditingController _notesController;
 
   final FocusNode _stitchFocus = FocusNode();
   final FocusNode _designFocus = FocusNode();
@@ -39,6 +43,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
   String? _selectedMachine;
   late String _selectedAccount;
   late String _selectedShift;
+  String _selectedOperator = '';
   bool _isBreakdown = false;
 
   @override
@@ -62,6 +67,15 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     _headsController = TextEditingController(
       text: rec != null ? rec.heads.toString() : provider.settings.defaultHeads.toString(),
     );
+    _frameController = TextEditingController(text: rec?.frame ?? '');
+    _threadBreakController = TextEditingController(
+      text: rec != null ? rec.threadBreakingCount.toString() : '0',
+    );
+    _embTimeController = TextEditingController(
+      text: (rec != null && rec.embDesignTime.isNotEmpty) ? rec.embDesignTime : '00:00',
+    );
+    _notesController = TextEditingController(text: rec?.notes ?? '');
+    _selectedOperator = rec?.operatorName ?? '';
 
     // Select Machine
     if (rec != null) {
@@ -98,6 +112,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     _stitchController.dispose();
     _rateController.dispose();
     _headsController.dispose();
+    _frameController.dispose();
+    _threadBreakController.dispose();
+    _embTimeController.dispose();
+    _notesController.dispose();
 
     _stitchFocus.dispose();
     _designFocus.dispose();
@@ -125,9 +143,13 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
       _selectedDate.day,
     );
 
-    final effectiveNotes = _parsedStitch == 0
-        ? 'Machine Breakdown / Idle (0 Stitch)'
-        : '';
+    final typedNote = _notesController.text.trim();
+    final effectiveNotes = typedNote.isNotEmpty
+        ? typedNote
+        : (_parsedStitch == 0 ? 'Machine Breakdown / Idle (0 Stitch)' : '');
+
+    final threadBreakCount = int.tryParse(_threadBreakController.text.trim()) ?? 0;
+    final embTime = _embTimeController.text.trim().isEmpty ? '00:00' : _embTimeController.text.trim();
 
     if (isEdit) {
       await provider.updateRecord(
@@ -142,6 +164,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         notes: effectiveNotes,
         accountName: _selectedAccount,
         shift: _selectedShift,
+        operatorName: _selectedOperator,
+        frame: _frameController.text.trim(),
+        threadBreakingCount: threadBreakCount,
+        embDesignTime: embTime,
       );
     } else {
       await provider.addRecord(
@@ -155,6 +181,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         notes: effectiveNotes,
         accountName: _selectedAccount,
         shift: _selectedShift,
+        operatorName: _selectedOperator,
+        frame: _frameController.text.trim(),
+        threadBreakingCount: threadBreakCount,
+        embDesignTime: embTime,
       );
     }
 
@@ -165,6 +195,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
 
       setState(() {
         _stitchController.clear();
+        _notesController.clear();
         _isBreakdown = false;
         // Keep _selectedMachine so the user can enter another record or manually choose a machine
       });
@@ -376,6 +407,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                               ),
                               const SizedBox(height: 6),
                               DropdownButtonFormField<String>(
+                                isExpanded: true,
                                 initialValue: provider.accounts.any((a) => a.name == _selectedAccount)
                                     ? _selectedAccount
                                     : (provider.accounts.isNotEmpty ? provider.accounts.first.name : '250 Area'),
@@ -470,6 +502,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                               ),
                               const SizedBox(height: 6),
                               DropdownButtonFormField<String>(
+                                isExpanded: true,
                                 initialValue: provider.machines.any((m) => m.machineNo == _selectedMachine)
                                     ? _selectedMachine
                                     : (provider.machines.isNotEmpty ? provider.machines.first.machineNo : null),
@@ -926,6 +959,265 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 16),
+
+                    // SECTION 5: OPERATOR, FRAME, THREAD BREAKING COUNT & EMB DESIGN TIME (00:00)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Operator Name (from Employees)
+                        Expanded(
+                          flex: 3,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(Icons.engineering_rounded, size: 14, color: accent),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    AppStrings.t(provider.settings.appLanguage,
+                                        en: 'Operator Name',
+                                        gu: 'ઓપરેટરનું નામ',
+                                        hi: 'ऑपरेटर का नाम'),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13,
+                                      color: AppTheme.textPrimary(context),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              DropdownButtonFormField<String>(
+                                value: _selectedOperator,
+                                dropdownColor: AppTheme.cardBg(context),
+                                isExpanded: true,
+                                style: TextStyle(
+                                  color: AppTheme.textPrimary(context),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                decoration: InputDecoration(
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                                  filled: true,
+                                  fillColor: inputFill,
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
+                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
+                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
+                                ),
+                                items: () {
+                                  final ops = provider.operatorEmployees;
+                                  final items = <DropdownMenuItem<String>>[
+                                    DropdownMenuItem(
+                                      value: '',
+                                      child: Text(
+                                        '— Select Operator —',
+                                        style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted(context)),
+                                      ),
+                                    ),
+                                    ...ops.map((emp) {
+                                      return DropdownMenuItem(
+                                        value: emp.name,
+                                        child: Text(
+                                          '${emp.name} (${emp.role})',
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                        ),
+                                      );
+                                    }),
+                                  ];
+                                  if (_selectedOperator.isNotEmpty &&
+                                      !ops.any((e) => e.name == _selectedOperator)) {
+                                    items.add(
+                                      DropdownMenuItem(
+                                        value: _selectedOperator,
+                                        child: Text(
+                                          _selectedOperator,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                  return items;
+                                }(),
+                                onChanged: (val) {
+                                  if (val != null) setState(() => _selectedOperator = val);
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+
+                        // Frame
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppStrings.t(provider.settings.appLanguage, en: 'Frame', gu: 'ફ્રેમ', hi: 'फ्रेम'),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                  color: AppTheme.textPrimary(context),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              TextFormField(
+                                controller: _frameController,
+                                textInputAction: TextInputAction.next,
+                                style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 13, fontWeight: FontWeight.bold),
+                                decoration: InputDecoration(
+                                  hintText: 'Ex: 2',
+                                  hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: 12.5),
+                                  filled: true,
+                                  fillColor: inputFill,
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
+                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
+                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+
+                        // Thread Breaking Count
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppStrings.t(provider.settings.appLanguage, en: 'Thread Break', gu: 'દોરો તૂટ્યો', hi: 'धागा टूटना'),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                  color: AppTheme.textPrimary(context),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              TextFormField(
+                                controller: _threadBreakController,
+                                textInputAction: TextInputAction.next,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 13, fontWeight: FontWeight.bold),
+                                decoration: InputDecoration(
+                                  hintText: '0',
+                                  hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: 12.5),
+                                  filled: true,
+                                  fillColor: inputFill,
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
+                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
+                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+
+                        // Emb Design Time (Fixed 00:00 format)
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppStrings.t(provider.settings.appLanguage, en: 'Emb Time (00:00)', gu: 'સમય (00:00)', hi: 'समय (00:00)'),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                  color: AppTheme.textPrimary(context),
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              TextFormField(
+                                controller: _embTimeController,
+                                textInputAction: TextInputAction.done,
+                                keyboardType: TextInputType.number,
+                                inputFormatters: [_EmbTimeInputFormatter()],
+                                style: TextStyle(
+                                  color: AppTheme.textPrimary(context),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  fontFamily: 'monospace',
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: '00:00',
+                                  hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: 12.5),
+                                  prefixIcon: Icon(Icons.timer_outlined, size: 16, color: accent),
+                                  filled: true,
+                                  fillColor: inputFill,
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
+                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
+                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
+                                ),
+                                validator: (val) {
+                                  final v = (val ?? '').trim();
+                                  if (!RegExp(r'^\d{2}:\d{2}$').hasMatch(v)) {
+                                    return 'Use 00:00';
+                                  }
+                                  final parts = v.split(':');
+                                  final mins = int.tryParse(parts[1]) ?? 99;
+                                  if (mins > 59) return 'Min 00-59';
+                                  return null;
+                                },
+                                onFieldSubmitted: (_) => _submitForm(),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // SECTION 6: NOTES / REMARKS (OPTIONAL)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.notes_rounded, size: 14, color: accent),
+                            const SizedBox(width: 4),
+                            Text(
+                              AppStrings.t(provider.settings.appLanguage,
+                                  en: 'Notes / Special Remarks (Optional)',
+                                  gu: 'નોંધ / ખાસ વિગત (વૈકલ્પિક)',
+                                  hi: 'नोट / विशेष टिप्पणी (वैकल्पिक)'),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                color: AppTheme.textPrimary(context),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        TextFormField(
+                          controller: _notesController,
+                          maxLines: 2,
+                          minLines: 1,
+                          style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 13),
+                          decoration: InputDecoration(
+                            hintText: AppStrings.t(provider.settings.appLanguage,
+                                en: 'Add any special note (e.g. thread issue, design change, urgent)...',
+                                gu: 'કોઈ ખાસ નોંધ ઉમેરો...',
+                                hi: 'कोई विशेष बात या नोट लिखें...'),
+                            hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: 12.5),
+                            filled: true,
+                            fillColor: inputFill,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
+                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 24),
 
                     // FOOTER BUTTONS: Cancel & Save
@@ -1095,6 +1387,25 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Enforces fixed `<00>:<00>` (HH:MM) time format as the user types digits.
+class _EmbTimeInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final clipped = digits.length > 4 ? digits.substring(0, 4) : digits;
+    final buffer = StringBuffer();
+    for (int i = 0; i < clipped.length; i++) {
+      if (i == 2) buffer.write(':');
+      buffer.write(clipped[i]);
+    }
+    final formatted = buffer.toString();
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
     );
   }
 }

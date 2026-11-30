@@ -398,6 +398,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<String>(
+                          isExpanded: true,
                           initialValue: selectedMode,
                           decoration: InputDecoration(
                             labelText: AppStrings.t(lang, en: 'Payment Mode', gu: 'ચૂકવણી માધ્યમ', hi: 'भुगतान का तरीका'),

@@ -119,7 +119,11 @@ class DatabaseHelper {
             final_amount REAL NOT NULL,
             notes TEXT,
             account_name TEXT NOT NULL DEFAULT '250 Area',
-            shift TEXT NOT NULL DEFAULT 'Day'
+            shift TEXT NOT NULL DEFAULT 'Day',
+            operator_name TEXT DEFAULT '',
+            frame TEXT DEFAULT '',
+            thread_breaking_count INTEGER NOT NULL DEFAULT 0,
+            emb_design_time TEXT DEFAULT '00:00'
           )
         ''');
 
@@ -406,6 +410,18 @@ class DatabaseHelper {
     } catch (_) {}
     try {
       await db.execute("ALTER TABLE production_records ADD COLUMN created_at TEXT");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE production_records ADD COLUMN operator_name TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE production_records ADD COLUMN frame TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE production_records ADD COLUMN thread_breaking_count INTEGER NOT NULL DEFAULT 0");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE production_records ADD COLUMN emb_design_time TEXT DEFAULT '00:00'");
     } catch (_) {}
 
     // 4. Fill and update any legacy values in production_records

@@ -8,6 +8,7 @@ import '../../core/utils/safe_range_utils.dart';
 import '../../data/pdf_exporter.dart';
 import '../../models/expense_model.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/keyboard_dialog_shortcuts.dart';
 import 'manage_expense_categories_dialog.dart';
 
 class ExpensesScreen extends StatefulWidget {
@@ -65,7 +66,61 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
-          return AlertDialog(
+          Future<void> submitExpense() async {
+            if (formKey.currentState?.validate() != true) return;
+            final title = titleController.text.trim();
+            final amount = double.tryParse(amountController.text.trim()) ?? 0.0;
+            final notes = notesController.text.trim();
+            final paidBy = paidByController.text.trim();
+
+            String finalCategory = selectedCategory;
+            if (isCustomCategory) {
+              final customText = customCategoryController.text.trim();
+              if (customText.isNotEmpty) {
+                final upperKey = customText.toUpperCase().replaceAll(' ', '_');
+                await provider.addExpenseCategory(upperKey);
+                finalCategory = upperKey;
+              }
+            }
+
+            if (!ctx.mounted) return;
+            Navigator.of(ctx).pop();
+
+            final exp = ExpenseModel(
+              id: existing?.id,
+              title: title,
+              amount: amount,
+              category: finalCategory,
+              date: selectedDate,
+              notes: notes,
+              paymentMode: selectedMode,
+              paidBy: paidBy,
+            );
+
+            if (isEdit) {
+              await provider.updateExpense(exp);
+            } else {
+              await provider.addExpense(exp);
+            }
+
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    isEdit
+                        ? 'Expense "$title" updated successfully!'
+                        : 'Expense of ₹${amount.toStringAsFixed(2)} recorded!',
+                  ),
+                  backgroundColor: const Color(0xFF059669),
+                ),
+              );
+            }
+          }
+
+          return KeyboardDialogShortcuts(
+            onCancel: () => Navigator.of(ctx).pop(),
+            onSubmit: submitExpense,
+            child: AlertDialog(
             backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             title: Row(
@@ -96,7 +151,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               ],
             ),
             content: SizedBox(
-              width: 480,
+              width: 580,
               child: Form(
                 key: formKey,
                 child: SingleChildScrollView(
@@ -157,6 +212,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           Expanded(
                             flex: 6,
                             child: DropdownButtonFormField<String>(
+                              isExpanded: true,
                               // ignore: deprecated_member_use
                               value: isCustomCategory
                                   ? '__NEW__'
@@ -183,9 +239,12 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                     children: [
                                       const Icon(Icons.add_circle_outline_rounded, size: 16, color: Color(0xFFEF4444)),
                                       const SizedBox(width: 6),
-                                      Text(
-                                        AppStrings.t(lang, en: '➕ Add Category...', gu: '➕ નવી કેટેગરી...', hi: '➕ नई श्रेणी...'),
-                                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFEF4444)),
+                                      Flexible(
+                                        child: Text(
+                                          AppStrings.t(lang, en: '➕ Add Category...', gu: '➕ નવી કેટેગરી...', hi: '➕ नई श्रेणी...'),
+                                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFEF4444)),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -273,6 +332,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: DropdownButtonFormField<String>(
+                              isExpanded: true,
                               initialValue: selectedMode,
                               decoration: InputDecoration(
                                 labelText: AppStrings.t(lang, en: 'Payment Mode', gu: 'ચૂકવણી રીત', hi: 'भुगतान प्रकार'),
@@ -333,56 +393,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
               ),
               ElevatedButton(
-                onPressed: () async {
-                  if (formKey.currentState?.validate() != true) return;
-                  final title = titleController.text.trim();
-                  final amount = double.tryParse(amountController.text.trim()) ?? 0.0;
-                  final notes = notesController.text.trim();
-                  final paidBy = paidByController.text.trim();
-
-                  String finalCategory = selectedCategory;
-                  if (isCustomCategory) {
-                    final customText = customCategoryController.text.trim();
-                    if (customText.isNotEmpty) {
-                      final upperKey = customText.toUpperCase().replaceAll(' ', '_');
-                      await provider.addExpenseCategory(upperKey);
-                      finalCategory = upperKey;
-                    }
-                  }
-
-                  if (!ctx.mounted) return;
-                  Navigator.of(ctx).pop();
-
-                  final exp = ExpenseModel(
-                    id: existing?.id,
-                    title: title,
-                    amount: amount,
-                    category: finalCategory,
-                    date: selectedDate,
-                    notes: notes,
-                    paymentMode: selectedMode,
-                    paidBy: paidBy,
-                  );
-
-                  if (isEdit) {
-                    await provider.updateExpense(exp);
-                  } else {
-                    await provider.addExpense(exp);
-                  }
-
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          isEdit
-                              ? 'Expense "$title" updated successfully!'
-                              : 'Expense of ₹${amount.toStringAsFixed(2)} recorded!',
-                        ),
-                        backgroundColor: const Color(0xFF059669),
-                      ),
-                    );
-                  }
-                },
+                onPressed: submitExpense,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFEF4444),
                   foregroundColor: Colors.white,
@@ -397,6 +408,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 ),
               ),
             ],
+          ),
           );
         },
       ),

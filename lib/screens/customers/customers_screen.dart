@@ -9,6 +9,7 @@ import '../../models/customer_model.dart';
 import '../../models/customer_bill_model.dart';
 import '../../models/customer_payment_model.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/keyboard_dialog_shortcuts.dart';
 
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
@@ -63,7 +64,48 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) {
+        Future<void> submitCustomer() async {
+          if (formKey.currentState?.validate() != true) return;
+          final name = nameController.text.trim();
+          final phone = phoneController.text.trim();
+          final address = addressController.text.trim();
+          final gstin = gstinController.text.trim();
+          final notes = notesController.text.trim();
+
+          Navigator.of(ctx).pop();
+
+          final cust = CustomerModel(
+            id: existing?.id,
+            name: name,
+            phone: phone,
+            address: address,
+            gstin: gstin,
+            notes: notes,
+          );
+
+          if (isEdit) {
+            await provider.updateCustomer(cust);
+          } else {
+            await provider.addCustomer(cust);
+          }
+
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  isEdit ? 'Customer "$name" updated!' : 'Customer "$name" added successfully!',
+                ),
+                backgroundColor: const Color(0xFF059669),
+              ),
+            );
+          }
+        }
+
+        return KeyboardDialogShortcuts(
+          onCancel: () => Navigator.of(ctx).pop(),
+          onSubmit: submitCustomer,
+          child: AlertDialog(
         backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
@@ -176,42 +218,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
             child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
           ),
           ElevatedButton(
-            onPressed: () async {
-              if (formKey.currentState?.validate() != true) return;
-              final name = nameController.text.trim();
-              final phone = phoneController.text.trim();
-              final address = addressController.text.trim();
-              final gstin = gstinController.text.trim();
-              final notes = notesController.text.trim();
-
-              Navigator.of(ctx).pop();
-
-              final cust = CustomerModel(
-                id: existing?.id,
-                name: name,
-                phone: phone,
-                address: address,
-                gstin: gstin,
-                notes: notes,
-              );
-
-              if (isEdit) {
-                await provider.updateCustomer(cust);
-              } else {
-                await provider.addCustomer(cust);
-              }
-
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      isEdit ? 'Customer "$name" updated!' : 'Customer "$name" added successfully!',
-                    ),
-                    backgroundColor: const Color(0xFF059669),
-                  ),
-                );
-              }
-            },
+            onPressed: submitCustomer,
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF6366F1),
               foregroundColor: Colors.white,
@@ -227,6 +234,8 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
           ),
         ],
       ),
+        );
+      },
     );
   }
 
@@ -306,6 +315,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     children: [
                       // Customer Dropdown
                       DropdownButtonFormField<CustomerModel>(
+                        isExpanded: true,
                         initialValue: selectedCustomer,
                         decoration: InputDecoration(
                           labelText: '${AppStrings.t(lang, en: 'Select Customer / Party', gu: 'ગ્રાહક / પાર્ટી પસંદ કરો', hi: 'ग्राहक / पार्टी चुनें')} *',
@@ -315,7 +325,10 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         items: customers.map((c) {
                           return DropdownMenuItem(
                             value: c,
-                            child: Text('${c.name} ${c.phone.isNotEmpty ? "(${c.phone})" : ""}'),
+                            child: Text(
+                              '${c.name} ${c.phone.isNotEmpty ? "(${c.phone})" : ""}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           );
                         }).toList(),
                         onChanged: (val) {
@@ -1208,6 +1221,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<String>(
+                          isExpanded: true,
                           initialValue: selectedMode,
                           decoration: InputDecoration(
                             labelText: AppStrings.t(lang, en: 'Payment Mode', gu: 'ચૂકવણી રીત', hi: 'भुगतान माध्यम'),

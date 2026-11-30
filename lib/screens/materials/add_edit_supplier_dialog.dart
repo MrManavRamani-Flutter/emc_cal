@@ -8,6 +8,7 @@ import '../../models/supplier.dart';
 import '../../models/supplier_product.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/app_svg_icon.dart';
+import '../../widgets/keyboard_dialog_shortcuts.dart';
 import '../../widgets/searchable_product_picker.dart';
 
 class AddEditSupplierDialog extends StatefulWidget {
@@ -199,7 +200,10 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
     final lang = context.watch<ProductionProvider>().settings.appLanguage;
 
     if (widget.asScreen) {
-      return Container(
+      return KeyboardDialogShortcuts(
+        onCancel: _handleCancel,
+        onSubmit: _submit,
+        child: Container(
         color: Colors.transparent,
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
@@ -339,10 +343,14 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
             ],
           ),
         ),
+      ),
       );
     }
 
-    return Dialog(
+    return KeyboardDialogShortcuts(
+      onCancel: _handleCancel,
+      onSubmit: _submit,
+      child: Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       backgroundColor: AppTheme.cardBg(context),
       child: ConstrainedBox(
@@ -409,6 +417,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
             ),
           ),
         ),
+      ),
       ),
     );
   }

@@ -7,6 +7,7 @@ import '../../core/whatsapp_service.dart';
 import '../../models/employee_model.dart';
 import '../../models/employee_upad_model.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/keyboard_dialog_shortcuts.dart';
 import '../../widgets/print_slip_dialog.dart';
 import '../../widgets/app_snack_bar.dart';
 
@@ -315,7 +316,10 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
     final remainingSalary = baseSalary - totalUpadAfter;
     final isNegative = remainingSalary < 0;
 
-    return Dialog(
+    return KeyboardDialogShortcuts(
+      onCancel: () => Navigator.of(context).pop(),
+      onSubmit: _save,
+      child: Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -985,6 +989,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -203,6 +203,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
             Text('Report Type', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor)),
             const SizedBox(height: 6),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _reportType,
               dropdownColor: dropdownBg,
               style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.w500),
@@ -283,6 +284,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                       Text('Machine No.', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor)),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
+                        isExpanded: true,
                         initialValue: _selectedMachine,
                         dropdownColor: dropdownBg,
                         style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.w500),

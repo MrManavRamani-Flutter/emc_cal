@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/keyboard_dialog_shortcuts.dart';
 import '../../core/app_theme.dart';
 import '../../core/calculation_engine.dart';
 import '../../widgets/app_svg_icon.dart';
@@ -213,7 +214,10 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
     final accent = Theme.of(context).colorScheme.primary;
     final machines = provider.machines;
 
-    return Dialog(
+    return KeyboardDialogShortcuts(
+      onCancel: () => Navigator.of(context).pop(),
+      onSubmit: _saveBatch,
+      child: Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       backgroundColor: AppTheme.cardBg(context),
       child: Container(
@@ -318,13 +322,14 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                         const Text('Khata / Account', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
                         DropdownButtonFormField<String>(
+                          isExpanded: true,
                           initialValue: provider.accounts.any((a) => a.name == _selectedAccount) ? _selectedAccount : null,
                           decoration: InputDecoration(
                             isDense: true,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                           ),
-                          items: provider.accounts.map((a) => DropdownMenuItem(value: a.name, child: Text(a.name))).toList(),
+                          items: provider.accounts.map((a) => DropdownMenuItem(value: a.name, child: Text(a.name, overflow: TextOverflow.ellipsis))).toList(),
                           onChanged: (val) {
                             if (val != null) setState(() => _selectedAccount = val);
                           },
@@ -343,6 +348,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                         const Text('Shift', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
                         DropdownButtonFormField<String>(
+                          isExpanded: true,
                           initialValue: _selectedShift,
                           decoration: InputDecoration(
                             isDense: true,
@@ -615,6 +621,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
             ),
           ],
         ),
+      ),
       ),
     );
   }

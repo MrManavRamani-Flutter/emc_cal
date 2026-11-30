@@ -5,6 +5,7 @@ import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
 import '../../models/employee_model.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/keyboard_dialog_shortcuts.dart';
 import 'manage_roles_dialog.dart';
 
 class AddEditEmployeeDialog extends StatefulWidget {
@@ -107,7 +108,10 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
     final fieldBorder = isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0);
     final textStyle = TextStyle(color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A), fontSize: 13.5);
 
-    return Dialog(
+    return KeyboardDialogShortcuts(
+      onCancel: () => Navigator.of(context).pop(),
+      onSubmit: _save,
+      child: Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
@@ -384,6 +388,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                     );
 
                                     return DropdownButtonFormField<String>(
+                                      isExpanded: true,
                                       initialValue: currentValue,
                                       style: textStyle,
                                       dropdownColor: isDark ? AppTheme.darkCardBg : Colors.white,
@@ -650,6 +655,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

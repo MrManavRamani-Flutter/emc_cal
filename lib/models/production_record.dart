@@ -15,6 +15,10 @@ class ProductionRecord {
   final String notes;
   final String accountName;
   final String shift; // 'Day' or 'Night'
+  final String operatorName;
+  final String frame;
+  final int threadBreakingCount;
+  final String embDesignTime; // Fixed HH:MM format, e.g. '02:30'
 
   ProductionRecord({
     this.id,
@@ -31,6 +35,10 @@ class ProductionRecord {
     this.notes = '',
     this.accountName = '250 Area',
     this.shift = 'Day',
+    this.operatorName = '',
+    this.frame = '',
+    this.threadBreakingCount = 0,
+    this.embDesignTime = '00:00',
   });
 
   ProductionRecord copyWith({
@@ -48,6 +56,10 @@ class ProductionRecord {
     String? notes,
     String? accountName,
     String? shift,
+    String? operatorName,
+    String? frame,
+    int? threadBreakingCount,
+    String? embDesignTime,
   }) {
     return ProductionRecord(
       id: id ?? this.id,
@@ -64,6 +76,10 @@ class ProductionRecord {
       notes: notes ?? this.notes,
       accountName: accountName ?? this.accountName,
       shift: shift ?? this.shift,
+      operatorName: operatorName ?? this.operatorName,
+      frame: frame ?? this.frame,
+      threadBreakingCount: threadBreakingCount ?? this.threadBreakingCount,
+      embDesignTime: embDesignTime ?? this.embDesignTime,
     );
   }
 
@@ -87,6 +103,10 @@ class ProductionRecord {
       'notes': notes,
       'account_name': accountName,
       'shift': shift,
+      'operator_name': operatorName,
+      'frame': frame,
+      'thread_breaking_count': threadBreakingCount,
+      'emb_design_time': embDesignTime,
     };
   }
 
@@ -132,6 +152,12 @@ class ProductionRecord {
       notes: map['notes'] as String? ?? '',
       accountName: map['account_name'] as String? ?? (map['category'] as String? ?? '250 Area'),
       shift: map['shift'] as String? ?? 'Day',
+      operatorName: map['operator_name'] as String? ?? '',
+      frame: map['frame'] as String? ?? '',
+      threadBreakingCount: (map['thread_breaking_count'] as num?)?.toInt() ?? 0,
+      embDesignTime: (map['emb_design_time'] as String?)?.isNotEmpty == true
+          ? map['emb_design_time'] as String
+          : '00:00',
     );
   }
 }

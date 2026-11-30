@@ -1178,11 +1178,12 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     // Query across all records in the factory
     final searchResults = provider.allRecords.where((r) {
       final matchDesign = r.designNo.toLowerCase().contains(query);
+      final matchOperator = r.operatorName.toLowerCase().contains(query);
       final matchMachine = r.machineNo.toLowerCase().contains(query);
       final matchAccount = r.accountName.toLowerCase().contains(query);
       final matchNotes = r.notes.toLowerCase().contains(query);
       final matchShift = r.shift.toLowerCase().contains(query);
-      if (!matchDesign && !matchMachine && !matchAccount && !matchNotes && !matchShift) {
+      if (!matchDesign && !matchOperator && !matchMachine && !matchAccount && !matchNotes && !matchShift) {
         return false;
       }
       if (provider.selectedMachineFilter != 'All Machines' && r.machineNo != provider.selectedMachineFilter) {
@@ -1557,6 +1558,10 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                           }),
                           label: const Text('Final Amount (₹)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                         ),
+                        const DataColumn(label: Text('Operator', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                        const DataColumn(label: Text('Frame', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                        const DataColumn(numeric: true, label: Text('Thread Break', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                        const DataColumn(label: Text('Emb Time', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
                         const DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
                       ],
                       rows: pagedResults.map((r) {
@@ -1687,6 +1692,38 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                                   fontWeight: FontWeight.bold,
                                   color: AppTheme.successGreenDark,
                                 ),
+                              ),
+                            ),
+                            // Operator
+                            DataCell(
+                              Text(
+                                r.operatorName.isEmpty ? '—' : r.operatorName,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: r.operatorName.isEmpty ? FontWeight.normal : FontWeight.w600,
+                                  color: r.operatorName.isEmpty ? AppTheme.textMuted(context) : null,
+                                ),
+                              ),
+                            ),
+                            // Frame
+                            DataCell(
+                              Text(
+                                r.frame.isEmpty ? '—' : r.frame,
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                            // Thread Breaking Count
+                            DataCell(
+                              Text(
+                                r.threadBreakingCount.toString(),
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                            // Emb Design Time (00:00)
+                            DataCell(
+                              Text(
+                                r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime,
+                                style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
                               ),
                             ),
                             // Action Buttons (Edit & Delete)

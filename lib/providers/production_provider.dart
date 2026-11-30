@@ -133,6 +133,18 @@ class ProductionProvider extends ChangeNotifier {
   List<Supplier> get activeSuppliers => _suppliers.where((s) => s.isActive).toList();
   List<SupplierProduct> get supplierProducts => _supplierProducts;
 
+  /// Active employees sorted with Machine Operators / Operators first
+  List<EmployeeModel> get operatorEmployees {
+    final active = _employees.where((e) => e.isActive).toList();
+    active.sort((a, b) {
+      final aIsOp = a.role.contains('OPERATOR') ? 0 : 1;
+      final bIsOp = b.role.contains('OPERATOR') ? 0 : 1;
+      if (aIsOp != bIsOp) return aIsOp.compareTo(bIsOp);
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    return active;
+  }
+
   List<SupplierProduct> getCatalogForSupplier(String supplierName) {
     final key = supplierName.trim().toLowerCase();
     if (key.isEmpty) return const [];
@@ -1001,6 +1013,10 @@ class ProductionProvider extends ChangeNotifier {
     String notes = '',
     String accountName = '250 Area',
     String shift = 'Day',
+    String operatorName = '',
+    String frame = '',
+    int threadBreakingCount = 0,
+    String embDesignTime = '00:00',
   }) async {
     final calc = CalculationEngine.calculate(
       totalStitch: totalStitch,
@@ -1023,6 +1039,10 @@ class ProductionProvider extends ChangeNotifier {
       notes: notes.trim(),
       accountName: accountName,
       shift: shift,
+      operatorName: operatorName.trim(),
+      frame: frame.trim(),
+      threadBreakingCount: threadBreakingCount,
+      embDesignTime: embDesignTime.trim().isEmpty ? '00:00' : embDesignTime.trim(),
     );
 
     final id = await _db.insertRecord(record);
@@ -1057,6 +1077,10 @@ class ProductionProvider extends ChangeNotifier {
     String notes = '',
     String accountName = '250 Area',
     String shift = 'Day',
+    String operatorName = '',
+    String frame = '',
+    int threadBreakingCount = 0,
+    String embDesignTime = '00:00',
   }) async {
     final existing = _records.where((r) => r.id == id).firstOrNull;
     final calc = CalculationEngine.calculate(
@@ -1081,6 +1105,10 @@ class ProductionProvider extends ChangeNotifier {
       notes: notes.trim(),
       accountName: accountName,
       shift: shift,
+      operatorName: operatorName.trim(),
+      frame: frame.trim(),
+      threadBreakingCount: threadBreakingCount,
+      embDesignTime: embDesignTime.trim().isEmpty ? '00:00' : embDesignTime.trim(),
     );
 
     await _db.updateRecord(record);
