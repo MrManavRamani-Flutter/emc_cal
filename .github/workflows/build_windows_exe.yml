@@ -96,8 +96,14 @@ jobs:
           $releaseDir = "build\windows\x64\runner\Release"
           choco install 7zip --no-progress -y
           $sevenZip = "C:\Program Files\7-Zip\7z.exe"
-          $sfxUrl = "https://www.7-zip.org/a/7z2408-extra.7z"
-          Invoke-WebRequest -Uri $sfxUrl -OutFile "7zextra.7z"
+          $release = Invoke-RestMethod -Uri "https://api.github.com/repos/ip7z/7zip/releases/latest" -Headers @{ "User-Agent" = "GitHub-Actions" }
+          $extraAsset = $release.assets | Where-Object { $_.name -match "-extra\.7z$" } | Select-Object -First 1
+          if (!$extraAsset) {
+            Write-Error "Could not find 7zip -extra.7z asset in latest release."
+            exit 1
+          }
+          Write-Host "Downloading $($extraAsset.name) from $($extraAsset.browser_download_url)..."
+          Invoke-WebRequest -Uri $extraAsset.browser_download_url -OutFile "7zextra.7z"
           & $sevenZip x "7zextra.7z" -o"7zextra" -y | Out-Null
           $sfxModule = "7zextra\x64\7zSD.sfx"
           if (!(Test-Path $sfxModule)) { $sfxModule = "7zextra\7zS2.sfx" }
