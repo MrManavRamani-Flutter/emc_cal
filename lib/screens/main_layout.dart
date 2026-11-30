@@ -7,14 +7,14 @@ import '../core/localization/app_strings.dart';
 import '../providers/production_provider.dart';
 import 'masters/accounts_screen.dart';
 import 'masters/bank_accounts_screen.dart';
-import 'analytics/analytics_screen.dart';
+import 'analytics/analytics_hub_screen.dart';
 import 'backup_restore/backup_restore_screen.dart';
 import 'production/calculation_details_screen.dart';
 import 'production/dashboard_screen.dart';
 import 'customers/customers_screen.dart';
 import 'employees/employees_screen.dart';
 import 'expenses/expenses_screen.dart';
-import 'analytics/excel_export_screen.dart';
+import 'finance/financial_summary_screen.dart';
 import 'masters/machines_screen.dart';
 import 'materials/materials_screen.dart';
 import 'production/production_entry_screen.dart';
@@ -35,6 +35,7 @@ class _MainLayoutState extends State<MainLayout> {
   double _sidebarWidth = 240.0;
   bool _isDraggingSidebar = false;
   bool _isSidebarCollapsed = false;
+  String _sidebarGroupFilter = 'All'; // 'All', 'Primary', 'Daily', 'System'
 
   @override
   Widget build(BuildContext context) {
@@ -99,9 +100,14 @@ class _MainLayoutState extends State<MainLayout> {
                     ),
                   ),
 
-                // Active Screen Body
+                // Active Screen Body (with Primary Master readiness banner on daily screens)
                 Expanded(
-                  child: _buildActiveScreen(provider.activeNavIndex),
+                  child: Column(
+                    children: [
+                      _buildPrimarySetupBanner(context, provider),
+                      Expanded(child: _buildActiveScreen(provider.activeNavIndex)),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -327,183 +333,215 @@ class _MainLayoutState extends State<MainLayout> {
       ),
       child: Column(
         children: [
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
 
-          // Menu Items (Dedicated vector SVG icons)
+          if (!_isSidebarCollapsed)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  for (final f in ['All', 'Primary', 'Daily', 'System'])
+                    InkWell(
+                      onTap: () => setState(() => _sidebarGroupFilter = f),
+                      borderRadius: BorderRadius.circular(6),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: _sidebarGroupFilter == f
+                              ? accent.withValues(alpha: 0.16)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: _sidebarGroupFilter == f
+                                ? accent.withValues(alpha: 0.45)
+                                : AppTheme.border(context),
+                          ),
+                        ),
+                        child: Text(
+                          f,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: _sidebarGroupFilter == f ? FontWeight.bold : FontWeight.w500,
+                            color: _sidebarGroupFilter == f ? accent : AppTheme.textMuted(context),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+
+          // Menu Items (Grouped: Overview -> Primary Masters -> Daily Operations -> Reports -> System)
           Expanded(
             child: ListView(
               padding: EdgeInsets.symmetric(horizontal: _isSidebarCollapsed ? 8 : 12),
               children: [
-                // 1. Dashboard
-                _sidebarItem(
-                  context: context,
-                  index: 0,
-                  label: AppStrings.get('dashboard', provider.settings.appLanguage),
-                  icon: (color) => AppSvgIcon.dashboard(size: 20, color: color),
-                  currentIndex: provider.activeNavIndex,
-                  accentColor: accent,
-                  isDark: isDark,
-                  onTap: () => provider.setActiveNavIndex(0),
-                ),
+                if (_sidebarGroupFilter == 'All') ...[
+                  _sectionHeader(context, 'OVERVIEW'),
+                  _sidebarItem(
+                    context: context,
+                    index: 0,
+                    label: AppStrings.get('dashboard', provider.settings.appLanguage),
+                    icon: (color) => AppSvgIcon.dashboard(size: 20, color: color),
+                    currentIndex: provider.activeNavIndex,
+                    accentColor: accent,
+                    isDark: isDark,
+                    onTap: () => provider.setActiveNavIndex(0),
+                  ),
+                  _sidebarItem(
+                    context: context,
+                    index: 16,
+                    label: 'Profit & Loss',
+                    icon: (color) => Icon(Icons.account_balance_wallet_rounded, size: 20, color: color),
+                    currentIndex: provider.activeNavIndex,
+                    accentColor: accent,
+                    isDark: isDark,
+                    onTap: () => provider.setActiveNavIndex(16),
+                  ),
+                ],
 
-                // 2. Production Entry
-                _sidebarItem(
-                  context: context,
-                  index: 1,
-                  label: AppStrings.get('productionEntry', provider.settings.appLanguage),
-                  icon: (color) => AppSvgIcon.production(size: 20, color: color),
-                  currentIndex: provider.activeNavIndex,
-                  accentColor: accent,
-                  isDark: isDark,
-                  onTap: () => provider.setActiveNavIndex(1),
-                ),
+                if (_sidebarGroupFilter == 'All' || _sidebarGroupFilter == 'Primary') ...[
+                  _sectionHeader(context, '1. PRIMARY MASTERS'),
+                  _sidebarItem(
+                    context: context,
+                    index: 2,
+                    label: AppStrings.get('machines', provider.settings.appLanguage),
+                    icon: (color) => AppSvgIcon.machines(size: 20, color: color),
+                    currentIndex: provider.activeNavIndex,
+                    accentColor: accent,
+                    isDark: isDark,
+                    badgeCount: provider.machines.isEmpty ? 1 : 0,
+                    onTap: () => provider.setActiveNavIndex(2),
+                  ),
+                  _sidebarItem(
+                    context: context,
+                    index: 8,
+                    label: AppStrings.get('accounts', provider.settings.appLanguage),
+                    icon: (color) => AppSvgIcon.accounts(size: 20, color: color),
+                    currentIndex: provider.activeNavIndex,
+                    accentColor: accent,
+                    isDark: isDark,
+                    badgeCount: provider.accounts.isEmpty ? 1 : 0,
+                    onTap: () => provider.setActiveNavIndex(8),
+                  ),
+                  _sidebarItem(
+                    context: context,
+                    index: 3,
+                    label: AppStrings.get('ratesHeads', provider.settings.appLanguage),
+                    icon: (color) => AppSvgIcon.rates(size: 20, color: color),
+                    currentIndex: provider.activeNavIndex,
+                    accentColor: accent,
+                    isDark: isDark,
+                    onTap: () => provider.setActiveNavIndex(3),
+                  ),
+                  _sidebarItem(
+                    context: context,
+                    index: 15,
+                    label: 'Bank & UPI',
+                    icon: (color) => Icon(Icons.account_balance_rounded, size: 20, color: color),
+                    currentIndex: provider.activeNavIndex,
+                    accentColor: accent,
+                    isDark: isDark,
+                    onTap: () => provider.setActiveNavIndex(15),
+                  ),
+                ],
 
-                // 3. Employees & Upad
-                _sidebarItem(
-                  context: context,
-                  index: 12,
-                  label: AppStrings.get('employees', provider.settings.appLanguage),
-                  icon: (color) => AppSvgIcon.employees(size: 20, color: color),
-                  currentIndex: provider.activeNavIndex,
-                  accentColor: accent,
-                  isDark: isDark,
-                  badgeCount: provider.employees.length,
-                  onTap: () => provider.setActiveNavIndex(12),
-                ),
+                if (_sidebarGroupFilter == 'All' || _sidebarGroupFilter == 'Daily') ...[
+                  _sectionHeader(context, '2. DAILY OPERATIONS'),
+                  _sidebarItem(
+                    context: context,
+                    index: 1,
+                    label: AppStrings.get('productionEntry', provider.settings.appLanguage),
+                    icon: (color) => AppSvgIcon.production(size: 20, color: color),
+                    currentIndex: provider.activeNavIndex,
+                    accentColor: accent,
+                    isDark: isDark,
+                    onTap: () => provider.setActiveNavIndex(1),
+                  ),
+                  _sidebarItem(
+                    context: context,
+                    index: 12,
+                    label: AppStrings.get('employees', provider.settings.appLanguage),
+                    icon: (color) => AppSvgIcon.employees(size: 20, color: color),
+                    currentIndex: provider.activeNavIndex,
+                    accentColor: accent,
+                    isDark: isDark,
+                    badgeCount: provider.employees.length,
+                    onTap: () => provider.setActiveNavIndex(12),
+                  ),
+                  _sidebarItem(
+                    context: context,
+                    index: 13,
+                    label: AppStrings.get('customers', provider.settings.appLanguage),
+                    icon: (color) => AppSvgIcon.customers(size: 20, color: color),
+                    currentIndex: provider.activeNavIndex,
+                    accentColor: accent,
+                    isDark: isDark,
+                    badgeCount: provider.customers.length,
+                    onTap: () => provider.setActiveNavIndex(13),
+                  ),
+                  _sidebarItem(
+                    context: context,
+                    index: 10,
+                    label: AppStrings.get('materials', provider.settings.appLanguage),
+                    icon: (color) => AppSvgIcon.materials(size: 20, color: color),
+                    currentIndex: provider.activeNavIndex,
+                    accentColor: accent,
+                    isDark: isDark,
+                    onTap: () => provider.setActiveNavIndex(10),
+                  ),
+                  _sidebarItem(
+                    context: context,
+                    index: 14,
+                    label: AppStrings.get('expenses', provider.settings.appLanguage),
+                    icon: (color) => AppSvgIcon.expenses(size: 20, color: color),
+                    currentIndex: provider.activeNavIndex,
+                    accentColor: accent,
+                    isDark: isDark,
+                    onTap: () => provider.setActiveNavIndex(14),
+                  ),
+                ],
 
-                // 4. Customers & Party Khata
-                _sidebarItem(
-                  context: context,
-                  index: 13,
-                  label: AppStrings.get('customers', provider.settings.appLanguage),
-                  icon: (color) => AppSvgIcon.customers(size: 20, color: color),
-                  currentIndex: provider.activeNavIndex,
-                  accentColor: accent,
-                  isDark: isDark,
-                  badgeCount: provider.customers.length,
-                  onTap: () => provider.setActiveNavIndex(13),
-                ),
+                if (_sidebarGroupFilter == 'All') ...[
+                  _sectionHeader(context, '3. REPORTS & EXPORT'),
+                  _sidebarItem(
+                    context: context,
+                    index: 4,
+                    label: 'Analytics & Export',
+                    icon: (color) => AppSvgIcon.analytics(size: 20, color: color),
+                    currentIndex: provider.activeNavIndex == 5 ? 4 : provider.activeNavIndex,
+                    accentColor: accent,
+                    isDark: isDark,
+                    onTap: () => provider.setActiveNavIndex(4),
+                  ),
+                ],
 
-                // 5. Accounts / Khata
-                _sidebarItem(
-                  context: context,
-                  index: 8,
-                  label: AppStrings.get('accounts', provider.settings.appLanguage),
-                  icon: (color) => AppSvgIcon.accounts(size: 20, color: color),
-                  currentIndex: provider.activeNavIndex,
-                  accentColor: accent,
-                  isDark: isDark,
-                  onTap: () => provider.setActiveNavIndex(8),
-                ),
-
-                // 6. Material Entry
-                _sidebarItem(
-                  context: context,
-                  index: 10,
-                  label: AppStrings.get('materials', provider.settings.appLanguage),
-                  icon: (color) => AppSvgIcon.materials(size: 20, color: color),
-                  currentIndex: provider.activeNavIndex,
-                  accentColor: accent,
-                  isDark: isDark,
-                  onTap: () => provider.setActiveNavIndex(10),
-                ),
-
-                // 7. Factory General Expenses
-                _sidebarItem(
-                  context: context,
-                  index: 14,
-                  label: AppStrings.get('expenses', provider.settings.appLanguage),
-                  icon: (color) => AppSvgIcon.expenses(size: 20, color: color),
-                  currentIndex: provider.activeNavIndex,
-                  accentColor: accent,
-                  isDark: isDark,
-                  onTap: () => provider.setActiveNavIndex(14),
-                ),
-
-                // 7b. Bank & UPI Accounts
-                _sidebarItem(
-                  context: context,
-                  index: 15,
-                  label: 'Bank & UPI',
-                  icon: (color) => Icon(Icons.account_balance_rounded, size: 20, color: color),
-                  currentIndex: provider.activeNavIndex,
-                  accentColor: accent,
-                  isDark: isDark,
-                  onTap: () => provider.setActiveNavIndex(15),
-                ),
-
-                // 6. Analytics & Charts
-                _sidebarItem(
-                  context: context,
-                  index: 4,
-                  label: AppStrings.get('analytics', provider.settings.appLanguage),
-                  icon: (color) => AppSvgIcon.analytics(size: 20, color: color),
-                  currentIndex: provider.activeNavIndex,
-                  accentColor: accent,
-                  isDark: isDark,
-                  onTap: () => provider.setActiveNavIndex(4),
-                ),
-
-                // 7. Excel Export
-                _sidebarItem(
-                  context: context,
-                  index: 5,
-                  label: AppStrings.get('excelExport', provider.settings.appLanguage),
-                  icon: (color) => AppSvgIcon.excel(size: 20, color: color),
-                  currentIndex: provider.activeNavIndex,
-                  accentColor: accent,
-                  isDark: isDark,
-                  onTap: () => provider.setActiveNavIndex(5),
-                ),
-
-                // 8. Machines
-                _sidebarItem(
-                  context: context,
-                  index: 2,
-                  label: AppStrings.get('machines', provider.settings.appLanguage),
-                  icon: (color) => AppSvgIcon.machines(size: 20, color: color),
-                  currentIndex: provider.activeNavIndex,
-                  accentColor: accent,
-                  isDark: isDark,
-                  onTap: () => provider.setActiveNavIndex(2),
-                ),
-
-                // 9. Rates & Heads
-                _sidebarItem(
-                  context: context,
-                  index: 3,
-                  label: AppStrings.get('ratesHeads', provider.settings.appLanguage),
-                  icon: (color) => AppSvgIcon.rates(size: 20, color: color),
-                  currentIndex: provider.activeNavIndex,
-                  accentColor: accent,
-                  isDark: isDark,
-                  onTap: () => provider.setActiveNavIndex(3),
-                ),
-
-                // 10. Recycle Bin & Safe Vault
-                _sidebarItem(
-                  context: context,
-                  index: 11,
-                  label: AppStrings.get('recycleBin', provider.settings.appLanguage),
-                  icon: (color) => AppSvgIcon.recycleBin(size: 20, color: color),
-                  currentIndex: provider.activeNavIndex,
-                  accentColor: accent,
-                  isDark: isDark,
-                  badgeCount: provider.deletedRecords.length,
-                  onTap: () => provider.setActiveNavIndex(11),
-                ),
-
-                // 11. Settings
-                _sidebarItem(
-                  context: context,
-                  index: 7,
-                  label: AppStrings.get('settings', provider.settings.appLanguage),
-                  icon: (color) => AppSvgIcon.settings(size: 20, color: color),
-                  currentIndex: provider.activeNavIndex,
-                  accentColor: accent,
-                  isDark: isDark,
-                  onTap: () => provider.setActiveNavIndex(7),
-                ),
+                if (_sidebarGroupFilter == 'All' || _sidebarGroupFilter == 'System') ...[
+                  _sectionHeader(context, '4. SYSTEM & SETTINGS'),
+                  _sidebarItem(
+                    context: context,
+                    index: 11,
+                    label: AppStrings.get('recycleBin', provider.settings.appLanguage),
+                    icon: (color) => AppSvgIcon.recycleBin(size: 20, color: color),
+                    currentIndex: provider.activeNavIndex,
+                    accentColor: accent,
+                    isDark: isDark,
+                    badgeCount: provider.deletedRecords.length,
+                    onTap: () => provider.setActiveNavIndex(11),
+                  ),
+                  _sidebarItem(
+                    context: context,
+                    index: 7,
+                    label: AppStrings.get('settings', provider.settings.appLanguage),
+                    icon: (color) => AppSvgIcon.settings(size: 20, color: color),
+                    currentIndex: provider.activeNavIndex,
+                    accentColor: accent,
+                    isDark: isDark,
+                    onTap: () => provider.setActiveNavIndex(7),
+                  ),
+                ],
               ],
             ),
           ),
@@ -587,7 +625,7 @@ class _MainLayoutState extends State<MainLayout> {
         child: Container(
           padding: EdgeInsets.symmetric(
             horizontal: _isSidebarCollapsed ? 8 : 12,
-            vertical: 9.5,
+            vertical: 7.5,
           ),
           decoration: BoxDecoration(
             color: isSelected ? accentColor : Colors.transparent,
@@ -677,6 +715,63 @@ class _MainLayoutState extends State<MainLayout> {
     return content;
   }
 
+  Widget _sectionHeader(BuildContext context, String title) {
+    if (_isSidebarCollapsed) return const SizedBox(height: 6);
+    return Padding(
+      padding: const EdgeInsets.only(left: 10, right: 8, top: 10, bottom: 4),
+      child: Text(
+        title,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.8,
+          color: AppTheme.textMuted(context),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPrimarySetupBanner(BuildContext context, ProductionProvider provider) {
+    final missingMachines = provider.machines.isEmpty;
+    final missingAccounts = provider.accounts.isEmpty;
+    if (!missingMachines && !missingAccounts) return const SizedBox.shrink();
+
+    // Only show on daily operations screens (Production, Employees, Customers, Materials, Expenses)
+    const dailyScreens = {1, 10, 12, 13, 14};
+    if (!dailyScreens.contains(provider.activeNavIndex)) return const SizedBox.shrink();
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.amber.withValues(alpha: 0.14),
+        border: Border(bottom: BorderSide(color: Colors.amber.withValues(alpha: 0.4))),
+      ),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const Icon(Icons.warning_amber_rounded, color: Colors.amber, size: 20),
+          Text(
+            'Primary Setup Required First: Please configure ${missingMachines ? "Machines" : ""}${missingMachines && missingAccounts ? " & " : ""}${missingAccounts ? "Accounts / Khata" : ""} before daily entries.',
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+          ),
+          if (missingMachines)
+            OutlinedButton(
+              onPressed: () => provider.setActiveNavIndex(2),
+              child: const Text('Setup Machines', style: TextStyle(fontSize: 12)),
+            ),
+          if (missingAccounts)
+            OutlinedButton(
+              onPressed: () => provider.setActiveNavIndex(8),
+              child: const Text('Setup Accounts', style: TextStyle(fontSize: 12)),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildActiveScreen(int index) {
     switch (index) {
       case 0:
@@ -688,9 +783,9 @@ class _MainLayoutState extends State<MainLayout> {
       case 3:
         return const RatesHeadsScreen();
       case 4:
-        return const AnalyticsScreen();
+        return const AnalyticsHubScreen(initialTab: 0);
       case 5:
-        return const ExcelExportScreen();
+        return const AnalyticsHubScreen(initialTab: 1);
       case 6:
         return const BackupRestoreScreen();
       case 7:
@@ -711,6 +806,8 @@ class _MainLayoutState extends State<MainLayout> {
         return const ExpensesScreen();
       case 15:
         return const BankAccountsScreen();
+      case 16:
+        return const FinancialSummaryScreen();
       default:
         return const DashboardScreen();
     }

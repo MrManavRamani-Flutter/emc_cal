@@ -58,6 +58,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
         supplierName: supp.name,
         items: items,
         companyName: provider.settings.companyName,
+        buyerPhone: provider.settings.companyPhone,
         phone: supp.phone,
         city: supp.city,
       );

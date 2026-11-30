@@ -197,6 +197,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         supplierName: supplierName,
         items: items,
         companyName: provider.settings.companyName,
+        buyerPhone: provider.settings.companyPhone,
         phone: supp?.phone,
         city: supp?.city,
       );
@@ -223,6 +224,8 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
       final savedPath = await PdfExporter.exportAndOpenMaterialItemPdf(
         item: item,
         companyName: provider.settings.companyName.isEmpty ? 'OM MAVTAR GROUP' : provider.settings.companyName,
+        buyerAddress: provider.settings.companyAddress,
+        buyerPhone: provider.settings.companyPhone,
         supplierPhone: supp?.phone,
         supplierCity: supp?.city,
         supplierGst: supp?.gstNo,

@@ -116,11 +116,11 @@ class PdfExporter {
 
     final buyerAddr = (buyerAddress != null && buyerAddress.trim().isNotEmpty)
         ? buyerAddress.trim()
-        : 'Plot.40, 1st Floor, Jay Ambey, Surat';
+        : '';
 
     final buyerMo = (buyerPhone != null && buyerPhone.trim().isNotEmpty)
         ? buyerPhone.trim()
-        : '9726589118';
+        : '';
 
     final formattedDate = DateFormat('dd/MM/yyyy').format(challan.date);
     final formattedTime = DateFormat('HH:mm:ss').format(challan.date);
@@ -245,18 +245,16 @@ class PdfExporter {
                                           buyerTitle.toUpperCase(),
                                           style: pw.TextStyle(font: fontBold, fontSize: 10, fontWeight: pw.FontWeight.bold),
                                         ),
-                                        pw.Text(
-                                          'URVISHBHAI',
-                                          style: pw.TextStyle(font: fontRegular, fontSize: 8.5),
-                                        ),
-                                        pw.Text(
-                                          buyerAddr,
-                                          style: pw.TextStyle(font: fontRegular, fontSize: 8),
-                                        ),
-                                        pw.Text(
-                                          buyerMo,
-                                          style: pw.TextStyle(font: fontBold, fontSize: 8.5, fontWeight: pw.FontWeight.bold),
-                                        ),
+                                        if (buyerAddr.isNotEmpty)
+                                          pw.Text(
+                                            buyerAddr,
+                                            style: pw.TextStyle(font: fontRegular, fontSize: 8),
+                                          ),
+                                        if (buyerMo.isNotEmpty)
+                                          pw.Text(
+                                            buyerMo,
+                                            style: pw.TextStyle(font: fontBold, fontSize: 8.5, fontWeight: pw.FontWeight.bold),
+                                          ),
                                       ],
                                     ),
                                   ),
@@ -682,7 +680,7 @@ class PdfExporter {
         : 'OM MAVTAR GROUP';
     final displayBuyerPhone = (buyerPhone != null && buyerPhone.trim().isNotEmpty)
         ? buyerPhone.trim()
-        : '9726589118';
+        : '';
 
     // Group items by Product Name (preserving mm if > 0) and sort alphabetically
     final Map<String, List<MaterialItem>> grouped = {};
@@ -986,10 +984,11 @@ class PdfExporter {
                             ],
                           ),
                         ),
-                        pw.Text(
-                          displayBuyerPhone,
-                          style: pw.TextStyle(font: fontBold, fontSize: 9),
-                        ),
+                        if (displayBuyerPhone.isNotEmpty)
+                          pw.Text(
+                            displayBuyerPhone,
+                            style: pw.TextStyle(font: fontBold, fontSize: 9),
+                          ),
                       ],
                     ),
                   ),
@@ -1222,6 +1221,7 @@ class PdfExporter {
     required String supplierName,
     required List<MaterialItem> items,
     String? companyName,
+    String? buyerPhone,
     String? phone,
     String? city,
   }) async {
@@ -1229,6 +1229,7 @@ class PdfExporter {
       supplierName: supplierName,
       items: items,
       companyName: companyName,
+      buyerPhone: buyerPhone,
       phone: phone,
       city: city,
     );

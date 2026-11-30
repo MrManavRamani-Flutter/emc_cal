@@ -43,11 +43,11 @@ class AppTheme {
   static const Color slateBackground = Color(0xFFF8FAFC);
   static const Color white = Color(0xFFFFFFFF);
 
-  // Dark Mode Base Colors
-  static const Color darkScaffoldBg = Color(0xFF0B1120);
-  static const Color darkCardBg = Color(0xFF1E293B);
-  static const Color darkSurfaceSubtle = Color(0xFF0F172A);
-  static const Color darkBorder = Color(0xFF334155);
+  // Dark Mode Base Colors (Deep Black-Shadow Matte Palette)
+  static const Color darkScaffoldBg = Color(0xFF090C12);
+  static const Color darkCardBg = Color(0xFF111622);
+  static const Color darkSurfaceSubtle = Color(0xFF0D111A);
+  static const Color darkBorder = Color(0xFF1E2636);
   static const Color darkTextPrimary = Color(0xFFF8FAFC);
   static const Color darkTextSecondary = Color(0xFFCBD5E1);
   static const Color darkTextMuted = Color(0xFF94A3B8);

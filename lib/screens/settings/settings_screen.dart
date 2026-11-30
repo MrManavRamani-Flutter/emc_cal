@@ -35,6 +35,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool _whatsappAutoSend;
   late String _whatsappMessageLanguage;
 
+  // Company & Dynamic PDF Profile Settings
+  late TextEditingController _companyNameCtrl;
+  late TextEditingController _companyAddressCtrl;
+  late TextEditingController _companyPhoneCtrl;
+  late TextEditingController _companyGstCtrl;
+  late TextEditingController _pdfFooterCtrl;
+
   // Calculation Sandbox Controllers
   final TextEditingController _testStitchCtrl = TextEditingController(text: '300000');
   final TextEditingController _testRateCtrl = TextEditingController(text: '1.25');
@@ -68,6 +75,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _whatsappAutoSend = settings.whatsappAutoSend;
     _whatsappMessageLanguage = settings.whatsappMessageLanguage;
 
+    _companyNameCtrl = TextEditingController(text: settings.companyName);
+    _companyAddressCtrl = TextEditingController(text: settings.companyAddress);
+    _companyPhoneCtrl = TextEditingController(text: settings.companyPhone);
+    _companyGstCtrl = TextEditingController(text: settings.companyGst);
+    _pdfFooterCtrl = TextEditingController(text: settings.pdfFooterNote);
+
     if (!['₹', 'Rs.', 'INR'].contains(_currencySymbol)) {
       _currencySymbol = '₹';
     }
@@ -77,6 +90,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void dispose() {
     _hexColorCtrl.dispose();
     _senderPhoneCtrl.dispose();
+    _companyNameCtrl.dispose();
+    _companyAddressCtrl.dispose();
+    _companyPhoneCtrl.dispose();
+    _companyGstCtrl.dispose();
+    _pdfFooterCtrl.dispose();
     _testStitchCtrl.dispose();
     _testRateCtrl.dispose();
     _testHeadsCtrl.dispose();
@@ -97,6 +115,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       whatsappMessageLanguage: _whatsappMessageLanguage,
       appLanguage: _appLanguage,
       fontScale: _fontScale,
+      companyName: _companyNameCtrl.text.trim().isEmpty ? 'OM MAVTAR GROUP' : _companyNameCtrl.text.trim(),
+      companyAddress: _companyAddressCtrl.text.trim(),
+      companyPhone: _companyPhoneCtrl.text.trim(),
+      companyGst: _companyGstCtrl.text.trim(),
+      pdfFooterNote: _pdfFooterCtrl.text.trim(),
     );
     provider.saveSettings(updated);
 
@@ -1614,6 +1637,78 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ],
           ),
+          const SizedBox(height: 16),
+          // Dynamic Company & PDF Profile
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: inputFill,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: borderColor),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Company & Dynamic PDF Format Profile',
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: primaryTextColor),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Used dynamically in all PDF Challans, Invoices & Statements (no hardcoded dummy data).',
+                  style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _companyNameCtrl,
+                        style: TextStyle(fontSize: 13, color: primaryTextColor),
+                        decoration: inputDecor().copyWith(labelText: 'Company Name'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _companyPhoneCtrl,
+                        style: TextStyle(fontSize: 13, color: primaryTextColor),
+                        decoration: inputDecor().copyWith(labelText: 'Company Phone / Mobile'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: TextFormField(
+                        controller: _companyAddressCtrl,
+                        style: TextStyle(fontSize: 13, color: primaryTextColor),
+                        decoration: inputDecor().copyWith(labelText: 'Company Address (Printed on PDF)'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _companyGstCtrl,
+                        style: TextStyle(fontSize: 13, color: primaryTextColor),
+                        decoration: inputDecor().copyWith(labelText: 'Company GST No. (Optional)'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextFormField(
+                  controller: _pdfFooterCtrl,
+                  style: TextStyle(fontSize: 13, color: primaryTextColor),
+                  decoration: inputDecor().copyWith(labelText: 'Custom PDF Footer Note (Optional)'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           const SizedBox(height: 20),
 
           // Two Columns Form

@@ -546,7 +546,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     bool isDark,
     String lang,
   ) {
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final borderColor = isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0);
     final cardBg = isDark ? AppTheme.darkCardBg : Colors.white;
     final textPrimary = isDark ? Colors.white : AppTheme.darkNavy;
     final textMuted = isDark ? const Color(0xFF94A3B8) : AppTheme.slateMedium;
@@ -614,8 +614,13 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                 spacing: 8,
                 children: [
                   ActionChip(
+                    avatar: const Icon(Icons.calculate_rounded, size: 14, color: Color(0xFF10B981)),
+                    label: const Text('Profit & Loss', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    onPressed: () => provider.setActiveNavIndex(16),
+                  ),
+                  ActionChip(
                     avatar: const Icon(Icons.people_alt_rounded, size: 14, color: Color(0xFF6366F1)),
-                    label: Text(AppStrings.t(lang, en: 'Customers', gu: 'ગ્રાહકો', hi: 'ग्राहक'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    label: Text(AppStrings.get('customers', lang), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                     onPressed: () => provider.setActiveNavIndex(13),
                   ),
                   ActionChip(

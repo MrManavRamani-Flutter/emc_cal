@@ -18,6 +18,11 @@ class SettingsModel {
   final String whatsappMessageLanguage;
   final String appLanguage; // 'en', 'gu', 'hi' (English default)
   final double fontScale; // 0.85 to 1.30, default 1.0
+  final String companyAddress;
+  final String companyPhone;
+  final String companyGst;
+  final String pdfFooterNote;
+  final String uiDensity; // 'comfortable' or 'compact'
 
   static const List<String> defaultRoles = [
     'MACHINE OPERATOR',
@@ -73,6 +78,11 @@ class SettingsModel {
     this.whatsappMessageLanguage = 'English',
     this.appLanguage = 'en',
     this.fontScale = 1.0,
+    this.companyAddress = '',
+    this.companyPhone = '',
+    this.companyGst = '',
+    this.pdfFooterNote = '',
+    this.uiDensity = 'comfortable',
   });
 
   SettingsModel copyWith({
@@ -95,6 +105,11 @@ class SettingsModel {
     String? whatsappMessageLanguage,
     String? appLanguage,
     double? fontScale,
+    String? companyAddress,
+    String? companyPhone,
+    String? companyGst,
+    String? pdfFooterNote,
+    String? uiDensity,
   }) {
     return SettingsModel(
       companyName: companyName ?? this.companyName,
@@ -120,6 +135,11 @@ class SettingsModel {
       whatsappMessageLanguage: whatsappMessageLanguage ?? this.whatsappMessageLanguage,
       appLanguage: appLanguage ?? this.appLanguage,
       fontScale: fontScale ?? this.fontScale,
+      companyAddress: companyAddress ?? this.companyAddress,
+      companyPhone: companyPhone ?? this.companyPhone,
+      companyGst: companyGst ?? this.companyGst,
+      pdfFooterNote: pdfFooterNote ?? this.pdfFooterNote,
+      uiDensity: uiDensity ?? this.uiDensity,
     );
   }
 
@@ -144,6 +164,11 @@ class SettingsModel {
       'whatsapp_message_language': whatsappMessageLanguage,
       'app_language': appLanguage,
       'font_scale': fontScale,
+      'company_address': companyAddress,
+      'company_phone': companyPhone,
+      'company_gst': companyGst,
+      'pdf_footer_note': pdfFooterNote,
+      'ui_density': uiDensity,
     };
   }
 
@@ -220,6 +245,11 @@ class SettingsModel {
         return lang;
       }(),
       fontScale: (map['font_scale'] as num?)?.toDouble() ?? 1.0,
+      companyAddress: map['company_address'] as String? ?? '',
+      companyPhone: map['company_phone'] as String? ?? '',
+      companyGst: map['company_gst'] as String? ?? '',
+      pdfFooterNote: map['pdf_footer_note'] as String? ?? '',
+      uiDensity: map['ui_density'] as String? ?? 'comfortable',
     );
   }
 }

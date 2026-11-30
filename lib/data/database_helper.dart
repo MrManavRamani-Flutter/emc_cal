@@ -150,7 +150,12 @@ class DatabaseHelper {
             whatsapp_auto_send INTEGER DEFAULT 0,
             whatsapp_message_language TEXT DEFAULT 'English',
             app_language TEXT DEFAULT 'en',
-            font_scale REAL DEFAULT 1.0
+            font_scale REAL DEFAULT 1.0,
+            company_address TEXT DEFAULT '',
+            company_phone TEXT DEFAULT '',
+            company_gst TEXT DEFAULT '',
+            pdf_footer_note TEXT DEFAULT '',
+            ui_density TEXT DEFAULT 'comfortable'
           )
         ''');
 
@@ -659,6 +664,21 @@ class DatabaseHelper {
       await db.execute("ALTER TABLE settings ADD COLUMN whatsapp_message_language TEXT DEFAULT 'English'");
     } catch (_) {}
     try {
+      await db.execute("ALTER TABLE settings ADD COLUMN company_address TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN company_phone TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN company_gst TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN pdf_footer_note TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN ui_density TEXT DEFAULT 'comfortable'");
+    } catch (_) {}
+    try {
       await db.execute("ALTER TABLE settings ADD COLUMN app_language TEXT DEFAULT 'en'");
     } catch (_) {}
     try {
@@ -1029,6 +1049,21 @@ class DatabaseHelper {
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN whatsapp_message_language TEXT DEFAULT 'English'");
     } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN company_address TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN company_phone TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN company_gst TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN pdf_footer_note TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN ui_density TEXT DEFAULT 'comfortable'");
+    } catch (_) {}
     final List<Map<String, dynamic>> maps = await db.query('settings', where: 'id = 1');
     if (maps.isNotEmpty) {
       final s = SettingsModel.fromMap(maps.first);
@@ -1134,7 +1169,7 @@ class DatabaseHelper {
     'customer_bills': {'id', 'bill_no', 'customer_id', 'customer_name', 'date', 'total_amount', 'paid_amount', 'payment_status', 'payment_date', 'design_details', 'notes', 'created_at'},
     'customer_payments': {'id', 'bill_id', 'customer_id', 'customer_name', 'amount', 'date', 'payment_mode', 'notes', 'created_at'},
     'bank_accounts': {'id', 'bank_name', 'holder_name', 'account_number', 'upi_id', 'is_active', 'created_at'},
-    'settings': {'id', 'company_name', 'operator_name', 'currency_symbol', 'stitch_divider', 'available_rates', 'available_heads', 'default_rate', 'default_heads', 'date_format', 'auto_refresh_seconds', 'is_dark_mode', 'theme_color_hex', 'employee_roles', 'sender_phone', 'whatsapp_auto_send', 'whatsapp_message_language', 'app_language', 'font_scale'},
+    'settings': {'id', 'company_name', 'operator_name', 'currency_symbol', 'stitch_divider', 'available_rates', 'available_heads', 'default_rate', 'default_heads', 'date_format', 'auto_refresh_seconds', 'is_dark_mode', 'theme_color_hex', 'employee_roles', 'expense_categories', 'sender_phone', 'whatsapp_auto_send', 'whatsapp_message_language', 'app_language', 'font_scale', 'company_address', 'company_phone', 'company_gst', 'pdf_footer_note', 'ui_density'},
   };
 
   static const _integerColumns = {

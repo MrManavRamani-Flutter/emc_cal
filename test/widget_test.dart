@@ -19,7 +19,13 @@ void main() {
     expect(find.byType(EmbroideryCalculatorApp), findsOneWidget);
 
     // Tap on Settings sidebar item
-    await tester.tap(find.textContaining('Settings').first);
+    final settingsFinder = find.text('Settings');
+    await tester.scrollUntilVisible(
+      settingsFinder,
+      100.0,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(settingsFinder);
     await tester.pumpAndSettle();
     expect(find.text('General Settings'), findsOneWidget);
   });
