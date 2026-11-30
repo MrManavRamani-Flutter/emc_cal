@@ -104,13 +104,14 @@ jobs:
           if (!(Test-Path $sfxModule)) { $sfxModule = "7zextra\7zS.sfx" }
 
           & $sevenZip a -t7z -mx=5 "app_payload.7z" "$releaseDir\*" | Out-Null
-          $config = @"
-;!@Install@!UTF-8!
-Title="OM MAVTAR GROUP"
-RunProgram="emb_cal.exe"
-GUIMode="2"
-;!@InstallEnd@!
-"@
+          $configLines = @(
+            ';!@Install@!UTF-8!',
+            'Title="OM MAVTAR GROUP"',
+            'RunProgram="emb_cal.exe"',
+            'GUIMode="2"',
+            ';!@InstallEnd@!'
+          )
+          $config = ($configLines -join "`r`n") + "`r`n"
           [System.IO.File]::WriteAllText("sfx_config.txt", $config, (New-Object System.Text.UTF8Encoding($false)))
           cmd /c copy /b "`"$sfxModule`"" + sfx_config.txt + app_payload.7z "dist\OM_MAVTAR_Calculator_v1.0_Portable_NoSetup.exe"
           Remove-Item -Recurse -Force "7zextra.7z", "7zextra", "app_payload.7z", "sfx_config.txt", "$releaseDir\portable.flag" -ErrorAction SilentlyContinue
