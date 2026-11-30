@@ -589,7 +589,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               // 2. Machine No. (Sortable - No. only)
               _buildSortableHeaderCell(
                 context: context,
-                label: 'Machine No.',
+                label: 'Machine\nNo.',
                 columnKey: 'machineNo',
                 flex: 7,
                 provider: provider,
@@ -601,11 +601,12 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               Expanded(
                 flex: 10,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+                  padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 4.0),
                   child: Text(
                     'Operator',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textPrimary(context)),
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
+                    softWrap: true,
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, height: 1.15, color: AppTheme.textPrimary(context)),
                   ),
                 ),
               ),
@@ -614,11 +615,12 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               Expanded(
                 flex: 6,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+                  padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 4.0),
                   child: Text(
                     'Frame',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textPrimary(context)),
-                    overflow: TextOverflow.ellipsis,
+                    maxLines: 2,
+                    softWrap: true,
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, height: 1.15, color: AppTheme.textPrimary(context)),
                   ),
                 ),
               ),
@@ -627,12 +629,13 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               Expanded(
                 flex: 7,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+                  padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 4.0),
                   child: Text(
-                    'T.Break',
+                    'Thread\nBreak',
+                    maxLines: 2,
+                    softWrap: true,
                     textAlign: TextAlign.right,
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textPrimary(context)),
-                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, height: 1.15, color: AppTheme.textPrimary(context)),
                   ),
                 ),
               ),
@@ -652,7 +655,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               // 7. Design No. (Sortable)
               _buildSortableHeaderCell(
                 context: context,
-                label: 'Design No.',
+                label: 'Design\nNo.',
                 columnKey: 'designNo',
                 flex: 9,
                 provider: provider,
@@ -664,12 +667,13 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               Expanded(
                 flex: 7,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+                  padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 4.0),
                   child: Text(
-                    'EMB Time',
+                    'EMB\nTime',
+                    maxLines: 2,
+                    softWrap: true,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textPrimary(context)),
-                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, height: 1.15, color: AppTheme.textPrimary(context)),
                   ),
                 ),
               ),
@@ -677,7 +681,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               // 9. Final Stitch (Sortable)
               _buildSortableHeaderCell(
                 context: context,
-                label: 'Final Stitch',
+                label: 'Final\nStitch',
                 columnKey: 'finalStitch',
                 flex: 8,
                 alignRight: true,
@@ -689,7 +693,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               // 10. Rate (₹) (Sortable)
               _buildSortableHeaderCell(
                 context: context,
-                label: 'Rate ($currency)',
+                label: 'Rate\n($currency)',
                 columnKey: 'rate',
                 flex: 6,
                 alignRight: true,
@@ -701,7 +705,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               // 11. Final Amount (₹) (Sortable)
               _buildSortableHeaderCell(
                 context: context,
-                label: 'Final Amt ($currency)',
+                label: 'Final Amt\n($currency)',
                 columnKey: 'finalAmount',
                 flex: 11,
                 alignRight: true,
@@ -963,12 +967,12 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     return Expanded(
       flex: flex,
       child: Tooltip(
-        message: 'Sort by $label',
+        message: 'Sort by ${label.replaceAll('\n', ' ')}',
         child: InkWell(
           onTap: () => provider.setSort(columnKey),
           borderRadius: BorderRadius.circular(6),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+            padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 4.0),
             child: Row(
               mainAxisAlignment: alignRight ? MainAxisAlignment.end : MainAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -976,20 +980,23 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                 Flexible(
                   child: Text(
                     label,
+                    maxLines: 2,
+                    softWrap: true,
+                    textAlign: alignRight ? TextAlign.right : TextAlign.left,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                      fontSize: 11.5,
+                      height: 1.15,
                       color: isCurrent ? accent : AppTheme.textPrimary(context),
                     ),
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 2),
                 Icon(
                   isCurrent
                       ? (isAsc ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded)
                       : Icons.unfold_more_rounded,
-                  size: 14,
+                  size: 13,
                   color: isCurrent ? accent : AppTheme.textMuted(context).withValues(alpha: 0.6),
                 ),
               ],
