@@ -611,21 +611,15 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                 );
               }
 
-              const minTableWidth = 820.0;
-              final effectiveWidth = max(constraints.maxWidth, minTableWidth);
-              final dynamicSpacing = ((effectiveWidth - 680) / 10).clamp(8.0, 22.0);
-
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minWidth: effectiveWidth),
-                  child: DataTable(
-                    showCheckboxColumn: false,
-                    horizontalMargin: 12,
-                    columnSpacing: dynamicSpacing,
-                    headingRowHeight: 40,
-                    dataRowMinHeight: 42,
-                    dataRowMaxHeight: 48,
+              return SizedBox(
+                width: constraints.maxWidth,
+                child: DataTable(
+                  showCheckboxColumn: false,
+                  horizontalMargin: 8,
+                  columnSpacing: 8,
+                  headingRowHeight: 42,
+                  dataRowMinHeight: 42,
+                  dataRowMaxHeight: 64,
                     headingRowColor: WidgetStateProperty.all(
                       isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
                     ),
@@ -839,8 +833,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                             );
                           }).toList(),
                   ),
-                ),
-              );
+                );
             },
           ),
 

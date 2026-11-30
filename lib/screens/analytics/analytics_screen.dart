@@ -577,18 +577,16 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               return _tableSortAscending ? cmp : -cmp;
                             });
 
-                            return SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                                child: DataTable(
-                                  sortColumnIndex: _tableSortColumnIndex,
-                                  sortAscending: _tableSortAscending,
-                                  headingRowHeight: 44,
-                                  dataRowMinHeight: 48,
-                                  dataRowMaxHeight: 52,
-                                  horizontalMargin: 16,
-                                  columnSpacing: 18,
+                            return SizedBox(
+                              width: constraints.maxWidth,
+                              child: DataTable(
+                                sortColumnIndex: _tableSortColumnIndex,
+                                sortAscending: _tableSortAscending,
+                                headingRowHeight: 44,
+                                dataRowMinHeight: 48,
+                                dataRowMaxHeight: 68,
+                                horizontalMargin: 10,
+                                columnSpacing: 10,
                                   headingRowColor: WidgetStateProperty.all(AppTheme.tableHeaderBg(context)),
                                   columns: [
                                     DataColumn(
@@ -726,8 +724,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                     );
                                   }).toList(),
                                 ),
-                              ),
-                            );
+                              );
                           },
                         ),
                 ],

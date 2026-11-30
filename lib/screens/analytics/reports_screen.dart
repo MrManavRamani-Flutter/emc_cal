@@ -242,14 +242,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       )
                     : LayoutBuilder(
                         builder: (context, constraints) {
-                          return SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                              child: DataTable(
-                                headingRowHeight: 44,
-                                dataRowMinHeight: 42,
-                                dataRowMaxHeight: 42,
+                          return SizedBox(
+                            width: constraints.maxWidth,
+                            child: DataTable(
+                              columnSpacing: 12,
+                              horizontalMargin: 12,
+                              headingRowHeight: 44,
+                              dataRowMinHeight: 42,
+                              dataRowMaxHeight: 56,
                                 headingRowColor: WidgetStateProperty.all(isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
                                 columns: [
                                   DataColumn(label: Text('Machine No.', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy))),
@@ -288,8 +288,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                   ),
                                 ],
                               ),
-                            ),
-                          );
+                            );
                         },
                       ),
               ],

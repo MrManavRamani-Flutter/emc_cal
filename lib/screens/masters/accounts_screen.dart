@@ -500,17 +500,16 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   ),
                 ),
 
-                // Table Data
+                // Table Data (Full-width, zero horizontal scroll)
                 LayoutBuilder(
                   builder: (context, constraints) {
-                    final dynamicSpacing = ((constraints.maxWidth - 680) / 9).clamp(10.0, 26.0);
-                    return SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                        child: DataTable(
-                          columnSpacing: dynamicSpacing,
-                          horizontalMargin: 12,
+                    return SizedBox(
+                      width: constraints.maxWidth,
+                      child: DataTable(
+                        columnSpacing: 10,
+                        horizontalMargin: 12,
+                        dataRowMinHeight: 48,
+                        dataRowMaxHeight: 68,
                           sortColumnIndex: _sortColumnIndex,
                           sortAscending: _sortAscending,
                           headingRowColor: WidgetStateProperty.all(
@@ -737,8 +736,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                             );
                           }).toList(),
                         ),
-                      ),
-                    );
+                      );
                   },
                 ),
               ],

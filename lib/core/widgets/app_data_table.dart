@@ -73,14 +73,7 @@ class AppDataTable extends StatelessWidget {
         border: Border.all(color: border),
       ),
       clipBehavior: Clip.antiAlias,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final effectiveWidth = constraints.maxWidth > minWidth ? constraints.maxWidth : minWidth;
-          return SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minWidth: effectiveWidth),
-              child: Column(
+      child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Header Row
@@ -91,6 +84,8 @@ class AppDataTable extends StatelessWidget {
                   children: columns.map((col) {
                     final cell = Text(
                       col.label,
+                      maxLines: 2,
+                      softWrap: true,
                       textAlign: col.textAlign,
                       style: TextStyle(
                         fontSize: 12,
@@ -146,10 +141,6 @@ class AppDataTable extends StatelessWidget {
               }),
             ],
           ),
-            ),
-          );
-        },
-      ),
     );
   }
 }

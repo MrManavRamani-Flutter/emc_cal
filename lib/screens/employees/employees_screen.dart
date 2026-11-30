@@ -1086,253 +1086,226 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
           ),
           Divider(height: 1, thickness: 1, color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
 
-          // Master Table
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final dynamicSpacing = ((constraints.maxWidth - 750) / 10).clamp(10.0, 24.0);
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                  child: DataTable(
-                    sortColumnIndex: _empSortColumnIndex,
-                    sortAscending: _empSortAscending,
-                    headingRowColor: WidgetStateProperty.all(isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9)),
-                    headingTextStyle: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                      color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF334155),
+          // Master Table (Full-width, zero horizontal scroll, 2-line wrap)
+          Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+                child: Row(
+                  children: [
+                    _empSortHeader('#', 0, flex: 4, isDark: isDark),
+                    _empSortHeader('Employee\nName', 1, flex: 15, isDark: isDark),
+                    _empSortHeader('Role', 2, flex: 10, isDark: isDark),
+                    _empSortHeader('Phone', 3, flex: 10, isDark: isDark),
+                    _empSortHeader('Salary\n(₹)', 4, flex: 9, alignRight: true, isDark: isDark),
+                    _empSortHeader('Total All\nAdvances (₹)', 5, flex: 10, alignRight: true, isDark: isDark),
+                    _empSortHeader('Salary Deduct\nAdvance (₹)', 6, flex: 11, alignRight: true, isDark: isDark),
+                    _empSortHeader('Net Due\n(₹)', 7, flex: 9, alignRight: true, isDark: isDark),
+                    _empSortHeader('Status', 8, flex: 7, isDark: isDark, center: true),
+                    SizedBox(
+                      width: 108,
+                      child: Text(
+                        'Action',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11.5,
+                          color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF334155),
+                        ),
+                      ),
                     ),
-                    dataRowMinHeight: 52,
-                    dataRowMaxHeight: 56,
-                    columnSpacing: dynamicSpacing,
-                    horizontalMargin: 12,
-              columns: [
-                DataColumn(
-                  label: const Text('#'),
-                  onSort: (idx, asc) => setState(() {
-                    _empSortColumnIndex = idx;
-                    _empSortAscending = asc;
-                  }),
+                  ],
                 ),
-                DataColumn(
-                  label: Text(AppStrings.t(lang, en: 'Employee Name', gu: 'કર્મચારી નામ', hi: 'कर्मचारी का नाम')),
-                  onSort: (idx, asc) => setState(() {
-                    _empSortColumnIndex = idx;
-                    _empSortAscending = asc;
-                  }),
-                ),
-                DataColumn(
-                  label: Text(AppStrings.t(lang, en: 'Role', gu: 'રોલ', hi: 'भूमिका')),
-                  onSort: (idx, asc) => setState(() {
-                    _empSortColumnIndex = idx;
-                    _empSortAscending = asc;
-                  }),
-                ),
-                DataColumn(
-                  label: Text(AppStrings.t(lang, en: 'Phone', gu: 'મોબાઇલ', hi: 'फ़ोन')),
-                  onSort: (idx, asc) => setState(() {
-                    _empSortColumnIndex = idx;
-                    _empSortAscending = asc;
-                  }),
-                ),
-                DataColumn(
-                  numeric: true,
-                  label: Text(AppStrings.t(lang, en: 'Salary (₹)', gu: 'માસિક પગાર (₹)', hi: 'मासिक वेतन (₹)')),
-                  onSort: (idx, asc) => setState(() {
-                    _empSortColumnIndex = idx;
-                    _empSortAscending = asc;
-                  }),
-                ),
-                DataColumn(
-                  numeric: true,
-                  label: Text(AppStrings.t(lang, en: 'Total All Advances (₹)', gu: 'કુલ ઐતિહાસિક ઉપાડ (₹)', hi: 'कुल अग्रिम (₹)')),
-                  onSort: (idx, asc) => setState(() {
-                    _empSortColumnIndex = idx;
-                    _empSortAscending = asc;
-                  }),
-                ),
-                DataColumn(
-                  numeric: true,
-                  label: Text(AppStrings.t(lang, en: 'Salary Deduct Advance (₹)', gu: 'પગાર કપાત ઉપાડ (₹)', hi: 'वेतन कटौती अग्रिम (₹)')),
-                  onSort: (idx, asc) => setState(() {
-                    _empSortColumnIndex = idx;
-                    _empSortAscending = asc;
-                  }),
-                ),
-                DataColumn(
-                  numeric: true,
-                  label: Text(AppStrings.t(lang, en: 'Net Due (₹)', gu: 'ચૂકવવાપાત્ર ચોખ્ખો પગાર (₹)', hi: 'देय शुद्ध वेतन (₹)')),
-                  onSort: (idx, asc) => setState(() {
-                    _empSortColumnIndex = idx;
-                    _empSortAscending = asc;
-                  }),
-                ),
-                DataColumn(
-                  label: Text(AppStrings.t(lang, en: 'Status', gu: 'સ્ટેટસ', hi: 'स्थिति')),
-                  onSort: (idx, asc) => setState(() {
-                    _empSortColumnIndex = idx;
-                    _empSortAscending = asc;
-                  }),
-                ),
-                DataColumn(label: Text(AppStrings.t(lang, en: 'Action', gu: 'એક્શન', hi: 'कार्रवाई'))),
-              ],
-              rows: employees.asMap().entries.map((entry) {
+              ),
+              ...employees.asMap().entries.map((entry) {
                 final index = entry.key;
                 final emp = entry.value;
-
                 final allTimeUpad = emp.id != null ? provider.getEmployeeAllTimeTotalUpad(emp.id!) : 0.0;
                 final pendingUpad = emp.id != null ? provider.getEmployeeTotalUpad(emp.id!, unsettledOnly: true) : 0.0;
                 final netSalary = provider.getEmployeeRemainingSalary(emp);
                 final isNegative = (emp.monthlySalary - pendingUpad) < 0;
+                final rowBg = index.isOdd
+                    ? (isDark ? AppTheme.darkSurfaceSubtle.withValues(alpha: 0.6) : const Color(0xFFF8FAFC))
+                    : Colors.transparent;
 
-                return DataRow(
-                  color: WidgetStateProperty.resolveWith<Color?>((states) {
-                    if (index.isOdd) {
-                      return isDark
-                          ? AppTheme.darkSurfaceSubtle.withValues(alpha: 0.6)
-                          : const Color(0xFFF8FAFC);
-                    }
-                    return null;
-                  }),
-                  cells: [
-                    DataCell(Text(
-                      '${index + 1}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                        color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: rowBg,
+                    border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 4,
+                        child: Text(
+                          '${index + 1}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                          ),
+                        ),
                       ),
-                    )),
-                    DataCell(
-                      Row(
-                        children: [
-                          Container(
-                            width: 28,
-                            height: 28,
+                      Expanded(
+                        flex: 15,
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 26,
+                              height: 26,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF4F46E5),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                emp.name.isNotEmpty ? emp.name[0].toUpperCase() : 'E',
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                emp.name,
+                                maxLines: 2,
+                                softWrap: true,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12.5,
+                                  color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        flex: 10,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF4F46E5),
+                              color: isDark ? const Color(0xFF1E1B4B) : const Color(0xFFEEF2FF),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            alignment: Alignment.center,
                             child: Text(
-                              emp.name.isNotEmpty ? emp.name[0].toUpperCase() : 'E',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                              emp.role.trim().toUpperCase(),
+                              maxLines: 2,
+                              softWrap: true,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.bold,
+                                color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4F46E5),
+                              ),
                             ),
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            emp.name,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                              color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 10,
+                        child: Text(
+                          emp.phone.isEmpty ? '—' : emp.phone,
+                          maxLines: 2,
+                          softWrap: true,
+                          style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 9,
+                        child: Text(
+                          '₹${emp.monthlySalary.toStringAsFixed(0)}',
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: Color(0xFF059669)),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 10,
+                        child: Text(
+                          '₹${allTimeUpad.toStringAsFixed(0)}',
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: Color(0xFF7C3AED)),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 11,
+                        child: Text(
+                          '₹${pendingUpad.toStringAsFixed(0)}',
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: Color(0xFFD97706)),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 9,
+                        child: Text(
+                          '₹${netSalary.toStringAsFixed(0)}',
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 13,
+                            color: isNegative ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 7,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: emp.isActive
+                                  ? (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.4) : const Color(0xFFECFDF5))
+                                  : (isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.4) : const Color(0xFFFEF2F2)),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              emp.isActive ? 'Active' : 'Inactive',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: emp.isActive ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                              ),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    DataCell(
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF1E1B4B) : const Color(0xFFEEF2FF),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          emp.role.trim().toUpperCase(),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4F46E5),
-                          ),
                         ),
                       ),
-                    ),
-                    DataCell(Text(
-                      emp.phone.isEmpty ? '—' : emp.phone,
-                      style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
-                    )),
-                    DataCell(
-                      Text(
-                        '₹${emp.monthlySalary.toStringAsFixed(0)}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF059669)),
-                      ),
-                    ),
-                    DataCell(
-                      Text(
-                        '₹${allTimeUpad.toStringAsFixed(0)}',
-                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF7C3AED)),
-                      ),
-                    ),
-                    DataCell(
-                      Text(
-                        '₹${pendingUpad.toStringAsFixed(0)}',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFFD97706)),
-                      ),
-                    ),
-                    DataCell(
-                      Text(
-                        '₹${netSalary.toStringAsFixed(0)}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 14,
-                          color: isNegative ? const Color(0xFFDC2626) : const Color(0xFF2563EB),
+                      SizedBox(
+                        width: 108,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                              icon: const Icon(Icons.receipt_long_rounded, color: Color(0xFF6366F1), size: 17),
+                              tooltip: 'View Statement',
+                              onPressed: () => _openEmployeeKhata(emp),
+                            ),
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                              icon: const Icon(Icons.payments_rounded, color: Color(0xFFD97706), size: 17),
+                              tooltip: 'Add Advance',
+                              onPressed: () => _openAddUpadDialog(emp),
+                            ),
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                              icon: const Icon(Icons.price_check_rounded, color: Color(0xFF059669), size: 17),
+                              tooltip: 'Settle Salary',
+                              onPressed: () => _openSettlementDialog(emp),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                    DataCell(
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: emp.isActive
-                              ? (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.4) : const Color(0xFFECFDF5))
-                              : (isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.4) : const Color(0xFFFEF2F2)),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          emp.isActive ? 'Active' : 'Inactive',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: emp.isActive ? const Color(0xFF10B981) : const Color(0xFFEF4444),
-                          ),
-                        ),
-                      ),
-                    ),
-                    DataCell(
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // View Khata
-                          IconButton(
-                            icon: const Icon(Icons.receipt_long_rounded, color: Color(0xFF6366F1), size: 18),
-                            tooltip: AppStrings.t(lang, en: 'View Statement', gu: 'ખાતાવહી સ્ટેટમેન્ટ', hi: 'खाताबही विवरण'),
-                            onPressed: () => _openEmployeeKhata(emp),
-                          ),
-                          // Add Upad
-                          IconButton(
-                            icon: const Icon(Icons.payments_rounded, color: Color(0xFFD97706), size: 18),
-                            tooltip: AppStrings.t(lang, en: 'Add Advance', gu: 'ઉપાડ આપો', hi: 'अग्रिम दें'),
-                            onPressed: () => _openAddUpadDialog(emp),
-                          ),
-                          // Settle
-                          IconButton(
-                            icon: const Icon(Icons.price_check_rounded, color: Color(0xFF059669), size: 18),
-                            tooltip: AppStrings.t(lang, en: 'Settle Salary', gu: 'પગાર ચૂકવો અને હિસાબ કરો', hi: 'वेतन निपटान करें'),
-                            onPressed: () => _openSettlementDialog(emp),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 );
-              }).toList(),
-            ),
+              }),
+            ],
           ),
-        );
-      },
-    ),
 
           // Grand Total Footer
           Container(
@@ -1592,196 +1565,292 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                     ),
                   ),
                 )
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    final dynamicSpacing = ((constraints.maxWidth - 550) / 7).clamp(12.0, 32.0);
-                    return SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                        child: DataTable(
-                          sortColumnIndex: _upadSortColumnIndex,
-                          sortAscending: _upadSortAscending,
-                          headingRowColor: WidgetStateProperty.all(isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9)),
-                          headingTextStyle: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12,
-                            color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF334155),
-                          ),
-                          dataRowMinHeight: 48,
-                          dataRowMaxHeight: 52,
-                          columnSpacing: dynamicSpacing,
-                          horizontalMargin: 16,
-                    columns: [
-                      DataColumn(
-                        label: const Text('#'),
-                        onSort: (idx, asc) => setState(() {
-                          _upadSortColumnIndex = idx;
-                          _upadSortAscending = asc;
-                        }),
-                      ),
-                      DataColumn(
-                        label: Text(AppStrings.t(lang, en: 'Date', gu: 'તારીખ', hi: 'तारीख')),
-                        onSort: (idx, asc) => setState(() {
-                          _upadSortColumnIndex = idx;
-                          _upadSortAscending = asc;
-                        }),
-                      ),
-                      DataColumn(
-                        label: Text(AppStrings.t(lang, en: 'Employee Name', gu: 'કર્મચારી નામ', hi: 'कर्मचारी नाम')),
-                        onSort: (idx, asc) => setState(() {
-                          _upadSortColumnIndex = idx;
-                          _upadSortAscending = asc;
-                        }),
-                      ),
-                      DataColumn(
-                        numeric: true,
-                        label: Text(AppStrings.t(lang, en: 'Advance Amount (₹)', gu: 'ઉપાડ રકમ (₹)', hi: 'अग्रिम राशि (₹)')),
-                        onSort: (idx, asc) => setState(() {
-                          _upadSortColumnIndex = idx;
-                          _upadSortAscending = asc;
-                        }),
-                      ),
-                      DataColumn(
-                        label: Text(AppStrings.t(lang, en: 'Notes / Reason', gu: 'વિગત / કારણ', hi: 'विवरण / कारण')),
-                        onSort: (idx, asc) => setState(() {
-                          _upadSortColumnIndex = idx;
-                          _upadSortAscending = asc;
-                        }),
-                      ),
-                      DataColumn(
-                        label: Text(AppStrings.t(lang, en: 'Status', gu: 'સ્થિતિ', hi: 'स्थिति')),
-                        onSort: (idx, asc) => setState(() {
-                          _upadSortColumnIndex = idx;
-                          _upadSortAscending = asc;
-                        }),
-                      ),
-                      DataColumn(label: Text(AppStrings.t(lang, en: 'Action', gu: 'એક્શન', hi: 'कार्रवाई'))),
-                    ],
-                    rows: filteredUpads.asMap().entries.map((entry) {
-                      final index = entry.key;
-                      final upad = entry.value;
-
-                      return DataRow(
-                        color: WidgetStateProperty.resolveWith<Color?>((states) {
-                          if (index.isOdd) {
-                            return isDark
-                                ? AppTheme.darkSurfaceSubtle.withValues(alpha: 0.6)
-                                : const Color(0xFFF8FAFC);
-                          }
-                          return null;
-                        }),
-                        cells: [
-                          DataCell(Text(
-                            '${index + 1}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                              color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
-                            ),
-                          )),
-                          DataCell(Text(
-                            DateFormat('dd-MM-yyyy').format(upad.date),
-                            style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF334155)),
-                          )),
-                          DataCell(Text(
-                            upad.employeeName,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                              color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
-                            ),
-                          )),
-                          DataCell(
-                            Text(
-                              '₹${upad.amount.toStringAsFixed(0)}',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFFD97706)),
-                            ),
-                          ),
-                          DataCell(Text(
-                            upad.notes.isEmpty ? '—' : upad.notes,
-                            style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
-                          )),
-                          DataCell(
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: upad.isSettled
-                                    ? const Color(0xFF059669).withValues(alpha: 0.15)
-                                    : const Color(0xFFD97706).withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(6),
-                                border: Border.all(
-                                  color: upad.isSettled ? const Color(0xFF059669) : const Color(0xFFD97706),
-                                  width: 0.8,
-                                ),
+              : Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+                      child: Row(
+                        children: [
+                          _upadSortHeader('#', 0, flex: 5, isDark: isDark),
+                          _upadSortHeader('Date', 1, flex: 11, isDark: isDark),
+                          _upadSortHeader('Employee\nName', 2, flex: 18, isDark: isDark),
+                          _upadSortHeader('Advance\nAmount (₹)', 3, flex: 13, alignRight: true, isDark: isDark),
+                          _upadSortHeader('Notes / Reason', 4, flex: 26, isDark: isDark),
+                          _upadSortHeader('Status', 5, flex: 10, isDark: isDark, center: true),
+                          SizedBox(
+                            width: 84,
+                            child: Text(
+                              'Action',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11.5,
+                                color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF334155),
                               ),
-                              child: Text(
-                                upad.isSettled
-                                    ? AppStrings.t(lang, en: 'Settled', gu: 'ચૂકતે', hi: 'निपटारा')
-                                    : AppStrings.t(lang, en: 'Pending', gu: 'પેન્ડિંગ', hi: 'लंबित'),
-                                style: TextStyle(
-                                  color: upad.isSettled ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ),
-                          DataCell(
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.chat_bubble_rounded, size: 19, color: Color(0xFF25D366)),
-                                  tooltip: AppStrings.t(lang,
-                                      en: 'Send Receipt via WhatsApp',
-                                      gu: 'WhatsApp પર રસીદ મોકલો',
-                                      hi: 'WhatsApp पर रसीद भेजें'),
-                                  onPressed: () => _sendUpadWhatsApp(upad),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),
-                                  tooltip: AppStrings.t(lang, en: 'Delete Advance', gu: 'ઉપાડ રદ કરો', hi: 'अग्रिम हटाएं'),
-                                  onPressed: () async {
-                                    final confirm = await showDialog<bool>(
-                                      context: context,
-                                      builder: (ctx) => AlertDialog(
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                                        title: Text(AppStrings.t(lang, en: 'Delete Advance', gu: 'ઉપાડ રદ કરો', hi: 'अग्रिम हटाएं')),
-                                        content: Text(AppStrings.t(lang,
-                                            en: 'Do you want to move advance ₹${upad.amount.toStringAsFixed(0)} to Recycle Bin?',
-                                            gu: 'શું તમે ₹${upad.amount.toStringAsFixed(0)} નો ઉપાડ રીસાયકલ બિનમાં મોકલવા માંગો છો?',
-                                            hi: 'क्या आप ₹${upad.amount.toStringAsFixed(0)} का अग्रिम रीसायकल बिन में भेजना चाहते हैं?')),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () => Navigator.of(ctx).pop(false),
-                                            child: Text(AppStrings.t(lang, en: 'No', gu: 'ના', hi: 'नहीं')),
-                                          ),
-                                          ElevatedButton(
-                                            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
-                                            onPressed: () => Navigator.of(ctx).pop(true),
-                                            child: Text(AppStrings.t(lang, en: 'Yes, Delete', gu: 'હા, રદ કરો', hi: 'हाँ, हटाएं')),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                    if (confirm == true && upad.id != null) {
-                                      await provider.deleteEmployeeUpad(upad.id!);
-                                    }
-                                  },
-                                ),
-                              ],
                             ),
                           ),
                         ],
-                      );
-                    }).toList(),
-                        ),
                       ),
-                    );
-                  },
+                    ),
+                    ...filteredUpads.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final upad = entry.value;
+                      final rowBg = index.isOdd
+                          ? (isDark ? AppTheme.darkSurfaceSubtle.withValues(alpha: 0.6) : const Color(0xFFF8FAFC))
+                          : Colors.transparent;
+
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: rowBg,
+                          border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: Text(
+                                '${index + 1}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                  color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 11,
+                              child: Text(
+                                DateFormat('dd-MM-yyyy').format(upad.date),
+                                style: TextStyle(fontSize: 12.5, color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF334155)),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 18,
+                              child: Text(
+                                upad.employeeName,
+                                maxLines: 2,
+                                softWrap: true,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12.5,
+                                  color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 13,
+                              child: Text(
+                                '₹${upad.amount.toStringAsFixed(0)}',
+                                textAlign: TextAlign.right,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFFD97706)),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 26,
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 10),
+                                child: Text(
+                                  upad.notes.isEmpty ? '—' : upad.notes,
+                                  maxLines: 2,
+                                  softWrap: true,
+                                  style: TextStyle(fontSize: 12.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 10,
+                              child: Center(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: upad.isSettled
+                                        ? const Color(0xFF059669).withValues(alpha: 0.15)
+                                        : const Color(0xFFD97706).withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(6),
+                                    border: Border.all(
+                                      color: upad.isSettled ? const Color(0xFF059669) : const Color(0xFFD97706),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    upad.isSettled ? 'Settled' : 'Pending',
+                                    style: TextStyle(
+                                      color: upad.isSettled ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 84,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  IconButton(
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                    icon: const Icon(Icons.chat_bubble_rounded, size: 18, color: Color(0xFF25D366)),
+                                    tooltip: 'Send Receipt via WhatsApp',
+                                    onPressed: () => _sendUpadWhatsApp(upad),
+                                  ),
+                                  IconButton(
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                    icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),
+                                    tooltip: 'Delete Advance',
+                                    onPressed: () async {
+                                      final confirm = await showDialog<bool>(
+                                        context: context,
+                                        builder: (ctx) => AlertDialog(
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                          title: const Text('Delete Advance'),
+                                          content: Text('Do you want to move advance ₹${upad.amount.toStringAsFixed(0)} to Recycle Bin?'),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () => Navigator.of(ctx).pop(false),
+                                              child: const Text('No'),
+                                            ),
+                                            ElevatedButton(
+                                              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+                                              onPressed: () => Navigator.of(ctx).pop(true),
+                                              child: const Text('Yes, Delete'),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                      if (confirm == true && upad.id != null) {
+                                        await provider.deleteEmployeeUpad(upad.id!);
+                                      }
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                  ],
                 ),
         ],
+      ),
+    );
+  }
+
+  Widget _empSortHeader(
+    String label,
+    int colIndex, {
+    required int flex,
+    required bool isDark,
+    bool alignRight = false,
+    bool center = false,
+  }) {
+    final active = _empSortColumnIndex == colIndex;
+    return Expanded(
+      flex: flex,
+      child: InkWell(
+        onTap: () => setState(() {
+          if (_empSortColumnIndex == colIndex) {
+            _empSortAscending = !_empSortAscending;
+          } else {
+            _empSortColumnIndex = colIndex;
+            _empSortAscending = true;
+          }
+        }),
+        child: Row(
+          mainAxisAlignment: center
+              ? MainAxisAlignment.center
+              : (alignRight ? MainAxisAlignment.end : MainAxisAlignment.start),
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 2,
+                softWrap: true,
+                textAlign: center
+                    ? TextAlign.center
+                    : (alignRight ? TextAlign.right : TextAlign.left),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 11.5,
+                  height: 1.15,
+                  color: active
+                      ? const Color(0xFF4F46E5)
+                      : (isDark ? AppTheme.darkTextSecondary : const Color(0xFF334155)),
+                ),
+              ),
+            ),
+            if (active) ...[
+              const SizedBox(width: 2),
+              Icon(
+                _empSortAscending ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+                size: 12,
+                color: const Color(0xFF4F46E5),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _upadSortHeader(
+    String label,
+    int colIndex, {
+    required int flex,
+    required bool isDark,
+    bool alignRight = false,
+    bool center = false,
+  }) {
+    final active = _upadSortColumnIndex == colIndex;
+    return Expanded(
+      flex: flex,
+      child: InkWell(
+        onTap: () => setState(() {
+          if (_upadSortColumnIndex == colIndex) {
+            _upadSortAscending = !_upadSortAscending;
+          } else {
+            _upadSortColumnIndex = colIndex;
+            _upadSortAscending = true;
+          }
+        }),
+        child: Row(
+          mainAxisAlignment: center
+              ? MainAxisAlignment.center
+              : (alignRight ? MainAxisAlignment.end : MainAxisAlignment.start),
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 2,
+                softWrap: true,
+                textAlign: center
+                    ? TextAlign.center
+                    : (alignRight ? TextAlign.right : TextAlign.left),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 11.5,
+                  height: 1.15,
+                  color: active
+                      ? const Color(0xFF4F46E5)
+                      : (isDark ? AppTheme.darkTextSecondary : const Color(0xFF334155)),
+                ),
+              ),
+            ),
+            if (active) ...[
+              const SizedBox(width: 2),
+              Icon(
+                _upadSortAscending ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+                size: 12,
+                color: const Color(0xFF4F46E5),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

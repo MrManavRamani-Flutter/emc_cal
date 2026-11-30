@@ -1432,28 +1432,28 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               ),
             ),
 
-            // DataTable for Search Results
+            // DataTable for Search Results (Full-width, zero horizontal scroll)
             LayoutBuilder(
               builder: (context, constraints) {
-                return SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                    child: DataTable(
-                      showCheckboxColumn: false,
-                      sortColumnIndex: _searchSortColumnIndex,
-                      sortAscending: _searchSortAscending,
-                      headingRowColor: WidgetStateProperty.all(
-                        isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-                      ),
-                      dataRowColor: WidgetStateProperty.resolveWith<Color>((states) {
-                        if (states.contains(WidgetState.selected)) {
-                          return accent.withValues(alpha: 0.12);
-                        }
-                        return Colors.transparent;
-                      }),
-                      columnSpacing: 18,
-                      horizontalMargin: 16,
+                return SizedBox(
+                  width: constraints.maxWidth,
+                  child: DataTable(
+                    showCheckboxColumn: false,
+                    sortColumnIndex: _searchSortColumnIndex,
+                    sortAscending: _searchSortAscending,
+                    headingRowColor: WidgetStateProperty.all(
+                      isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                    ),
+                    dataRowColor: WidgetStateProperty.resolveWith<Color>((states) {
+                      if (states.contains(WidgetState.selected)) {
+                        return accent.withValues(alpha: 0.12);
+                      }
+                      return Colors.transparent;
+                    }),
+                    columnSpacing: 8,
+                    horizontalMargin: 8,
+                    dataRowMinHeight: 46,
+                    dataRowMaxHeight: 68,
                       columns: [
                         DataColumn(
                           onSort: (idx, asc) => setState(() {
@@ -1762,8 +1762,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                         );
                       }).toList(),
                     ),
-                  ),
-                );
+                  );
               },
             ),
 
