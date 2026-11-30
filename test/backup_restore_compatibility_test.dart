@@ -2,6 +2,10 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:emb_cal/data/database_helper.dart';
+import 'package:emb_cal/models/bank_account_model.dart';
+import 'package:emb_cal/models/customer_order_model.dart';
+import 'package:emb_cal/models/production_record.dart';
+import 'package:emb_cal/models/supplier_product.dart';
 
 void main() {
   setUpAll(() {
@@ -261,7 +265,142 @@ void main() {
       expect(decoded['materials'], isA<List>()); // Legacy key included
       expect(decoded['material_products'], isA<List>());
       expect(decoded['suppliers'], isA<List>());
+      expect(decoded['supplier_products'], isA<List>());
+      expect(decoded['customer_orders'], isA<List>());
+      expect(decoded['bank_accounts'], isA<List>());
       expect(decoded['settings'], isA<Map>());
+    });
+
+    test('6. Round-trip export & restore preserves supplier_products, customer_orders, bank_accounts & extended production fields', () async {
+      await dbHelper.insertRecord(ProductionRecord(
+        date: DateTime(2026, 11, 30),
+        designNo: 'D-901',
+        machineNo: 'M-01',
+        totalStitch: 15000,
+        finalStitch: 15.0,
+        rate: 0.5,
+        amount: 7.5,
+        heads: 12,
+        finalAmount: 90.0,
+        accountName: '400 Area',
+        shift: 'Day',
+        operatorName: 'Ramesh',
+        frame: '18x12',
+        threadBreakingCount: 3,
+        embDesignTime: '01:25',
+      ));
+
+      await dbHelper.insertSupplierProduct(SupplierProduct(
+        supplierName: 'Shree Sequence',
+        productName: '3mm Golden Sequence',
+        category: 'Sequence',
+        rate: 120.0,
+        mtr: 100.0,
+        mm: 3.0,
+        defaultQty: 10.0,
+        unit: 'roll',
+      ));
+
+      await dbHelper.insertCustomerOrder(CustomerOrderModel(
+        customerName: 'Aarav Tex',
+        orderDate: DateTime(2026, 11, 28),
+        deliveryDate: DateTime(2026, 12, 5),
+        designNo: 'D-901',
+        totalQty: 500,
+        completedQty: 150,
+        unit: 'pcs',
+        rate: 45.0,
+        budget: 22500.0,
+        status: 'In Progress',
+      ));
+
+      await dbHelper.insertBankAccount(BankAccountModel(
+        bankName: 'HDFC Bank',
+        holderName: 'OM MAVTAR GROUP',
+        accountNumber: '1234567890',
+        upiId: 'ommavtar@hdfc',
+      ));
+
+      final exported = await dbHelper.exportBackupJson();
+
+      // Wipe and restore from exported JSON
+      await dbHelper.resetToSampleData();
+      await dbHelper.restoreFromJson(exported);
+
+      final records = await dbHelper.getRecords();
+      final rec = records.firstWhere((r) => r.designNo == 'D-901');
+      expect(rec.operatorName, 'Ramesh');
+      expect(rec.frame, '18x12');
+      expect(rec.threadBreakingCount, 3);
+      expect(rec.embDesignTime, '01:25');
+
+      final spList = await dbHelper.getSupplierProducts();
+      expect(spList.any((s) => s.supplierName == 'Shree Sequence' && s.productName == '3mm Golden Sequence'), isTrue);
+
+      final orders = await dbHelper.getCustomerOrders();
+      final ord = orders.firstWhere((o) => o.customerName == 'Aarav Tex' && o.designNo == 'D-901');
+      expect(ord.deliveryDate, DateTime(2026, 12, 5));
+      expect(ord.budget, 22500.0);
+
+      final banks = await dbHelper.getBankAccounts();
+      expect(banks.any((b) => b.bankName == 'HDFC Bank' && b.upiId == 'ommavtar@hdfc'), isTrue);
+    });
+
+    test('7. Old backup schema (without supplier_products, customer_orders, bank_accounts, or new production columns) restores cleanly', () async {
+      final oldBackupPayload = {
+        'app': 'OM MAVTAR GROUP',
+        'version': '1.0.0',
+        'exported_at': '2026-11-30T16:45:32.000',
+        'accounts': [
+          {'id': 1, 'name': '400 Area', 'area': '400', 'display_order': 1, 'color_hex': '#2563EB', 'is_active': 1, 'notes': ''}
+        ],
+        'machines': [
+          {'id': 1, 'machine_no': 'M-01', 'name': 'M-01', 'head_capacity': 12, 'is_active': 1, 'notes': ''}
+        ],
+        'production_records': [
+          {
+            'id': 1,
+            'date': '2026-11-29',
+            'design_no': 'OLD-555',
+            'machine_no': 'M-01',
+            'total_stitch': 20000,
+            'final_stitch': 20.0,
+            'rate': 0.5,
+            'amount': 10.0,
+            'heads': 12,
+            'final_amount': 120.0,
+            'account_name': '400 Area',
+            'shift': 'Day',
+          }
+        ],
+        'material_items': [],
+        'material_products': [],
+        'suppliers': [
+          {'id': 1, 'name': 'Legacy Supplier', 'phone': '9876543210', 'city': 'Surat', 'gst_no': '', 'notes': '', 'is_active': 1, 'created_at': '2026-11-01T10:00:00'}
+        ],
+        'deleted_records': [],
+        'employees': [],
+        'employee_upads': [],
+        'whatsapp_logs': [],
+        'settings': {
+          'id': 1,
+          'company_name': 'OM MAVTAR GROUP',
+          'app_language': 'en',
+        }
+      };
+
+      await dbHelper.restoreFromJson(jsonEncode(oldBackupPayload));
+
+      final records = await dbHelper.getRecords();
+      final rec = records.firstWhere((r) => r.designNo == 'OLD-555');
+      expect(rec.operatorName, '');
+      expect(rec.frame, '');
+      expect(rec.threadBreakingCount, 0);
+      expect(rec.embDesignTime, '00:00');
+
+      expect(await dbHelper.getSupplierProducts(), isEmpty);
+      expect(await dbHelper.getCustomerOrders(), isEmpty);
+      expect(await dbHelper.getBankAccounts(), isEmpty);
     });
   });
 }

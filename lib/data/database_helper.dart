@@ -1079,8 +1079,11 @@ class DatabaseHelper {
     final whatsappLogs = await getWhatsAppLogs();
     final expenses = await getExpenses();
     final customers = await getCustomers();
+    final customerOrders = await getCustomerOrders();
     final customerBills = await getCustomerBills();
     final customerPayments = await getCustomerPayments();
+    final supplierProducts = await getSupplierProducts();
+    final bankAccounts = await getBankAccounts();
     final settings = await getSettings();
 
     final data = {
@@ -1096,14 +1099,17 @@ class DatabaseHelper {
       'materials': materials.map((m) => m.toMap()).toList(), // legacy key compatibility
       'material_products': products.map((p) => p.toMap()).toList(),
       'suppliers': suppliers.map((s) => s.toMap()).toList(),
+      'supplier_products': supplierProducts.map((sp) => sp.toMap()).toList(),
       'deleted_records': deletedRecords.map((d) => d.toMap()).toList(),
       'employees': employees.map((e) => e.toMap()).toList(),
       'employee_upads': employeeUpads.map((u) => u.toMap()).toList(),
       'whatsapp_logs': whatsappLogs.map((l) => l.toMap()).toList(),
       'expenses': expenses.map((e) => e.toMap()).toList(),
       'customers': customers.map((c) => c.toMap()).toList(),
+      'customer_orders': customerOrders.map((o) => o.toMap()).toList(),
       'customer_bills': customerBills.map((b) => b.toMap()).toList(),
       'customer_payments': customerPayments.map((p) => p.toMap()).toList(),
+      'bank_accounts': bankAccounts.map((b) => b.toMap()).toList(),
       'settings': settings.toMap(),
     };
 
@@ -1117,14 +1123,17 @@ class DatabaseHelper {
     'material_items': {'id', 'challan_no', 'supplier_name', 'date', 'category', 'product_name', 'item_type', 'mtr', 'mm', 'qty', 'rate', 'amount', 'used_qty', 'notes', 'paid_amount', 'payment_status', 'payment_date'},
     'material_products': {'id', 'name', 'category', 'default_rate', 'unit', 'default_mtr', 'default_mm', 'notes', 'is_active'},
     'suppliers': {'id', 'name', 'phone', 'city', 'gst_no', 'notes', 'is_active', 'created_at'},
+    'supplier_products': {'id', 'supplier_name', 'product_id', 'product_name', 'category', 'rate', 'mtr', 'mm', 'default_qty', 'unit', 'notes', 'is_active', 'created_at'},
     'deleted_records': {'id', 'record_type', 'record_title', 'record_subtitle', 'original_id', 'original_data', 'deleted_at', 'is_archived'},
     'employees': {'id', 'name', 'role', 'gender', 'phone', 'joining_date', 'monthly_salary', 'is_active', 'notes'},
     'employee_upads': {'id', 'employee_id', 'employee_name', 'amount', 'date', 'notes', 'is_settled'},
     'whatsapp_logs': {'id', 'employee_id', 'employee_name', 'recipient_phone', 'sender_phone', 'message', 'message_type', 'amount', 'created_at', 'status'},
     'expenses': {'id', 'date', 'category', 'amount', 'payment_mode', 'paid_to', 'notes', 'created_at'},
     'customers': {'id', 'name', 'phone', 'city', 'gst_no', 'notes', 'is_active', 'created_at'},
+    'customer_orders': {'id', 'customer_id', 'customer_name', 'order_date', 'delivery_date', 'design_no', 'total_qty', 'completed_qty', 'unit', 'rate', 'budget', 'status', 'notes', 'created_at'},
     'customer_bills': {'id', 'bill_no', 'customer_id', 'customer_name', 'date', 'total_amount', 'paid_amount', 'payment_status', 'payment_date', 'design_details', 'notes', 'created_at'},
     'customer_payments': {'id', 'bill_id', 'customer_id', 'customer_name', 'amount', 'date', 'payment_mode', 'notes', 'created_at'},
+    'bank_accounts': {'id', 'bank_name', 'holder_name', 'account_number', 'upi_id', 'is_active', 'created_at'},
     'settings': {'id', 'company_name', 'operator_name', 'currency_symbol', 'stitch_divider', 'available_rates', 'available_heads', 'default_rate', 'default_heads', 'date_format', 'auto_refresh_seconds', 'is_dark_mode', 'theme_color_hex', 'employee_roles', 'sender_phone', 'whatsapp_auto_send', 'whatsapp_message_language', 'app_language', 'font_scale'},
   };
 
@@ -1135,6 +1144,8 @@ class DatabaseHelper {
     'head_capacity',
     'total_stitch',
     'heads',
+    'thread_breaking_count',
+    'product_id',
     'original_id',
     'is_archived',
     'employee_id',
@@ -1155,9 +1166,13 @@ class DatabaseHelper {
     'mtr',
     'mm',
     'qty',
+    'default_qty',
     'used_qty',
     'paid_amount',
     'total_amount',
+    'total_qty',
+    'completed_qty',
+    'budget',
     'default_rate',
     'default_mtr',
     'default_mm',
@@ -1168,6 +1183,8 @@ class DatabaseHelper {
 
   static const _dateColumns = {
     'date',
+    'order_date',
+    'delivery_date',
     'joining_date',
     'created_at',
     'deleted_at',
@@ -1427,7 +1444,7 @@ class DatabaseHelper {
       } else if (_doubleColumns.contains(key)) {
         filtered[key] = _sanitizeDouble(val);
       } else if (_dateColumns.contains(key)) {
-        if (key == 'payment_date' && (val == null || val.toString().trim().isEmpty)) {
+        if ((key == 'payment_date' || key == 'delivery_date') && (val == null || val.toString().trim().isEmpty)) {
           filtered[key] = null;
         } else if (key == 'created_at' || key == 'deleted_at') {
           filtered[key] = val?.toString().trim();
@@ -1486,6 +1503,7 @@ class DatabaseHelper {
     }
 
     final db = await database;
+    await _ensureMigration(db);
 
     await db.transaction((txn) async {
       // Check if system currently has any existing transactional records
@@ -1505,14 +1523,17 @@ class DatabaseHelper {
         await txn.delete('material_items');
         await txn.delete('material_products');
         await txn.delete('suppliers');
+        await txn.delete('supplier_products');
         await txn.delete('deleted_records');
         await txn.delete('employees');
         await txn.delete('employee_upads');
         await txn.delete('whatsapp_logs');
         await txn.delete('expenses');
         await txn.delete('customers');
+        await txn.delete('customer_orders');
         await txn.delete('customer_bills');
         await txn.delete('customer_payments');
+        await txn.delete('bank_accounts');
         await txn.delete('settings');
       }
 
@@ -1653,6 +1674,10 @@ class DatabaseHelper {
               shift = 'Night';
             }
             row['shift'] = shift;
+            row.putIfAbsent('operator_name', () => '');
+            row.putIfAbsent('frame', () => '');
+            row.putIfAbsent('thread_breaking_count', () => 0);
+            row.putIfAbsent('emb_design_time', () => '00:00');
 
             if (effectiveMerge) {
               // Smart merge: check if a matching batch already exists
@@ -2097,6 +2122,76 @@ class DatabaseHelper {
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
             await txn.insert('customer_payments', row, conflictAlgorithm: ConflictAlgorithm.replace);
+          }
+        }
+      }
+
+      // 16. Supplier Products Catalog
+      final supplierProductsList = data['supplier_products'] ?? data['supplierProducts'];
+      if (supplierProductsList is List) {
+        for (final sp in supplierProductsList) {
+          if (sp is Map) {
+            final row = _filterTableColumns('supplier_products', sp);
+            final sName = (row['supplier_name'] as String? ?? '').trim();
+            final pName = (row['product_name'] as String? ?? '').trim();
+            if (sName.isEmpty || pName.isEmpty) continue;
+            row['supplier_name'] = sName;
+            row['product_name'] = pName;
+            row.putIfAbsent('category', () => 'Sequence');
+            row.putIfAbsent('rate', () => 0.0);
+            row.putIfAbsent('mtr', () => 0.0);
+            row.putIfAbsent('mm', () => 0.0);
+            row.putIfAbsent('default_qty', () => 0.0);
+            row.putIfAbsent('unit', () => 'piece');
+            row.putIfAbsent('notes', () => '');
+            row.putIfAbsent('is_active', () => 1);
+            row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
+            await txn.insert('supplier_products', row, conflictAlgorithm: ConflictAlgorithm.replace);
+          }
+        }
+      }
+
+      // 17. Customer Orders & Design Tracking
+      final customerOrdersList = data['customer_orders'] ?? data['customerOrders'];
+      if (customerOrdersList is List) {
+        for (final o in customerOrdersList) {
+          if (o is Map) {
+            final row = _filterTableColumns('customer_orders', o);
+            final cName = (row['customer_name'] as String? ?? '').trim();
+            final dNo = (row['design_no'] as String? ?? '').trim();
+            if (cName.isEmpty || dNo.isEmpty) continue;
+            row['customer_name'] = cName;
+            row['design_no'] = dNo;
+            row.putIfAbsent('order_date', () => DateTime.now().toIso8601String().split('T').first);
+            row.putIfAbsent('total_qty', () => 0.0);
+            row.putIfAbsent('completed_qty', () => 0.0);
+            row.putIfAbsent('unit', () => 'pcs');
+            row.putIfAbsent('rate', () => 0.0);
+            row.putIfAbsent('budget', () => 0.0);
+            row.putIfAbsent('status', () => 'Pending');
+            row.putIfAbsent('notes', () => '');
+            row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
+            await txn.insert('customer_orders', row, conflictAlgorithm: ConflictAlgorithm.replace);
+          }
+        }
+      }
+
+      // 18. Bank & UPI Accounts
+      final bankAccountsList = data['bank_accounts'] ?? data['bankAccounts'];
+      if (bankAccountsList is List) {
+        for (final b in bankAccountsList) {
+          if (b is Map) {
+            final row = _filterTableColumns('bank_accounts', b);
+            final bName = (row['bank_name'] as String? ?? '').trim();
+            final hName = (row['holder_name'] as String? ?? '').trim();
+            if (bName.isEmpty && hName.isEmpty) continue;
+            row['bank_name'] = bName.isEmpty ? 'Bank' : bName;
+            row['holder_name'] = hName.isEmpty ? 'OM MAVTAR GROUP' : hName;
+            row.putIfAbsent('account_number', () => '');
+            row.putIfAbsent('upi_id', () => '');
+            row.putIfAbsent('is_active', () => 1);
+            row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
+            await txn.insert('bank_accounts', row, conflictAlgorithm: ConflictAlgorithm.replace);
           }
         }
       }
