@@ -182,10 +182,11 @@ class AccountProgressCard extends StatelessWidget {
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  '${progressPercent.toStringAsFixed(1)}% factory share',
+                  '${progressPercent.toStringAsFixed(1)}% share',
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
                   textAlign: TextAlign.right,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
+                  softWrap: true,
                 ),
               ),
             ],

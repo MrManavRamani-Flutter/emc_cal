@@ -33,8 +33,14 @@ class ExcelExporter {
 
     final bool incNo = selectedColumns?['No.'] ?? true;
     final bool incDate = selectedColumns?['Date'] ?? true;
-    final bool incDesign = selectedColumns?['Design No.'] ?? true;
+    final bool incCategory = selectedColumns?['Category'] ?? true;
+    final bool incShift = selectedColumns?['Shift'] ?? true;
     final bool incMachine = selectedColumns?['Machine No.'] ?? true;
+    final bool incOperator = selectedColumns?['Operator'] ?? true;
+    final bool incFrame = selectedColumns?['Frame'] ?? true;
+    final bool incThreadBreak = selectedColumns?['Thread Break'] ?? true;
+    final bool incDesign = selectedColumns?['Design No.'] ?? true;
+    final bool incEmbTime = selectedColumns?['EMB Time'] ?? true;
     final bool incTotalStitch = selectedColumns?['Total Stitch'] ?? true;
     final bool incFinalStitch = selectedColumns?['Final Stitch'] ?? true;
     final bool incRate = selectedColumns?['Rate'] ?? true;
@@ -46,8 +52,14 @@ class ExcelExporter {
     final List<CellValue> headers = [];
     if (incNo) headers.add(TextCellValue('No.'));
     if (incDate) headers.add(TextCellValue('Date'));
-    if (incDesign) headers.add(TextCellValue('Design No.'));
+    if (incCategory) headers.add(TextCellValue('Category'));
+    if (incShift) headers.add(TextCellValue('Shift'));
     if (incMachine) headers.add(TextCellValue('Machine No.'));
+    if (incOperator) headers.add(TextCellValue('Operator'));
+    if (incFrame) headers.add(TextCellValue('Frame'));
+    if (incThreadBreak) headers.add(TextCellValue('Thread Break'));
+    if (incDesign) headers.add(TextCellValue('Design No.'));
+    if (incEmbTime) headers.add(TextCellValue('EMB Time'));
     if (incTotalStitch) headers.add(TextCellValue('Total Stitch'));
     if (incFinalStitch) headers.add(TextCellValue('Final Stitch'));
     if (incRate) headers.add(TextCellValue('Rate ($currencySymbol)'));
@@ -58,6 +70,7 @@ class ExcelExporter {
     sheet.appendRow(headers);
 
     int grandTotalStitch = 0;
+    int grandThreadBreak = 0;
     double grandTotalAmount = 0.0;
     double grandFinalAmount = 0.0;
 
@@ -65,14 +78,21 @@ class ExcelExporter {
     for (int i = 0; i < records.length; i++) {
       final r = records[i];
       grandTotalStitch += r.totalStitch;
+      grandThreadBreak += r.threadBreakingCount;
       grandTotalAmount += r.amount;
       grandFinalAmount += r.finalAmount;
 
       final List<CellValue> rowCells = [];
       if (incNo) rowCells.add(IntCellValue(i + 1));
       if (incDate) rowCells.add(TextCellValue(r.formattedDate));
-      if (incDesign) rowCells.add(TextCellValue(r.designNo));
+      if (incCategory) rowCells.add(TextCellValue(r.accountName));
+      if (incShift) rowCells.add(TextCellValue(r.shift));
       if (incMachine) rowCells.add(TextCellValue(r.machineNo));
+      if (incOperator) rowCells.add(TextCellValue(r.operatorName));
+      if (incFrame) rowCells.add(TextCellValue(r.frame));
+      if (incThreadBreak) rowCells.add(IntCellValue(r.threadBreakingCount));
+      if (incDesign) rowCells.add(TextCellValue(r.designNo));
+      if (incEmbTime) rowCells.add(TextCellValue(r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime));
       if (incTotalStitch) rowCells.add(IntCellValue(r.totalStitch));
       if (incFinalStitch) rowCells.add(DoubleCellValue(double.parse(r.finalStitch.toStringAsFixed(2))));
       if (incRate) rowCells.add(DoubleCellValue(double.parse(r.rate.toStringAsFixed(2))));
@@ -90,8 +110,14 @@ class ExcelExporter {
     final List<CellValue> totalRowCells = [];
     if (incNo) totalRowCells.add(TextCellValue('Grand Total'));
     if (incDate) totalRowCells.add(TextCellValue('${records.length} Records'));
-    if (incDesign) totalRowCells.add(TextCellValue(''));
+    if (incCategory) totalRowCells.add(TextCellValue(''));
+    if (incShift) totalRowCells.add(TextCellValue(''));
     if (incMachine) totalRowCells.add(TextCellValue(''));
+    if (incOperator) totalRowCells.add(TextCellValue(''));
+    if (incFrame) totalRowCells.add(TextCellValue(''));
+    if (incThreadBreak) totalRowCells.add(IntCellValue(grandThreadBreak));
+    if (incDesign) totalRowCells.add(TextCellValue(''));
+    if (incEmbTime) totalRowCells.add(TextCellValue(''));
     if (incTotalStitch) totalRowCells.add(IntCellValue(grandTotalStitch));
     if (incFinalStitch) totalRowCells.add(TextCellValue(''));
     if (incRate) totalRowCells.add(TextCellValue(''));

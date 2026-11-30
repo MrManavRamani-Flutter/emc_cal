@@ -1352,6 +1352,10 @@ class ProductionProvider extends ChangeNotifier {
     _materialDateFilter = 'All Time';
     _materialProductFilter = 'All Products';
     _materialSupplierFilter = 'All Suppliers';
+    _selectedExpenseCategory = 'ALL';
+    _expenseSearchQuery = '';
+    _selectedBillStatusFilter = 'ALL';
+    _billSearchQuery = '';
     notifyListeners();
   }
 
@@ -2204,8 +2208,23 @@ class ProductionProvider extends ChangeNotifier {
   }
 
   Future<void> deleteCustomerOrder(int id) async {
+    final idx = _customerOrders.indexWhere((o) => o.id == id);
     await _db.deleteCustomerOrder(id);
-    _customerOrders.removeWhere((o) => o.id == id);
+    if (idx != -1) {
+      final order = _customerOrders[idx];
+      await _db.insertDeletedRecord(
+        DeletedRecordItem(
+          recordType: 'customer_order',
+          recordTitle: 'Order: ${order.designNo}',
+          recordSubtitle: '${order.customerName} • ${order.totalQty} ${order.unit}',
+          originalId: id,
+          originalData: jsonEncode(order.toMap()),
+          deletedAt: DateTime.now(),
+        ),
+      );
+      _deletedRecords = await _db.getDeletedRecords();
+      _customerOrders.removeAt(idx);
+    }
     notifyListeners();
   }
 
@@ -2226,7 +2245,22 @@ class ProductionProvider extends ChangeNotifier {
   }
 
   Future<void> deleteBankAccount(int id) async {
+    final idx = _bankAccounts.indexWhere((b) => b.id == id);
     await _db.deleteBankAccount(id);
+    if (idx != -1) {
+      final bank = _bankAccounts[idx];
+      await _db.insertDeletedRecord(
+        DeletedRecordItem(
+          recordType: 'bank_account',
+          recordTitle: 'Bank: ${bank.bankName}',
+          recordSubtitle: '${bank.holderName}${bank.upiId.isNotEmpty ? ' • ${bank.upiId}' : ''}',
+          originalId: id,
+          originalData: jsonEncode(bank.toMap()),
+          deletedAt: DateTime.now(),
+        ),
+      );
+      _deletedRecords = await _db.getDeletedRecords();
+    }
     await loadBankAccounts();
   }
   String get selectedBillStatusFilter => _selectedBillStatusFilter;

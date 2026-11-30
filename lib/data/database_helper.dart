@@ -2207,13 +2207,17 @@ class DatabaseHelper {
       await txn.delete('material_items');
       await txn.delete('material_products');
       await txn.delete('suppliers');
+      await txn.delete('supplier_products');
       await txn.delete('deleted_records');
       await txn.delete('employees');
       await txn.delete('employee_upads');
+      await txn.delete('whatsapp_logs');
       await txn.delete('expenses');
       await txn.delete('customers');
+      await txn.delete('customer_orders');
       await txn.delete('customer_bills');
       await txn.delete('customer_payments');
+      await txn.delete('bank_accounts');
       await txn.delete('settings');
 
       for (final account in SampleData.getInitialAccounts()) {
@@ -2351,31 +2355,46 @@ class DatabaseHelper {
     await db.transaction((txn) async {
       switch (item.recordType) {
         case 'production_record':
-          final map = _filterTableColumns('production_records', Map<String, dynamic>.from(dataMap)..remove('id'));
-          await txn.insert('production_records', map);
+          final map = _filterTableColumns('production_records', Map<String, dynamic>.from(dataMap));
+          await txn.insert('production_records', map, conflictAlgorithm: ConflictAlgorithm.replace);
           break;
         case 'material_item':
-          final map = Map<String, dynamic>.from(dataMap)..remove('id');
-          await txn.insert('material_items', map);
+          final map = _filterTableColumns('material_items', Map<String, dynamic>.from(dataMap));
+          await txn.insert('material_items', map, conflictAlgorithm: ConflictAlgorithm.replace);
           break;
         case 'machine':
-          await txn.insert('machines', dataMap, conflictAlgorithm: ConflictAlgorithm.replace);
+          await txn.insert('machines', _filterTableColumns('machines', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
           break;
         case 'account':
-          await txn.insert('accounts', dataMap, conflictAlgorithm: ConflictAlgorithm.replace);
+          await txn.insert('accounts', _filterTableColumns('accounts', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
           break;
         case 'material_product':
-          final map = Map<String, dynamic>.from(dataMap)..remove('id');
-          await txn.insert('material_products', map);
+          final map = _filterTableColumns('material_products', Map<String, dynamic>.from(dataMap));
+          await txn.insert('material_products', map, conflictAlgorithm: ConflictAlgorithm.replace);
           break;
         case 'supplier':
-          await txn.insert('suppliers', dataMap, conflictAlgorithm: ConflictAlgorithm.replace);
+          await txn.insert('suppliers', _filterTableColumns('suppliers', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
           break;
         case 'employee':
-          await txn.insert('employees', dataMap, conflictAlgorithm: ConflictAlgorithm.replace);
+          await txn.insert('employees', _filterTableColumns('employees', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
           break;
         case 'employee_upad':
-          await txn.insert('employee_upads', dataMap, conflictAlgorithm: ConflictAlgorithm.replace);
+          await txn.insert('employee_upads', _filterTableColumns('employee_upads', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
+          break;
+        case 'expense':
+          await txn.insert('expenses', _filterTableColumns('expenses', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
+          break;
+        case 'customer':
+          await txn.insert('customers', _filterTableColumns('customers', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
+          break;
+        case 'customer_bill':
+          await txn.insert('customer_bills', _filterTableColumns('customer_bills', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
+          break;
+        case 'customer_order':
+          await txn.insert('customer_orders', _filterTableColumns('customer_orders', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
+          break;
+        case 'bank_account':
+          await txn.insert('bank_accounts', _filterTableColumns('bank_accounts', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
           break;
       }
       await txn.delete('deleted_records', where: 'id = ?', whereArgs: [id]);

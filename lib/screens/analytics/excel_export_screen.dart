@@ -27,8 +27,14 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
   // Column toggles
   bool _incNo = true;
   bool _incDate = true;
+  bool _incCategory = true;
+  bool _incShift = true;
   bool _incDesign = true;
   bool _incMachine = true;
+  bool _incOperator = true;
+  bool _incFrame = true;
+  bool _incThreadBreak = true;
+  bool _incEmbTime = true;
   bool _incTotalStitch = true;
   bool _incFinalStitch = true;
   bool _incRate = true;
@@ -98,8 +104,14 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
         selectedColumns: {
           'No.': _incNo,
           'Date': _incDate,
-          'Design No.': _incDesign,
+          'Category': _incCategory,
+          'Shift': _incShift,
           'Machine No.': _incMachine,
+          'Operator': _incOperator,
+          'Frame': _incFrame,
+          'Thread Break': _incThreadBreak,
+          'Design No.': _incDesign,
+          'EMB Time': _incEmbTime,
           'Total Stitch': _incTotalStitch,
           'Final Stitch': _incFinalStitch,
           'Rate': _incRate,
@@ -319,10 +331,12 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                     children: [
                       _checkItem('No.', _incNo, (v) => setState(() => _incNo = v ?? true), primaryTextColor, accent),
                       _checkItem('Date', _incDate, (v) => setState(() => _incDate = v ?? true), primaryTextColor, accent),
-                      _checkItem('Design No.', _incDesign, (v) => setState(() => _incDesign = v ?? true), primaryTextColor, accent),
+                      _checkItem('Category', _incCategory, (v) => setState(() => _incCategory = v ?? true), primaryTextColor, accent),
+                      _checkItem('Shift', _incShift, (v) => setState(() => _incShift = v ?? true), primaryTextColor, accent),
                       _checkItem('Machine No.', _incMachine, (v) => setState(() => _incMachine = v ?? true), primaryTextColor, accent),
-                      _checkItem('Total Stitch', _incTotalStitch, (v) => setState(() => _incTotalStitch = v ?? true), primaryTextColor, accent),
-                      _checkItem('Final Stitch', _incFinalStitch, (v) => setState(() => _incFinalStitch = v ?? true), primaryTextColor, accent),
+                      _checkItem('Operator', _incOperator, (v) => setState(() => _incOperator = v ?? true), primaryTextColor, accent),
+                      _checkItem('Frame', _incFrame, (v) => setState(() => _incFrame = v ?? true), primaryTextColor, accent),
+                      _checkItem('Thread Break', _incThreadBreak, (v) => setState(() => _incThreadBreak = v ?? true), primaryTextColor, accent),
                     ],
                   ),
                 ),
@@ -330,11 +344,14 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                 Expanded(
                   child: Column(
                     children: [
+                      _checkItem('Design No.', _incDesign, (v) => setState(() => _incDesign = v ?? true), primaryTextColor, accent),
+                      _checkItem('EMB Time', _incEmbTime, (v) => setState(() => _incEmbTime = v ?? true), primaryTextColor, accent),
+                      _checkItem('Total Stitch', _incTotalStitch, (v) => setState(() => _incTotalStitch = v ?? true), primaryTextColor, accent),
+                      _checkItem('Final Stitch', _incFinalStitch, (v) => setState(() => _incFinalStitch = v ?? true), primaryTextColor, accent),
                       _checkItem('Rate', _incRate, (v) => setState(() => _incRate = v ?? true), primaryTextColor, accent),
                       _checkItem('Amount', _incAmount, (v) => setState(() => _incAmount = v ?? true), primaryTextColor, accent),
                       _checkItem('Heads', _incHeads, (v) => setState(() => _incHeads = v ?? true), primaryTextColor, accent),
                       _checkItem('Final Amount', _incFinalAmount, (v) => setState(() => _incFinalAmount = v ?? true), primaryTextColor, accent),
-                      const SizedBox(height: 80),
                     ],
                   ),
                 ),

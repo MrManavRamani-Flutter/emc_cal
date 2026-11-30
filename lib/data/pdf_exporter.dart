@@ -662,7 +662,7 @@ class PdfExporter {
     String? phone,
     String? city,
     String? buyerPhone,
-    String currencySymbol = '₹',
+    String currencySymbol = 'Rs.',
   }) async {
     final pdf = pw.Document();
 

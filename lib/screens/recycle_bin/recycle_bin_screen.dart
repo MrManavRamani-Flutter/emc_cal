@@ -411,6 +411,11 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
       {'key': 'account', 'label': getLabel('account', 'Accounts', 'ખાતાઓ', 'खाते'), 'count': currentList.where((i) => i.recordType == 'account').length},
       {'key': 'material_product', 'label': getLabel('material_product', 'Products', 'પ્રોડક્ટ્સ', 'उत्पाद'), 'count': currentList.where((i) => i.recordType == 'material_product').length},
       {'key': 'supplier', 'label': getLabel('supplier', 'Suppliers', 'વેપારીઓ', 'व्यापारी'), 'count': currentList.where((i) => i.recordType == 'supplier').length},
+      {'key': 'expense', 'label': 'Expenses', 'count': currentList.where((i) => i.recordType == 'expense').length},
+      {'key': 'customer', 'label': 'Customers', 'count': currentList.where((i) => i.recordType == 'customer').length},
+      {'key': 'customer_bill', 'label': 'Bills', 'count': currentList.where((i) => i.recordType == 'customer_bill').length},
+      {'key': 'customer_order', 'label': 'Orders', 'count': currentList.where((i) => i.recordType == 'customer_order').length},
+      {'key': 'bank_account', 'label': 'Bank & UPI', 'count': currentList.where((i) => i.recordType == 'bank_account').length},
     ];
 
     String hintText;
