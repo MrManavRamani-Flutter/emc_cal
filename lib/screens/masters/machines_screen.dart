@@ -5,6 +5,7 @@ import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
 import '../../models/machine_model.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/app_snack_bar.dart';
 import '../../widgets/widgets.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 
@@ -41,7 +42,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           Future<void> submitMachine() async {
-            if (!formKey.currentState!.validate()) return;
+            if (!AppSnackBar.validateFormOrShowError(ctx, formKey)) return;
             final provider = ctx.read<ProductionProvider>();
             final machineNo = noCtrl.text.trim().toUpperCase();
             final heads = int.tryParse(headsCtrl.text.trim()) ?? 12;

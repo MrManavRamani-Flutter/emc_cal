@@ -9,6 +9,23 @@ import '../providers/production_provider.dart';
 class AppSnackBar {
   AppSnackBar._();
 
+  /// Validates a [FormState] and displays an error banner if any required field is empty or invalid.
+  static bool validateFormOrShowError(
+    BuildContext context,
+    GlobalKey<FormState> formKey, {
+    String message = 'Field is empty. Please fill all required (*) fields.',
+  }) {
+    final valid = formKey.currentState?.validate() ?? false;
+    if (!valid) {
+      showError(
+        context,
+        title: 'Field is Empty',
+        message: message,
+      );
+    }
+    return valid;
+  }
+
   static String _defaultTitle(BuildContext context, String type) {
     try {
       final provider = Provider.of<ProductionProvider>(context, listen: false);

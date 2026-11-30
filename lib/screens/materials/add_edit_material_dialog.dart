@@ -9,6 +9,7 @@ import '../../models/material_product.dart';
 import '../../models/supplier.dart';
 import '../../models/supplier_product.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/app_snack_bar.dart';
 import '../../widgets/searchable_product_picker.dart';
 import '../../widgets/searchable_supplier_picker.dart';
 import '../../widgets/app_svg_icon.dart';
@@ -289,7 +290,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!AppSnackBar.validateFormOrShowError(context, _formKey)) return;
 
     final challanNo = _challanNoCtrl.text.trim().isEmpty ? '-' : _challanNoCtrl.text.trim();
     final supplierName = _supplierNameCtrl.text.trim();

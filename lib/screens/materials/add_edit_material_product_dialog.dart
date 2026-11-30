@@ -5,6 +5,7 @@ import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
 import '../../models/material_product.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/app_snack_bar.dart';
 import '../../widgets/app_svg_icon.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 
@@ -68,7 +69,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!AppSnackBar.validateFormOrShowError(context, _formKey)) return;
 
     final provider = context.read<ProductionProvider>();
     final rate = double.tryParse(_rateCtrl.text.trim()) ?? 0.0;

@@ -126,7 +126,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
   }
 
   Future<void> _submitForm({bool addNext = false}) async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!AppSnackBar.validateFormOrShowError(context, _formKey)) return;
     if (_selectedMachine == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please select or register a machine first')),

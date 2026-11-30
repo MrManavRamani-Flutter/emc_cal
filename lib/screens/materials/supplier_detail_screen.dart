@@ -411,9 +411,26 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
               IconButton(
                 icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFEF4444)),
                 tooltip: 'Remove from catalog',
-                onPressed: () {
-                  if (sp.id != null) {
-                    context.read<ProductionProvider>().deleteSupplierProduct(sp.id!);
+                onPressed: () async {
+                  if (sp.id == null) return;
+                  final confirm = await showDialog<bool>(
+                    context: context,
+                    builder: (ctx) => AlertDialog(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      title: const Text('Remove Catalog Product?'),
+                      content: Text('Remove "${sp.productName}" from ${sp.supplierName}\'s catalog?'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+                          onPressed: () => Navigator.of(ctx).pop(true),
+                          child: const Text('Remove'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirm == true && context.mounted) {
+                    await context.read<ProductionProvider>().deleteSupplierProduct(sp.id!);
                   }
                 },
               ),

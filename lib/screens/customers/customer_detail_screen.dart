@@ -1283,9 +1283,26 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                           IconButton(
                             icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFEF4444)),
                             tooltip: 'Delete Order',
-                            onPressed: () {
-                              if (o.id != null) {
-                                context.read<ProductionProvider>().deleteCustomerOrder(o.id!);
+                            onPressed: () async {
+                              if (o.id == null) return;
+                              final confirm = await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                  title: const Text('Delete Order?'),
+                                  content: Text('Move order "${o.designNo}" (${o.totalQty} ${o.unit}) to Recycle Bin?'),
+                                  actions: [
+                                    TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+                                    ElevatedButton(
+                                      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+                                      onPressed: () => Navigator.of(ctx).pop(true),
+                                      child: const Text('Delete'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              if (confirm == true && context.mounted) {
+                                await context.read<ProductionProvider>().deleteCustomerOrder(o.id!);
                               }
                             },
                           ),

@@ -7,6 +7,7 @@ import '../../models/material_product.dart';
 import '../../models/supplier.dart';
 import '../../models/supplier_product.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/app_snack_bar.dart';
 import '../../widgets/app_svg_icon.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 import '../../widgets/searchable_product_picker.dart';
@@ -129,7 +130,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!AppSnackBar.validateFormOrShowError(context, _formKey)) return;
 
     final provider = context.read<ProductionProvider>();
 

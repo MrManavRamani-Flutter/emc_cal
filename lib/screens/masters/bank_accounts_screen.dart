@@ -300,8 +300,27 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
                                 ),
                                 IconButton(
                                   icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFEF4444)),
-                                  onPressed: () {
-                                    if (b.id != null) provider.deleteBankAccount(b.id!);
+                                  onPressed: () async {
+                                    if (b.id == null) return;
+                                    final confirm = await showDialog<bool>(
+                                      context: context,
+                                      builder: (ctx) => AlertDialog(
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                        title: const Text('Delete Bank / UPI Account?'),
+                                        content: Text('Move "${b.bankName}" (${b.holderName}) to Recycle Bin?'),
+                                        actions: [
+                                          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+                                          ElevatedButton(
+                                            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+                                            onPressed: () => Navigator.of(ctx).pop(true),
+                                            child: const Text('Delete'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                    if (confirm == true) {
+                                      await provider.deleteBankAccount(b.id!);
+                                    }
                                   },
                                   tooltip: 'Delete',
                                 ),

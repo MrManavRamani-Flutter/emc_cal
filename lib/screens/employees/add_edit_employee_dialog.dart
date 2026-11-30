@@ -5,6 +5,7 @@ import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
 import '../../models/employee_model.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/app_snack_bar.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 import 'manage_roles_dialog.dart';
 
@@ -80,7 +81,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
   }
 
   void _save() {
-    if (!_formKey.currentState!.validate()) return;
+    if (!AppSnackBar.validateFormOrShowError(context, _formKey)) return;
 
     final salary = double.tryParse(_salaryController.text.trim()) ?? 0.0;
     final emp = EmployeeModel(

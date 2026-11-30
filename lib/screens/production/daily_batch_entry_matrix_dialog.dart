@@ -178,7 +178,12 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
         designNo = _globalDesignController.text.trim();
       }
       if (designNo.isEmpty) {
-        designNo = 'GENERAL';
+        AppSnackBar.showError(
+          context,
+          title: 'Field is Empty',
+          message: 'Design # is empty for $machineNo. Enter Design # or Default Design #.',
+        );
+        return;
       }
 
       final fallbackRate = double.tryParse(_globalRateController.text) ?? provider.settings.defaultRate;

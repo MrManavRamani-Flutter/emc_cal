@@ -86,7 +86,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
 
   Future<bool> _triggerWhatsApp() async {
     final lang = context.read<ProductionProvider>().settings.appLanguage;
-    if (!_formKey.currentState!.validate()) return false;
+    if (!AppSnackBar.validateFormOrShowError(context, _formKey)) return false;
     if (_selectedEmployee == null || _selectedEmployee!.id == null) {
       AppSnackBar.showWarning(
         context,
@@ -244,7 +244,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
 
   void _save() async {
     final lang = context.read<ProductionProvider>().settings.appLanguage;
-    if (!_formKey.currentState!.validate()) return;
+    if (!AppSnackBar.validateFormOrShowError(context, _formKey)) return;
     if (_selectedEmployee == null || _selectedEmployee!.id == null) {
       AppSnackBar.showWarning(
         context,

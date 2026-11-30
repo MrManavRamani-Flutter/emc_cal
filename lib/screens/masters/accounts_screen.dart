@@ -6,6 +6,7 @@ import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
 import '../../models/account_model.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/app_snack_bar.dart';
 import '../../widgets/widgets.dart';
 
 class AccountsScreen extends StatefulWidget {
@@ -186,7 +187,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
                 onPressed: () async {
-                  if (formKey.currentState!.validate()) {
+                  if (AppSnackBar.validateFormOrShowError(ctx, formKey)) {
                     final provider = context.read<ProductionProvider>();
                     final accName = nameCtrl.text.trim();
 
