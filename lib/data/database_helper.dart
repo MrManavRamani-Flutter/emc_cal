@@ -332,6 +332,25 @@ class DatabaseHelper {
           )
         ''');
 
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS customer_orders (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            customer_id INTEGER,
+            customer_name TEXT NOT NULL,
+            order_date TEXT NOT NULL,
+            delivery_date TEXT,
+            design_no TEXT NOT NULL,
+            total_qty REAL NOT NULL DEFAULT 0.0,
+            completed_qty REAL NOT NULL DEFAULT 0.0,
+            unit TEXT NOT NULL DEFAULT 'pcs',
+            rate REAL NOT NULL DEFAULT 0.0,
+            budget REAL NOT NULL DEFAULT 0.0,
+            status TEXT NOT NULL DEFAULT 'Pending',
+            notes TEXT DEFAULT '',
+            created_at TEXT NOT NULL
+          )
+        ''');
+
         // Seed initial data
         final batch = db.batch();
 
@@ -360,6 +379,23 @@ class DatabaseHelper {
 
           for (final upad in SampleData.getDefaultBackupUpads()) {
             batch.insert('employee_upads', upad.toMap());
+          }
+
+          for (final cust in SampleData.getDefaultBackupCustomers()) {
+            batch.insert('customers', cust.toMap());
+          }
+
+          for (final ord in SampleData.getDefaultBackupCustomerOrders()) {
+            final map = ord.toMap()..remove('id');
+            batch.insert('customer_orders', map);
+          }
+
+          for (final bill in SampleData.getDefaultBackupCustomerBills()) {
+            batch.insert('customer_bills', bill.toMap());
+          }
+
+          for (final pay in SampleData.getDefaultBackupCustomerPayments()) {
+            batch.insert('customer_payments', pay.toMap());
           }
         }
 
@@ -786,17 +822,25 @@ class DatabaseHelper {
           customer_id INTEGER,
           customer_name TEXT NOT NULL,
           order_date TEXT NOT NULL,
+          delivery_date TEXT,
           design_no TEXT NOT NULL,
           total_qty REAL NOT NULL DEFAULT 0.0,
           completed_qty REAL NOT NULL DEFAULT 0.0,
           unit TEXT NOT NULL DEFAULT 'pcs',
           rate REAL NOT NULL DEFAULT 0.0,
+          budget REAL NOT NULL DEFAULT 0.0,
           status TEXT NOT NULL DEFAULT 'Pending',
           notes TEXT DEFAULT '',
           created_at TEXT NOT NULL
         )
       ''');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_customer_orders_customer ON customer_orders(customer_id, customer_name)');
+      try {
+        await db.execute('ALTER TABLE customer_orders ADD COLUMN delivery_date TEXT');
+      } catch (_) {}
+      try {
+        await db.execute('ALTER TABLE customer_orders ADD COLUMN budget REAL NOT NULL DEFAULT 0.0');
+      } catch (_) {}
     } catch (_) {}
 
     // 27. Ensure bank_accounts table exists for Bank & UPI payment management

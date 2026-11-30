@@ -1,4 +1,8 @@
 import '../models/account_model.dart';
+import '../models/customer_bill_model.dart';
+import '../models/customer_model.dart';
+import '../models/customer_order_model.dart';
+import '../models/customer_payment_model.dart';
 import '../models/employee_model.dart';
 import '../models/employee_upad_model.dart';
 import '../models/machine_model.dart';
@@ -232,6 +236,56 @@ class SampleData {
       Supplier(name: 'BHAGWATI JARI RAJU SORATHIYA', phone: '9737211542', city: 'Surat', notes: 'THREAD+JARI+CORDING DORI+BOBIN THREAD'),
       Supplier(name: 'Shreeji Cutdana & Pearls', phone: '9825909090', city: 'Surat', notes: 'Glass Cutdana & Neck Pearls'),
       Supplier(name: 'Om Crystal Beads Center', phone: '9825000000', city: 'Surat', notes: 'Round Beads, Drops & Crystals'),
+    ];
+  }
+
+  /// Default 3 realistic Customers / Parties
+  static List<CustomerModel> getDefaultBackupCustomers() {
+    return [
+      CustomerModel(id: 1, name: 'SHREE GANESH TEXTILES', phone: '9825112233', address: 'Ring Road, Surat', gstin: '24AABCS1234F1Z5'),
+      CustomerModel(id: 2, name: 'MAHALAXMI CREATIONS', phone: '9879044556', address: 'Textile Market, Surat', gstin: '24AAACM5678G1Z2'),
+      CustomerModel(id: 3, name: 'RADHE KRISHNA FASHION', phone: '9725566778', address: 'Saroli, Surat', gstin: ''),
+    ];
+  }
+
+  /// Default 3-4 Orders/Designs per Customer with Deadlines & Budgets
+  static List<CustomerOrderModel> getDefaultBackupCustomerOrders() {
+    final now = DateTime.now();
+    return [
+      // Customer 1: SHREE GANESH TEXTILES (4 Orders)
+      CustomerOrderModel(customerId: 1, customerName: 'SHREE GANESH TEXTILES', orderDate: now.subtract(const Duration(days: 10)), deliveryDate: now.subtract(const Duration(days: 2)), designNo: 'SG-101', totalQty: 500, completedQty: 500, unit: 'saree', rate: 120, budget: 60000, status: 'Completed', notes: 'Gold Zari Border'),
+      CustomerOrderModel(customerId: 1, customerName: 'SHREE GANESH TEXTILES', orderDate: now.subtract(const Duration(days: 6)), deliveryDate: now.add(const Duration(days: 3)), designNo: 'SG-102', totalQty: 400, completedQty: 260, unit: 'saree', rate: 140, budget: 56000, notes: 'Sequence + Beads'),
+      CustomerOrderModel(customerId: 1, customerName: 'SHREE GANESH TEXTILES', orderDate: now.subtract(const Duration(days: 3)), deliveryDate: now.add(const Duration(days: 6)), designNo: 'SG-103', totalQty: 300, completedQty: 0, unit: 'saree', rate: 110, budget: 33000, notes: 'Pending loom allocation'),
+      CustomerOrderModel(customerId: 1, customerName: 'SHREE GANESH TEXTILES', orderDate: now.subtract(const Duration(days: 12)), deliveryDate: now.subtract(const Duration(days: 4)), designNo: 'SG-104', totalQty: 250, completedQty: 250, unit: 'dupatta', rate: 85, budget: 21250, status: 'Completed'),
+
+      // Customer 2: MAHALAXMI CREATIONS (3 Orders)
+      CustomerOrderModel(customerId: 2, customerName: 'MAHALAXMI CREATIONS', orderDate: now.subtract(const Duration(days: 8)), deliveryDate: now.subtract(const Duration(days: 1)), designNo: 'ML-201', totalQty: 600, completedQty: 600, unit: 'suit', rate: 95, budget: 57000, status: 'Completed'),
+      CustomerOrderModel(customerId: 2, customerName: 'MAHALAXMI CREATIONS', orderDate: now.subtract(const Duration(days: 4)), deliveryDate: now.add(const Duration(days: 4)), designNo: 'ML-202', totalQty: 450, completedQty: 180, unit: 'suit', rate: 105, budget: 47250, notes: 'Multi-thread cording'),
+      CustomerOrderModel(customerId: 2, customerName: 'MAHALAXMI CREATIONS', orderDate: now.subtract(const Duration(days: 1)), deliveryDate: now.add(const Duration(days: 9)), designNo: 'ML-203', totalQty: 350, completedQty: 0, unit: 'pcs', rate: 75, budget: 26250),
+
+      // Customer 3: RADHE KRISHNA FASHION (3 Orders)
+      CustomerOrderModel(customerId: 3, customerName: 'RADHE KRISHNA FASHION', orderDate: now.subtract(const Duration(days: 7)), deliveryDate: now.add(const Duration(days: 1)), designNo: 'RK-301', totalQty: 300, completedQty: 300, unit: 'pcs', rate: 130, budget: 39000, status: 'Completed'),
+      CustomerOrderModel(customerId: 3, customerName: 'RADHE KRISHNA FASHION', orderDate: now.subtract(const Duration(days: 5)), deliveryDate: now.add(const Duration(days: 5)), designNo: 'RK-302', totalQty: 500, completedQty: 350, unit: 'pcs', rate: 90, budget: 45000),
+      CustomerOrderModel(customerId: 3, customerName: 'RADHE KRISHNA FASHION', orderDate: now.subtract(const Duration(days: 2)), deliveryDate: now.add(const Duration(days: 8)), designNo: 'RK-303', totalQty: 200, completedQty: 0, unit: 'dress', rate: 160, budget: 32000),
+    ];
+  }
+
+  /// Default Customer Bills
+  static List<CustomerBillModel> getDefaultBackupCustomerBills() {
+    final now = DateTime.now();
+    return [
+      CustomerBillModel(id: 1, billNo: 'INV-1001', customerId: 1, customerName: 'SHREE GANESH TEXTILES', date: now.subtract(const Duration(days: 4)), totalAmount: 81250.0, paidAmount: 50000.0, paymentStatus: 'Partial', designDetails: 'SG-101 (500 saree), SG-104 (250 dupatta)'),
+      CustomerBillModel(id: 2, billNo: 'INV-1002', customerId: 2, customerName: 'MAHALAXMI CREATIONS', date: now.subtract(const Duration(days: 2)), totalAmount: 57000.0, paidAmount: 57000.0, paymentStatus: 'Paid', designDetails: 'ML-201 (600 suit)'),
+      CustomerBillModel(id: 3, billNo: 'INV-1003', customerId: 3, customerName: 'RADHE KRISHNA FASHION', date: now.subtract(const Duration(days: 1)), totalAmount: 39000.0, paidAmount: 0.0, paymentStatus: 'Unpaid', designDetails: 'RK-301 (300 pcs)'),
+    ];
+  }
+
+  /// Default Customer Payments
+  static List<CustomerPaymentModel> getDefaultBackupCustomerPayments() {
+    final now = DateTime.now();
+    return [
+      CustomerPaymentModel(id: 1, billId: 1, customerId: 1, customerName: 'SHREE GANESH TEXTILES', amount: 50000.0, date: now.subtract(const Duration(days: 2)), paymentMode: 'Bank / UPI', notes: 'Advance NEFT received'),
+      CustomerPaymentModel(id: 2, billId: 2, customerId: 2, customerName: 'MAHALAXMI CREATIONS', amount: 57000.0, date: now.subtract(const Duration(days: 1)), paymentMode: 'Cash', notes: 'Full settlement'),
     ];
   }
 }

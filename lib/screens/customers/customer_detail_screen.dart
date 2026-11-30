@@ -11,10 +11,10 @@ import '../../providers/production_provider.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 
 /// Full-screen dedicated Party / Customer Dashboard showing:
-/// - Total Orders Taken, Completed Qty, Pending/Remaining Qty
+/// - Total Orders Taken, Budget, Completed Qty, Pending/Remaining Qty & Delivery Deadlines
 /// - Completed Designs vs Pending Designs summary
 /// - Orders & Designs management (Add, Edit, Update Progress, Mark Complete, Delete)
-/// - Party Invoices & Bills and Payment Receipts
+/// - Party Invoices & Bills (with Collect Payment) and Payment Receipts
 class CustomerDetailScreen extends StatefulWidget {
   final CustomerModel customer;
 
@@ -62,9 +62,13 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     final rateCtrl = TextEditingController(
       text: existing != null && existing.rate > 0 ? existing.rate.toStringAsFixed(2) : '',
     );
+    final budgetCtrl = TextEditingController(
+      text: existing != null && existing.budget > 0 ? existing.budget.toStringAsFixed(2) : '',
+    );
     final notesCtrl = TextEditingController(text: existing?.notes ?? '');
     String selectedUnit = existing?.unit ?? 'pcs';
     DateTime orderDate = existing?.orderDate ?? DateTime.now();
+    DateTime? deliveryDate = existing?.deliveryDate ?? DateTime.now().add(const Duration(days: 7));
 
     const units = ['pcs', 'saree', 'suit', 'dupatta', 'meter', 'dress', 'set'];
 
@@ -73,23 +77,35 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
+          void autoCalcBudget() {
+            final q = double.tryParse(totalQtyCtrl.text.trim()) ?? 0.0;
+            final r = double.tryParse(rateCtrl.text.trim()) ?? 0.0;
+            if (q > 0 && r > 0) {
+              budgetCtrl.text = (q * r).toStringAsFixed(2);
+            }
+          }
+
           Future<void> submitOrder() async {
             if (formKey.currentState?.validate() != true) return;
             final provider = context.read<ProductionProvider>();
             final totalQty = double.tryParse(totalQtyCtrl.text.trim()) ?? 0.0;
             final completedQty = double.tryParse(completedQtyCtrl.text.trim()) ?? 0.0;
             final rate = double.tryParse(rateCtrl.text.trim()) ?? 0.0;
+            final parsedBudget = double.tryParse(budgetCtrl.text.trim()) ?? 0.0;
+            final effectiveBudget = parsedBudget > 0 ? parsedBudget : (totalQty * rate);
 
             final order = CustomerOrderModel(
               id: existing?.id,
               customerId: widget.customer.id,
               customerName: widget.customer.name,
               orderDate: orderDate,
+              deliveryDate: deliveryDate,
               designNo: designCtrl.text.trim().toUpperCase(),
               totalQty: totalQty,
               completedQty: completedQty,
               unit: selectedUnit,
               rate: rate,
+              budget: effectiveBudget,
               notes: notesCtrl.text.trim(),
               createdAt: existing?.createdAt,
             );
@@ -133,7 +149,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                 ],
               ),
               content: SizedBox(
-                width: 540,
+                width: 600,
                 child: Form(
                   key: formKey,
                   child: SingleChildScrollView(
@@ -157,7 +173,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                                 validator: (v) => v == null || v.trim().isEmpty ? 'Enter design no.' : null,
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 10),
                             Expanded(
                               flex: 2,
                               child: OutlinedButton.icon(
@@ -172,8 +188,36 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                                     setDialogState(() => orderDate = picked);
                                   }
                                 },
-                                icon: const Icon(Icons.calendar_month_rounded, size: 16),
-                                label: Text(DateFormat('dd MMM yyyy').format(orderDate)),
+                                icon: const Icon(Icons.calendar_month_rounded, size: 15),
+                                label: Text('Order: ${DateFormat('dd MMM yy').format(orderDate)}', style: const TextStyle(fontSize: 12)),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 2,
+                              child: OutlinedButton.icon(
+                                onPressed: () async {
+                                  final picked = await showDatePicker(
+                                    context: ctx,
+                                    initialDate: deliveryDate ?? orderDate.add(const Duration(days: 7)),
+                                    firstDate: DateTime(2015),
+                                    lastDate: DateTime(2050),
+                                  );
+                                  if (picked != null) {
+                                    setDialogState(() => deliveryDate = picked);
+                                  }
+                                },
+                                icon: const Icon(Icons.event_available_rounded, size: 15, color: Color(0xFFF59E0B)),
+                                label: Text(
+                                  deliveryDate != null
+                                      ? 'Due: ${DateFormat('dd MMM yy').format(deliveryDate!)}'
+                                      : 'Set Due Date',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
                                 style: OutlinedButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -189,6 +233,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                               child: TextFormField(
                                 controller: totalQtyCtrl,
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                onChanged: (_) => autoCalcBudget(),
                                 decoration: InputDecoration(
                                   labelText: 'Order Qty *',
                                   hintText: 'e.g. 500',
@@ -246,6 +291,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                               child: TextFormField(
                                 controller: rateCtrl,
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                onChanged: (_) => autoCalcBudget(),
                                 decoration: InputDecoration(
                                   labelText: 'Rate per Unit (₹)',
                                   hintText: '0.00',
@@ -255,14 +301,29 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 2,
+                              child: TextFormField(
+                                controller: budgetCtrl,
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                decoration: InputDecoration(
+                                  labelText: 'Order Budget (₹)',
+                                  hintText: 'Auto or custom',
+                                  prefixText: '₹ ',
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
                             Expanded(
                               flex: 3,
                               child: TextFormField(
                                 controller: notesCtrl,
                                 decoration: InputDecoration(
                                   labelText: 'Notes (Optional)',
-                                  hintText: 'Color, fabric, or delivery note...',
+                                  hintText: 'Fabric, color, urgency...',
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                                   isDense: true,
                                 ),
@@ -288,6 +349,312 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                     backgroundColor: const Color(0xFF6366F1),
                     foregroundColor: Colors.white,
                   ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _openCreateBillDialog() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final formKey = GlobalKey<FormState>();
+    final billNoCtrl = TextEditingController(text: 'INV-${DateFormat("yyMMdd-HHmm").format(DateTime.now())}');
+    final amountCtrl = TextEditingController();
+    final designDetailsCtrl = TextEditingController();
+    final notesCtrl = TextEditingController();
+    DateTime billDate = DateTime.now();
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> submitBill() async {
+            if (formKey.currentState?.validate() != true) return;
+            final amt = double.tryParse(amountCtrl.text.trim()) ?? 0.0;
+            final bill = CustomerBillModel(
+              billNo: billNoCtrl.text.trim(),
+              customerId: widget.customer.id,
+              customerName: widget.customer.name,
+              date: billDate,
+              totalAmount: amt,
+              paidAmount: 0.0,
+              designDetails: designDetailsCtrl.text.trim(),
+              notes: notesCtrl.text.trim(),
+            );
+            Navigator.of(ctx).pop();
+            await context.read<ProductionProvider>().addCustomerBill(bill);
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Bill ${bill.billNo} (₹${_currFmt.format(amt)}) created!'),
+                  backgroundColor: const Color(0xFF059669),
+                ),
+              );
+            }
+          }
+
+          return KeyboardDialogShortcuts(
+            onCancel: () => Navigator.of(ctx).pop(),
+            onSubmit: submitBill,
+            child: AlertDialog(
+              backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: Text('New Bill for ${widget.customer.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              content: SizedBox(
+                width: 480,
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextFormField(
+                              controller: billNoCtrl,
+                              decoration: InputDecoration(
+                                labelText: 'Bill / Invoice No *',
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                isDense: true,
+                              ),
+                              validator: (v) => v == null || v.trim().isEmpty ? 'Required' : null,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              final p = await showDatePicker(
+                                context: ctx,
+                                initialDate: billDate,
+                                firstDate: DateTime(2015),
+                                lastDate: DateTime(2050),
+                              );
+                              if (p != null) setDialogState(() => billDate = p);
+                            },
+                            icon: const Icon(Icons.calendar_today_rounded, size: 15),
+                            label: Text(DateFormat('dd-MM-yyyy').format(billDate)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: amountCtrl,
+                        autofocus: true,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(
+                          labelText: 'Total Bill Amount (₹) *',
+                          prefixText: '₹ ',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                          isDense: true,
+                        ),
+                        validator: (v) {
+                          final n = double.tryParse(v?.trim() ?? '');
+                          if (n == null || n <= 0) return 'Enter amount > 0';
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: designDetailsCtrl,
+                        decoration: InputDecoration(
+                          labelText: 'Design Details',
+                          hintText: 'e.g. D-101, D-102 (500 pcs)',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                          isDense: true,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: notesCtrl,
+                        decoration: InputDecoration(
+                          labelText: 'Notes (Optional)',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                          isDense: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel (Esc)')),
+                ElevatedButton.icon(
+                  onPressed: submitBill,
+                  icon: const Icon(Icons.check_rounded, size: 16),
+                  label: const Text('Save Bill'),
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6366F1), foregroundColor: Colors.white),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _openCollectPaymentDialog(CustomerBillModel bill) {
+    final provider = context.read<ProductionProvider>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final formKey = GlobalKey<FormState>();
+    final amountCtrl = TextEditingController(
+      text: bill.remainingAmount > 0 ? bill.remainingAmount.toStringAsFixed(2) : bill.totalAmount.toStringAsFixed(2),
+    );
+    final refCtrl = TextEditingController();
+    String selectedMode = 'Bank / UPI';
+    DateTime payDate = DateTime.now();
+    final activeBanks = provider.activeBankAccounts;
+    int? selectedBankId = activeBanks.isNotEmpty ? activeBanks.first.id : null;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> submitPayment() async {
+            if (formKey.currentState?.validate() != true) return;
+            final payVal = double.tryParse(amountCtrl.text.trim()) ?? 0.0;
+            if (payVal <= 0) return;
+
+            final selectedBank = activeBanks.where((b) => b.id == selectedBankId).firstOrNull;
+            final rawRef = refCtrl.text.trim();
+            final finalNotes = (selectedMode != 'Cash' && selectedBank != null)
+                ? (rawRef.isEmpty ? 'Bank/UPI: ${selectedBank.displayLabel}' : '$rawRef • Bank/UPI: ${selectedBank.displayLabel}')
+                : rawRef;
+
+            Navigator.of(ctx).pop();
+            await provider.recordCustomerPayment(
+              CustomerPaymentModel(
+                billId: bill.id,
+                customerId: widget.customer.id,
+                customerName: widget.customer.name,
+                amount: payVal,
+                date: payDate,
+                paymentMode: selectedMode,
+                notes: finalNotes,
+              ),
+            );
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Payment ₹${_currFmt.format(payVal)} recorded for ${bill.billNo}!'),
+                  backgroundColor: const Color(0xFF10B981),
+                ),
+              );
+            }
+          }
+
+          return KeyboardDialogShortcuts(
+            onCancel: () => Navigator.of(ctx).pop(),
+            onSubmit: submitPayment,
+            child: AlertDialog(
+              backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: Text('Receive Payment — ${bill.billNo}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              content: SizedBox(
+                width: 460,
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextFormField(
+                        controller: amountCtrl,
+                        autofocus: true,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(
+                          labelText: 'Payment Amount (₹) *',
+                          prefixText: '₹ ',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                          isDense: true,
+                        ),
+                        validator: (v) {
+                          final n = double.tryParse(v?.trim() ?? '');
+                          if (n == null || n <= 0) return 'Enter amount > 0';
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: DropdownButtonFormField<String>(
+                              isExpanded: true,
+                              initialValue: selectedMode,
+                              decoration: InputDecoration(
+                                labelText: 'Payment Mode',
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                isDense: true,
+                              ),
+                              items: ['Bank / UPI', 'Cash', 'Cheque', 'RTGS / NEFT']
+                                  .map((m) => DropdownMenuItem(value: m, child: Text(m)))
+                                  .toList(),
+                              onChanged: (v) {
+                                if (v != null) setDialogState(() => selectedMode = v);
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              final p = await showDatePicker(
+                                context: ctx,
+                                initialDate: payDate,
+                                firstDate: DateTime(2015),
+                                lastDate: DateTime(2050),
+                              );
+                              if (p != null) setDialogState(() => payDate = p);
+                            },
+                            icon: const Icon(Icons.calendar_today_rounded, size: 15),
+                            label: Text(DateFormat('dd-MM-yyyy').format(payDate)),
+                          ),
+                        ],
+                      ),
+                      if (selectedMode != 'Cash') ...[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<int?>(
+                          isExpanded: true,
+                          initialValue: activeBanks.any((b) => b.id == selectedBankId) ? selectedBankId : null,
+                          decoration: InputDecoration(
+                            labelText: 'Bank / UPI Account',
+                            prefixIcon: const Icon(Icons.account_balance_rounded, size: 18),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            isDense: true,
+                          ),
+                          items: activeBanks.isEmpty
+                              ? const [DropdownMenuItem<int?>(value: null, child: Text('No Bank/UPI saved'))]
+                              : activeBanks
+                                  .map((b) => DropdownMenuItem<int?>(
+                                        value: b.id,
+                                        child: Text(b.displayLabel, overflow: TextOverflow.ellipsis),
+                                      ))
+                                  .toList(),
+                          onChanged: (v) => setDialogState(() => selectedBankId = v),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: refCtrl,
+                        decoration: InputDecoration(
+                          labelText: 'Reference / Notes',
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                          isDense: true,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel (Esc)')),
+                ElevatedButton.icon(
+                  onPressed: submitPayment,
+                  icon: const Icon(Icons.payments_rounded, size: 16),
+                  label: const Text('Save Payment'),
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.white),
                 ),
               ],
             ),
@@ -391,7 +758,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     final completedQty = orders.fold(0.0, (s, o) => s + o.completedQty);
     final pendingQty = orders.fold(0.0, (s, o) => s + o.pendingQty);
 
-    final totalOrderAmount = orders.fold(0.0, (s, o) => s + o.totalOrderAmount);
+    final totalOrderBudget = orders.fold(0.0, (s, o) => s + o.totalOrderAmount);
     final completedOrderAmount = orders.fold(0.0, (s, o) => s + o.completedAmount);
     final pendingOrderAmount = orders.fold(0.0, (s, o) => s + o.pendingAmount);
 
@@ -413,87 +780,126 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. Header Bar
-                Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      tooltip: 'Back (Esc)',
-                      style: IconButton.styleFrom(
-                        backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
-                        side: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                // 1. Polished Party Header Card
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppTheme.darkCardBg : Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.arrow_back_rounded),
+                        tooltip: 'Back (Esc)',
+                        style: IconButton.styleFrom(
+                          backgroundColor: isDark ? Colors.white10 : const Color(0xFFF1F5F9),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 14),
-                    CircleAvatar(
-                      radius: 22,
-                      backgroundColor: const Color(0xFF6366F1).withValues(alpha: 0.15),
-                      child: Text(
-                        cust.name.isNotEmpty ? cust.name[0].toUpperCase() : 'P',
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF6366F1), fontSize: 18),
+                      const SizedBox(width: 14),
+                      CircleAvatar(
+                        radius: 22,
+                        backgroundColor: const Color(0xFF6366F1).withValues(alpha: 0.15),
+                        child: Text(
+                          cust.name.isNotEmpty ? cust.name[0].toUpperCase() : 'P',
+                          style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF6366F1), fontSize: 18),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            cust.name,
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              cust.name,
+                              style: TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                                color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            [
-                              if (cust.phone.isNotEmpty) 'Ph: ${cust.phone}',
-                              if (cust.address.isNotEmpty) cust.address,
-                              if (cust.gstin.isNotEmpty) 'GST: ${cust.gstin}',
-                            ].join('  •  '),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                            const SizedBox(height: 2),
+                            Text(
+                              [
+                                if (cust.phone.isNotEmpty) 'Ph: ${cust.phone}',
+                                if (cust.address.isNotEmpty) cust.address,
+                                if (cust.gstin.isNotEmpty) 'GST: ${cust.gstin}',
+                              ].join('  •  '),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    ElevatedButton.icon(
-                      onPressed: () => _openAddEditOrderDialog(),
-                      icon: const Icon(Icons.add_rounded, size: 17),
-                      label: const Text('Add Order / Design', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF6366F1),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      OutlinedButton.icon(
+                        onPressed: _openCreateBillDialog,
+                        icon: const Icon(Icons.receipt_long_rounded, size: 16),
+                        label: const Text('+ New Bill', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      ElevatedButton.icon(
+                        onPressed: () {
+                          final pendingBill = bills.where((b) => !b.isPaid).firstOrNull ?? bills.firstOrNull;
+                          if (pendingBill != null) {
+                            _openCollectPaymentDialog(pendingBill);
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Create a bill first before recording payment.')),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.payments_rounded, size: 16),
+                        label: const Text('Receive Payment', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF10B981),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton.icon(
+                        onPressed: () => _openAddEditOrderDialog(),
+                        icon: const Icon(Icons.add_rounded, size: 17),
+                        label: const Text('Add Order / Design', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF6366F1),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
 
-                // 2. KPI Summary Cards
+                // 2. KPI Summary Cards (Order Budget, Completed, Pending, Billing & Payment)
                 Row(
                   children: [
                     _kpiCard(
                       isDark: isDark,
-                      title: 'Total Orders Taken',
-                      value: '${orders.length} Designs',
-                      subtitle: 'Qty: ${_qtyFmt.format(totalOrderQty)}  •  ₹${_currFmt.format(totalOrderAmount)}',
+                      title: 'Total Order & Budget',
+                      value: '₹${_currFmt.format(totalOrderBudget)}',
+                      subtitle: '${orders.length} Designs  •  Total Qty: ${_qtyFmt.format(totalOrderQty)}',
                       color: const Color(0xFF6366F1),
                       icon: Icons.assignment_rounded,
                     ),
                     const SizedBox(width: 12),
                     _kpiCard(
                       isDark: isDark,
-                      title: 'Completed Designs',
-                      value: '${completedOrders.length} Done',
+                      title: 'Completed Work',
+                      value: '${completedOrders.length} Designs Done',
                       subtitle: 'Qty: ${_qtyFmt.format(completedQty)}  •  ₹${_currFmt.format(completedOrderAmount)}',
                       color: const Color(0xFF10B981),
                       icon: Icons.check_circle_rounded,
@@ -501,7 +907,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                     const SizedBox(width: 12),
                     _kpiCard(
                       isDark: isDark,
-                      title: 'Pending / Remaining',
+                      title: 'Pending / Baki Work',
                       value: '${pendingOrders.length} Pending',
                       subtitle: 'Baki Qty: ${_qtyFmt.format(pendingQty)}  •  ₹${_currFmt.format(pendingOrderAmount)}',
                       color: const Color(0xFFF59E0B),
@@ -510,7 +916,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                     const SizedBox(width: 12),
                     _kpiCard(
                       isDark: isDark,
-                      title: 'Invoices & Due',
+                      title: 'Invoices & Payment Due',
                       value: '₹${_currFmt.format(pendingDue)} Due',
                       subtitle: 'Billed: ₹${_currFmt.format(totalBilled)}  •  Paid: ₹${_currFmt.format(totalPaid)}',
                       color: pendingDue > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981),
@@ -520,7 +926,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                 ),
                 const SizedBox(height: 12),
 
-                // 3. Design Completion Summary Strip (Completed vs Pending Designs at a glance)
+                // 3. Design Completion Summary Strip
                 if (orders.isNotEmpty)
                   Container(
                     width: double.infinity,
@@ -531,7 +937,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                       border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
                     ),
                     child: Wrap(
-                      spacing: 12,
+                      spacing: 10,
                       runSpacing: 8,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
@@ -651,7 +1057,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                 children: [
                   Text(title, style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
                   const SizedBox(height: 2),
-                  Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color), overflow: TextOverflow.ellipsis),
+                  Text(value, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: color), overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 2),
                   Text(subtitle, style: TextStyle(fontSize: 10.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)), overflow: TextOverflow.ellipsis),
                 ],
@@ -663,11 +1069,45 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     );
   }
 
+  Widget _buildDeadlineBadge(CustomerOrderModel o) {
+    if (o.deliveryDate == null) return const SizedBox.shrink();
+    final today = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+    final due = DateTime(o.deliveryDate!.year, o.deliveryDate!.month, o.deliveryDate!.day);
+    final diffDays = due.difference(today).inDays;
+
+    Color color;
+    String text;
+    if (o.isCompleted) {
+      color = const Color(0xFF10B981);
+      text = 'Due: ${DateFormat('dd MMM yyyy').format(due)} (Done)';
+    } else if (diffDays < 0) {
+      color = const Color(0xFFEF4444);
+      text = 'Due: ${DateFormat('dd MMM yyyy').format(due)} (${diffDays.abs()}d Overdue)';
+    } else if (diffDays == 0) {
+      color = const Color(0xFFF59E0B);
+      text = 'Due: Today (${DateFormat('dd MMM').format(due)})';
+    } else {
+      color = const Color(0xFF3B82F6);
+      text = 'Due: ${DateFormat('dd MMM yyyy').format(due)} (${diffDays}d left)';
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color),
+      ),
+    );
+  }
+
   Widget _buildOrdersTab(bool isDark, List<CustomerOrderModel> filteredOrders, int totalCount, int doneCount, int pendingCount) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Filter chips
         Row(
           children: [
             ChoiceChip(
@@ -699,7 +1139,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                       Icon(Icons.design_services_outlined, size: 42, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
                       const SizedBox(height: 8),
                       const Text('No orders/designs recorded yet for this party.', style: TextStyle(fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       ElevatedButton.icon(
                         onPressed: () => _openAddEditOrderDialog(),
                         icon: const Icon(Icons.add_rounded, size: 16),
@@ -710,7 +1150,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                 )
               : ListView.separated(
                   itemCount: filteredOrders.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, idx) {
                     final o = filteredOrders[idx];
                     final statusColor = o.isCompleted
@@ -726,14 +1166,22 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                       child: Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                             decoration: BoxDecoration(
                               color: statusColor.withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Text(
-                              o.designNo,
-                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: statusColor),
+                            child: Column(
+                              children: [
+                                Text(
+                                  o.designNo,
+                                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: statusColor),
+                                ),
+                                Text(
+                                  '${(o.progressPercent * 100).toStringAsFixed(0)}%',
+                                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: statusColor),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -742,18 +1190,19 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
+                                Wrap(
+                                  spacing: 12,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Text(
                                       'Order: ${_qtyFmt.format(o.totalQty)} ${o.unit}',
                                       style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
                                     ),
-                                    const SizedBox(width: 12),
                                     Text(
                                       'Completed: ${_qtyFmt.format(o.completedQty)} ${o.unit}',
                                       style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF10B981)),
                                     ),
-                                    const SizedBox(width: 12),
                                     Text(
                                       'Baki: ${_qtyFmt.format(o.pendingQty)} ${o.unit}',
                                       style: TextStyle(
@@ -762,6 +1211,11 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                                         color: o.pendingQty > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981),
                                       ),
                                     ),
+                                    Text(
+                                      'Budget: ₹${_currFmt.format(o.totalOrderAmount)}',
+                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF6366F1)),
+                                    ),
+                                    _buildDeadlineBadge(o),
                                   ],
                                 ),
                                 const SizedBox(height: 6),
@@ -774,10 +1228,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                                     valueColor: AlwaysStoppedAnimation<Color>(statusColor),
                                   ),
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 5),
                                 Text(
-                                  'Date: ${o.formattedDate}'
-                                  '${o.rate > 0 ? "  •  Rate: ₹${_currFmt.format(o.rate)}/${o.unit}  •  Total: ₹${_currFmt.format(o.totalOrderAmount)}" : ""}'
+                                  'Order Date: ${o.formattedDate}'
+                                  '${o.rate > 0 ? "  •  Rate: ₹${_currFmt.format(o.rate)}/${o.unit}" : ""}'
                                   '${o.notes.isNotEmpty ? "  •  ${o.notes}" : ""}',
                                   style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
                                 ),
@@ -847,7 +1301,20 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
 
   Widget _buildBillsTab(bool isDark, List<CustomerBillModel> bills) {
     if (bills.isEmpty) {
-      return const Center(child: Text('No invoices/bills recorded for this party.'));
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('No invoices/bills recorded for this party yet.'),
+            const SizedBox(height: 8),
+            ElevatedButton.icon(
+              onPressed: _openCreateBillDialog,
+              icon: const Icon(Icons.add_rounded, size: 16),
+              label: const Text('Create First Bill'),
+            ),
+          ],
+        ),
+      );
     }
     return ListView.separated(
       itemCount: bills.length,
@@ -873,6 +1340,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                     Text('${b.billNo}  •  ${b.formattedDate}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
                     if (b.designDetails.isNotEmpty)
                       Text('Designs: ${b.designDetails}', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
+                    if (b.notes.isNotEmpty)
+                      Text(b.notes, style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
                   ],
                 ),
               ),
@@ -887,6 +1356,20 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                 decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
                 child: Text(b.paymentStatus.toUpperCase(), style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: statusColor)),
               ),
+              if (!b.isPaid) ...[
+                const SizedBox(width: 10),
+                ElevatedButton.icon(
+                  onPressed: () => _openCollectPaymentDialog(b),
+                  icon: const Icon(Icons.payments_rounded, size: 14),
+                  label: const Text('Collect', style: TextStyle(fontSize: 11.5)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF10B981),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+              ],
             ],
           ),
         );
