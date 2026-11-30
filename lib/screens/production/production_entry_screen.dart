@@ -564,12 +564,12 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               ),
               const SizedBox(width: 8),
 
-              // Date (Sortable)
+              // 1. Date (Sortable)
               _buildSortableHeaderCell(
                 context: context,
                 label: 'Date',
                 columnKey: 'date',
-                flex: 11,
+                flex: 9,
                 provider: provider,
                 accent: accent,
                 isDark: isDark,
@@ -580,63 +580,68 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                 context: context,
                 label: 'Category',
                 columnKey: 'category',
-                flex: 12,
+                flex: 8,
                 provider: provider,
                 accent: accent,
                 isDark: isDark,
               ),
 
-              // Design No. (Sortable)
-              _buildSortableHeaderCell(
-                context: context,
-                label: 'Design No.',
-                columnKey: 'designNo',
-                flex: 11,
-                provider: provider,
-                accent: accent,
-                isDark: isDark,
-              ),
-
-              // Machine No. (Sortable)
+              // 2. Machine No. (Sortable - No. only)
               _buildSortableHeaderCell(
                 context: context,
                 label: 'Machine No.',
                 columnKey: 'machineNo',
-                flex: 10,
+                flex: 7,
                 provider: provider,
                 accent: accent,
                 isDark: isDark,
               ),
 
-              // Total Stitch (Sortable)
+              // 3. Operator Name
+              Expanded(
+                flex: 10,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+                  child: Text(
+                    'Operator',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textPrimary(context)),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+
+              // 4. Frame
+              Expanded(
+                flex: 6,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+                  child: Text(
+                    'Frame',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textPrimary(context)),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+
+              // 5. Thread Breaking
+              Expanded(
+                flex: 7,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+                  child: Text(
+                    'T.Break',
+                    textAlign: TextAlign.right,
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textPrimary(context)),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+
+              // 6. Stitch (Sortable)
               _buildSortableHeaderCell(
                 context: context,
-                label: 'Total Stitch',
+                label: 'Stitch',
                 columnKey: 'totalStitch',
-                flex: 12,
-                alignRight: true,
-                provider: provider,
-                accent: accent,
-                isDark: isDark,
-              ),
-
-              // Final Stitch (Sortable)
-              _buildSortableHeaderCell(
-                context: context,
-                label: 'Final Stitch',
-                columnKey: 'finalStitch',
-                flex: 10,
-                alignRight: true,
-                provider: provider,
-                accent: accent,
-                isDark: isDark,
-              ),
-
-              // Rate (₹) (Sortable)
-              _buildSortableHeaderCell(
-                context: context,
-                label: 'Rate ($currency)',
-                columnKey: 'rate',
                 flex: 9,
                 alignRight: true,
                 provider: provider,
@@ -644,24 +649,61 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                 isDark: isDark,
               ),
 
-              // Amount (₹) (Sortable)
+              // 7. Design No. (Sortable)
               _buildSortableHeaderCell(
                 context: context,
-                label: 'Amount ($currency)',
-                columnKey: 'amount',
-                flex: 12,
+                label: 'Design No.',
+                columnKey: 'designNo',
+                flex: 9,
+                provider: provider,
+                accent: accent,
+                isDark: isDark,
+              ),
+
+              // 8. EMB Time
+              Expanded(
+                flex: 7,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+                  child: Text(
+                    'EMB Time',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textPrimary(context)),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+
+              // 9. Final Stitch (Sortable)
+              _buildSortableHeaderCell(
+                context: context,
+                label: 'Final Stitch',
+                columnKey: 'finalStitch',
+                flex: 8,
                 alignRight: true,
                 provider: provider,
                 accent: accent,
                 isDark: isDark,
               ),
 
-              // Final Amount (₹) (Sortable)
+              // 10. Rate (₹) (Sortable)
               _buildSortableHeaderCell(
                 context: context,
-                label: 'Final Amount ($currency)',
+                label: 'Rate ($currency)',
+                columnKey: 'rate',
+                flex: 6,
+                alignRight: true,
+                provider: provider,
+                accent: accent,
+                isDark: isDark,
+              ),
+
+              // 11. Final Amount (₹) (Sortable)
+              _buildSortableHeaderCell(
+                context: context,
+                label: 'Final Amt ($currency)',
                 columnKey: 'finalAmount',
-                flex: 14,
+                flex: 11,
                 alignRight: true,
                 provider: provider,
                 accent: accent,
@@ -669,16 +711,12 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               ),
 
               // Math icon column
-              SizedBox(
-                width: 44,
+              const SizedBox(
+                width: 38,
                 child: Center(
                   child: Text(
                     'Math',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                      color: AppTheme.textPrimary(context),
-                    ),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
                   ),
                 ),
               ),
@@ -742,134 +780,155 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                         ),
                         const SizedBox(width: 8),
 
-                        // Date
+                        // 1. Date
                         Expanded(
-                          flex: 11,
+                          flex: 9,
                           child: Text(
                             r.formattedDate,
-                            style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 13),
+                            style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 12),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
 
                         // Category Pill
                         Expanded(
-                          flex: 12,
+                          flex: 8,
                           child: Align(
                             alignment: Alignment.centerLeft,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
                                 color: accColor.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(color: accColor.withValues(alpha: 0.3)),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 7,
-                                    height: 7,
-                                    decoration: BoxDecoration(color: accColor, shape: BoxShape.circle),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Flexible(
-                                    child: Text(
-                                      r.accountName,
-                                      style: TextStyle(
-                                        color: accColor,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 11.5,
-                                      ),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
+                              child: Text(
+                                r.accountName,
+                                style: TextStyle(color: accColor, fontWeight: FontWeight.bold, fontSize: 11),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ),
                         ),
 
-                        // Design No.
+                        // 2. Machine No. (Only No.)
                         Expanded(
-                          flex: 11,
-                          child: Text(
-                            r.designNo,
-                            style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context), fontSize: 13),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-
-                        // Machine No.
-                        Expanded(
-                          flex: 10,
+                          flex: 7,
                           child: Text(
                             r.machineNo,
-                            style: TextStyle(fontWeight: FontWeight.w600, color: accent, fontSize: 13),
+                            style: TextStyle(fontWeight: FontWeight.w700, color: accent, fontSize: 12.5),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
 
-                        // Total Stitch
-                        Expanded(
-                          flex: 12,
-                          child: Text(
-                            NumberFormat('#,##,###').format(r.totalStitch),
-                            textAlign: TextAlign.right,
-                            style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 13),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-
-                        // Final Stitch
+                        // 3. Operator Name
                         Expanded(
                           flex: 10,
                           child: Text(
-                            NumberFormat('#,##,###').format(r.finalStitch.toInt()),
-                            textAlign: TextAlign.right,
-                            style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 13),
+                            r.operatorName.isEmpty ? '—' : r.operatorName,
+                            style: TextStyle(
+                              fontWeight: r.operatorName.isEmpty ? FontWeight.normal : FontWeight.w600,
+                              color: r.operatorName.isEmpty ? AppTheme.textMuted(context) : AppTheme.textPrimary(context),
+                              fontSize: 12,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
 
-                        // Rate (₹)
+                        // 4. Frame
+                        Expanded(
+                          flex: 6,
+                          child: Text(
+                            r.frame.isEmpty ? '—' : r.frame,
+                            style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 12),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+
+                        // 5. Thread Breaking Count
+                        Expanded(
+                          flex: 7,
+                          child: Text(
+                            r.threadBreakingCount.toString(),
+                            textAlign: TextAlign.right,
+                            style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 12),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+
+                        // 6. Stitch
                         Expanded(
                           flex: 9,
                           child: Text(
+                            NumberFormat('#,##,###').format(r.totalStitch),
+                            textAlign: TextAlign.right,
+                            style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 12),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+
+                        // 7. Design No.
+                        Expanded(
+                          flex: 9,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: Text(
+                              r.designNo,
+                              style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context), fontSize: 12.5),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+
+                        // 8. EMB Time
+                        Expanded(
+                          flex: 7,
+                          child: Text(
+                            r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 12, fontFamily: 'monospace'),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+
+                        // 9. Final Stitch
+                        Expanded(
+                          flex: 8,
+                          child: Text(
+                            NumberFormat('#,##,###').format(r.finalStitch.toInt()),
+                            textAlign: TextAlign.right,
+                            style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 12),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+
+                        // 10. Rate (₹)
+                        Expanded(
+                          flex: 6,
+                          child: Text(
                             r.rate.toStringAsFixed(2),
                             textAlign: TextAlign.right,
-                            style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 13),
+                            style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 12),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
 
-                        // Amount (₹)
+                        // 11. Final Amount (₹)
                         Expanded(
-                          flex: 12,
-                          child: Text(
-                            NumberFormat('#,##,###.00').format(r.amount),
-                            textAlign: TextAlign.right,
-                            style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 13),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-
-                        // Final Amount (₹)
-                        Expanded(
-                          flex: 14,
+                          flex: 11,
                           child: Text(
                             NumberFormat('#,##,###.00').format(r.finalAmount),
                             textAlign: TextAlign.right,
-                            style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context), fontSize: 13),
+                            style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context), fontSize: 12.5),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
 
                         // Math Action
                         SizedBox(
-                          width: 44,
+                          width: 38,
                           child: IconButton(
-                            icon: Icon(Icons.calculate_outlined, size: 18, color: accent),
+                            icon: Icon(Icons.calculate_outlined, size: 17, color: accent),
                             tooltip: 'View Step-by-Step Math',
                             onPressed: () {
                               _showCalculationDetailsDialog(context, r, provider, accent, isDark);
@@ -1179,6 +1238,22 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                       _inspectorRow(context, 'Machine No', r.machineNo, valueColor: accent),
                       const SizedBox(height: 6),
                       _inspectorRow(context, 'Date', r.formattedDate),
+                      if (r.operatorName.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        _inspectorRow(context, 'Operator', r.operatorName),
+                      ],
+                      if (r.frame.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        _inspectorRow(context, 'Frame', r.frame),
+                      ],
+                      const SizedBox(height: 6),
+                      _inspectorRow(context, 'Thread Break', r.threadBreakingCount.toString()),
+                      const SizedBox(height: 6),
+                      _inspectorRow(context, 'EMB Time', r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime),
+                      if (r.notes.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        _inspectorRow(context, 'Notes', r.notes),
+                      ],
                     ],
                   ),
                 ),
