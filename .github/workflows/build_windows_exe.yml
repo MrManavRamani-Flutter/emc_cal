@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build-windows:
-    name: Build OM MAVTAR Windows Setup EXE & Portable ZIP
+    name: Build OM MAVTAR Windows Setup EXE
     runs-on: windows-latest
 
     steps:
@@ -81,57 +81,10 @@ jobs:
           New-Item -ItemType Directory -Force -Path "dist"
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "windows\installer\OM_MAVTAR_Installer.iss"
 
-      - name: Create Standalone Portable ZIP (With True USB Pen Drive Storage)
-        shell: powershell
-        run: |
-          $releaseDir = "build\windows\x64\runner\Release"
-          # Create portable.flag marker so database is stored directly inside Pen Drive / folder
-          New-Item -ItemType File -Path "$releaseDir\portable.flag" -Force
-          Compress-Archive -Path "$releaseDir\*" -DestinationPath "dist\OM_MAVTAR_Calculator_v1.0_Windows_Portable.zip" -Force
-          Write-Host "Portable ZIP generated at dist\OM_MAVTAR_Calculator_v1.0_Windows_Portable.zip" -ForegroundColor Green
-
-      - name: Create Single-File Zero-Setup Portable EXE (Direct Run, No Installation)
-        shell: powershell
-        run: |
-          $releaseDir = "build\windows\x64\runner\Release"
-          choco install 7zip --no-progress -y
-          $sevenZip = "C:\Program Files\7-Zip\7z.exe"
-          $release = Invoke-RestMethod -Uri "https://api.github.com/repos/ip7z/7zip/releases/latest" -Headers @{ "User-Agent" = "GitHub-Actions" }
-          $extraAsset = $release.assets | Where-Object { $_.name -match "-extra\.7z$" } | Select-Object -First 1
-          if (!$extraAsset) {
-            Write-Error "Could not find 7zip -extra.7z asset in latest release."
-            exit 1
-          }
-          Write-Host "Downloading $($extraAsset.name) from $($extraAsset.browser_download_url)..."
-          Invoke-WebRequest -Uri $extraAsset.browser_download_url -OutFile "7zextra.7z"
-          & $sevenZip x "7zextra.7z" -o"7zextra" -y | Out-Null
-          $sfxModule = "7zextra\x64\7zSD.sfx"
-          if (!(Test-Path $sfxModule)) { $sfxModule = "7zextra\7zS2.sfx" }
-          if (!(Test-Path $sfxModule)) { $sfxModule = "7zextra\7zS.sfx" }
-
-          & $sevenZip a -t7z -mx=5 "app_payload.7z" "$releaseDir\*" | Out-Null
-          $configLines = @(
-            ';!@Install@!UTF-8!',
-            'Title="OM MAVTAR GROUP"',
-            'RunProgram="emb_cal.exe"',
-            'GUIMode="2"',
-            ';!@InstallEnd@!'
-          )
-          $config = ($configLines -join "`r`n") + "`r`n"
-          [System.IO.File]::WriteAllText("sfx_config.txt", $config, (New-Object System.Text.UTF8Encoding($false)))
-          cmd /c copy /b "`"$sfxModule`"" + sfx_config.txt + app_payload.7z "dist\OM_MAVTAR_Calculator_v1.0_Portable_NoSetup.exe"
-          Remove-Item -Recurse -Force "7zextra.7z", "7zextra", "app_payload.7z", "sfx_config.txt", "$releaseDir\portable.flag" -ErrorAction SilentlyContinue
-          if (!(Test-Path "dist\OM_MAVTAR_Calculator_v1.0_Portable_NoSetup.exe")) {
-            Write-Error "Failed to create Portable No-Setup EXE"
-            exit 1
-          }
-          Write-Host "Zero-Setup Portable EXE created at dist\OM_MAVTAR_Calculator_v1.0_Portable_NoSetup.exe" -ForegroundColor Green
-
       - name: Verify Output Files
         shell: powershell
         run: |
           $setupPath = "dist\OM_MAVTAR_Calculator_v1.0_Setup.exe"
-          $zipPath = "dist\OM_MAVTAR_Calculator_v1.0_Windows_Portable.zip"
           if (Test-Path $setupPath) {
             $size = (Get-Item $setupPath).Length / 1MB
             Write-Host "SUCCESS: Windows Setup Installer: $('{0:N2}' -f $size) MB" -ForegroundColor Green
@@ -140,33 +93,11 @@ jobs:
             exit 1
           }
 
-          if (Test-Path $zipPath) {
-            $zipSize = (Get-Item $zipPath).Length / 1MB
-            Write-Host "SUCCESS: Windows Portable ZIP: $('{0:N2}' -f $zipSize) MB" -ForegroundColor Green
-          } else {
-            Write-Error "Portable ZIP was not generated."
-            exit 1
-          }
-
-      - name: Upload Zero-Setup Portable EXE as Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: OM_MAVTAR_Calculator_v1.0_Portable_NoSetup_EXE
-          path: dist/OM_MAVTAR_Calculator_v1.0_Portable_NoSetup.exe
-          if-no-files-found: error
-
       - name: Upload Windows Setup EXE as Artifact
         uses: actions/upload-artifact@v4
         with:
           name: OM_MAVTAR_Calculator_v1.0_Windows_Setup_EXE
           path: dist/OM_MAVTAR_Calculator_v1.0_Setup.exe
-          if-no-files-found: error
-
-      - name: Upload Windows Portable ZIP as Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: OM_MAVTAR_Calculator_v1.0_Windows_Portable_ZIP
-          path: dist/OM_MAVTAR_Calculator_v1.0_Windows_Portable.zip
           if-no-files-found: error
 
       - name: Publish GitHub Release (On Tag or Workflow Dispatch)
@@ -178,15 +109,11 @@ jobs:
           draft: false
           prerelease: false
           body: |
-            ## 🪡 OM MAVTAR GROUP — Windows Release
+            ## 🪡 OM MAVTAR GROUP — Windows Setup Installer
             
-            ### 📦 Download Options:
-            1. **`OM_MAVTAR_Calculator_v1.0_Portable_NoSetup.exe`**: Single-file EXE — direct double-click karke chalayein, koi installation/setup ki zarurat nahi!
-            2. **`OM_MAVTAR_Calculator_v1.0_Setup.exe`**: Single-click Windows Installer Setup (Desktop aur Start Menu shortcut banata hai).
-            3. **`OM_MAVTAR_Calculator_v1.0_Windows_Portable.zip`**: Standalone portable ZIP.
+            ### 📦 Download:
+            - **`OM_MAVTAR_Calculator_v1.0_Setup.exe`**: Single-click Windows Installer Setup (supports clean install & in-place update while preserving your database).
           files: |
-            dist/OM_MAVTAR_Calculator_v1.0_Portable_NoSetup.exe
             dist/OM_MAVTAR_Calculator_v1.0_Setup.exe
-            dist/OM_MAVTAR_Calculator_v1.0_Windows_Portable.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

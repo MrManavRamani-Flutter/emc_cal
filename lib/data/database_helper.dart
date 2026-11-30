@@ -343,14 +343,22 @@ class DatabaseHelper {
           batch.insert('accounts', account.toMap());
         }
 
-        for (final record in SampleData.getInitialRecords()) {
+        for (final record in SampleData.getDefaultBackupRecords()) {
           final map = record.toMap()..remove('id');
           batch.insert('production_records', map);
         }
 
-        for (final material in SampleData.getInitialMaterials()) {
+        for (final material in SampleData.getDefaultBackupMaterials()) {
           final map = material.toMap()..remove('id');
           batch.insert('material_items', map);
+        }
+
+        for (final emp in SampleData.getDefaultBackupEmployees()) {
+          batch.insert('employees', emp.toMap());
+        }
+
+        for (final upad in SampleData.getDefaultBackupUpads()) {
+          batch.insert('employee_upads', upad.toMap());
         }
 
         final defaultSettings = SettingsModel();
@@ -1059,7 +1067,7 @@ class DatabaseHelper {
   static const _validColumns = {
     'accounts': {'id', 'name', 'area', 'display_order', 'color_hex', 'is_active', 'notes'},
     'machines': {'id', 'machine_no', 'name', 'head_capacity', 'is_active', 'notes'},
-    'production_records': {'id', 'date', 'created_at', 'design_no', 'machine_no', 'total_stitch', 'final_stitch', 'rate', 'amount', 'heads', 'final_amount', 'notes', 'account_name', 'shift'},
+    'production_records': {'id', 'date', 'created_at', 'design_no', 'machine_no', 'total_stitch', 'final_stitch', 'rate', 'amount', 'heads', 'final_amount', 'notes', 'account_name', 'shift', 'operator_name', 'frame', 'thread_breaking_count', 'emb_design_time'},
     'material_items': {'id', 'challan_no', 'supplier_name', 'date', 'category', 'product_name', 'item_type', 'mtr', 'mm', 'qty', 'rate', 'amount', 'used_qty', 'notes', 'paid_amount', 'payment_status', 'payment_date'},
     'material_products': {'id', 'name', 'category', 'default_rate', 'unit', 'default_mtr', 'default_mm', 'notes', 'is_active'},
     'suppliers': {'id', 'name', 'phone', 'city', 'gst_no', 'notes', 'is_active', 'created_at'},
@@ -2202,7 +2210,7 @@ class DatabaseHelper {
     await db.transaction((txn) async {
       switch (item.recordType) {
         case 'production_record':
-          final map = Map<String, dynamic>.from(dataMap)..remove('id');
+          final map = _filterTableColumns('production_records', Map<String, dynamic>.from(dataMap)..remove('id'));
           await txn.insert('production_records', map);
           break;
         case 'material_item':
