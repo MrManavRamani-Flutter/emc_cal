@@ -2715,7 +2715,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppTheme.successGreenDark),
                             ),
                             Text(
-                              '$challanCount Challans • ${supplierItems.length} Items',
+                              '$challanCount Challans • ${supplierItems.length} Items • ${provider.getCatalogForSupplier(supp.name).length} Catalog',
                               style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
                             ),
                           ],

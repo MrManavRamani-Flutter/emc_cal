@@ -19,6 +19,7 @@ import '../models/material_product.dart';
 import '../models/production_record.dart';
 import '../models/settings_model.dart';
 import '../models/supplier.dart';
+import '../models/supplier_product.dart';
 import '../models/whatsapp_log_model.dart';
 import 'sample_data.dart';
 
@@ -205,6 +206,24 @@ class DatabaseHelper {
             gst_no TEXT DEFAULT '',
             notes TEXT DEFAULT '',
             is_active INTEGER DEFAULT 1,
+            created_at TEXT NOT NULL
+          )
+        ''');
+
+        await db.execute('''
+          CREATE TABLE supplier_products (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            supplier_name TEXT NOT NULL,
+            product_id INTEGER,
+            product_name TEXT NOT NULL,
+            category TEXT NOT NULL DEFAULT 'Sequence',
+            rate REAL NOT NULL DEFAULT 0.0,
+            mtr REAL NOT NULL DEFAULT 0.0,
+            mm REAL NOT NULL DEFAULT 0.0,
+            default_qty REAL NOT NULL DEFAULT 0.0,
+            unit TEXT NOT NULL DEFAULT 'piece',
+            notes TEXT DEFAULT '',
+            is_active INTEGER NOT NULL DEFAULT 1,
             created_at TEXT NOT NULL
           )
         ''');
@@ -501,6 +520,29 @@ class DatabaseHelper {
     try {
       await db.execute("UPDATE material_items SET category = 'Thread' WHERE LOWER(category) IN ('daga', 'dhaga')");
       await db.execute("UPDATE material_products SET category = 'Thread' WHERE LOWER(category) IN ('daga', 'dhaga')");
+    } catch (_) {}
+
+    // 12b. Ensure supplier_products table exists for Supplier <-> Product catalog mapping
+    try {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS supplier_products (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          supplier_name TEXT NOT NULL,
+          product_id INTEGER,
+          product_name TEXT NOT NULL,
+          category TEXT NOT NULL DEFAULT 'Sequence',
+          rate REAL NOT NULL DEFAULT 0.0,
+          mtr REAL NOT NULL DEFAULT 0.0,
+          mm REAL NOT NULL DEFAULT 0.0,
+          default_qty REAL NOT NULL DEFAULT 0.0,
+          unit TEXT NOT NULL DEFAULT 'piece',
+          notes TEXT DEFAULT '',
+          is_active INTEGER NOT NULL DEFAULT 1,
+          created_at TEXT NOT NULL
+        )
+      ''');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_supplier_products_supplier ON supplier_products(supplier_name)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_supplier_products_product ON supplier_products(product_name)');
     } catch (_) {}
 
     // 13. Ensure deleted_records (Recycle Bin) table exists
@@ -2380,6 +2422,98 @@ class DatabaseHelper {
   Future<int> deleteSupplier(int id) async {
     final db = await database;
     return await db.delete('suppliers', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // --- Supplier Product Catalog Operations ---
+  Future<List<SupplierProduct>> getSupplierProducts({String? supplierName}) async {
+    final db = await database;
+    await _ensureMigration(db);
+    if (supplierName != null && supplierName.trim().isNotEmpty) {
+      final maps = await db.query(
+        'supplier_products',
+        where: 'LOWER(TRIM(supplier_name)) = ?',
+        whereArgs: [supplierName.trim().toLowerCase()],
+        orderBy: 'product_name ASC',
+      );
+      return maps.map((m) => SupplierProduct.fromMap(m)).toList();
+    }
+    final maps = await db.query('supplier_products', orderBy: 'supplier_name ASC, product_name ASC');
+    return maps.map((m) => SupplierProduct.fromMap(m)).toList();
+  }
+
+  Future<int> insertSupplierProduct(SupplierProduct sp) async {
+    final db = await database;
+    await _ensureMigration(db);
+    final map = sp.toMap()..remove('id');
+    return await db.insert('supplier_products', map);
+  }
+
+  Future<int> updateSupplierProduct(SupplierProduct sp) async {
+    final db = await database;
+    await _ensureMigration(db);
+    return await db.update(
+      'supplier_products',
+      sp.toMap(),
+      where: 'id = ?',
+      whereArgs: [sp.id],
+    );
+  }
+
+  Future<int> deleteSupplierProduct(int id) async {
+    final db = await database;
+    await _ensureMigration(db);
+    return await db.delete('supplier_products', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> replaceSupplierProductsForSupplier(
+    String supplierName,
+    List<SupplierProduct> items, {
+    String? previousSupplierName,
+  }) async {
+    final db = await database;
+    await _ensureMigration(db);
+    final normalizedNew = supplierName.trim().toLowerCase();
+    final normalizedOld = (previousSupplierName ?? supplierName).trim().toLowerCase();
+
+    await db.transaction((txn) async {
+      await txn.delete(
+        'supplier_products',
+        where: 'LOWER(TRIM(supplier_name)) = ? OR LOWER(TRIM(supplier_name)) = ?',
+        whereArgs: [normalizedNew, normalizedOld],
+      );
+      for (final item in items) {
+        final map = item.copyWith(supplierName: supplierName.trim()).toMap()..remove('id');
+        await txn.insert('supplier_products', map);
+      }
+    });
+  }
+
+  Future<void> upsertSupplierProductByKey(SupplierProduct item) async {
+    final db = await database;
+    await _ensureMigration(db);
+    final suppKey = item.supplierName.trim().toLowerCase();
+    final prodKey = item.productName.trim().toLowerCase();
+    if (suppKey.isEmpty || prodKey.isEmpty) return;
+
+    final existing = await db.query(
+      'supplier_products',
+      where: 'LOWER(TRIM(supplier_name)) = ? AND LOWER(TRIM(product_name)) = ?',
+      whereArgs: [suppKey, prodKey],
+      limit: 1,
+    );
+
+    if (existing.isEmpty) {
+      final map = item.toMap()..remove('id');
+      await db.insert('supplier_products', map);
+    } else {
+      final existingId = existing.first['id'] as int;
+      await db.update(
+        'supplier_products',
+        item.copyWith(id: existingId).toMap(),
+        where: 'id = ?',
+        whereArgs: [existingId],
+      );
+    }
   }
 
   // --- Employee & Upad Operations ---

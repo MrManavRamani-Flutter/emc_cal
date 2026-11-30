@@ -7,6 +7,7 @@ class SearchableProductPicker extends StatefulWidget {
   final List<MaterialProduct> products;
   final MaterialProduct? selectedProduct;
   final ValueChanged<MaterialProduct> onSelected;
+  final VoidCallback? onCleared;
   final VoidCallback? onAddNew;
   final String category;
 
@@ -15,6 +16,7 @@ class SearchableProductPicker extends StatefulWidget {
     required this.products,
     required this.selectedProduct,
     required this.onSelected,
+    this.onCleared,
     this.onAddNew,
     required this.category,
   });
@@ -107,6 +109,24 @@ class _SearchableProductPickerState extends State<SearchableProductPicker> {
                     ),
             ),
             const SizedBox(width: 8),
+            if (sel != null && widget.onCleared != null) ...[
+              Tooltip(
+                message: 'Remove selected product',
+                child: InkWell(
+                  onTap: widget.onCleared,
+                  borderRadius: BorderRadius.circular(6),
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.redAccent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Icon(Icons.close_rounded, size: 15, color: Colors.redAccent),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(

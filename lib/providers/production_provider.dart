@@ -52,6 +52,7 @@ class ProductionProvider extends ChangeNotifier {
   List<MaterialItem> _materials = [];
   List<MaterialProduct> _materialProducts = [];
   List<Supplier> _suppliers = [];
+  List<SupplierProduct> _supplierProducts = [];
   String _selectedMaterialCategory = 'Challan'; // 'Challan', 'Sequence', 'Beads', 'Dhaga', 'Products', 'Suppliers'
   String _materialSearchQuery = '';
   String _materialDateFilter = 'All Time';
@@ -130,6 +131,23 @@ class ProductionProvider extends ChangeNotifier {
   List<MaterialProduct> get materialProducts => _materialProducts;
   List<Supplier> get suppliers => _suppliers;
   List<Supplier> get activeSuppliers => _suppliers.where((s) => s.isActive).toList();
+  List<SupplierProduct> get supplierProducts => _supplierProducts;
+
+  List<SupplierProduct> getCatalogForSupplier(String supplierName) {
+    final key = supplierName.trim().toLowerCase();
+    if (key.isEmpty) return const [];
+    return _supplierProducts
+        .where((sp) => sp.isActive && sp.supplierName.trim().toLowerCase() == key)
+        .toList();
+  }
+
+  List<SupplierProduct> getSuppliersForProduct(String productName) {
+    final key = productName.trim().toLowerCase();
+    if (key.isEmpty) return const [];
+    return _supplierProducts
+        .where((sp) => sp.isActive && sp.productName.trim().toLowerCase() == key)
+        .toList();
+  }
   String get selectedMaterialCategory => _selectedMaterialCategory;
   String get materialSearchQuery => _materialSearchQuery;
   String get materialDateFilter => _materialDateFilter;
@@ -395,6 +413,7 @@ class ProductionProvider extends ChangeNotifier {
       _materials = await _db.getMaterialItems();
       _materialProducts = await _db.getMaterialProducts();
       _suppliers = await _db.getSuppliers();
+      _supplierProducts = await _db.getSupplierProducts();
       _employees = await _db.getEmployees();
       _employeeUpads = await _db.getEmployeeUpads();
       _whatsappLogs = await _db.getWhatsAppLogs();
@@ -1548,6 +1567,35 @@ class ProductionProvider extends ChangeNotifier {
     await _db.deleteSupplier(id);
     _deletedRecords = await _db.getDeletedRecords();
     await loadSuppliers();
+  }
+
+  // --- Supplier Product Catalog Actions ---
+  Future<void> loadSupplierProducts() async {
+    _supplierProducts = await _db.getSupplierProducts();
+    notifyListeners();
+  }
+
+  Future<void> saveSupplierProducts(
+    String supplierName,
+    List<SupplierProduct> items, {
+    String? previousSupplierName,
+  }) async {
+    await _db.replaceSupplierProductsForSupplier(
+      supplierName,
+      items,
+      previousSupplierName: previousSupplierName,
+    );
+    await loadSupplierProducts();
+  }
+
+  Future<void> upsertSupplierProduct(SupplierProduct item) async {
+    await _db.upsertSupplierProductByKey(item);
+    await loadSupplierProducts();
+  }
+
+  Future<void> deleteSupplierProduct(int id) async {
+    await _db.deleteSupplierProduct(id);
+    await loadSupplierProducts();
   }
 
   // --- Recycle Bin Actions ---

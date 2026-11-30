@@ -17,5 +17,6 @@ export 'material_product.dart';
 export 'production_record.dart';
 export 'settings_model.dart';
 export 'supplier.dart';
+export 'supplier_product.dart';
 export 'trend_summary.dart';
 export 'whatsapp_log_model.dart';

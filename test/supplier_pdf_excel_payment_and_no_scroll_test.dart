@@ -6,6 +6,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:emb_cal/models/material_item.dart';
 import 'package:emb_cal/models/challan_summary.dart';
 import 'package:emb_cal/models/supplier.dart';
+import 'package:emb_cal/models/supplier_product.dart';
 import 'package:emb_cal/providers/production_provider.dart';
 import 'package:emb_cal/screens/materials/materials_screen.dart';
 import 'package:emb_cal/data/excel_exporter.dart';
@@ -97,6 +98,61 @@ void main() {
 
       expect(supplierPdfBytes, isNotNull);
       expect(supplierPdfBytes.isNotEmpty, isTrue);
+
+      // Verify grouped product ledger PDF generation with multiple products & entries
+      final ledgerItems = [
+        MaterialItem(
+          id: 10,
+          challanNo: '3389',
+          supplierName: 'BHAGWATI JARI',
+          date: DateTime(2026, 10, 3),
+          category: 'Daga',
+          productName: '50NO BOBIN SIKU',
+          itemType: 'Cone',
+          qty: 32.890,
+          rate: 390.00,
+          amount: 12827.00,
+          paymentStatus: 'Paid',
+        ),
+        MaterialItem(
+          id: 11,
+          challanNo: '3443',
+          supplierName: 'BHAGWATI JARI',
+          date: DateTime(2026, 10, 6),
+          category: 'Daga',
+          productName: 'AKSARLON [PILUYAN]',
+          itemType: 'Cone',
+          qty: 100.000,
+          rate: 85.00,
+          amount: 8500.00,
+          paymentStatus: 'Pending',
+        ),
+        MaterialItem(
+          id: 12,
+          challanNo: '3456',
+          supplierName: 'BHAGWATI JARI',
+          date: DateTime(2026, 10, 7),
+          category: 'Daga',
+          productName: 'AKSARLON [PILUYAN]',
+          itemType: 'Cone',
+          qty: 100.000,
+          rate: 85.00,
+          amount: 8500.00,
+          paymentStatus: 'Pending',
+        ),
+      ];
+
+      final ledgerPdfBytes = await PdfExporter.generateSupplierStatementPdf(
+        supplierName: 'BHAGWATI JARI',
+        items: ledgerItems,
+        companyName: 'OM MAVTAR SANYA URVISHBHAI',
+        phone: '9737211542',
+        city: '109, HARI OM IND. ESTATE, AANJANA FARM, SURAT-395002',
+      );
+
+      expect(ledgerPdfBytes, isNotNull);
+      expect(ledgerPdfBytes.isNotEmpty, isTrue);
+      expect(String.fromCharCodes(ledgerPdfBytes.take(4)), '%PDF');
 
       final challanSummary = ChallanSummary(
         challanNo: '1001',
@@ -294,6 +350,46 @@ void main() {
       final pos12Desc = tester.getTopLeft(find.text('#12')).dy;
       final pos55Desc = tester.getTopLeft(find.text('#55')).dy;
       expect(pos55Desc < pos12Desc, isTrue, reason: 'ID 55 should appear before ID 12 in DESC order');
+    });
+
+    test('SupplierProduct catalog supports 2-way Supplier <-> Product lookup and serialization', () {
+      final sp1 = SupplierProduct(
+        id: 1,
+        supplierName: 'BHAGWATI JARI',
+        productName: '50NO BOBIN SIKU',
+        category: 'Thread',
+        rate: 390.0,
+        mtr: 1500.0,
+        mm: 0.0,
+        defaultQty: 10.0,
+        unit: 'cone',
+      );
+      final sp2 = SupplierProduct.fromMap(
+        SupplierProduct(
+          id: 2,
+          supplierName: 'BHAGWATI JARI',
+          productName: 'GOLDAN SAMK JARI 200G',
+          category: 'Sequence',
+          rate: 115.0,
+          mtr: 0.0,
+          mm: 3.0,
+          defaultQty: 60.0,
+          unit: 'packet',
+        ).toMap(),
+      );
+
+      final provider = ProductionProvider();
+      provider.supplierProducts.addAll([sp1, sp2]);
+
+      final catalog = provider.getCatalogForSupplier('bhagwati jari');
+      expect(catalog.length, 2);
+      expect(catalog.first.rate, 390.0);
+
+      final matchingSuppliers = provider.getSuppliersForProduct('50NO BOBIN SIKU');
+      expect(matchingSuppliers.length, 1);
+      expect(matchingSuppliers.first.supplierName, 'BHAGWATI JARI');
+      expect(matchingSuppliers.first.unit, 'cone');
+      expect(sp2.mm, 3.0);
     });
   });
 }

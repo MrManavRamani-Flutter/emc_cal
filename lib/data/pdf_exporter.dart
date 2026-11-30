@@ -653,300 +653,480 @@ class PdfExporter {
   }
 
   /// Generates a PDF byte document for a supplier's complete statement and order ledger
+  /// Formatted in the authentic Surat textile LEDGER layout grouped by Product Name,
+  /// with Product Total per group and a Grand Total summary at the end.
   static Future<Uint8List> generateSupplierStatementPdf({
     required String supplierName,
     required List<MaterialItem> items,
     String? companyName,
     String? phone,
     String? city,
+    String? buyerPhone,
     String currencySymbol = '₹',
   }) async {
     final pdf = pw.Document();
 
     final totalAmount = items.fold(0.0, (sum, i) => sum + i.amount);
     final totalQty = items.fold(0.0, (sum, i) => sum + i.qty);
-    final paidAmount = items.where((i) => i.isPaid).fold(0.0, (sum, i) => sum + i.amount);
-    final pendingAmount = items.where((i) => !i.isPaid).fold(0.0, (sum, i) => sum + i.amount);
-    final uniqueChallans = items.map((i) => i.challanNo).where((n) => n.isNotEmpty).toSet().length;
+    final paidAmount = items.fold(0.0, (sum, i) => sum + i.paidAmount);
+    final pendingAmount = (totalAmount - paidAmount).clamp(0.0, double.infinity);
 
-    // Use built-in standard font for instant offline generation
     final font = pw.Font.helvetica();
     final fontBold = pw.Font.helveticaBold();
+
+    final displaySupplier = supplierName.trim().isEmpty
+        ? 'ALL REGISTERED PARTIES'
+        : supplierName.trim().toUpperCase();
+    final displayBuyer = (companyName != null && companyName.trim().isNotEmpty)
+        ? companyName.trim().toUpperCase()
+        : 'OM MAVTAR GROUP';
+    final displayBuyerPhone = (buyerPhone != null && buyerPhone.trim().isNotEmpty)
+        ? buyerPhone.trim()
+        : '9726589118';
+
+    // Group items by Product Name (preserving mm if > 0) and sort alphabetically
+    final Map<String, List<MaterialItem>> grouped = {};
+    for (final item in items) {
+      final baseName = item.productName.trim().isEmpty
+          ? 'UNNAMED PRODUCT'
+          : item.productName.trim().toUpperCase();
+      final key = item.mm > 0 ? '$baseName (${item.mm.toStringAsFixed(0)}MM)' : baseName;
+      grouped.putIfAbsent(key, () => []).add(item);
+    }
+
+    final sortedProductKeys = grouped.keys.toList()..sort();
+    for (final key in sortedProductKeys) {
+      grouped[key]!.sort((a, b) {
+        final dateCmp = a.date.compareTo(b.date);
+        if (dateCmp != 0) return dateCmp;
+        return a.challanNo.compareTo(b.challanNo);
+      });
+    }
+
+    final amountFormatter = NumberFormat('#,##,##0.00');
+    final dateFormatter = DateFormat('dd/MM/yyyy');
+
+    const columnWidths = <int, pw.TableColumnWidth>{
+      0: pw.FlexColumnWidth(2.3), // Product Name
+      1: pw.FlexColumnWidth(1.3), // DATE
+      2: pw.FlexColumnWidth(1.0), // CH NO.
+      3: pw.FlexColumnWidth(1.3), // Qty
+      4: pw.FlexColumnWidth(1.1), // Rate
+      5: pw.FlexColumnWidth(1.5), // Amount
+    };
+
+    pw.Widget ledgerCell(
+      String text, {
+      pw.Font? cellFont,
+      double fontSize = 8.5,
+      pw.TextAlign align = pw.TextAlign.left,
+      pw.EdgeInsets padding = const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 3.5),
+      pw.BoxDecoration? decoration,
+      PdfColor color = PdfColors.black,
+    }) {
+      return pw.Container(
+        padding: padding,
+        decoration: decoration,
+        alignment: align == pw.TextAlign.right
+            ? pw.Alignment.centerRight
+            : (align == pw.TextAlign.center ? pw.Alignment.center : pw.Alignment.centerLeft),
+        child: pw.Text(
+          text,
+          textAlign: align,
+          style: pw.TextStyle(
+            font: cellFont ?? font,
+            fontSize: fontSize,
+            color: color,
+          ),
+        ),
+      );
+    }
+
+    final tableRows = <pw.TableRow>[
+      // Repeating Table Header
+      pw.TableRow(
+        repeat: true,
+        decoration: const pw.BoxDecoration(
+          color: PdfColors.grey200,
+          border: pw.Border(
+            top: pw.BorderSide(color: PdfColors.black, width: 1.0),
+            bottom: pw.BorderSide(color: PdfColors.black, width: 1.0),
+          ),
+        ),
+        children: [
+          ledgerCell('Product Name', cellFont: fontBold, fontSize: 8.5, padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5)),
+          ledgerCell('DATE', cellFont: fontBold, fontSize: 8.5, align: pw.TextAlign.center, padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 5)),
+          ledgerCell('CH NO.', cellFont: fontBold, fontSize: 8.5, align: pw.TextAlign.center, padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 5)),
+          ledgerCell('Qty', cellFont: fontBold, fontSize: 8.5, align: pw.TextAlign.right, padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 5)),
+          ledgerCell('Rate', cellFont: fontBold, fontSize: 8.5, align: pw.TextAlign.right, padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 5)),
+          ledgerCell('Amount', cellFont: fontBold, fontSize: 8.5, align: pw.TextAlign.right, padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5)),
+        ],
+      ),
+    ];
+
+    for (final productKey in sortedProductKeys) {
+      final groupItems = grouped[productKey]!;
+      final groupQty = groupItems.fold(0.0, (sum, i) => sum + i.qty);
+      final groupAmount = groupItems.fold(0.0, (sum, i) => sum + i.amount);
+
+      // Product Name Group Header Row
+      tableRows.add(
+        pw.TableRow(
+          decoration: const pw.BoxDecoration(
+            color: PdfColors.grey100,
+            border: pw.Border(
+              top: pw.BorderSide(color: PdfColors.black, width: 0.8),
+              bottom: pw.BorderSide(color: PdfColors.grey400, width: 0.4),
+            ),
+          ),
+          children: [
+            ledgerCell(productKey, cellFont: fontBold, fontSize: 8.5, padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4)),
+            ledgerCell(''),
+            ledgerCell(''),
+            ledgerCell(''),
+            ledgerCell(''),
+            ledgerCell(''),
+          ],
+        ),
+      );
+
+      // Transaction Rows for this Product
+      for (int idx = 0; idx < groupItems.length; idx++) {
+        final item = groupItems[idx];
+        final isAlt = idx % 2 == 1;
+        tableRows.add(
+          pw.TableRow(
+            decoration: pw.BoxDecoration(
+              color: isAlt ? PdfColors.grey50 : PdfColors.white,
+              border: const pw.Border(
+                bottom: pw.BorderSide(color: PdfColors.grey300, width: 0.3),
+              ),
+            ),
+            children: [
+              ledgerCell(''),
+              ledgerCell(dateFormatter.format(item.date), align: pw.TextAlign.center),
+              ledgerCell(item.challanNo.trim().isEmpty ? '—' : item.challanNo.trim(), align: pw.TextAlign.center),
+              ledgerCell(item.qty.toStringAsFixed(3), align: pw.TextAlign.right),
+              ledgerCell(item.rate.toStringAsFixed(2), align: pw.TextAlign.right),
+              ledgerCell(item.amount.toStringAsFixed(2), align: pw.TextAlign.right, padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 3.5)),
+            ],
+          ),
+        );
+      }
+
+      // Product Total Row
+      tableRows.add(
+        pw.TableRow(
+          decoration: const pw.BoxDecoration(
+            color: PdfColors.white,
+            border: pw.Border(
+              bottom: pw.BorderSide(color: PdfColors.black, width: 0.9),
+            ),
+          ),
+          children: [
+            ledgerCell(''),
+            ledgerCell(''),
+            ledgerCell('Product Total', cellFont: fontBold, fontSize: 8.5, align: pw.TextAlign.right),
+            ledgerCell(
+              groupQty.toStringAsFixed(3),
+              cellFont: fontBold,
+              fontSize: 8.5,
+              align: pw.TextAlign.right,
+              decoration: const pw.BoxDecoration(
+                border: pw.Border(
+                  top: pw.BorderSide(color: PdfColors.black, width: 0.7),
+                  bottom: pw.BorderSide(color: PdfColors.black, width: 1.2),
+                ),
+              ),
+            ),
+            ledgerCell(''),
+            ledgerCell(
+              groupAmount.toStringAsFixed(2),
+              cellFont: fontBold,
+              fontSize: 8.5,
+              align: pw.TextAlign.right,
+              padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 3.5),
+              decoration: const pw.BoxDecoration(
+                border: pw.Border(
+                  top: pw.BorderSide(color: PdfColors.black, width: 0.7),
+                  bottom: pw.BorderSide(color: PdfColors.black, width: 1.2),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(28),
+        margin: const pw.EdgeInsets.symmetric(horizontal: 22, vertical: 22),
         theme: pw.ThemeData.withFont(base: font, bold: fontBold),
-        build: (pw.Context context) {
-          return [
-            // 1. Company & Header Banner
-            pw.Container(
-              padding: const pw.EdgeInsets.symmetric(vertical: 10, horizontal: 14),
-              decoration: pw.BoxDecoration(
-                color: PdfColors.blueGrey900,
-                borderRadius: pw.BorderRadius.circular(6),
-              ),
-              child: pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                    children: [
-                      pw.Text(
-                        (companyName ?? 'OM MAVTAR GROUP').toUpperCase(),
-                        style: pw.TextStyle(
-                          font: fontBold,
-                          fontSize: 16,
-                          color: PdfColors.white,
-                          fontWeight: pw.FontWeight.bold,
-                        ),
-                      ),
-                      pw.SizedBox(height: 2),
-                      pw.Text(
-                        'Buyer / Purchaser: ${(companyName ?? 'OM MAVTAR GROUP')}',
-                        style: const pw.TextStyle(
-                          fontSize: 8.5,
-                          color: PdfColors.blueGrey200,
-                        ),
-                      ),
-                    ],
-                  ),
-                  pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.end,
-                    children: [
-                      pw.Text(
-                        'RAW MATERIAL PURCHASES & PAYMENT LEDGER',
-                        style: pw.TextStyle(
-                          font: fontBold,
-                          fontSize: 10.5,
-                          color: PdfColors.amber300,
-                          fontWeight: pw.FontWeight.bold,
-                        ),
-                      ),
-                      pw.SizedBox(height: 2),
-                      pw.Text(
-                        'Date: ${DateFormat("dd-MMM-yyyy hh:mm a").format(DateTime.now())}',
-                        style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.white),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+        footer: (pw.Context context) {
+          return pw.Container(
+            padding: const pw.EdgeInsets.only(top: 6),
+            decoration: const pw.BoxDecoration(
+              border: pw.Border(top: pw.BorderSide(color: PdfColors.grey400, width: 0.5)),
             ),
-            pw.SizedBox(height: 14),
-
-            // 2. Supplier & Ledger Information Card
-            pw.Container(
-              padding: const pw.EdgeInsets.all(12),
-              decoration: pw.BoxDecoration(
-                border: pw.Border.all(color: PdfColors.grey300),
-                borderRadius: pw.BorderRadius.circular(6),
-                color: PdfColors.grey100,
-              ),
-              child: pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                children: [
-                  pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                    children: [
-                      pw.Text(
-                        'SUPPLIER / PARTY DETAILS:',
-                        style: pw.TextStyle(font: fontBold, fontSize: 8.5, color: PdfColors.grey700),
-                      ),
-                      pw.SizedBox(height: 2),
-                      pw.Text(
-                        supplierName.isEmpty ? 'All Registered Suppliers' : supplierName,
-                        style: pw.TextStyle(font: fontBold, fontSize: 13, color: PdfColors.blueGrey900),
-                      ),
-                      if (phone != null && phone.isNotEmpty) ...[
-                        pw.SizedBox(height: 2),
-                        pw.Text('Phone: $phone', style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey800)),
-                      ],
-                      if (city != null && city.isNotEmpty) ...[
-                        pw.SizedBox(height: 1),
-                        pw.Text('City: $city', style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey800)),
-                      ],
-                    ],
-                  ),
-                  pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.end,
-                    children: [
-                      pw.Text('Total Challans: $uniqueChallans', style: pw.TextStyle(font: fontBold, fontSize: 9.5)),
-                      pw.SizedBox(height: 2),
-                      pw.Text('Total Items Recorded: ${items.length}', style: const pw.TextStyle(fontSize: 9)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            pw.SizedBox(height: 12),
-
-            // 3. Financial KPI Strip (Total Purchases, Paid, Pending Due)
-            pw.Row(
+            child: pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
-                // Total Amount
-                pw.Expanded(
-                  child: pw.Container(
-                    padding: const pw.EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-                    decoration: pw.BoxDecoration(
-                      border: pw.Border.all(color: PdfColors.blue200),
-                      borderRadius: pw.BorderRadius.circular(5),
-                      color: PdfColors.blue50,
-                    ),
-                    child: pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.start,
-                      children: [
-                        pw.Text('Total Purchases', style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.blue800)),
-                        pw.SizedBox(height: 3),
-                        pw.Text(
-                          'Rs. ${NumberFormat("#,##,###.00").format(totalAmount)}',
-                          style: pw.TextStyle(font: fontBold, fontSize: 11.5, color: PdfColors.blue900),
-                        ),
-                      ],
-                    ),
-                  ),
+                pw.Text(
+                  'Generated: ${DateFormat("dd/MM/yyyy hh:mm a").format(DateTime.now())}',
+                  style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700),
                 ),
-                pw.SizedBox(width: 8),
-                // Paid Amount
-                pw.Expanded(
-                  child: pw.Container(
-                    padding: const pw.EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-                    decoration: pw.BoxDecoration(
-                      border: pw.Border.all(color: PdfColors.green200),
-                      borderRadius: pw.BorderRadius.circular(5),
-                      color: PdfColors.green50,
-                    ),
-                    child: pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.start,
-                      children: [
-                        pw.Text('Paid to Supplier (Chukte)', style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.green800)),
-                        pw.SizedBox(height: 3),
-                        pw.Text(
-                          'Rs. ${NumberFormat("#,##,###.00").format(paidAmount)}',
-                          style: pw.TextStyle(font: fontBold, fontSize: 11.5, color: PdfColors.green900),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                pw.SizedBox(width: 8),
-                // Pending Amount
-                pw.Expanded(
-                  child: pw.Container(
-                    padding: const pw.EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-                    decoration: pw.BoxDecoration(
-                      border: pw.Border.all(color: pendingAmount > 0 ? PdfColors.red200 : PdfColors.grey300),
-                      borderRadius: pw.BorderRadius.circular(5),
-                      color: pendingAmount > 0 ? PdfColors.red50 : PdfColors.grey100,
-                    ),
-                    child: pw.Column(
-                      crossAxisAlignment: pw.CrossAxisAlignment.start,
-                      children: [
-                        pw.Text('Payable Due to Supplier (Baki)', style: pw.TextStyle(fontSize: 8.5, color: pendingAmount > 0 ? PdfColors.red800 : PdfColors.grey700)),
-                        pw.SizedBox(height: 3),
-                        pw.Text(
-                          'Rs. ${NumberFormat("#,##,###.00").format(pendingAmount)}',
-                          style: pw.TextStyle(font: fontBold, fontSize: 11.5, color: pendingAmount > 0 ? PdfColors.red900 : PdfColors.grey800),
-                        ),
-                      ],
-                    ),
-                  ),
+                pw.Text(
+                  'Page ${context.pageNumber} of ${context.pagesCount}',
+                  style: pw.TextStyle(font: fontBold, fontSize: 8, color: PdfColors.grey800),
                 ),
               ],
             ),
-            pw.SizedBox(height: 14),
-
-            // 4. Itemized Orders Table
-            pw.TableHelper.fromTextArray(
-              headers: ['#', 'Date', 'Challan #', 'Cat.', 'Product Name', 'Qty / Unit', 'Rate (Rs)', 'Amount (Rs)', 'Status'],
-              data: List<List<dynamic>>.generate(items.length, (index) {
-                final item = items[index];
-                return [
-                  (index + 1).toString(),
-                  item.formattedDate,
-                  item.challanNo.isEmpty ? '—' : '#${item.challanNo}',
-                  item.category,
-                  '${item.productName}${item.mm > 0 ? " (${item.mm.toStringAsFixed(0)}mm)" : ""}',
-                  '${item.qty.toStringAsFixed(0)} ${item.itemType}',
-                  NumberFormat('#,##,###.00').format(item.rate),
-                  NumberFormat('#,##,###.00').format(item.amount),
-                  item.isPaid ? 'PAID' : 'PENDING',
-                ];
-              }),
-              border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
-              headerStyle: pw.TextStyle(font: fontBold, fontSize: 8.5, color: PdfColors.white),
-              headerDecoration: const pw.BoxDecoration(color: PdfColors.blueGrey800),
-              rowDecoration: const pw.BoxDecoration(color: PdfColors.white),
-              oddRowDecoration: const pw.BoxDecoration(color: PdfColors.grey50),
-              cellStyle: const pw.TextStyle(fontSize: 8),
-              cellAlignment: pw.Alignment.centerLeft,
-              cellAlignments: {
-                0: pw.Alignment.center,
-                1: pw.Alignment.center,
-                2: pw.Alignment.center,
-                3: pw.Alignment.centerLeft,
-                4: pw.Alignment.centerLeft,
-                5: pw.Alignment.centerRight,
-                6: pw.Alignment.centerRight,
-                7: pw.Alignment.centerRight,
-                8: pw.Alignment.center,
-              },
-              headerAlignments: {
-                0: pw.Alignment.center,
-                1: pw.Alignment.center,
-                2: pw.Alignment.center,
-                3: pw.Alignment.centerLeft,
-                4: pw.Alignment.centerLeft,
-                5: pw.Alignment.centerRight,
-                6: pw.Alignment.centerRight,
-                7: pw.Alignment.centerRight,
-                8: pw.Alignment.center,
-              },
-            ),
-            pw.SizedBox(height: 10),
-
-            // 5. Grand Totals Summary Row
+          );
+        },
+        build: (pw.Context context) {
+          return [
+            // 1. Authentic Ledger Header Box (matching BHAGWATI JARI / Surat Ledger format)
             pw.Container(
-              padding: const pw.EdgeInsets.symmetric(vertical: 8, horizontal: 12),
               decoration: pw.BoxDecoration(
-                color: PdfColors.grey200,
-                borderRadius: pw.BorderRadius.circular(4),
-                border: pw.Border.all(color: PdfColors.grey400),
+                border: pw.Border.all(color: PdfColors.black, width: 1.1),
               ),
-              child: pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
                 children: [
-                  pw.Text(
-                    'GRAND TOTAL (${items.length} Items, ${totalQty.toStringAsFixed(0)} Units)',
-                    style: pw.TextStyle(font: fontBold, fontSize: 9.5),
+                  // Top section: Centered Party Name + Address/Phone & Right-aligned LEDGER title
+                  pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: const pw.BoxDecoration(
+                      border: pw.Border(bottom: pw.BorderSide(color: PdfColors.black, width: 0.8)),
+                    ),
+                    child: pw.Row(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Expanded(
+                          flex: 7,
+                          child: pw.Column(
+                            crossAxisAlignment: pw.CrossAxisAlignment.center,
+                            children: [
+                              pw.Text(
+                                displaySupplier,
+                                textAlign: pw.TextAlign.center,
+                                style: pw.TextStyle(
+                                  font: fontBold,
+                                  fontSize: 15,
+                                  fontWeight: pw.FontWeight.bold,
+                                ),
+                              ),
+                              if (city != null && city.trim().isNotEmpty) ...[
+                                pw.SizedBox(height: 2),
+                                pw.Text(
+                                  city.trim().toUpperCase(),
+                                  textAlign: pw.TextAlign.center,
+                                  style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey800),
+                                ),
+                              ],
+                              if (phone != null && phone.trim().isNotEmpty) ...[
+                                pw.SizedBox(height: 2),
+                                pw.Text(
+                                  'M. ${phone.trim()}',
+                                  textAlign: pw.TextAlign.center,
+                                  style: pw.TextStyle(font: fontBold, fontSize: 8.5),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        pw.Expanded(
+                          flex: 3,
+                          child: pw.Column(
+                            crossAxisAlignment: pw.CrossAxisAlignment.end,
+                            children: [
+                              pw.Text(
+                                'LEDGER',
+                                style: pw.TextStyle(
+                                  font: fontBold,
+                                  fontSize: 17,
+                                  fontWeight: pw.FontWeight.bold,
+                                ),
+                              ),
+                              pw.SizedBox(height: 2),
+                              pw.Text(
+                                'BHUL HOY TO 5 TARIKH SUDHI MA',
+                                textAlign: pw.TextAlign.right,
+                                style: pw.TextStyle(font: fontBold, fontSize: 7),
+                              ),
+                              pw.Text(
+                                'JANAVAVA VINANTI',
+                                textAlign: pw.TextAlign.right,
+                                style: pw.TextStyle(font: fontBold, fontSize: 7),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  pw.Text(
-                    'Rs. ${NumberFormat("#,##,###.00").format(totalAmount)}',
-                    style: pw.TextStyle(font: fontBold, fontSize: 11, color: PdfColors.blueGrey900),
+                  // Bottom section of Header: M/s. Buyer Name & Phone
+                  pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    child: pw.Row(
+                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                      children: [
+                        pw.RichText(
+                          text: pw.TextSpan(
+                            children: [
+                              pw.TextSpan(
+                                text: 'M/s. :  ',
+                                style: pw.TextStyle(font: fontBold, fontSize: 9),
+                              ),
+                              pw.TextSpan(
+                                text: displayBuyer,
+                                style: pw.TextStyle(font: fontBold, fontSize: 9.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                        pw.Text(
+                          displayBuyerPhone,
+                          style: pw.TextStyle(font: fontBold, fontSize: 9),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
-            pw.SizedBox(height: 28),
 
-            // 6. Signatures and Authorizations
+            // 2. Main Grouped Product Ledger Table
+            pw.Container(
+              decoration: const pw.BoxDecoration(
+                border: pw.Border(
+                  left: pw.BorderSide(color: PdfColors.black, width: 1.1),
+                  right: pw.BorderSide(color: PdfColors.black, width: 1.1),
+                  bottom: pw.BorderSide(color: PdfColors.black, width: 1.1),
+                ),
+              ),
+              child: pw.Table(
+                columnWidths: columnWidths,
+                children: tableRows,
+              ),
+            ),
+
+            // 3. Grand Total Row (aligned with Qty and Amount columns)
+            pw.Container(
+              decoration: const pw.BoxDecoration(
+                color: PdfColors.grey200,
+                border: pw.Border(
+                  left: pw.BorderSide(color: PdfColors.black, width: 1.1),
+                  right: pw.BorderSide(color: PdfColors.black, width: 1.1),
+                  bottom: pw.BorderSide(color: PdfColors.black, width: 1.1),
+                ),
+              ),
+              child: pw.Table(
+                columnWidths: columnWidths,
+                children: [
+                  pw.TableRow(
+                    children: [
+                      ledgerCell(
+                        'GRAND TOTAL',
+                        cellFont: fontBold,
+                        fontSize: 9.5,
+                        padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                      ),
+                      ledgerCell(
+                        '${sortedProductKeys.length} Products',
+                        cellFont: fontBold,
+                        fontSize: 8,
+                        align: pw.TextAlign.center,
+                        padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                      ),
+                      ledgerCell(
+                        '${items.length} Entries',
+                        cellFont: fontBold,
+                        fontSize: 8,
+                        align: pw.TextAlign.center,
+                        padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                      ),
+                      ledgerCell(
+                        totalQty.toStringAsFixed(3),
+                        cellFont: fontBold,
+                        fontSize: 9.5,
+                        align: pw.TextAlign.right,
+                        padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 6),
+                      ),
+                      ledgerCell(''),
+                      ledgerCell(
+                        amountFormatter.format(totalAmount),
+                        cellFont: fontBold,
+                        fontSize: 9.5,
+                        align: pw.TextAlign.right,
+                        padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            pw.SizedBox(height: 10),
+
+            // 4. Final Payment & Balance Summary Box
+            pw.Container(
+              padding: const pw.EdgeInsets.all(8),
+              decoration: pw.BoxDecoration(
+                border: pw.Border.all(color: PdfColors.black, width: 0.8),
+                color: PdfColors.grey50,
+              ),
+              child: pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.stretch,
+                children: [
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text(
+                        'Total Amount: Rs. ${amountFormatter.format(totalAmount)}',
+                        style: pw.TextStyle(font: fontBold, fontSize: 9),
+                      ),
+                      pw.Text(
+                        'Paid (Chukte): Rs. ${amountFormatter.format(paidAmount)}',
+                        style: pw.TextStyle(font: fontBold, fontSize: 9, color: PdfColors.green800),
+                      ),
+                      pw.Text(
+                        'Balance Due (Baki): Rs. ${amountFormatter.format(pendingAmount)}',
+                        style: pw.TextStyle(
+                          font: fontBold,
+                          fontSize: 9,
+                          color: pendingAmount > 0 ? PdfColors.red800 : PdfColors.grey800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  pw.SizedBox(height: 4),
+                  pw.Text(
+                    'Amount in Words: ${amountInWords(totalAmount)}',
+                    style: pw.TextStyle(font: font, fontSize: 8, color: PdfColors.grey800),
+                  ),
+                ],
+              ),
+            ),
+            pw.SizedBox(height: 24),
+
+            // 5. Signatures
             pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Container(width: 130, height: 1, color: PdfColors.grey400),
-                    pw.SizedBox(height: 4),
-                    pw.Text('Supplier Signature / Stamp', style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+                    pw.Container(width: 120, height: 0.8, color: PdfColors.grey600),
+                    pw.SizedBox(height: 3),
+                    pw.Text('Party Signature / Stamp', style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
                   ],
                 ),
                 pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.end,
                   children: [
-                    pw.Container(width: 130, height: 1, color: PdfColors.grey400),
-                    pw.SizedBox(height: 4),
+                    pw.Container(width: 120, height: 0.8, color: PdfColors.grey600),
+                    pw.SizedBox(height: 3),
                     pw.Text('Authorized Signatory', style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
                   ],
                 ),
