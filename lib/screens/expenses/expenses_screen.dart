@@ -53,6 +53,21 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     final paidByController = TextEditingController(text: existing?.paidBy ?? '');
     final customCategoryController = TextEditingController();
 
+    final managers = provider.managerEmployees;
+    final managerNames = managers.map((e) => e.name).toList();
+    final initialPaidBy = existing?.paidBy.trim() ?? '';
+    String selectedPaidByOption = initialPaidBy.isEmpty
+        ? (managers.isNotEmpty ? managers.first.name : 'Owner')
+        : (managerNames.contains(initialPaidBy) || initialPaidBy == 'Owner' || initialPaidBy == 'Cash in Hand'
+            ? initialPaidBy
+            : '__OTHER__');
+    if (selectedPaidByOption != '__OTHER__') {
+      paidByController.text = selectedPaidByOption;
+    }
+
+    final activeBanks = provider.activeBankAccounts;
+    int? selectedBankId = activeBanks.isNotEmpty ? activeBanks.first.id : null;
+
     final categoriesList = provider.expenseCategories;
     String selectedCategory = existing?.category ?? (categoriesList.isNotEmpty ? categoriesList.first : 'LIGHT_BILL');
     bool isCustomCategory = false;
@@ -70,8 +85,15 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             if (formKey.currentState?.validate() != true) return;
             final title = titleController.text.trim();
             final amount = double.tryParse(amountController.text.trim()) ?? 0.0;
-            final notes = notesController.text.trim();
-            final paidBy = paidByController.text.trim();
+            final rawNotes = notesController.text.trim();
+            final selectedBank = activeBanks.where((b) => b.id == selectedBankId).firstOrNull;
+            final useBank = (selectedMode == 'Bank / UPI' || selectedMode == 'Cheque') && selectedBank != null;
+            final notes = useBank
+                ? (rawNotes.isEmpty ? 'Bank/UPI: ${selectedBank.displayLabel}' : '$rawNotes • Bank/UPI: ${selectedBank.displayLabel}')
+                : rawNotes;
+            final paidBy = selectedPaidByOption == '__OTHER__'
+                ? paidByController.text.trim()
+                : selectedPaidByOption;
 
             String finalCategory = selectedCategory;
             if (isCustomCategory) {
@@ -349,22 +371,85 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           ),
                         ],
                       ),
+                      // Bank / UPI Account Selector when Payment Mode is Bank / UPI or Cheque
+                      if (selectedMode == 'Bank / UPI' || selectedMode == 'Cheque') ...[
+                        const SizedBox(height: 14),
+                        DropdownButtonFormField<int?>(
+                          isExpanded: true,
+                          initialValue: activeBanks.any((b) => b.id == selectedBankId) ? selectedBankId : null,
+                          decoration: InputDecoration(
+                            labelText: 'Select Bank / UPI Account (${activeBanks.length} Available)',
+                            prefixIcon: const Icon(Icons.account_balance_rounded, size: 18),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          ),
+                          items: activeBanks.isEmpty
+                              ? const [
+                                  DropdownMenuItem<int?>(
+                                    value: null,
+                                    child: Text('No Bank/UPI saved — Add from Bank & UPI menu', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5)),
+                                  ),
+                                ]
+                              : activeBanks
+                                  .map((b) => DropdownMenuItem<int?>(
+                                        value: b.id,
+                                        child: Text(b.displayLabel, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5)),
+                                      ))
+                                  .toList(),
+                          onChanged: (val) {
+                            setDialogState(() => selectedBankId = val);
+                          },
+                        ),
+                      ],
                       const SizedBox(height: 14),
 
-                      // Paid By
-                      TextFormField(
-                        controller: paidByController,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
-                        ),
+                      // Paid By / Handled By (Manager / Staff Dropdown)
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: selectedPaidByOption,
                         decoration: InputDecoration(
-                          labelText: AppStrings.t(lang, en: 'Paid By / Handled By', gu: 'કોણે ચૂકવ્યા (નામ)', hi: 'किसने भुगतान किया'),
-                          hintText: 'e.g. Owner, Manager, Cash in hand',
+                          labelText: AppStrings.t(lang, en: 'Paid By / Handled By (Manager)', gu: 'કોણે ચૂકવ્યા (મેનેજર)', hi: 'किसने भुगतान किया (मैनेजर)'),
+                          prefixIcon: const Icon(Icons.manage_accounts_rounded, size: 18),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         ),
+                        items: [
+                          ...managers.map((emp) => DropdownMenuItem(
+                                value: emp.name,
+                                child: Text('${emp.name} (${emp.role})', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
+                              )),
+                          const DropdownMenuItem(value: 'Owner', child: Text('Owner', style: TextStyle(fontSize: 13))),
+                          const DropdownMenuItem(value: 'Cash in Hand', child: Text('Cash in Hand', style: TextStyle(fontSize: 13))),
+                          const DropdownMenuItem(value: '__OTHER__', child: Text('Other (Type manually...)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) {
+                            setDialogState(() {
+                              selectedPaidByOption = val;
+                              if (val != '__OTHER__') {
+                                paidByController.text = val;
+                              } else {
+                                paidByController.clear();
+                              }
+                            });
+                          }
+                        },
                       ),
+                      if (selectedPaidByOption == '__OTHER__') ...[
+                        const SizedBox(height: 10),
+                        TextFormField(
+                          controller: paidByController,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                          ),
+                          decoration: InputDecoration(
+                            labelText: 'Enter Name Manually',
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 14),
 
                       // Notes / Receipt

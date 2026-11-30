@@ -1,0 +1,493 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/app_theme.dart';
+import '../../data/pdf_exporter.dart';
+import '../../models/material_item.dart';
+import '../../models/supplier.dart';
+import '../../models/supplier_product.dart';
+import '../../providers/production_provider.dart';
+import '../../widgets/keyboard_dialog_shortcuts.dart';
+import 'add_edit_supplier_dialog.dart';
+
+/// Dedicated full-screen Supplier / Party Detail view showing:
+/// - Registered products for this supplier (with rate, mtr, mm, unit, category, and total purchased)
+/// - Total supply purchased, paid amount, and pending due
+/// - Complete purchase ledger / challan history for this supplier
+class SupplierDetailScreen extends StatefulWidget {
+  final Supplier supplier;
+
+  const SupplierDetailScreen({
+    super.key,
+    required this.supplier,
+  });
+
+  @override
+  State<SupplierDetailScreen> createState() => _SupplierDetailScreenState();
+}
+
+class _SupplierDetailScreenState extends State<SupplierDetailScreen>
+    with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  final NumberFormat _currFmt = NumberFormat('#,##,##0.00');
+  final NumberFormat _qtyFmt = NumberFormat('#,##,##0.###');
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _exportPdf(BuildContext context, Supplier supp, List<MaterialItem> items) async {
+    if (items.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('No purchase records found for ${supp.name}.')),
+      );
+      return;
+    }
+    final provider = context.read<ProductionProvider>();
+    try {
+      await PdfExporter.printOrPreviewSupplierStatement(
+        supplierName: supp.name,
+        items: items,
+        companyName: provider.settings.companyName,
+        phone: supp.phone,
+        city: supp.city,
+      );
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error generating PDF: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
+  }
+
+  void _openEditSupplier(BuildContext context, Supplier supp) {
+    showDialog(
+      context: context,
+      builder: (_) => AddEditSupplierDialog(initialSupplier: supp),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<ProductionProvider>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Resolve latest supplier record if updated
+    final supp = provider.suppliers
+        .where((s) => s.id == widget.supplier.id || s.name.toLowerCase() == widget.supplier.name.toLowerCase())
+        .firstOrNull ??
+        widget.supplier;
+
+    final catalog = provider.getCatalogForSupplier(supp.name);
+    final items = provider.getMaterialsForSupplier(supp.name);
+
+    final totalSpend = items.fold(0.0, (s, i) => s + i.amount);
+    final totalQty = items.fold(0.0, (s, i) => s + i.qty);
+    final paidAmount = items.fold(0.0, (s, i) => s + i.paidAmount);
+    final pendingAmount = (totalSpend - paidAmount).clamp(0.0, double.infinity);
+    final challanCount = items.map((i) => i.challanNo).where((c) => c.trim().isNotEmpty && c != '-').toSet().length;
+
+    return KeyboardDialogShortcuts(
+      onCancel: () => Navigator.of(context).pop(),
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 1. Header Bar
+                Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      tooltip: 'Back (Esc)',
+                      style: IconButton.styleFrom(
+                        backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
+                        side: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: AppTheme.primaryBlue.withValues(alpha: 0.15),
+                      child: Text(
+                        supp.name.isNotEmpty ? supp.name[0].toUpperCase() : 'S',
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryBlue, fontSize: 18),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            supp.name,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            [
+                              if (supp.phone.isNotEmpty) 'Ph: ${supp.phone}',
+                              if (supp.city.isNotEmpty) supp.city,
+                              if (supp.gstNo.isNotEmpty) 'GST: ${supp.gstNo}',
+                            ].join('  •  '),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _exportPdf(context, supp, items),
+                      icon: const Icon(Icons.picture_as_pdf_rounded, size: 16, color: Color(0xFFDC2626)),
+                      label: const Text('PDF Ledger', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    ElevatedButton.icon(
+                      onPressed: () => _openEditSupplier(context, supp),
+                      icon: const Icon(Icons.edit_note_rounded, size: 18),
+                      label: const Text('Manage Catalog / Edit', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryBlue,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // 2. KPI Summary Cards
+                Row(
+                  children: [
+                    _kpiCard(
+                      isDark: isDark,
+                      title: 'Registered Products',
+                      value: '${catalog.length} Products',
+                      subtitle: 'Saved rates, meter & units',
+                      color: AppTheme.primaryBlue,
+                      icon: Icons.inventory_2_rounded,
+                    ),
+                    const SizedBox(width: 12),
+                    _kpiCard(
+                      isDark: isDark,
+                      title: 'Total Supply Purchased',
+                      value: '₹${_currFmt.format(totalSpend)}',
+                      subtitle: '$challanCount Challans • ${items.length} Entries • ${_qtyFmt.format(totalQty)} Qty',
+                      color: const Color(0xFF6366F1),
+                      icon: Icons.shopping_bag_rounded,
+                    ),
+                    const SizedBox(width: 12),
+                    _kpiCard(
+                      isDark: isDark,
+                      title: 'Paid (Chukte)',
+                      value: '₹${_currFmt.format(paidAmount)}',
+                      subtitle: 'Settled payments',
+                      color: const Color(0xFF10B981),
+                      icon: Icons.check_circle_rounded,
+                    ),
+                    const SizedBox(width: 12),
+                    _kpiCard(
+                      isDark: isDark,
+                      title: 'Payable Due (Baki)',
+                      value: '₹${_currFmt.format(pendingAmount)}',
+                      subtitle: pendingAmount > 0 ? 'Balance payable' : 'All clear',
+                      color: pendingAmount > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981),
+                      icon: Icons.account_balance_wallet_rounded,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+
+                // 3. Tabs
+                Container(
+                  decoration: BoxDecoration(
+                    color: isDark ? AppTheme.darkCardBg : Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                  ),
+                  child: TabBar(
+                    controller: _tabController,
+                    indicatorSize: TabBarIndicatorSize.tab,
+                    indicator: BoxDecoration(
+                      color: AppTheme.primaryBlue,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    labelColor: Colors.white,
+                    unselectedLabelColor: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                    tabs: [
+                      Tab(text: 'Registered Products (${catalog.length})'),
+                      Tab(text: 'Supply Purchase Ledger (${items.length})'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // 4. Tab Content
+                Expanded(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      _buildCatalogTab(context, isDark, supp, catalog, items),
+                      _buildPurchasesTab(isDark, items),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _kpiCard({
+    required bool isDark,
+    required String title,
+    required String value,
+    required String subtitle,
+    required Color color,
+    required IconData icon,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isDark ? AppTheme.darkCardBg : Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
+                  const SizedBox(height: 2),
+                  Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color), overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: TextStyle(fontSize: 10.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)), overflow: TextOverflow.ellipsis),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCatalogTab(
+    BuildContext context,
+    bool isDark,
+    Supplier supp,
+    List<SupplierProduct> catalog,
+    List<MaterialItem> items,
+  ) {
+    if (catalog.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.inventory_2_outlined, size: 42, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
+            const SizedBox(height: 8),
+            Text('No products registered for ${supp.name} yet.', style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 10),
+            ElevatedButton.icon(
+              onPressed: () => _openEditSupplier(context, supp),
+              icon: const Icon(Icons.add_rounded, size: 16),
+              label: const Text('Add Products to Supplier Catalog'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ListView.separated(
+      itemCount: catalog.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      itemBuilder: (context, idx) {
+        final sp = catalog[idx];
+        final matchingItems = items.where(
+          (i) => i.productName.trim().toLowerCase() == sp.productName.trim().toLowerCase(),
+        );
+        final boughtQty = matchingItems.fold(0.0, (s, i) => s + i.qty);
+        final boughtAmt = matchingItems.fold(0.0, (s, i) => s + i.amount);
+
+        final catColor = sp.category == 'Sequence'
+            ? AppTheme.primaryBlue
+            : (sp.category == 'Beads' ? Colors.purpleAccent : AppTheme.successGreenDark);
+
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: isDark ? AppTheme.darkCardBg : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: catColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  sp.category,
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: catColor),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 3,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      sp.productName,
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Rate: ₹${_currFmt.format(sp.rate)} / ${sp.unit}'
+                      '${sp.mtr > 0 ? "  •  Mtr: ${sp.mtr.toStringAsFixed(2)}" : ""}'
+                      '${sp.mm > 0 ? "  •  MM: ${sp.mm.toStringAsFixed(2)}" : ""}'
+                      '${sp.defaultQty > 0 ? "  •  Def. Qty: ${_qtyFmt.format(sp.defaultQty)}" : ""}',
+                      style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    'Purchased: ${_qtyFmt.format(boughtQty)} ${sp.unit}',
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF6366F1)),
+                  ),
+                  Text(
+                    'Total: ₹${_currFmt.format(boughtAmt)}',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 10),
+              IconButton(
+                icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFEF4444)),
+                tooltip: 'Remove from catalog',
+                onPressed: () {
+                  if (sp.id != null) {
+                    context.read<ProductionProvider>().deleteSupplierProduct(sp.id!);
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPurchasesTab(bool isDark, List<MaterialItem> items) {
+    if (items.isEmpty) {
+      return const Center(child: Text('No supply purchases recorded from this supplier yet.'));
+    }
+
+    return ListView.separated(
+      itemCount: items.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      itemBuilder: (context, idx) {
+        final item = items[idx];
+        final statusColor = item.isPaid ? const Color(0xFF10B981) : const Color(0xFFEF4444);
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: isDark ? AppTheme.darkCardBg : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${item.productName}${item.mm > 0 ? " (${item.mm.toStringAsFixed(0)}mm)" : ""}',
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Date: ${item.formattedDate}'
+                      '${item.challanNo.isNotEmpty && item.challanNo != "-" ? "  •  Challan #${item.challanNo}" : ""}'
+                      '  •  ${item.category}',
+                      style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '${_qtyFmt.format(item.qty)} ${item.itemType} × ₹${_currFmt.format(item.rate)}',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(width: 16),
+              Text(
+                '₹${_currFmt.format(item.amount)}',
+                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(width: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  item.isPaid ? 'PAID' : 'PENDING',
+                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: statusColor),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+

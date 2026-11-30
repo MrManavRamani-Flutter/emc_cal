@@ -1,0 +1,341 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/app_theme.dart';
+import '../../models/bank_account_model.dart';
+import '../../providers/production_provider.dart';
+import '../../widgets/keyboard_dialog_shortcuts.dart';
+import '../../widgets/widgets.dart';
+
+/// Dedicated screen to manage Bank & UPI accounts (Bank Name, Holder Name, Account No, UPI ID).
+/// Selected accounts appear in Payment Mode dropdowns across Expenses & Payments.
+class BankAccountsScreen extends StatefulWidget {
+  const BankAccountsScreen({super.key});
+
+  @override
+  State<BankAccountsScreen> createState() => _BankAccountsScreenState();
+}
+
+class _BankAccountsScreenState extends State<BankAccountsScreen> {
+  void _openAddEditDialog([BankAccountModel? existing]) {
+    final isEdit = existing != null;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final formKey = GlobalKey<FormState>();
+
+    final bankNameCtrl = TextEditingController(text: existing?.bankName ?? '');
+    final holderNameCtrl = TextEditingController(text: existing?.holderName ?? '');
+    final accNoCtrl = TextEditingController(text: existing?.accountNumber ?? '');
+    final upiCtrl = TextEditingController(text: existing?.upiId ?? '');
+    bool isActive = existing?.isActive ?? true;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> submitBank() async {
+            if (formKey.currentState?.validate() != true) return;
+            final provider = context.read<ProductionProvider>();
+            final bank = BankAccountModel(
+              id: existing?.id,
+              bankName: bankNameCtrl.text.trim().toUpperCase(),
+              holderName: holderNameCtrl.text.trim().toUpperCase(),
+              accountNumber: accNoCtrl.text.trim(),
+              upiId: upiCtrl.text.trim(),
+              isActive: isActive,
+              createdAt: existing?.createdAt,
+            );
+            Navigator.of(ctx).pop();
+            if (isEdit) {
+              await provider.updateBankAccount(bank);
+            } else {
+              await provider.addBankAccount(bank);
+            }
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    isEdit
+                        ? 'Bank account "${bank.bankName}" updated!'
+                        : 'Bank account "${bank.bankName}" added!',
+                  ),
+                  backgroundColor: const Color(0xFF059669),
+                ),
+              );
+            }
+          }
+
+          return KeyboardDialogShortcuts(
+            onCancel: () => Navigator.of(ctx).pop(),
+            onSubmit: submitBank,
+            child: AlertDialog(
+              backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: Row(
+                children: [
+                  const Icon(Icons.account_balance_rounded, color: AppTheme.primaryBlue, size: 22),
+                  const SizedBox(width: 10),
+                  Text(
+                    isEdit ? 'Edit Bank / UPI Account' : 'Add Bank / UPI Account',
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: 520,
+                child: Form(
+                  key: formKey,
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextFormField(
+                          controller: bankNameCtrl,
+                          autofocus: !isEdit,
+                          textCapitalization: TextCapitalization.characters,
+                          decoration: InputDecoration(
+                            labelText: 'Bank Name *',
+                            hintText: 'e.g. HDFC BANK, SBI, ICICI BANK',
+                            prefixIcon: const Icon(Icons.account_balance_outlined, size: 18),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            isDense: true,
+                          ),
+                          validator: (v) => v == null || v.trim().isEmpty ? 'Enter bank name' : null,
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: holderNameCtrl,
+                          textCapitalization: TextCapitalization.characters,
+                          decoration: InputDecoration(
+                            labelText: 'Account Holder Name *',
+                            hintText: 'e.g. OM MAVTAR GROUP / URVISHBHAI',
+                            prefixIcon: const Icon(Icons.person_outline_rounded, size: 18),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            isDense: true,
+                          ),
+                          validator: (v) => v == null || v.trim().isEmpty ? 'Enter holder name' : null,
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextFormField(
+                                controller: accNoCtrl,
+                                decoration: InputDecoration(
+                                  labelText: 'Account Number',
+                                  hintText: 'e.g. 50100234567890',
+                                  prefixIcon: const Icon(Icons.numbers_rounded, size: 18),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: TextFormField(
+                                controller: upiCtrl,
+                                decoration: InputDecoration(
+                                  labelText: 'UPI ID',
+                                  hintText: 'e.g. ommavtar@okaxis',
+                                  prefixIcon: const Icon(Icons.qr_code_rounded, size: 18),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        AppSwitchCard(
+                          titleText: 'Active Status',
+                          subtitleText: 'Show this bank/UPI account in payment dropdowns',
+                          value: isActive,
+                          activeColor: AppTheme.primaryBlue,
+                          onChanged: (v) => setDialogState(() => isActive = v),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Cancel (Esc)'),
+                ),
+                ElevatedButton.icon(
+                  onPressed: submitBank,
+                  icon: const Icon(Icons.check_rounded, size: 16),
+                  label: Text(isEdit ? 'Update Account' : 'Save Account'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.primaryBlue,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<ProductionProvider>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final banks = provider.bankAccounts;
+
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryBlue.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.account_balance_rounded, color: AppTheme.primaryBlue, size: 24),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Bank & UPI Accounts',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                      ),
+                    ),
+                    Text(
+                      'Manage bank name, holder name, account number & UPI ID for instant selection during payments',
+                      style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                    ),
+                  ],
+                ),
+              ),
+              ElevatedButton.icon(
+                onPressed: () => _openAddEditDialog(),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add Bank / UPI', style: TextStyle(fontWeight: FontWeight.bold)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryBlue,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Expanded(
+            child: banks.isEmpty
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.account_balance_outlined, size: 48, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
+                        const SizedBox(height: 10),
+                        const Text('No Bank or UPI accounts added yet.', style: TextStyle(fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 10),
+                        ElevatedButton.icon(
+                          onPressed: () => _openAddEditDialog(),
+                          icon: const Icon(Icons.add_rounded, size: 16),
+                          label: const Text('Add First Bank / UPI Account'),
+                        ),
+                      ],
+                    ),
+                  )
+                : GridView.builder(
+                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 420,
+                      mainAxisExtent: 170,
+                      crossAxisSpacing: 14,
+                      mainAxisSpacing: 14,
+                    ),
+                    itemCount: banks.length,
+                    itemBuilder: (context, idx) {
+                      final b = banks[idx];
+                      return Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: isDark ? AppTheme.darkCardBg : Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primaryBlue.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Icon(Icons.account_balance_rounded, color: AppTheme.primaryBlue, size: 18),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(b.bankName, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
+                                      Text(b.holderName, style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)), overflow: TextOverflow.ellipsis),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.edit_outlined, size: 17),
+                                  onPressed: () => _openAddEditDialog(b),
+                                  tooltip: 'Edit',
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFEF4444)),
+                                  onPressed: () {
+                                    if (b.id != null) provider.deleteBankAccount(b.id!);
+                                  },
+                                  tooltip: 'Delete',
+                                ),
+                              ],
+                            ),
+                            const Spacer(),
+                            if (b.accountNumber.isNotEmpty)
+                              Text('A/c No: ${b.accountNumber}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'monospace')),
+                            if (b.upiId.isNotEmpty)
+                              Text('UPI ID: ${b.upiId}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF10B981))),
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: (b.isActive ? const Color(0xFF10B981) : const Color(0xFFEF4444)).withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                b.isActive ? 'ACTIVE' : 'INACTIVE',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: b.isActive ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}

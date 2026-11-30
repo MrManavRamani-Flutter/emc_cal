@@ -19,6 +19,7 @@ import 'add_edit_material_dialog.dart';
 import 'add_edit_material_product_dialog.dart';
 import 'add_edit_supplier_dialog.dart';
 import 'challan_details_dialog.dart';
+import 'supplier_detail_screen.dart';
 
 enum MaterialScreenView {
   list,
@@ -2644,8 +2645,14 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 final totalSpend = supplierItems.fold(0.0, (sum, i) => sum + i.amount);
                 final challanCount = provider.getChallansForSupplier(supp.name).length;
 
-                return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                return InkWell(
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => SupplierDetailScreen(supplier: supp)),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   child: Row(
                     children: [
                       // 1. #ID
@@ -2799,6 +2806,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                       ),
                     ],
                   ),
+                ),
                 );
               },
             ),

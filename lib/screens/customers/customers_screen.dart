@@ -10,6 +10,7 @@ import '../../models/customer_bill_model.dart';
 import '../../models/customer_payment_model.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
+import 'customer_detail_screen.dart';
 
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
@@ -979,6 +980,8 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
     final refController = TextEditingController();
     String selectedMode = 'Bank / UPI';
     DateTime payDate = DateTime.now();
+    final activeBanks = provider.activeBankAccounts;
+    int? selectedBankId = activeBanks.isNotEmpty ? activeBanks.first.id : null;
 
     showDialog(
       context: context,
@@ -1260,6 +1263,35 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   ),
                   const SizedBox(height: 12),
 
+                  // Bank / UPI Account selector when not Cash
+                  if (selectedMode != 'Cash') ...[
+                    DropdownButtonFormField<int?>(
+                      isExpanded: true,
+                      initialValue: activeBanks.any((b) => b.id == selectedBankId) ? selectedBankId : null,
+                      decoration: InputDecoration(
+                        labelText: 'Bank / UPI Account (${activeBanks.length} Available)',
+                        prefixIcon: const Icon(Icons.account_balance_rounded, size: 18),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      ),
+                      items: activeBanks.isEmpty
+                          ? const [
+                              DropdownMenuItem<int?>(
+                                value: null,
+                                child: Text('No Bank/UPI saved — Add from Bank & UPI menu', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5)),
+                              ),
+                            ]
+                          : activeBanks
+                              .map((b) => DropdownMenuItem<int?>(
+                                    value: b.id,
+                                    child: Text(b.displayLabel, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5)),
+                                  ))
+                              .toList(),
+                      onChanged: (val) => setDialogState(() => selectedBankId = val),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
                   // Reference / Notes
                   TextField(
                     controller: refController,
@@ -1286,6 +1318,12 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
 
                   Navigator.of(ctx).pop();
 
+                  final selectedBank = activeBanks.where((b) => b.id == selectedBankId).firstOrNull;
+                  final rawRef = refController.text.trim();
+                  final finalNotes = (selectedMode != 'Cash' && selectedBank != null)
+                      ? (rawRef.isEmpty ? 'Bank/UPI: ${selectedBank.displayLabel}' : '$rawRef • Bank/UPI: ${selectedBank.displayLabel}')
+                      : rawRef;
+
                   final payment = CustomerPaymentModel(
                     billId: bill.id,
                     customerId: bill.customerId,
@@ -1293,7 +1331,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     amount: payVal,
                     date: payDate,
                     paymentMode: selectedMode,
-                    notes: refController.text.trim(),
+                    notes: finalNotes,
                   );
 
                   await provider.recordCustomerPayment(payment);
@@ -1837,14 +1875,24 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
             final totalBilled = custBills.fold<double>(0.0, (s, b) => s + b.totalAmount);
             final totalPaid = custBills.fold<double>(0.0, (s, b) => s + b.paidAmount);
             final pendingDue = (totalBilled - totalPaid).clamp(0.0, double.infinity);
+            final custOrders = context.read<ProductionProvider>().getOrdersForCustomer(cust.id, cust.name);
+            final doneOrders = custOrders.where((o) => o.isCompleted).length;
+            final pendingOrders = custOrders.length - doneOrders;
 
-            return Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark ? AppTheme.darkCardBg : Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
-              ),
+            return InkWell(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => CustomerDetailScreen(customer: cust)),
+                );
+              },
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isDark ? AppTheme.darkCardBg : Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1923,6 +1971,24 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       ),
                     ],
                   ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${custOrders.length} Orders • $doneOrders Done • $pendingOrders Baki',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                        ),
+                      ),
+                      const Text(
+                        'View Details →',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF6366F1)),
+                      ),
+                    ],
+                  ),
                   const Spacer(),
 
                   // Quick Action buttons
@@ -1973,6 +2039,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     ],
                   ),
                 ],
+              ),
               ),
             );
           },

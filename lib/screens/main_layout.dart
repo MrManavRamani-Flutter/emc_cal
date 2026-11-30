@@ -6,6 +6,7 @@ import '../core/app_theme.dart';
 import '../core/localization/app_strings.dart';
 import '../providers/production_provider.dart';
 import 'masters/accounts_screen.dart';
+import 'masters/bank_accounts_screen.dart';
 import 'analytics/analytics_screen.dart';
 import 'backup_restore/backup_restore_screen.dart';
 import 'production/calculation_details_screen.dart';
@@ -419,6 +420,18 @@ class _MainLayoutState extends State<MainLayout> {
                   onTap: () => provider.setActiveNavIndex(14),
                 ),
 
+                // 7b. Bank & UPI Accounts
+                _sidebarItem(
+                  context: context,
+                  index: 15,
+                  label: 'Bank & UPI',
+                  icon: (color) => Icon(Icons.account_balance_rounded, size: 20, color: color),
+                  currentIndex: provider.activeNavIndex,
+                  accentColor: accent,
+                  isDark: isDark,
+                  onTap: () => provider.setActiveNavIndex(15),
+                ),
+
                 // 6. Analytics & Charts
                 _sidebarItem(
                   context: context,
@@ -696,6 +709,8 @@ class _MainLayoutState extends State<MainLayout> {
         return const CustomersScreen();
       case 14:
         return const ExpensesScreen();
+      case 15:
+        return const BankAccountsScreen();
       default:
         return const DashboardScreen();
     }

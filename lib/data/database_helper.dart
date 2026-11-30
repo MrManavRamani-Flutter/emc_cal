@@ -6,8 +6,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../models/account_model.dart';
+import '../models/bank_account_model.dart';
 import '../models/customer_bill_model.dart';
 import '../models/customer_model.dart';
+import '../models/customer_order_model.dart';
 import '../models/customer_payment_model.dart';
 import '../models/deleted_record_item.dart';
 import '../models/employee_model.dart';
@@ -761,6 +763,42 @@ class DatabaseHelper {
           payment_date TEXT,
           design_details TEXT DEFAULT '',
           notes TEXT DEFAULT '',
+          created_at TEXT NOT NULL
+        )
+      ''');
+    } catch (_) {}
+
+    // 25b. Ensure customer_orders table exists for Party Orders & Design Tracking
+    try {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS customer_orders (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          customer_id INTEGER,
+          customer_name TEXT NOT NULL,
+          order_date TEXT NOT NULL,
+          design_no TEXT NOT NULL,
+          total_qty REAL NOT NULL DEFAULT 0.0,
+          completed_qty REAL NOT NULL DEFAULT 0.0,
+          unit TEXT NOT NULL DEFAULT 'pcs',
+          rate REAL NOT NULL DEFAULT 0.0,
+          status TEXT NOT NULL DEFAULT 'Pending',
+          notes TEXT DEFAULT '',
+          created_at TEXT NOT NULL
+        )
+      ''');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_customer_orders_customer ON customer_orders(customer_id, customer_name)');
+    } catch (_) {}
+
+    // 27. Ensure bank_accounts table exists for Bank & UPI payment management
+    try {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS bank_accounts (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          bank_name TEXT NOT NULL,
+          holder_name TEXT NOT NULL,
+          account_number TEXT DEFAULT '',
+          upi_id TEXT DEFAULT '',
+          is_active INTEGER NOT NULL DEFAULT 1,
           created_at TEXT NOT NULL
         )
       ''');
@@ -2929,6 +2967,95 @@ class DatabaseHelper {
     final db = await database;
     await _ensureMigration(db);
     return await db.delete('customer_bills', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // --- Customer Orders / Design Tracking Operations ---
+  Future<List<CustomerOrderModel>> getCustomerOrders({
+    int? customerId,
+    String? customerName,
+  }) async {
+    final db = await database;
+    await _ensureMigration(db);
+    final whereClauses = <String>[];
+    final whereArgs = <dynamic>[];
+
+    if (customerId != null) {
+      whereClauses.add('customer_id = ?');
+      whereArgs.add(customerId);
+    }
+    if (customerName != null && customerName.trim().isNotEmpty) {
+      whereClauses.add('LOWER(TRIM(customer_name)) = ?');
+      whereArgs.add(customerName.trim().toLowerCase());
+    }
+
+    final where = whereClauses.isNotEmpty ? whereClauses.join(' OR ') : null;
+    final maps = await db.query(
+      'customer_orders',
+      where: where,
+      whereArgs: whereArgs.isNotEmpty ? whereArgs : null,
+      orderBy: 'order_date DESC, id DESC',
+    );
+    return maps.map((m) => CustomerOrderModel.fromMap(m)).toList();
+  }
+
+  Future<int> insertCustomerOrder(CustomerOrderModel order) async {
+    final db = await database;
+    await _ensureMigration(db);
+    final map = order.toMap()..remove('id');
+    return await db.insert('customer_orders', map);
+  }
+
+  Future<int> updateCustomerOrder(CustomerOrderModel order) async {
+    final db = await database;
+    await _ensureMigration(db);
+    return await db.update(
+      'customer_orders',
+      order.toMap(),
+      where: 'id = ?',
+      whereArgs: [order.id],
+    );
+  }
+
+  Future<int> deleteCustomerOrder(int id) async {
+    final db = await database;
+    await _ensureMigration(db);
+    return await db.delete('customer_orders', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // --- Bank & UPI Accounts Operations ---
+  Future<List<BankAccountModel>> getBankAccounts({bool? activeOnly}) async {
+    final db = await database;
+    await _ensureMigration(db);
+    final maps = await db.query(
+      'bank_accounts',
+      where: activeOnly == true ? 'is_active = 1' : null,
+      orderBy: 'bank_name ASC, holder_name ASC',
+    );
+    return maps.map((m) => BankAccountModel.fromMap(m)).toList();
+  }
+
+  Future<int> insertBankAccount(BankAccountModel bank) async {
+    final db = await database;
+    await _ensureMigration(db);
+    final map = bank.toMap()..remove('id');
+    return await db.insert('bank_accounts', map);
+  }
+
+  Future<int> updateBankAccount(BankAccountModel bank) async {
+    final db = await database;
+    await _ensureMigration(db);
+    return await db.update(
+      'bank_accounts',
+      bank.toMap(),
+      where: 'id = ?',
+      whereArgs: [bank.id],
+    );
+  }
+
+  Future<int> deleteBankAccount(int id) async {
+    final db = await database;
+    await _ensureMigration(db);
+    return await db.delete('bank_accounts', where: 'id = ?', whereArgs: [id]);
   }
 
   // --- Customer Payments Operations ---

@@ -79,6 +79,8 @@ class ProductionProvider extends ChangeNotifier {
   List<CustomerModel> _customers = [];
   String _customerSearchQuery = '';
   List<CustomerBillModel> _customerBills = [];
+  List<CustomerOrderModel> _customerOrders = [];
+  List<BankAccountModel> _bankAccounts = [];
   String _selectedBillStatusFilter = 'ALL';
   String _billSearchQuery = '';
   List<CustomerPaymentModel> _customerPayments = [];
@@ -144,6 +146,21 @@ class ProductionProvider extends ChangeNotifier {
     });
     return active;
   }
+
+  /// Active employees sorted with Managers first (for Paid By / Handled By dropdowns)
+  List<EmployeeModel> get managerEmployees {
+    final active = _employees.where((e) => e.isActive).toList();
+    active.sort((a, b) {
+      final aIsMgr = a.role.contains('MANAGER') ? 0 : 1;
+      final bIsMgr = b.role.contains('MANAGER') ? 0 : 1;
+      if (aIsMgr != bIsMgr) return aIsMgr.compareTo(bIsMgr);
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    return active;
+  }
+
+  List<BankAccountModel> get bankAccounts => _bankAccounts;
+  List<BankAccountModel> get activeBankAccounts => _bankAccounts.where((b) => b.isActive).toList();
 
   List<SupplierProduct> getCatalogForSupplier(String supplierName) {
     final key = supplierName.trim().toLowerCase();
@@ -432,6 +449,8 @@ class ProductionProvider extends ChangeNotifier {
       _expenses = await _db.getExpenses();
       _customers = await _db.getCustomers();
       _customerBills = await _db.getCustomerBills();
+      _customerOrders = await _db.getCustomerOrders();
+      _bankAccounts = await _db.getBankAccounts();
       _customerPayments = await _db.getCustomerPayments();
       _deletedRecords = await _db.getDeletedRecords();
       _archivedRecords = [];
@@ -2156,6 +2175,60 @@ class ProductionProvider extends ChangeNotifier {
 
   // Customer Bills
   List<CustomerBillModel> get customerBills => _customerBills;
+  List<CustomerOrderModel> get customerOrders => _customerOrders;
+
+  List<CustomerOrderModel> getOrdersForCustomer(int? customerId, String customerName) {
+    final nameKey = customerName.trim().toLowerCase();
+    return _customerOrders.where((o) {
+      if (customerId != null && o.customerId == customerId) return true;
+      return nameKey.isNotEmpty && o.customerName.trim().toLowerCase() == nameKey;
+    }).toList();
+  }
+
+  Future<void> addCustomerOrder(CustomerOrderModel order) async {
+    final id = await _db.insertCustomerOrder(order);
+    _customerOrders.insert(0, order.copyWith(id: id));
+    notifyListeners();
+  }
+
+  Future<void> updateCustomerOrder(CustomerOrderModel order) async {
+    if (order.id == null) return;
+    await _db.updateCustomerOrder(order);
+    final idx = _customerOrders.indexWhere((o) => o.id == order.id);
+    if (idx != -1) {
+      _customerOrders[idx] = order;
+    } else {
+      _customerOrders = await _db.getCustomerOrders();
+    }
+    notifyListeners();
+  }
+
+  Future<void> deleteCustomerOrder(int id) async {
+    await _db.deleteCustomerOrder(id);
+    _customerOrders.removeWhere((o) => o.id == id);
+    notifyListeners();
+  }
+
+  // --- Bank & UPI Account Actions ---
+  Future<void> loadBankAccounts() async {
+    _bankAccounts = await _db.getBankAccounts();
+    notifyListeners();
+  }
+
+  Future<void> addBankAccount(BankAccountModel bank) async {
+    await _db.insertBankAccount(bank);
+    await loadBankAccounts();
+  }
+
+  Future<void> updateBankAccount(BankAccountModel bank) async {
+    await _db.updateBankAccount(bank);
+    await loadBankAccounts();
+  }
+
+  Future<void> deleteBankAccount(int id) async {
+    await _db.deleteBankAccount(id);
+    await loadBankAccounts();
+  }
   String get selectedBillStatusFilter => _selectedBillStatusFilter;
   String get billSearchQuery => _billSearchQuery;
 

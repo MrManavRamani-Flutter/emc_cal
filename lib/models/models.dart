@@ -1,9 +1,11 @@
 export 'account_model.dart';
 export 'account_summary.dart';
+export 'bank_account_model.dart';
 export 'calculation_result.dart';
 export 'challan_summary.dart';
 export 'customer_bill_model.dart';
 export 'customer_model.dart';
+export 'customer_order_model.dart';
 export 'customer_payment_model.dart';
 export 'daily_chart_stat.dart';
 export 'deleted_record_item.dart';

@@ -292,9 +292,25 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
     if (!_formKey.currentState!.validate()) return;
 
     final challanNo = _challanNoCtrl.text.trim().isEmpty ? '-' : _challanNoCtrl.text.trim();
-    final supplierName = _supplierNameCtrl.text.trim().isEmpty ? '-' : _supplierNameCtrl.text.trim();
+    final supplierName = _supplierNameCtrl.text.trim();
 
     final lang = context.read<ProductionProvider>().settings.appLanguage;
+    if (supplierName.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppStrings.t(
+              lang,
+              en: 'Please select a Supplier / Vendor first! Products depend on a supplier.',
+              gu: 'કૃપા કરીને પહેલા સપ્લાયર / પાર્ટી પસંદ કરો!',
+              hi: 'कृपया पहले आपूर्तिकर्ता / पार्टी चुनें! हर उत्पाद के लिए सप्लायर ज़रूरी है।',
+            ),
+          ),
+          backgroundColor: AppTheme.dangerRedDark,
+        ),
+      );
+      return;
+    }
     if (_items.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppStrings.t(lang, en: 'Please add at least 1 item', gu: 'કૃપા કરીને ઓછામાં ઓછી ૧ પ્રોડક્ટ ઉમેરો', hi: 'कृपया कम से कम 1 उत्पाद जोड़ें'))),
@@ -495,6 +511,34 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
 
           // Section 2: Items List
           _buildItemsSectionHeader(context, accent),
+          if (_supplierNameCtrl.text.trim().isEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: Colors.amber.withValues(alpha: isDark ? 0.14 : 0.12),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.amber.withValues(alpha: 0.5)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.info_outline_rounded, size: 17, color: Colors.amber),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      AppStrings.t(
+                        lang,
+                        en: 'Select a Supplier / Vendor above first — every product purchase is linked to a supplier.',
+                        gu: 'પહેલા ઉપર સપ્લાયર / પાર્ટી પસંદ કરો — દરેક પ્રોડક્ટ સપ્લાયર પર આધારિત છે.',
+                        hi: 'कृपया पहले ऊपर आपूर्तिकर्ता चुनें — हर उत्पाद की खरीद सप्लायर से जुड़ी होती है।',
+                      ),
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
 
           ListView.separated(
