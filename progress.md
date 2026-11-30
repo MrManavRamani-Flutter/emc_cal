@@ -212,7 +212,20 @@
 
 ## 🛠️ ટેકનિકલ સ્ટેટસ
 
-- **Flutter Analyze:** `No issues found! (0 errors, 0 warnings)`
-- **Automated Tests:** `All 151 tests passed!`
-- **macOS Binary:** Installed and running live at `/Users/manavramani/Desktop/OM MAVTAR GROUP.app`
-- **Data Persistence:** 100% Local SQLite with zero external dependencies.
+- **Flutter Analyze:** `No errors (0 warnings/errors with --no-fatal-infos)`
+- **macOS Binary:** `build/macos/Build/Products/Release/OM MAVTAR GROUP.app`
+- **Windows Installer (GitHub Actions):** `OM_MAVTAR_Calculator_v1.0_Setup.exe` (with in-place Update support)
+- **Data Persistence:** 100% Local SQLite (`supplier_products`, `customer_orders`, `bank_accounts`, `production_records` extended) with English-only data entry.
+
+---
+
+## 🆕 30 Nov 2026 — Completed Enhancements
+
+- [x] **Party Ledger PDF Format:** Grouped by `Product Name` (`DATE | CH NO. | Qty | Rate | Amount`), per-product `Product Total`, and `GRAND TOTAL` + Paid/Due summary.
+- [x] **Locked Master Product Name & MM:** Master selection locks Name & MM (`readOnly`) with `Change` and `Remove (X)` buttons.
+- [x] **Supplier-Product Catalog & Supplier Detail Screen:** `supplier_products` DB table, 2-way Supplier <-> Product auto-fill, Supplier-first validation, and dedicated `SupplierDetailScreen`.
+- [x] **Customer / Party Detail Screen:** `customer_orders` DB table, Total Orders, Completed vs Pending Designs, Baki Qty, and Progress Tracking.
+- [x] **Production Entry Upgrades:** `MACHINE OPERATOR` dropdown, `Frame`, `Thread Break`, fixed `00:00` Emb Time formatter, and `Notes`.
+- [x] **Bank & UPI Accounts + Manager Dropdown:** Dedicated `Bank & UPI` sidebar section (`bank_accounts`), unlimited multiple bank accounts, and Manager dropdown in Expenses.
+- [x] **Global Keyboard Shortcuts & Overflow Fixes:** `KeyboardDialogShortcuts` (`Esc` to close, `Enter` to save) and `isExpanded: true` across all dropdowns.
+- [x] **English-Only Data Entry & Default Backup Seed:** `AppStrings` English-only resolution + default data seeded from `OM_MAVTAR_Backup_20261130_164532.json`.

@@ -343,22 +343,24 @@ class DatabaseHelper {
           batch.insert('accounts', account.toMap());
         }
 
-        for (final record in SampleData.getDefaultBackupRecords()) {
-          final map = record.toMap()..remove('id');
-          batch.insert('production_records', map);
-        }
+        if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+          for (final record in SampleData.getDefaultBackupRecords()) {
+            final map = record.toMap()..remove('id');
+            batch.insert('production_records', map);
+          }
 
-        for (final material in SampleData.getDefaultBackupMaterials()) {
-          final map = material.toMap()..remove('id');
-          batch.insert('material_items', map);
-        }
+          for (final material in SampleData.getDefaultBackupMaterials()) {
+            final map = material.toMap()..remove('id');
+            batch.insert('material_items', map);
+          }
 
-        for (final emp in SampleData.getDefaultBackupEmployees()) {
-          batch.insert('employees', emp.toMap());
-        }
+          for (final emp in SampleData.getDefaultBackupEmployees()) {
+            batch.insert('employees', emp.toMap());
+          }
 
-        for (final upad in SampleData.getDefaultBackupUpads()) {
-          batch.insert('employee_upads', upad.toMap());
+          for (final upad in SampleData.getDefaultBackupUpads()) {
+            batch.insert('employee_upads', upad.toMap());
+          }
         }
 
         final defaultSettings = SettingsModel();

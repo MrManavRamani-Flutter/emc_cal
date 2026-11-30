@@ -183,6 +183,22 @@
                             (હાલમાં સંપૂર્ણ કાર્યરત)                                  (ભવિષ્યમાં ૧-સ્વિચ પર લાઈવ)
 ```
 
-1. **Repository Pattern:** `DatabaseHelper` ની તમામ મેથડ્સ પહેલેથી જ મોડેલ ઓબ્જેક્ટ્સ (`CustomerModel`, `CustomerBillModel`, `ExpenseModel`, `MaterialItem`, `ProductionRecord`) વાપરે છે.
+1. **Repository Pattern:** `DatabaseHelper` ની તમામ મેથડ્સ પહેલેથી જ મોડેલ ઓબ્જેક્ટ્સ (`CustomerModel`, `CustomerBillModel`, `CustomerOrderModel`, `BankAccountModel`, `SupplierProduct`, `ExpenseModel`, `MaterialItem`, `ProductionRecord`) વાપરે છે.
 2. **JSON Sync Engine:** બેકઅપ અને રીસ્ટોરમાં વપરાતું JSON એન્જિન ક્લાઉડ સિંક માટે API પેલોડ તરીકે સીધું જ વાપરી શકાય છે.
 3. **ઓફલાઇન-ફર્સ્ટ હાઇબ્રિડ મોડલ:** નેટ જતું રહે તો પણ કારખાનાનું કામ અટકશે નહીં; ડેટા લોકલ સેવ રહેશે અને નેટ આવતા આપોઆપ ક્લાઉડ પર સિંક થશે.
+
+---
+
+# ભાગ ૫: 30 Nov 2026 — નવા પ્રોસેસ ફ્લો (English-Only Data Entry & ERP Upgrades)
+
+1. **Supplier-First Material Purchase & Catalog (`supplier_products`)**:
+   - Supplier select kiye bina material purchase save nahi hota; Supplier select karte hi uske registered products 1-click auto-fill ke liye dikhte hain, aur Master Product Name + MM lock rehte hain (`Change` / `Remove` ke saath).
+   - Kisi bhi Supplier par click karne se **SupplierDetailScreen** open hoti hai (Registered Products + Total Supply Purchased + Paid/Due).
+2. **Party Orders & Design Completion Tracking (`customer_orders`)**:
+   - Party card par click karne se **CustomerDetailScreen** open hoti hai jahan Total Order Qty, Completed Designs, Pending/Baki Designs, Invoices aur Receipts manage hote hain.
+3. **Production Operator, Frame, Thread Break, Emb Time (`00:00`) & Notes**:
+   - Production entry mein `MACHINE OPERATOR` dropdown, `Frame`, `Thread Break`, fixed `00:00` time format aur `Notes` add kiye gaye hain.
+4. **Bank & UPI Accounts + Manager Dropdown (`bank_accounts`)**:
+   - Alag **Bank & UPI** section se multiple Bank/UPI accounts manage hote hain aur Expenses/Payments mein dropdown se select hote hain; **Paid By** mein Employees ke `MANAGER` list se direct selection hota hai.
+5. **Global Keyboard Shortcuts & English-Only Data Entry**:
+   - Sabhi data entry dialogs English-only hain aur **`Esc`** (Close) / **`Enter`** (Validate & Save) support karte hain.

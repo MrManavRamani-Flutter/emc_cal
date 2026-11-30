@@ -153,7 +153,7 @@ class SampleData {
         supplierName: 'BHAGWATI JARI RAJU SORATHIYA',
         date: DateTime(2026, 11, 1),
         category: 'Sequence',
-        productName: 'XY Chakmak (XY ચકમક)',
+        productName: 'XY Chakmak',
         itemType: 'piece',
         mtr: 0.0,
         mm: 0.0,
@@ -194,41 +194,41 @@ class SampleData {
     ];
   }
 
-  /// Initial Master Products with Default Rates & Units (From OM_MAVTAR_Backup_20261130_164532.json)
+  /// Initial Master Products with Default Rates & Units (English-only)
   static List<MaterialProduct> getInitialMaterialProducts() {
     return [
-      MaterialProduct(name: 'Open Cut (ઓપન કટ)', category: 'Sequence', defaultRate: 18.0, unit: 'piece'),
-      MaterialProduct(name: 'Navrang (નવરંગ)', category: 'Sequence', defaultRate: 26.0, unit: 'piece'),
-      MaterialProduct(name: 'Suvarna Roop (સુવર્ણ રૂપ)', category: 'Sequence', defaultRate: 55.0, unit: 'piece'),
-      MaterialProduct(name: 'BTE Zagmag (BTE ઝગમગ)', category: 'Sequence', defaultRate: 23.0, unit: 'piece'),
-      MaterialProduct(name: 'XY Chakmak (XY ચકમક)', category: 'Sequence', defaultRate: 115.0, unit: 'piece'),
+      MaterialProduct(name: 'Open Cut', category: 'Sequence', defaultRate: 18.0, unit: 'piece'),
+      MaterialProduct(name: 'Navrang', category: 'Sequence', defaultRate: 26.0, unit: 'piece'),
+      MaterialProduct(name: 'Suvarna Roop', category: 'Sequence', defaultRate: 55.0, unit: 'piece'),
+      MaterialProduct(name: 'BTE Zagmag', category: 'Sequence', defaultRate: 23.0, unit: 'piece'),
+      MaterialProduct(name: 'XY Chakmak', category: 'Sequence', defaultRate: 115.0, unit: 'piece'),
       MaterialProduct(name: 'L L CHIKKU cd (5mm)', category: 'Sequence', defaultRate: 87.4, unit: 'cd', defaultMtr: 190.0, defaultMm: 5.0),
       MaterialProduct(name: 'L L CHIKKU firka (3mm)', category: 'Sequence', defaultRate: 150.0, unit: 'firka', defaultMtr: 500.0, defaultMm: 3.0),
-      MaterialProduct(name: 'Regular Daga (રેગ્યુલર)', category: 'Thread', defaultRate: 600.0, unit: 'box'),
-      MaterialProduct(name: 'Jay Ambe (જયઅંબે)', category: 'Thread', defaultRate: 42.0, unit: 'cone'),
-      MaterialProduct(name: 'Sonavale 1500 Daga (સોનાવાલે 1500)', category: 'Thread', defaultRate: 60.81, unit: 'cone'),
-      MaterialProduct(name: 'KM Chocolate 24 (KM ચોકલેટ 24)', category: 'Thread', defaultRate: 24.0, unit: 'cone'),
-      MaterialProduct(name: 'Rukshmani Shankhu (રૂક્ષ્મણી શંકુ)', category: 'Thread', defaultRate: 85.0, unit: 'cone'),
-      MaterialProduct(name: 'Sharad Thread (શરદ)', category: 'Thread', defaultRate: 32.0, unit: 'cone'),
+      MaterialProduct(name: 'Regular Daga', category: 'Thread', defaultRate: 600.0, unit: 'box'),
+      MaterialProduct(name: 'Jay Ambe', category: 'Thread', defaultRate: 42.0, unit: 'cone'),
+      MaterialProduct(name: 'Sonavale 1500 Daga', category: 'Thread', defaultRate: 60.81, unit: 'cone'),
+      MaterialProduct(name: 'KM Chocolate 24', category: 'Thread', defaultRate: 24.0, unit: 'cone'),
+      MaterialProduct(name: 'Rukshmani Shankhu', category: 'Thread', defaultRate: 85.0, unit: 'cone'),
+      MaterialProduct(name: 'Sharad Thread', category: 'Thread', defaultRate: 32.0, unit: 'cone'),
       MaterialProduct(name: 'JOLLY POLISTER', category: 'Thread', defaultRate: 24.0, unit: 'pcs'),
-      MaterialProduct(name: 'Rukshmani 380 (રૂક્ષ્મણી 380)', category: 'Beads', defaultRate: 85.0, unit: 'packet'),
-      MaterialProduct(name: 'Radha Raman (રાધા રમણ)', category: 'Beads', defaultRate: 95.0, unit: 'packet'),
+      MaterialProduct(name: 'Rukshmani 380', category: 'Beads', defaultRate: 85.0, unit: 'packet'),
+      MaterialProduct(name: 'Radha Raman', category: 'Beads', defaultRate: 95.0, unit: 'packet'),
       MaterialProduct(name: 'SN TEX Beads', category: 'Beads', defaultRate: 382.0, unit: 'box'),
       MaterialProduct(name: 'Gold Cutdana Beads (2.0mm)', category: 'Beads', defaultRate: 210.0, unit: 'packet', defaultMm: 2.0),
       MaterialProduct(name: 'Pearl White Round Moti (4.0mm)', category: 'Beads', defaultRate: 185.0, unit: 'packet', defaultMm: 4.0),
     ];
   }
 
-  /// Initial Suppliers Master (From OM_MAVTAR_Backup_20261130_164532.json)
+  /// Initial Suppliers Master (English-only)
   static List<Supplier> getInitialSuppliers() {
     return [
-      Supplier(name: 'Radha Raman (રાધા રમણ)', phone: '9825101010', city: 'Surat', notes: 'Beads & Sequence Material Supplier'),
-      Supplier(name: 'SN TEX (એસ.એન. ટેક્સ)', phone: '9825202020', city: 'Surat', notes: 'Zari, Viscose Threads & Raw Materials'),
-      Supplier(name: 'Khushi Fashion (ખુશી ફેશન)', phone: '9825303030', city: 'Surat', notes: 'Sequence Rolls, CD & Firka Specialist'),
+      Supplier(name: 'Radha Raman', phone: '9825101010', city: 'Surat', notes: 'Beads & Sequence Material Supplier'),
+      Supplier(name: 'SN TEX', phone: '9825202020', city: 'Surat', notes: 'Zari, Viscose Threads & Raw Materials'),
+      Supplier(name: 'Khushi Fashion', phone: '9825303030', city: 'Surat', notes: 'Sequence Rolls, CD & Firka Specialist'),
       Supplier(name: 'KHUSHI FASHION AMIT VEKARIYA', phone: '9825328524', city: 'Surat', notes: 'Embroidery Dhaga & Spun Polyester Cones'),
-      Supplier(name: 'Navrang Sequence (નવરંગ)', phone: '9825505050', city: 'Surat', notes: 'Multi-Color Film & Open Cut Sequence'),
-      Supplier(name: 'Suvarna Roop (સુવર્ણ રૂપ)', phone: '9825606060', city: 'Surat', notes: 'Fancy Gold & Silver Sequence'),
-      Supplier(name: 'Rukshmani Enterprise (રૂક્ષ્મણી)', phone: '9825707070', city: 'Surat', notes: 'Shankhu, 380 Beads & Packets'),
+      Supplier(name: 'Navrang Sequence', phone: '9825505050', city: 'Surat', notes: 'Multi-Color Film & Open Cut Sequence'),
+      Supplier(name: 'Suvarna Roop', phone: '9825606060', city: 'Surat', notes: 'Fancy Gold & Silver Sequence'),
+      Supplier(name: 'Rukshmani Enterprise', phone: '9825707070', city: 'Surat', notes: 'Shankhu, 380 Beads & Packets'),
       Supplier(name: 'BHAGWATI JARI RAJU SORATHIYA', phone: '9737211542', city: 'Surat', notes: 'THREAD+JARI+CORDING DORI+BOBIN THREAD'),
       Supplier(name: 'Shreeji Cutdana & Pearls', phone: '9825909090', city: 'Surat', notes: 'Glass Cutdana & Neck Pearls'),
       Supplier(name: 'Om Crystal Beads Center', phone: '9825000000', city: 'Surat', notes: 'Round Beads, Drops & Crystals'),

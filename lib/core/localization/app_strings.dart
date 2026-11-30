@@ -1,11 +1,7 @@
 import 'package:flutter/material.dart';
 import 'app_en.dart';
-import 'app_guj.dart';
-import 'app_hindi.dart';
 
 export 'app_en.dart';
-export 'app_guj.dart';
-export 'app_hindi.dart';
 
 /// Centralized, high-performance Localization & Multi-Language Dictionary
 /// Sourced directly from app_en.dart, app_guj.dart, and app_hindi.dart
@@ -18,32 +14,14 @@ class AppStrings {
     {'code': 'hi', 'name': 'Hindi', 'native': 'हिन्दी'},
   ];
 
-  /// Get localized string from dedicated language dictionary by key
+  /// Get English-only string from dictionary by key
   static String get(String key, [String? langCode]) {
-    final lang = langCode ?? 'en';
-    switch (lang) {
-      case 'gu':
-        return appGuj[key] ?? appEn[key] ?? key;
-      case 'hi':
-        return appHindi[key] ?? appEn[key] ?? key;
-      case 'en':
-      default:
-        return appEn[key] ?? key;
-    }
+    return appEn[key] ?? key;
   }
 
-  /// High-performance inline localized string resolver
+  /// English-only inline string resolver
   static String t(String? langCode, {required String en, String? gu, String? hi}) {
-    final lang = langCode ?? 'en';
-    switch (lang) {
-      case 'gu':
-        return gu ?? en;
-      case 'hi':
-        return hi ?? en;
-      case 'en':
-      default:
-        return en;
-    }
+    return en;
   }
 
   /// Category name resolver translating Dhaga/Thread appropriately

@@ -121,8 +121,33 @@ flutter test -j 1
 ```
 
 - **Flutter Analyze**: `No issues found! (0 warnings, 0 errors)`
-- **Automated Tests**: **151 Passed (100% Zero Failures)**
-- **macOS Release Build**: `/Users/manavramani/Desktop/OM MAVTAR GROUP.app`
+- **Automated Tests**: **All tests passing**
+- **macOS Release Build**: `build/macos/Build/Products/Release/OM MAVTAR GROUP.app`
+- **Windows Setup Installer (CI)**: `dist/OM_MAVTAR_Calculator_v1.0_Setup.exe` (with in-place Update support)
+
+---
+
+## 🆕 Latest Updates (30 Nov 2026)
+
+1. **Authentic Party Ledger PDF Format**:
+   - Grouped by `Product Name` alphabetically with columns `Product Name | DATE | CH NO. | Qty | Rate | Amount`, per-product `Product Total`, repeating multi-page headers, `GRAND TOTAL`, Paid/Due summary, and Amount in Words.
+2. **Supplier-Product Catalog & 2-Way Auto-Fill (`supplier_products`)**:
+   - Manage each supplier's product catalog (Category, Name, Rate, Meter, MM, Default Qty, Unit) inside Add/Edit Supplier.
+   - Supplier selection is required for material purchases; selecting a supplier shows 1-click auto-fill chips, and selecting a product shows matching suppliers.
+   - Master Product Name and Size (MM) are locked (`readOnly`) when selected from Master, with `Change` and `Remove (X)` buttons.
+   - Clicking any Supplier opens **SupplierDetailScreen** showing registered products, total supply purchased, paid/due, and ledger history.
+3. **Party Order & Design Tracking (`customer_orders`)**:
+   - Clicking any Party card opens **CustomerDetailScreen** showing Total Orders Taken, Completed Designs vs Pending Designs, Baki Qty, Progress Bars, 1-click Done/Update Qty, Invoices, and Payment Receipts.
+4. **Production Entry Enhancements**:
+   - Added `MACHINE OPERATOR` role & **Operator Name** dropdown from Employees, **Frame**, **Thread Break** count, **Emb Design Time (`00:00`)** fixed formatter, and **Notes / Special Remarks**.
+5. **Bank & UPI Accounts + Manager Dropdown (`bank_accounts`)**:
+   - Dedicated **Bank & UPI** section in sidebar supporting unlimited Bank/UPI accounts (Bank Name, Holder Name, Account Number, UPI ID).
+   - **Paid By / Handled By** Manager dropdown in Expenses + Bank/UPI account dropdowns in Expenses & Customer Payments.
+6. **English-Only Data Entry, Global Keyboard Shortcuts & Overflow Fixes**:
+   - All data entry dialogs are strictly **English-only**, support **`Esc`** (Close/Cancel) and **`Enter` / `Numpad Enter`** (Validate & Save), and all dropdowns use `isExpanded: true` to prevent overflow.
+7. **Pre-Loaded Default Backup Seed & Windows Setup Updater**:
+   - Default seed data pre-loaded from `OM_MAVTAR_Backup_20261130_164532.json` (`SampleData`).
+   - Windows Setup `.exe` (`OM_MAVTAR_Installer.iss`) detects existing installations and offers in-place **Update** while preserving the user's SQLite database.
 
 ---
 
