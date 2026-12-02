@@ -449,12 +449,13 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
       if (data.supplierName != null && data.supplierName!.isNotEmpty) {
         _supplierNameCtrl.text = data.supplierName!;
       }
-      if (data.items.isNotEmpty) {
+      final validRows = data.items.where((r) => r.productName.trim().isNotEmpty).toList();
+      if (validRows.isNotEmpty) {
         for (final it in _items) {
           it.dispose();
         }
         _items.clear();
-        for (final row in data.items) {
+        for (final row in validRows) {
           _items.add(ChallanItemDraft(
             category: row.category,
             productName: row.productName,
@@ -507,7 +508,27 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
     );
   }
 
+  bool _isItemCompletelyBlank(ChallanItemDraft it) {
+    return it.productNameCtrl.text.trim().isEmpty &&
+        it.qtyCtrl.text.trim().isEmpty &&
+        it.rateCtrl.text.trim().isEmpty;
+  }
+
+  void _pruneCompletelyBlankExtraItems() {
+    final hasNonBlank = _items.any((it) => !_isItemCompletelyBlank(it));
+    if (!hasNonBlank || _items.length <= 1) return;
+    setState(() {
+      for (int i = _items.length - 1; i >= 0; i--) {
+        if (_items.length > 1 && _isItemCompletelyBlank(_items[i])) {
+          _items[i].dispose();
+          _items.removeAt(i);
+        }
+      }
+    });
+  }
+
   Future<void> _submit() async {
+    _pruneCompletelyBlankExtraItems();
     if (!AppSnackBar.validateFormOrShowError(context, _formKey)) return;
 
     final challanNo = _challanNoCtrl.text.trim().isEmpty ? '-' : _challanNoCtrl.text.trim();
@@ -1371,10 +1392,24 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                     children: [
                       Icon(Icons.warning_amber_rounded, size: 15, color: Colors.amber.shade700),
                       const SizedBox(width: 6),
-                      Text(
-                        'Missing / Needs Attention (${missingFields.length}):',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.amber.shade800),
+                      Expanded(
+                        child: Text(
+                          'Missing / Needs Attention (${missingFields.length}):',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.amber.shade800),
+                        ),
                       ),
+                      if (_items.length > 1 && _items.any(_isItemCompletelyBlank) && _items.any((it) => !_isItemCompletelyBlank(it)))
+                        TextButton.icon(
+                          onPressed: _pruneCompletelyBlankExtraItems,
+                          icon: const Icon(Icons.cleaning_services_rounded, size: 13),
+                          label: const Text('Remove Empty Rows', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.amber.shade800,
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 4),
