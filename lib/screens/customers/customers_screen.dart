@@ -2123,7 +2123,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                 Expanded(
                   child: Text(
                     AppStrings.t(lang,
-                        en: '💡 Jobwork Payment Flow: 1. Create bills as "Unpaid" ➔ 2. When cash or UPI is received, click "Collect (💳)" to record payment ➔ 3. If a bill was wrongly marked Paid, click "Edit (✏️)" to mark it Unpaid.',
+                        en: 'Jobwork Payment Flow: 1. Create bills as "Unpaid" -> 2. When cash or UPI is received, click "Collect" to record payment -> 3. If a bill was wrongly marked Paid, click "Edit" to mark it Unpaid.',
                         gu: '💡 ચૂકવણી પ્રક્રિયા (Payment Flow): ૧. નવું બિલ હંમેશા "Unpaid (બાકી)" બનાવો ➔ ૨. પાર્ટી પાસેથી રકમ આવે ત્યારે ટેબલમાં "Collect (💳)" દબાવીને રકમ જમા કરો ➔ ૩. જો ભૂલથી બિલ Paid થઈ ગયું હોય તો "Edit (✏️)" દબાવીને પાછું Unpaid (બાકી) કરી શકો છો.',
                         hi: '💡 भुगतान प्रक्रिया: 1. नया बिल "Unpaid (बकाया)" बनाएं ➔ 2. राशि मिलने पर टेबल में "Collect (💳)" से जमा करें ➔ 3. यदि गलती से Paid हुआ हो तो "Edit (✏️)" दबाकर वापस Unpaid करें।'),
                     style: TextStyle(

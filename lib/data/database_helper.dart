@@ -2281,6 +2281,72 @@ class DatabaseHelper {
     });
   }
 
+  /// Keeps Machines, Accounts, Suppliers, Products, Bank Accounts & Settings intact,
+  /// wipes junk transactional data and seeds clean sample Customers, Orders, Bills, Payments & Expenses.
+  Future<void> resetTransactionalDataKeepMasters() async {
+    final db = await database;
+    await _ensureMigration(db);
+    await db.transaction((txn) async {
+      await txn.delete('production_records');
+      await txn.delete('material_items');
+      await txn.delete('deleted_records');
+      await txn.delete('customers');
+      await txn.delete('customer_orders');
+      await txn.delete('customer_bills');
+      await txn.delete('customer_payments');
+      await txn.delete('expenses');
+
+      for (final cust in SampleData.getDefaultBackupCustomers()) {
+        await txn.insert('customers', cust.toMap());
+      }
+      for (final ord in SampleData.getDefaultBackupCustomerOrders()) {
+        final map = ord.toMap()..remove('id');
+        await txn.insert('customer_orders', map);
+      }
+      for (final bill in SampleData.getDefaultBackupCustomerBills()) {
+        await txn.insert('customer_bills', bill.toMap());
+      }
+      for (final pay in SampleData.getDefaultBackupCustomerPayments()) {
+        await txn.insert('customer_payments', pay.toMap());
+      }
+
+      final todayStr = DateTime.now().toIso8601String().split('T').first;
+      final nowIso = DateTime.now().toIso8601String();
+      final sampleExpenses = [
+        {
+          'date': todayStr,
+          'category': 'LIGHT_BILL',
+          'amount': 18500.0,
+          'payment_mode': 'Bank',
+          'paid_to': 'DGVCL Power',
+          'notes': 'Monthly factory electricity bill',
+          'created_at': nowIso,
+        },
+        {
+          'date': todayStr,
+          'category': 'MACHINE_OIL',
+          'amount': 2400.0,
+          'payment_mode': 'Cash',
+          'paid_to': 'Surat Machine Parts',
+          'notes': 'Embroidery machine oil & needles',
+          'created_at': nowIso,
+        },
+        {
+          'date': todayStr,
+          'category': 'TEA_SNACKS',
+          'amount': 1250.0,
+          'payment_mode': 'Cash',
+          'paid_to': 'Staff Canteen',
+          'notes': 'Weekly karigar tea & snacks',
+          'created_at': nowIso,
+        },
+      ];
+      for (final ex in sampleExpenses) {
+        await txn.insert('expenses', ex);
+      }
+    });
+  }
+
   /// Explicit purge method to eliminate all dummy data from tables
   Future<void> purgeAllDummyData() async {
     final db = await database;
@@ -2430,6 +2496,26 @@ class DatabaseHelper {
           break;
         case 'bank_account':
           await txn.insert('bank_accounts', _filterTableColumns('bank_accounts', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
+          break;
+        case 'employee_role':
+          final role = (dataMap['role'] ?? '').toString().trim().toUpperCase();
+          if (role.isNotEmpty) {
+            final sMaps = await txn.query('settings', where: 'id = 1');
+            final current = sMaps.isNotEmpty ? SettingsModel.fromMap(sMaps.first) : SettingsModel();
+            final updatedRoles = {...current.employeeRoles, role}.toList();
+            final map = current.copyWith(employeeRoles: updatedRoles).toMap()..['id'] = 1;
+            await txn.insert('settings', map, conflictAlgorithm: ConflictAlgorithm.replace);
+          }
+          break;
+        case 'expense_category':
+          final cat = (dataMap['category'] ?? '').toString().trim().toUpperCase();
+          if (cat.isNotEmpty) {
+            final sMaps = await txn.query('settings', where: 'id = 1');
+            final current = sMaps.isNotEmpty ? SettingsModel.fromMap(sMaps.first) : SettingsModel();
+            final updatedCats = {...current.expenseCategories, cat}.toList();
+            final map = current.copyWith(expenseCategories: updatedCats).toMap()..['id'] = 1;
+            await txn.insert('settings', map, conflictAlgorithm: ConflictAlgorithm.replace);
+          }
           break;
       }
       await txn.delete('deleted_records', where: 'id = ?', whereArgs: [id]);

@@ -195,7 +195,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             ElevatedButton.icon(
                               onPressed: _openMatrixDialog,
                               icon: const Icon(Icons.flash_on, size: 16, color: Colors.white),
-                              label: const Text('⚡ Batch Matrix (M01-08)'),
+                              label: const Text('Batch Matrix (M01-08)'),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF10B981),
                                 foregroundColor: Colors.white,
@@ -1037,6 +1037,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: _buildCalculationInspectorSidePanel(
+              ctx,
               r,
               provider,
               accent,
@@ -1119,6 +1120,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
 
   // Right-Side Calculation Details Inspector Panel / Dialog
   Widget _buildCalculationInspectorSidePanel(
+    BuildContext context,
     ProductionRecord r,
     ProductionProvider provider,
     Color accent,
@@ -1136,7 +1138,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
       width: isDialog ? double.infinity : 330,
       margin: isDialog ? EdgeInsets.zero : const EdgeInsets.only(left: 16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+        color: isDark ? AppTheme.darkCardBg : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppTheme.border(context)),
         boxShadow: [

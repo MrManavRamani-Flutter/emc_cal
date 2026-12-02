@@ -1364,6 +1364,11 @@ class ProductionProvider extends ChangeNotifier {
     await init();
   }
 
+  Future<void> resetToCleanDemoDataKeepMasters() async {
+    await _db.resetTransactionalDataKeepMasters();
+    await init();
+  }
+
   // --- Account CRUD & Reordering Operations ---
   Future<void> addAccount(AccountModel account) async {
     final nextOrder = _accounts.isEmpty ? 1 : (_accounts.map((a) => a.displayOrder).fold<int>(0, max) + 1);
@@ -1906,6 +1911,16 @@ class ProductionProvider extends ChangeNotifier {
     if (updatedList.isEmpty) return;
     _settings = _settings.copyWith(employeeRoles: updatedList);
     await _db.saveSettings(_settings);
+    await _db.insertDeletedRecord(
+      DeletedRecordItem(
+        recordType: 'employee_role',
+        recordTitle: 'Role: $target',
+        recordSubtitle: 'Employee Role',
+        originalData: jsonEncode({'role': target}),
+        deletedAt: DateTime.now(),
+      ),
+    );
+    _deletedRecords = await _db.getDeletedRecords();
     notifyListeners();
   }
 
@@ -2062,6 +2077,16 @@ class ProductionProvider extends ChangeNotifier {
     if (updatedList.isEmpty) return;
     _settings = _settings.copyWith(expenseCategories: updatedList);
     await _db.saveSettings(_settings);
+    await _db.insertDeletedRecord(
+      DeletedRecordItem(
+        recordType: 'expense_category',
+        recordTitle: 'Category: $target',
+        recordSubtitle: 'Expense Category',
+        originalData: jsonEncode({'category': target}),
+        deletedAt: DateTime.now(),
+      ),
+    );
+    _deletedRecords = await _db.getDeletedRecords();
     notifyListeners();
   }
 
