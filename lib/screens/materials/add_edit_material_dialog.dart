@@ -2218,73 +2218,77 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                     ),
                     const SizedBox(width: 10),
 
-                    // Mtr (Optional)
-                    Expanded(
-                      flex: 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Mtr', gu: 'મીટર', hi: 'मीटर'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
-                          const SizedBox(height: 5),
-                          TextFormField(
-                            controller: item.mtrCtrl,
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: InputDecoration(
-                              hintText: 'Mtr',
-                              hintStyle: TextStyle(color: hintColor, fontSize: 11),
-                              prefixIcon: const Icon(Icons.straighten_rounded, size: 15),
-                              isDense: true,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-
-                    // MM (Fixed when selected from Master)
-                    Expanded(
-                      flex: 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Size (MM)', gu: 'સાઈઝ (MM)', hi: 'साइज (MM)'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
-                              if (item.selectedProduct != null)
-                                Icon(Icons.lock_rounded, size: 11, color: catColor),
-                            ],
-                          ),
-                          const SizedBox(height: 5),
-                          TextFormField(
-                            controller: item.mmCtrl,
-                            readOnly: item.selectedProduct != null,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: item.selectedProduct != null
-                                  ? AppTheme.textMuted(context)
-                                  : AppTheme.textPrimary(context),
-                            ),
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: InputDecoration(
-                              hintText: 'MM',
-                              hintStyle: TextStyle(color: hintColor, fontSize: 11),
-                              prefixIcon: Icon(
-                                item.selectedProduct != null ? Icons.lock_rounded : Icons.fit_screen_rounded,
-                                size: 15,
-                                color: item.selectedProduct != null ? catColor : null,
+                    // Mtr (Only for Sequence)
+                    if (item.category == 'Sequence') ...[
+                      Expanded(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Mtr', gu: 'મીટર', hi: 'मीटर'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                            const SizedBox(height: 5),
+                            TextFormField(
+                              controller: item.mtrCtrl,
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              decoration: InputDecoration(
+                                hintText: 'Mtr',
+                                hintStyle: TextStyle(color: hintColor, fontSize: 11),
+                                prefixIcon: const Icon(Icons.straighten_rounded, size: 15),
+                                isDense: true,
                               ),
-                              filled: item.selectedProduct != null,
-                              fillColor: item.selectedProduct != null ? AppTheme.surfaceSubtle(context) : null,
-                              isDense: true,
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
+                      const SizedBox(width: 10),
+                    ],
+
+                    // MM (For Sequence & Beads; hidden for Thread)
+                    if (item.category == 'Sequence' || item.category == 'Beads') ...[
+                      Expanded(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Size (MM)', gu: 'સાઈઝ (MM)', hi: 'साइज (MM)'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                                if (item.selectedProduct != null)
+                                  Icon(Icons.lock_rounded, size: 11, color: catColor),
+                              ],
+                            ),
+                            const SizedBox(height: 5),
+                            TextFormField(
+                              controller: item.mmCtrl,
+                              readOnly: item.selectedProduct != null,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: item.selectedProduct != null
+                                    ? AppTheme.textMuted(context)
+                                    : AppTheme.textPrimary(context),
+                              ),
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              decoration: InputDecoration(
+                                hintText: 'MM',
+                                hintStyle: TextStyle(color: hintColor, fontSize: 11),
+                                prefixIcon: Icon(
+                                  item.selectedProduct != null ? Icons.lock_rounded : Icons.fit_screen_rounded,
+                                  size: 15,
+                                  color: item.selectedProduct != null ? catColor : null,
+                                ),
+                                filled: item.selectedProduct != null,
+                                fillColor: item.selectedProduct != null ? AppTheme.surfaceSubtle(context) : null,
+                                isDense: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
 
                     // Live Math Formula Calculation Card
                     Expanded(
