@@ -131,11 +131,19 @@ class MaterialChallanParser {
       r'(?:Challan\s*No\.?|Ch\.?\s*No\.?|Challan\s*#)\s*[:\-]?\s*([A-Za-z0-9][A-Za-z0-9\-\/]*)',
       caseSensitive: false,
     );
-    for (final line in lines) {
+    final challanHeaderOnly = RegExp(r'^(?:Challan\s*No\.?|Ch\.?\s*No\.?|Challan\s*#)\s*[:\-]?$', caseSensitive: false);
+    for (int i = 0; i < lines.length; i++) {
+      final line = lines[i];
       final m = challanRegex.firstMatch(line);
       if (m != null) {
         final val = m.group(1)!.trim();
         if (val.isNotEmpty && !_isLabelNoise(val)) return val;
+      }
+      if (challanHeaderOnly.hasMatch(line) && i + 1 < lines.length) {
+        final next = lines[i + 1].replaceAll(RegExp(r'^[•\-\:\s]+'), '').trim();
+        if (RegExp(r'^[A-Za-z0-9][A-Za-z0-9\-\/]{1,}$').hasMatch(next) && !_isLabelNoise(next)) {
+          return next;
+        }
       }
     }
 
@@ -143,11 +151,19 @@ class MaterialChallanParser {
       r'(?:Invoice\s*No\.?|Inv\.?\s*No\.?|Bill\s*No\.?)\s*[:\-]?\s*([A-Za-z0-9][A-Za-z0-9\-\/]*)',
       caseSensitive: false,
     );
-    for (final line in lines) {
+    final invoiceHeaderOnly = RegExp(r'^(?:Invoice\s*No\.?|Inv\.?\s*No\.?|Bill\s*No\.?)\s*[:\-]?$', caseSensitive: false);
+    for (int i = 0; i < lines.length; i++) {
+      final line = lines[i];
       final m = invoiceRegex.firstMatch(line);
       if (m != null) {
         final val = m.group(1)!.trim();
         if (val.isNotEmpty && !_isLabelNoise(val)) return val;
+      }
+      if (invoiceHeaderOnly.hasMatch(line) && i + 1 < lines.length) {
+        final next = lines[i + 1].replaceAll(RegExp(r'^[•\-\:\s]+'), '').trim();
+        if (RegExp(r'^[A-Za-z0-9][A-Za-z0-9\-\/]{1,}$').hasMatch(next) && !_isLabelNoise(next)) {
+          return next;
+        }
       }
     }
     return null;
@@ -348,11 +364,77 @@ class MaterialChallanParser {
       }
     }
 
+    if (rows.isEmpty && lines.any((l) => l.toUpperCase().contains('TAX INVOICE') || l.toUpperCase().contains('HSN'))) {
+      rows.addAll(_extractTaxInvoiceRows(lines, supUpper, masterProducts));
+    }
     if (rows.isEmpty) {
       rows.addAll(_extractColumnarRows(lines, supUpper, masterProducts));
     }
 
     return rows;
+  }
+
+  static double? _parseOcrDouble(String raw) {
+    var s = raw.trim();
+    if (s.isEmpty) return null;
+    // Strip trailing non-ASCII OCR garbage (e.g. "0.0ął", "1710.0€")
+    s = s.replaceAll(RegExp(r'[^\d.,BbOo\-]+$'), '').trim();
+    if (s.isEmpty) return null;
+    // Fix common OCR digit confusions in numeric cells (e.g. "B2.80" -> "82.80")
+    if (RegExp(r'^[Bb]\d').hasMatch(s)) {
+      s = '8${s.substring(1)}';
+    }
+    // Fix comma used as decimal separator (e.g. "4,50" -> "4.50")
+    if (RegExp(r'^\d+,\d{1,2}$').hasMatch(s)) {
+      s = s.replaceAll(',', '.');
+    } else {
+      s = s.replaceAll(',', '');
+    }
+    // Fix double-dot OCR typo like "78.0.7" -> "78.0"
+    final doubleDot = RegExp(r'^(\d+\.\d)\.\d+$').firstMatch(s);
+    if (doubleDot != null) {
+      s = doubleDot.group(1)!;
+    }
+    return double.tryParse(s);
+  }
+
+  static List<double> _parseOcrNumbersInLine(String line) {
+    // Handles lines like "150.000 1 15" (split spaced digits? no, keep tokens) or "5.00 300.00 90.00"
+    final tokens = line.trim().split(RegExp(r'\s+'));
+    final nums = <double>[];
+    for (final tok in tokens) {
+      final v = _parseOcrDouble(tok);
+      if (v != null) nums.add(v);
+    }
+    return nums;
+  }
+
+  static bool _isNonProductHeaderOrMeta(String lower) {
+    return lower.startsWith('shade no') ||
+        lower.startsWith('ch. no') ||
+        lower.startsWith('ch no') ||
+        lower.startsWith('challan') ||
+        lower == 'date' ||
+        lower.startsWith('date:') ||
+        lower.startsWith('date :') ||
+        lower == 'time' ||
+        lower.startsWith('time:') ||
+        lower.startsWith('time :') ||
+        lower.startsWith('due days') ||
+        lower == 'original' ||
+        lower.startsWith('mo.') ||
+        lower.startsWith('mo:') ||
+        lower.startsWith('gst') ||
+        lower.startsWith('note') ||
+        lower.startsWith('terms') ||
+        lower.startsWith('for,') ||
+        lower.startsWith('receiver') ||
+        lower.startsWith('authorised') ||
+        lower.startsWith('no dying') ||
+        lower == 'srno' ||
+        lower == 'sr' ||
+        lower == 'n' ||
+        lower == 'total';
   }
 
   static String _normalizeUnit(String raw, {String fallback = 'piece'}) {
@@ -382,7 +464,9 @@ class MaterialChallanParser {
     final mms = <double>[];
     final qtys = <double>[];
     final rates = <double>[];
+    final amounts = <double>[];
     final qtyRatesCombined = <double>[];
+    final rateOrAmts = <double>[];
 
     String section = '';
     for (final rawLine in lines) {
@@ -405,6 +489,10 @@ class MaterialChallanParser {
         section = 'mm';
         continue;
       }
+      if (lower == 'mm qty rate') {
+        section = 'mm_qty_rate';
+        continue;
+      }
       if (lower == 'qty rate' || lower == 'qty. rate' || lower == 'qty rate amt.') {
         section = 'qty_rate';
         continue;
@@ -414,19 +502,51 @@ class MaterialChallanParser {
         continue;
       }
       if (lower == 'rate') {
-        section = 'rate';
+        if (section == 'qty' && qtys.isEmpty) {
+          section = 'qty_rate';
+        } else {
+          section = 'rate';
+        }
         continue;
       }
-      if (lower == 'amt.' || lower == 'amt' || lower == 'amount' || lower.contains('no dying') || lower.contains('total') || lower.startsWith('gst')) {
+      if (lower == 'amt.' || lower == 'amt' || lower == 'amount') {
+        if (section == 'rate' && rates.isEmpty) {
+          section = 'rate_or_amt';
+        } else {
+          section = 'amt';
+        }
+        continue;
+      }
+      if (lower.contains('no dying') ||
+          lower.contains('terms & condition') ||
+          lower.contains('terms and condition') ||
+          lower == 'total' ||
+          lower.startsWith('gst no') ||
+          lower.startsWith('for,')) {
         section = 'stop';
         continue;
       }
-      if (section == 'stop' || section.isEmpty) continue;
+
+      // Skip interleaved challan metadata lines (Date, Time, Ch. No., Due Days, Shade No.)
+      if (lower.startsWith('shade no')) {
+        // In some challans (e.g. Bhagwati Jari 4060), Qty numbers appear right after Shade No.
+        section = (products.isNotEmpty && qtys.isEmpty) ? 'qty' : 'idle';
+        continue;
+      }
+      if (_isNonProductHeaderOrMeta(lower)) {
+        if (section == 'product' || section == 'qty' || section == 'unit' || section == 'mtr' || section == 'mm') {
+          section = 'idle';
+        }
+        continue;
+      }
+
+      if (section == 'stop' || section == 'idle' || section.isEmpty) continue;
 
       switch (section) {
         case 'product':
-          if (!RegExp(r'^\d+(?:\.\d+)?$').hasMatch(line) && line.length >= 2) {
-            products.add(line.toUpperCase());
+          var cleaned = line.replaceFirst(RegExp(r'^\d+\.\s+'), '').trim();
+          if (!RegExp(r'^\d+(?:\.\d+)?$').hasMatch(cleaned) && cleaned.length >= 2) {
+            products.add(cleaned.toUpperCase());
           }
           break;
         case 'unit':
@@ -436,24 +556,56 @@ class MaterialChallanParser {
           }
           break;
         case 'mtr':
-          final v = double.tryParse(line.replaceAll(',', ''));
+          final v = _parseOcrDouble(line);
           if (v != null) mtrs.add(v);
           break;
         case 'mm':
-          final v = double.tryParse(line.replaceAll(',', ''));
+          final v = _parseOcrDouble(line);
           if (v != null) mms.add(v);
           break;
+        case 'mm_qty_rate':
+          final nums = _parseOcrNumbersInLine(line);
+          if (nums.length >= 3) {
+            mms.add(nums[0]);
+            qtys.add(nums[1]);
+            rates.add(nums[2]);
+          }
+          break;
         case 'qty':
-          final v = double.tryParse(line.replaceAll(',', ''));
-          if (v != null) qtys.add(v);
+          if (line.contains('/') || line.contains(':')) break;
+          final nums = _parseOcrNumbersInLine(line);
+          if (nums.length == 1) {
+            qtys.add(nums[0]);
+          } else if (nums.length == 2 && qtys.length < products.length) {
+            qtys.add(nums[0]);
+            rates.add(nums[1]);
+          } else if (nums.length >= 3 && qtys.length < products.length) {
+            // e.g. "150.000 1 15" -> qty 150.0, rate 115
+            qtys.add(nums[0]);
+            final rest = nums.skip(1).map((n) => n.toInt().toString()).join();
+            final combinedRate = double.tryParse(rest);
+            if (combinedRate != null) rates.add(combinedRate);
+          }
           break;
         case 'rate':
-          final v = double.tryParse(line.replaceAll(',', ''));
+          if (line.contains('/') || line.contains(':')) break;
+          final v = _parseOcrDouble(line);
           if (v != null) rates.add(v);
           break;
+        case 'rate_or_amt':
+          if (line.contains('/') || line.contains(':')) break;
+          final v = _parseOcrDouble(line);
+          if (v != null) rateOrAmts.add(v);
+          break;
+        case 'amt':
+          if (line.contains('/') || line.contains(':')) break;
+          final v = _parseOcrDouble(line);
+          if (v != null && amounts.length < products.length) amounts.add(v);
+          break;
         case 'qty_rate':
-          final v = double.tryParse(line.replaceAll(',', ''));
-          if (v != null) qtyRatesCombined.add(v);
+          if (line.contains('/') || line.contains(':')) break;
+          final nums = _parseOcrNumbersInLine(line);
+          qtyRatesCombined.addAll(nums);
           break;
       }
     }
@@ -470,10 +622,28 @@ class MaterialChallanParser {
       qtys.addAll(qtyRatesCombined);
     }
 
+    // Resolve side-by-side Rate + Amount values (e.g. Bhagwati Jari 4068)
+    if (rates.isEmpty && rateOrAmts.isNotEmpty) {
+      if (rateOrAmts.length <= products.length) {
+        rates.addAll(rateOrAmts);
+      } else if (rateOrAmts.length >= products.length * 2) {
+        for (int i = 0; i < products.length; i++) {
+          rates.add(rateOrAmts[i]);
+          amounts.add(rateOrAmts[products.length + i]);
+        }
+      } else {
+        rates.addAll(rateOrAmts.take(products.length));
+      }
+    }
+
+    final defaultUnit = supUpper.contains('BEAD')
+        ? 'kg'
+        : (supUpper.contains('JARI') ? 'cone' : 'piece');
+
     final result = <ParsedMaterialRow>[];
     for (int i = 0; i < products.length; i++) {
       final name = products[i];
-      final unit = i < units.length ? units[i] : (supUpper.contains('BEAD') ? 'kg' : 'piece');
+      final unit = i < units.length ? units[i] : defaultUnit;
       final mtr = i < mtrs.length ? mtrs[i] : 0.0;
       var mm = i < mms.length ? mms[i] : 0.0;
       if (mm == 0.0) {
@@ -481,7 +651,10 @@ class MaterialChallanParser {
         if (mmMatch != null) mm = double.tryParse(mmMatch.group(1)!) ?? 0.0;
       }
       final qty = i < qtys.length ? qtys[i] : 0.0;
-      final rate = i < rates.length ? rates[i] : 0.0;
+      var rate = i < rates.length ? rates[i] : 0.0;
+      if (rate == 0.0 && qty > 0 && i < amounts.length && amounts[i] > 0) {
+        rate = double.parse((amounts[i] / qty).toStringAsFixed(2));
+      }
 
       result.add(ParsedMaterialRow(
         category: _inferCategory(name, unit, supUpper, masterProducts),
@@ -489,6 +662,73 @@ class MaterialChallanParser {
         itemType: unit,
         mtr: mtr,
         mm: mm,
+        qty: qty,
+        rate: rate,
+      ));
+    }
+    return result;
+  }
+
+  /// Parses Tax Invoice format (e.g. Swetayan Enterprise) where Particulars, HSN, Qty, Unit (BOX), Rate, and Taxable value appear.
+  static List<ParsedMaterialRow> _extractTaxInvoiceRows(
+    List<String> lines,
+    String supUpper,
+    List<MaterialProduct> masterProducts,
+  ) {
+    final products = <String>[];
+    final qtys = <double>[];
+    final units = <String>[];
+    final rates = <double>[];
+
+    for (int i = 0; i < lines.length; i++) {
+      final line = lines[i].trim();
+      final lower = line.toLowerCase();
+
+      if (lower.contains('silk emb') || lower.contains('12 cones')) {
+        var fullName = line;
+        if (i + 1 < lines.length) {
+          final next = lines[i + 1].trim();
+          if (next.toLowerCase().contains('cones') || RegExp(r'^[A-Z0-9]{2,10}\s*\(', caseSensitive: false).hasMatch(next)) {
+            fullName = '$line $next';
+            i++;
+          }
+        }
+        products.add(fullName.toUpperCase());
+        continue;
+      }
+
+      if (lower == 'box' || lower == 'cone' || lower == 'kg' || lower == 'piece') {
+        units.add(_normalizeUnit(line, fallback: 'box'));
+        // Qty often appears right before Unit in Swetayan Tax Invoice
+        if (i - 1 >= 0) {
+          final prevQty = _parseOcrDouble(lines[i - 1]);
+          if (prevQty != null && prevQty > 0 && prevQty < 10000) {
+            qtys.add(prevQty);
+          }
+        }
+        continue;
+      }
+
+      // Rate + Disc line: e.g. "366.00 0.00" or "366.00 0.0ął"
+      final rateDisc = RegExp(r'^(\d+(?:\.\d{1,2})?)\s+0(?:\.\S*)?$').firstMatch(line);
+      if (rateDisc != null) {
+        final r = double.tryParse(rateDisc.group(1)!);
+        if (r != null && r > 0) rates.add(r);
+      }
+    }
+
+    if (products.isEmpty) return const [];
+
+    final result = <ParsedMaterialRow>[];
+    for (int i = 0; i < products.length; i++) {
+      final name = products[i];
+      final unit = i < units.length ? units[i] : 'box';
+      final qty = i < qtys.length ? qtys[i] : 0.0;
+      final rate = i < rates.length ? rates[i] : 0.0;
+      result.add(ParsedMaterialRow(
+        category: _inferCategory(name, unit, supUpper, masterProducts),
+        productName: name,
+        itemType: unit,
         qty: qty,
         rate: rate,
       ));

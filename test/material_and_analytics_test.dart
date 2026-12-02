@@ -381,5 +381,191 @@ Amt.
       expect(parsed.items[1].qty, equals(20.0));
       expect(parsed.items[1].rate, equals(300.0));
     });
+
+    test('Parses BHAGWATI JARI Challan 4068 without fake header rows and parses 4,50 rate', () {
+      const rawText = '''BHAGWATI JARI
+109, HARI OM IND. ESTATE, AANJANA FARM,
+RAJUBHAI-9737211542
+Challan
+M/s.
+: OM MAVTAR SANYA
+URVISHBHAI
+9726589118
+MO:-
+Sr
+Product Name
+SONO KALAR BOBIN
+joli polistar
+Shade No.
+Ch. No. : 4068
+Date : 01/11/2026
+Time : 14:26:42
+Qty
+1.300
+288.000
+Rate
+Amount
+4,50
+24
+8004e
+Terms & Condition :
+1. Goods Once Sold Will Not Be Accepred
+2. E&OE
+Reciever Sign
+289.300
+Total
+For, BHAGWATI JARI
+(Authorised Signatory)''';
+
+      final parsed = MaterialChallanParser.parse(
+        rawText,
+        suppliers: [Supplier(name: 'BHAGWATI JARI', phone: '9737211542')],
+      );
+
+      expect(parsed.challanNo, equals('4068'));
+      expect(parsed.date, equals(DateTime(2026, 11, 1)));
+      expect(parsed.supplierName, equals('BHAGWATI JARI'));
+      expect(parsed.matchedSupplier, isNotNull);
+      expect(parsed.items.length, equals(2));
+
+      expect(parsed.items[0].productName, equals('SONO KALAR BOBIN'));
+      expect(parsed.items[0].itemType, equals('cone'));
+      expect(parsed.items[0].qty, equals(1.3));
+      expect(parsed.items[0].rate, equals(4.5));
+
+      expect(parsed.items[1].productName, equals('JOLI POLISTAR'));
+      expect(parsed.items[1].itemType, equals('cone'));
+      expect(parsed.items[1].qty, equals(288.0));
+      expect(parsed.items[1].rate, equals(24.0));
+    });
+
+    test('Parses KHUSHI FASHION Challan 1475 with MM Qty Rate combined line', () {
+      const rawText = '''KHUSHI FASHION
+Original
+Challan No. :
+1475
+Date
+03/11/2026
+SALES CHALLAN
+SrNo
+Product
+2.5 BY 5 P7
+Item
+firka
+MTR
+250.00
+MM Qty Rate
+5.00 300.00 90.00
+Amt.
+27000.00''';
+
+      final parsed = MaterialChallanParser.parse(
+        rawText,
+        suppliers: [Supplier(name: 'KHUSHI FASHION')],
+      );
+
+      expect(parsed.challanNo, equals('1475'));
+      expect(parsed.items.length, equals(1));
+      expect(parsed.items[0].productName, equals('2.5 BY 5 P7'));
+      expect(parsed.items[0].itemType, equals('firka'));
+      expect(parsed.items[0].mtr, equals(250.0));
+      expect(parsed.items[0].mm, equals(5.0));
+      expect(parsed.items[0].qty, equals(300.0));
+      expect(parsed.items[0].rate, equals(90.0));
+    });
+
+    test('Parses KHUSHI FASHION Challan 1508 with B2.80 OCR typo fixed to 82.80', () {
+      const rawText = '''KHUSHI FASHION
+Challan No. : 1508
+Date
+05/11/2026
+Product
+L L CHIKKU
+L L CHIKKU
+GLASH SILVAR
+Item
+ed
+ed
+MTR
+180.00
+150.00
+100.00
+MM
+5.00
+5.00
+5.00
+Qty
+60.00
+30.00
+30.00
+Rate
+B2.80
+69.00
+57.00
+Amt.
+4968.00
+2070.00
+1710.00''';
+
+      final parsed = MaterialChallanParser.parse(
+        rawText,
+        suppliers: [Supplier(name: 'KHUSHI FASHION')],
+      );
+
+      expect(parsed.challanNo, equals('1508'));
+      expect(parsed.items.length, equals(3));
+      expect(parsed.items[0].rate, equals(82.80));
+      expect(parsed.items[1].rate, equals(69.0));
+      expect(parsed.items[2].rate, equals(57.0));
+    });
+
+    test('Parses SWETAYAN ENTERPRISE Tax Invoice 17408', () {
+      const rawText = '''Tax Invoice
+SWETAYAN ENTERPRISE
+Particulars
+HSN /
+SAC
+54026200
+S. Silk Emb. 12 Cones
+620 (12 cones)
+~
+S. Silk Emb. 12 Cones
+622LL (12 cones)
+54026200
+Invoice No
+• 17408
+Invoice Date : 06-11-2026
+Qty
+Unit
+30.00
+BOX
+Gst
+(%)
+5%
+Rate
+Disc
+(%)
+366.00 0.00
+10.00
+BOX
+5%
+366.00 0.0ął''';
+
+      final parsed = MaterialChallanParser.parse(
+        rawText,
+        suppliers: [Supplier(name: 'SWETAYAN ENTERPRISE')],
+      );
+
+      expect(parsed.challanNo, equals('17408'));
+      expect(parsed.date, equals(DateTime(2026, 11, 6)));
+      expect(parsed.supplierName, equals('SWETAYAN ENTERPRISE'));
+      expect(parsed.items.length, equals(2));
+      expect(parsed.items[0].itemType, equals('box'));
+      expect(parsed.items[0].qty, equals(30.0));
+      expect(parsed.items[0].rate, equals(366.0));
+      expect(parsed.items[1].itemType, equals('box'));
+      expect(parsed.items[1].qty, equals(10.0));
+      expect(parsed.items[1].rate, equals(366.0));
+    });
   });
 }

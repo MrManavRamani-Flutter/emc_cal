@@ -574,12 +574,36 @@ class DatabaseHelper {
         )
       ''');
 
-      final existingSuppliers = await db.query('suppliers');
-      if (existingSuppliers.isEmpty) {
+      final existingSuppliers = await db.query('suppliers', columns: ['name']);
+      final existingSuppNames = existingSuppliers
+          .map((r) => (r['name'] as String? ?? '').trim().toLowerCase())
+          .where((n) => n.isNotEmpty)
+          .toSet();
+      final missingSuppliers = SampleData.getInitialSuppliers()
+          .where((s) => !existingSuppNames.contains(s.name.trim().toLowerCase()))
+          .toList();
+      if (missingSuppliers.isNotEmpty) {
         final batch = db.batch();
-        for (final supplier in SampleData.getInitialSuppliers()) {
+        for (final supplier in missingSuppliers) {
           final map = supplier.toMap()..remove('id');
           batch.insert('suppliers', map);
+        }
+        await batch.commit(noResult: true);
+      }
+
+      // Merge any missing default master material products (safe for existing DBs)
+      final existingProducts = await db.query('material_products', columns: ['name', 'category']);
+      final existingProdKeys = existingProducts
+          .map((r) => '${(r['category'] as String? ?? '').trim().toLowerCase()}::${(r['name'] as String? ?? '').trim().toLowerCase()}')
+          .toSet();
+      final missingProducts = SampleData.getInitialMaterialProducts()
+          .where((p) => !existingProdKeys.contains('${p.category.trim().toLowerCase()}::${p.name.trim().toLowerCase()}'))
+          .toList();
+      if (missingProducts.isNotEmpty) {
+        final batch = db.batch();
+        for (final prod in missingProducts) {
+          final map = prod.toMap()..remove('id');
+          batch.insert('material_products', map);
         }
         await batch.commit(noResult: true);
       }
