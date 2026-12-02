@@ -345,12 +345,12 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
       return;
     }
 
-    // Desktop (macOS): pick image file directly
+    // Desktop (macOS & Windows): pick image file directly
     final result = await FilePicker.pickFiles(
       type: FileType.image,
       dialogTitle: 'Select Material Challan or Bill Image',
     );
-    final path = (result != null && result.isNotEmpty) ? result.first.path : null;
+    final path = result.isNotEmpty ? result.first.path : null;
     if (path != null && mounted) {
       await _scanImagePath(path);
     }
