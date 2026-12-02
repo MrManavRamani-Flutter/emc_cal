@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:emb_cal/core/app_theme.dart';
 import 'package:emb_cal/models/material_item.dart';
+import 'package:emb_cal/models/supplier.dart';
 import 'package:emb_cal/providers/production_provider.dart';
+import 'package:emb_cal/utils/material_challan_parser.dart';
 
 void main() {
   setUpAll(() {
@@ -232,6 +234,152 @@ void main() {
       expect(khushiItems, isNotEmpty);
       expect(khushiItems.any((m) => m.challanNo == '1086'), isTrue);
       expect(khushiItems.any((m) => m.productName.contains('L L CHIKKU')), isTrue);
+    });
+  });
+
+  group('4. Columnar Challan OCR Parser Tests', () {
+    test('Parses KHUSHI FASHION Challan 1460 columnar OCR with 4 items and ed->cd mapping', () {
+      const rawText = '''KHUSHI FASHION
+Ground Floor, Plot No. 45, Shop No. 6&7, Shubham Industries, Saniya
+Hemad Gam,
+Surat-395006
+M. 98253-28524 M. 82009-08405
+SALES CHALLAN
+M/s. : Om Mavtar Ceation
+Plot. 40 1th Floor
+Jay Ambey
+Surat
+9726589118
+Original
+Challan No. : 1460
+Date
+01/11/2026
+SrNo
+1
+2
+4
+Product
+STILGREY
+L L CHIKKU
+L L CHIKKU
+L L CHIKKU
+Item
+ed
+ed
+ed
+firka
+MTR
+100.00
+185.00
+150.00
+500.00
+MM
+5.00
+5.00
+5.00
+3.00
+Qty Rate
+30.00
+17.00
+90.00
+85.10
+30.00
+69.00
+46.00
+150.00
+Amt.
+510.00
+7659.00
+2070.00
+6900.00
+NO DYING GURANTEE.
+17139.00
+GST No.:
+Note :
+For, KHUSHI FASHION
+(Authorised Signatory)
+Receiver's Signature''';
+
+      final parsed = MaterialChallanParser.parse(
+        rawText,
+        suppliers: [Supplier(name: 'KHUSHI FASHION', phone: '9825328524')],
+      );
+
+      expect(parsed.challanNo, equals('1460'));
+      expect(parsed.date, equals(DateTime(2026, 11, 1)));
+      expect(parsed.supplierName, equals('KHUSHI FASHION'));
+      expect(parsed.items.length, equals(4));
+
+      expect(parsed.items[0].productName, equals('STILGREY'));
+      expect(parsed.items[0].itemType, equals('cd'));
+      expect(parsed.items[0].mtr, equals(100.0));
+      expect(parsed.items[0].mm, equals(5.0));
+      expect(parsed.items[0].qty, equals(30.0));
+      expect(parsed.items[0].rate, equals(17.0));
+
+      expect(parsed.items[1].productName, equals('L L CHIKKU'));
+      expect(parsed.items[1].itemType, equals('cd'));
+      expect(parsed.items[1].mtr, equals(185.0));
+      expect(parsed.items[1].mm, equals(5.0));
+      expect(parsed.items[1].qty, equals(90.0));
+      expect(parsed.items[1].rate, equals(85.10));
+
+      expect(parsed.items[2].productName, equals('L L CHIKKU'));
+      expect(parsed.items[2].itemType, equals('cd'));
+      expect(parsed.items[2].mtr, equals(150.0));
+      expect(parsed.items[2].mm, equals(5.0));
+      expect(parsed.items[2].qty, equals(30.0));
+      expect(parsed.items[2].rate, equals(69.0));
+
+      expect(parsed.items[3].productName, equals('L L CHIKKU'));
+      expect(parsed.items[3].itemType, equals('firka'));
+      expect(parsed.items[3].mtr, equals(500.0));
+      expect(parsed.items[3].mm, equals(3.0));
+      expect(parsed.items[3].qty, equals(46.0));
+      expect(parsed.items[3].rate, equals(150.0));
+    });
+
+    test('Parses TRIVA BEADS Challan 3719 columnar OCR with separate Qty and Rate columns', () {
+      const rawText = '''TRIVA BEADS
+SALES CHALLAN
+M/s : Om Mavtar Creation
+Challan No : 3719
+Date : 25/11/2026
+Product Name
+SILVER 3.8 MM #21
+SILVER 2.5 MM
+BAG
+10
+20
+Net Wt
+10.000
+20.000
+Rate
+280.00
+300.00
+Amt.
+2800.00
+6000.00''';
+
+      final parsed = MaterialChallanParser.parse(
+        rawText,
+        suppliers: [Supplier(name: 'TRIVA BEADS')],
+      );
+
+      expect(parsed.challanNo, equals('3719'));
+      expect(parsed.date, equals(DateTime(2026, 11, 25)));
+      expect(parsed.supplierName, equals('TRIVA BEADS'));
+      expect(parsed.items.length, equals(2));
+
+      expect(parsed.items[0].productName, equals('SILVER 3.8 MM #21'));
+      expect(parsed.items[0].itemType, equals('kg'));
+      expect(parsed.items[0].qty, equals(10.0));
+      expect(parsed.items[0].rate, equals(280.0));
+
+      expect(parsed.items[1].productName, equals('SILVER 2.5 MM'));
+      expect(parsed.items[1].itemType, equals('kg'));
+      expect(parsed.items[1].qty, equals(20.0));
+      expect(parsed.items[1].rate, equals(300.0));
     });
   });
 }

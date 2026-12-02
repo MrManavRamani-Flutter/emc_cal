@@ -22,7 +22,6 @@ import '../../widgets/app_svg_icon.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 import 'add_edit_material_product_dialog.dart';
 import 'add_edit_supplier_dialog.dart';
-import 'scanned_material_review_dialog.dart';
 
 /// Helper draft model representing an item row within a multi-item Challan
 class ChallanItemDraft {
@@ -368,19 +367,20 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
       if (!mounted) return;
       setState(() => _isScanning = false);
 
-      final review = await showDialog<ScannedMaterialReviewResult>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => ScannedMaterialReviewDialog(
-          initialData: parsed,
-          suppliers: provider.suppliers,
-        ),
-      );
-      if (!mounted || review == null) return;
-
-      _applyVerifiedChallan(review.verifiedChallan);
-      if (review.action == ScannedMaterialAction.saveDirectly) {
-        await _submit();
+      // Directly populate all scanned header & item fields into the form (no blocking dialog)
+      _applyVerifiedChallan(parsed);
+      if (parsed.items.isEmpty) {
+        AppSnackBar.showWarning(
+          context,
+          title: 'Scan Complete',
+          message: 'Header filled${parsed.supplierName != null ? " (${parsed.supplierName})" : ""}, but no item rows detected. Please enter items below.',
+        );
+      } else {
+        AppSnackBar.showSuccess(
+          context,
+          title: 'Challan Scanned',
+          message: 'Filled ${parsed.items.length} items${parsed.supplierName != null ? " from ${parsed.supplierName}" : ""}. Review & click Save Purchase Challan!',
+        );
       }
     } catch (e) {
       if (!mounted) return;

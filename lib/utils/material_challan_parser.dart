@@ -348,7 +348,152 @@ class MaterialChallanParser {
       }
     }
 
+    if (rows.isEmpty) {
+      rows.addAll(_extractColumnarRows(lines, supUpper, masterProducts));
+    }
+
     return rows;
+  }
+
+  static String _normalizeUnit(String raw, {String fallback = 'piece'}) {
+    final u = raw.trim().toLowerCase();
+    if (u == 'ed' || u == 'cd' || u == 'c.d' || u == 'c d') return 'cd';
+    if (u == 'firka' || u == 'firkha' || u == 'phirka') return 'firka';
+    if (u == 'cone' || u == 'cones' || u == 'con') return 'cone';
+    if (u == 'box' || u == 'bax') return 'box';
+    if (u == 'kg' || u == 'kgs') return 'kg';
+    if (u == 'packet' || u == 'pkt') return 'packet';
+    if (u == 'meter' || u == 'mtr') return 'meter';
+    if (u == 'roll' || u == 'rolls') return 'roll';
+    if (u == 'piece' || u == 'pcs' || u == 'pes') return 'piece';
+    return fallback;
+  }
+
+  /// Parses column-grouped OCR output (e.g. Apple Vision / Windows OCR on printed challans)
+  /// where headers like Product, Item, MTR, MM, Qty Rate, Amt. appear above each column's values.
+  static List<ParsedMaterialRow> _extractColumnarRows(
+    List<String> lines,
+    String supUpper,
+    List<MaterialProduct> masterProducts,
+  ) {
+    final products = <String>[];
+    final units = <String>[];
+    final mtrs = <double>[];
+    final mms = <double>[];
+    final qtys = <double>[];
+    final rates = <double>[];
+    final qtyRatesCombined = <double>[];
+
+    String section = '';
+    for (final rawLine in lines) {
+      final line = rawLine.trim();
+      final lower = line.toLowerCase();
+
+      if (lower == 'product' || lower == 'product name' || lower == 'particulars') {
+        section = 'product';
+        continue;
+      }
+      if (lower == 'item' || lower == 'unit' || lower == 'bag') {
+        section = 'unit';
+        continue;
+      }
+      if (lower == 'mtr') {
+        section = 'mtr';
+        continue;
+      }
+      if (lower == 'mm') {
+        section = 'mm';
+        continue;
+      }
+      if (lower == 'qty rate' || lower == 'qty. rate' || lower == 'qty rate amt.') {
+        section = 'qty_rate';
+        continue;
+      }
+      if (lower == 'qty' || lower == 'net wt' || lower == 'net wt.') {
+        section = 'qty';
+        continue;
+      }
+      if (lower == 'rate') {
+        section = 'rate';
+        continue;
+      }
+      if (lower == 'amt.' || lower == 'amt' || lower == 'amount' || lower.contains('no dying') || lower.contains('total') || lower.startsWith('gst')) {
+        section = 'stop';
+        continue;
+      }
+      if (section == 'stop' || section.isEmpty) continue;
+
+      switch (section) {
+        case 'product':
+          if (!RegExp(r'^\d+(?:\.\d+)?$').hasMatch(line) && line.length >= 2) {
+            products.add(line.toUpperCase());
+          }
+          break;
+        case 'unit':
+          final norm = _normalizeUnit(line, fallback: '');
+          if (norm.isNotEmpty) {
+            units.add(norm);
+          }
+          break;
+        case 'mtr':
+          final v = double.tryParse(line.replaceAll(',', ''));
+          if (v != null) mtrs.add(v);
+          break;
+        case 'mm':
+          final v = double.tryParse(line.replaceAll(',', ''));
+          if (v != null) mms.add(v);
+          break;
+        case 'qty':
+          final v = double.tryParse(line.replaceAll(',', ''));
+          if (v != null) qtys.add(v);
+          break;
+        case 'rate':
+          final v = double.tryParse(line.replaceAll(',', ''));
+          if (v != null) rates.add(v);
+          break;
+        case 'qty_rate':
+          final v = double.tryParse(line.replaceAll(',', ''));
+          if (v != null) qtyRatesCombined.add(v);
+          break;
+      }
+    }
+
+    if (products.isEmpty) return const [];
+
+    // Split combined Qty Rate list if needed
+    if (qtys.isEmpty && rates.isEmpty && qtyRatesCombined.length >= products.length * 2) {
+      for (int i = 0; i < products.length; i++) {
+        qtys.add(qtyRatesCombined[i * 2]);
+        rates.add(qtyRatesCombined[i * 2 + 1]);
+      }
+    } else if (qtys.isEmpty && qtyRatesCombined.isNotEmpty) {
+      qtys.addAll(qtyRatesCombined);
+    }
+
+    final result = <ParsedMaterialRow>[];
+    for (int i = 0; i < products.length; i++) {
+      final name = products[i];
+      final unit = i < units.length ? units[i] : (supUpper.contains('BEAD') ? 'kg' : 'piece');
+      final mtr = i < mtrs.length ? mtrs[i] : 0.0;
+      var mm = i < mms.length ? mms[i] : 0.0;
+      if (mm == 0.0) {
+        final mmMatch = RegExp(r'(\d+(?:\.\d+)?)\s*MM', caseSensitive: false).firstMatch(name);
+        if (mmMatch != null) mm = double.tryParse(mmMatch.group(1)!) ?? 0.0;
+      }
+      final qty = i < qtys.length ? qtys[i] : 0.0;
+      final rate = i < rates.length ? rates[i] : 0.0;
+
+      result.add(ParsedMaterialRow(
+        category: _inferCategory(name, unit, supUpper, masterProducts),
+        productName: name,
+        itemType: unit,
+        mtr: mtr,
+        mm: mm,
+        qty: qty,
+        rate: rate,
+      ));
+    }
+    return result;
   }
 
   static String _inferCategory(
