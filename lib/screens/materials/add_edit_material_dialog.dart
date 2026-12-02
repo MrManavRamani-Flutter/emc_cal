@@ -1,4 +1,8 @@
+import 'dart:io' show Platform;
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -9,6 +13,8 @@ import '../../models/material_product.dart';
 import '../../models/supplier.dart';
 import '../../models/supplier_product.dart';
 import '../../providers/production_provider.dart';
+import '../../services/material_ocr_service.dart';
+import '../../utils/material_challan_parser.dart';
 import '../../widgets/app_snack_bar.dart';
 import '../../widgets/searchable_product_picker.dart';
 import '../../widgets/searchable_supplier_picker.dart';
@@ -16,6 +22,7 @@ import '../../widgets/app_svg_icon.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 import 'add_edit_material_product_dialog.dart';
 import 'add_edit_supplier_dialog.dart';
+import 'scanned_material_review_dialog.dart';
 
 /// Helper draft model representing an item row within a multi-item Challan
 class ChallanItemDraft {
@@ -112,6 +119,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
   final List<ChallanItemDraft> _items = [];
   final List<String> _categories = ['Sequence', 'Beads', 'Thread'];
   final List<String> _units = ['piece', 'cd', 'firka', 'cone', 'packet', 'box', 'kg', 'meter', 'roll'];
+  bool _isScanning = false;
 
   @override
   void initState() {
@@ -289,6 +297,173 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
     });
   }
 
+  Future<void> _onScanChallanPressed() async {
+    if (kIsWeb || !MaterialOcrService.isSupported) return;
+
+    if (Platform.isAndroid || Platform.isIOS) {
+      final source = await showModalBottomSheet<ImageSource>(
+        context: context,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        ),
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  child: Text(
+                    'Scan Material Challan / Bill',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.camera_alt_outlined),
+                  title: const Text('Take Photo (Camera)'),
+                  onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_library_outlined),
+                  title: const Text('Choose from Gallery'),
+                  onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (source == null || !mounted) return;
+      final picked = await ImagePicker().pickImage(
+        source: source,
+        imageQuality: 95,
+      );
+      if (picked != null && mounted) {
+        await _scanImagePath(picked.path);
+      }
+      return;
+    }
+
+    // Desktop (macOS): pick image file directly
+    final result = await FilePicker.pickFiles(
+      type: FileType.image,
+      dialogTitle: 'Select Material Challan or Bill Image',
+    );
+    final path = (result != null && result.isNotEmpty) ? result.first.path : null;
+    if (path != null && mounted) {
+      await _scanImagePath(path);
+    }
+  }
+
+  Future<void> _scanImagePath(String imagePath) async {
+    setState(() => _isScanning = true);
+    try {
+      final provider = context.read<ProductionProvider>();
+      final parsed = await MaterialOcrService.scanAndParse(
+        imagePath,
+        suppliers: provider.suppliers,
+        masterProducts: provider.materialProducts,
+      );
+      if (!mounted) return;
+      setState(() => _isScanning = false);
+
+      final review = await showDialog<ScannedMaterialReviewResult>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => ScannedMaterialReviewDialog(
+          initialData: parsed,
+          suppliers: provider.suppliers,
+        ),
+      );
+      if (!mounted || review == null) return;
+
+      _applyVerifiedChallan(review.verifiedChallan);
+      if (review.action == ScannedMaterialAction.saveDirectly) {
+        await _submit();
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not scan image: $e'),
+          backgroundColor: AppTheme.dangerRedDark,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isScanning = false);
+    }
+  }
+
+  void _applyVerifiedChallan(ParsedMaterialChallan data) {
+    setState(() {
+      if (data.date != null) {
+        _selectedDate = data.date!;
+      }
+      if (data.challanNo != null && data.challanNo!.isNotEmpty) {
+        _challanNoCtrl.text = data.challanNo!;
+      }
+      if (data.supplierName != null && data.supplierName!.isNotEmpty) {
+        _supplierNameCtrl.text = data.supplierName!;
+      }
+      if (data.items.isNotEmpty) {
+        for (final it in _items) {
+          it.dispose();
+        }
+        _items.clear();
+        for (final row in data.items) {
+          _items.add(ChallanItemDraft(
+            category: row.category,
+            productName: row.productName,
+            itemType: row.itemType,
+            mtr: row.mtr,
+            mm: row.mm,
+            qty: row.qty,
+            rate: row.rate,
+            onUpdate: () => setState(() {}),
+          ));
+        }
+      }
+    });
+  }
+
+  Future<String?> _promptNewSupplierConfirmation(String supplierName) {
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.store_mall_directory_outlined, color: Colors.orange),
+            SizedBox(width: 8),
+            Expanded(child: Text('New Supplier / Party')),
+          ],
+        ),
+        content: Text(
+          '"$supplierName" is not in your Suppliers list yet.\n\n'
+          'Do you want to add this new supplier and save the challan, or edit supplier details (Phone, Products) first?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(null),
+            child: const Text('Cancel'),
+          ),
+          OutlinedButton(
+            onPressed: () => Navigator.of(ctx).pop('edit'),
+            child: const Text('Edit & Add Supplier'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop('quick_add'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.successGreenDark,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Add Supplier & Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _submit() async {
     if (!AppSnackBar.validateFormOrShowError(context, _formKey)) return;
 
@@ -351,6 +526,31 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
     }
 
     final provider = context.read<ProductionProvider>();
+
+    var resolvedSupplierName = supplierName;
+    final matchingSupplier = provider.suppliers.cast<Supplier?>().firstWhere(
+      (s) => s != null && s.name.trim().toLowerCase() == supplierName.toLowerCase(),
+      orElse: () => null,
+    );
+    if (matchingSupplier == null) {
+      final choice = await _promptNewSupplierConfirmation(supplierName);
+      if (!mounted || choice == null) return;
+
+      if (choice == 'edit') {
+        final created = await showDialog<Supplier>(
+          context: context,
+          builder: (_) => AddEditSupplierDialog(initialName: supplierName),
+        );
+        if (!mounted || created == null) return;
+        resolvedSupplierName = created.name.trim();
+        _supplierNameCtrl.text = resolvedSupplierName;
+      } else if (choice == 'quick_add') {
+        await provider.insertSupplier(Supplier(name: supplierName));
+        if (!mounted) return;
+      } else {
+        return;
+      }
+    }
 
     if (widget.initialItem != null) {
       final first = _items.first;
@@ -643,6 +843,27 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                     ),
                   ],
                 ),
+                if (MaterialOcrService.isSupported && !isEditing) ...[
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: _isScanning ? null : _onScanChallanPressed,
+                      icon: _isScanning
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.document_scanner_outlined, size: 18),
+                      label: Text(_isScanning ? 'Scanning Challan...' : 'Scan Challan / Bill Photo'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: accent,
+                        side: BorderSide(color: accent.withValues(alpha: 0.5)),
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 const Divider(height: 1),
                 const SizedBox(height: 16),
@@ -746,6 +967,27 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
           ),
         ),
         const SizedBox(width: 12),
+
+        if (MaterialOcrService.isSupported && !isEditing) ...[
+          OutlinedButton.icon(
+            onPressed: _isScanning ? null : _onScanChallanPressed,
+            icon: _isScanning
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.document_scanner_outlined, size: 18),
+            label: Text(_isScanning ? 'Scanning...' : 'Scan Challan'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: accent,
+              side: BorderSide(color: accent.withValues(alpha: 0.55)),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+          ),
+          const SizedBox(width: 10),
+        ],
 
         OutlinedButton(
           onPressed: _handleCancel,

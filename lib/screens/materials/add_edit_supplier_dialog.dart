@@ -14,6 +14,7 @@ import '../../widgets/searchable_product_picker.dart';
 
 class AddEditSupplierDialog extends StatefulWidget {
   final Supplier? initialSupplier;
+  final String? initialName;
   final bool asScreen;
   final VoidCallback? onBack;
   final ValueChanged<Supplier>? onSaved;
@@ -21,6 +22,7 @@ class AddEditSupplierDialog extends StatefulWidget {
   const AddEditSupplierDialog({
     super.key,
     this.initialSupplier,
+    this.initialName,
     this.asScreen = false,
     this.onBack,
     this.onSaved,
@@ -55,7 +57,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
   void initState() {
     super.initState();
     final s = widget.initialSupplier;
-    _nameCtrl = TextEditingController(text: s?.name ?? '');
+    _nameCtrl = TextEditingController(text: s?.name ?? widget.initialName ?? '');
     _phoneCtrl = TextEditingController(text: s?.phone ?? '');
     _isActive = s?.isActive ?? true;
 
