@@ -152,19 +152,67 @@ class SampleData {
   /// Default material items loaded from OM_MAVTAR_Backup_20261130_164532.json
   static List<MaterialItem> getDefaultBackupMaterials() {
     return [
-      MaterialItem(
-        challanNo: '4033',
-        supplierName: 'BHAGWATI JARI RAJU SORATHIYA',
-        date: DateTime(2026, 11, 1),
-        category: 'Sequence',
-        productName: 'XY Chakmak',
-        itemType: 'piece',
-        mtr: 0.0,
-        mm: 0.0,
-        qty: 150.0,
-        rate: 115.0,
-        amount: 17250.0,
-      ),
+      // 1. SWETAYAN ENTERPRISE — Invoice 17408 (06-11-2026)
+      MaterialItem(challanNo: '17408', supplierName: 'SWETAYAN ENTERPRISE', date: DateTime(2026, 11, 6), category: 'Thread', productName: 'S. SILK EMB. 12 CONES 620 (12 CONES)', itemType: 'box', qty: 30.0, rate: 366.0, amount: 10980.0),
+      MaterialItem(challanNo: '17408', supplierName: 'SWETAYAN ENTERPRISE', date: DateTime(2026, 11, 6), category: 'Thread', productName: 'S. SILK EMB. 12 CONES 622LL (12 CONES)', itemType: 'box', qty: 10.0, rate: 366.0, amount: 3660.0),
+      // 2. SWETAYAN ENTERPRISE — Invoice 17510 (16-11-2026)
+      MaterialItem(challanNo: '17510', supplierName: 'SWETAYAN ENTERPRISE', date: DateTime(2026, 11, 16), category: 'Thread', productName: 'S. SILK EMB. 12 CONES HW (12 CONES)', itemType: 'box', qty: 10.0, rate: 366.0, amount: 3660.0),
+
+      // 3. KHUSHI FASHION — Challan 1444 (01-11-2026)
+      MaterialItem(challanNo: '1444', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 1), category: 'Sequence', productName: '2.5 BY 5 COPAR', itemType: 'firka', mtr: 250.0, mm: 5.0, qty: 50.0, rate: 90.0, amount: 4500.0),
+      MaterialItem(challanNo: '1444', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 1), category: 'Sequence', productName: 'L L CHIKKU', itemType: 'cd', mtr: 185.0, mm: 5.0, qty: 30.0, rate: 85.10, amount: 2553.0),
+      MaterialItem(challanNo: '1444', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 1), category: 'Sequence', productName: 'L L CHIKKU', itemType: 'cd', mtr: 100.0, mm: 5.0, qty: 30.0, rate: 46.0, amount: 1380.0),
+
+      // 4. KHUSHI FASHION — Challan 1460 (01-11-2026)
+      MaterialItem(challanNo: '1460', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 1), category: 'Sequence', productName: 'STILGREY', itemType: 'cd', mtr: 100.0, mm: 5.0, qty: 30.0, rate: 17.0, amount: 510.0),
+      MaterialItem(challanNo: '1460', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 1), category: 'Sequence', productName: 'L L CHIKKU', itemType: 'cd', mtr: 185.0, mm: 5.0, qty: 90.0, rate: 85.10, amount: 7659.0),
+      MaterialItem(challanNo: '1460', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 1), category: 'Sequence', productName: 'L L CHIKKU', itemType: 'cd', mtr: 150.0, mm: 5.0, qty: 30.0, rate: 69.0, amount: 2070.0),
+      MaterialItem(challanNo: '1460', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 1), category: 'Sequence', productName: 'L L CHIKKU', itemType: 'firka', mtr: 500.0, mm: 3.0, qty: 46.0, rate: 150.0, amount: 6900.0),
+
+      // 5. KHUSHI FASHION — Challan 1475 (03-11-2026)
+      MaterialItem(challanNo: '1475', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 3), category: 'Sequence', productName: '2.5 BY 5 P7', itemType: 'firka', mtr: 250.0, mm: 5.0, qty: 300.0, rate: 90.0, amount: 27000.0),
+
+      // 6. KHUSHI FASHION — Challan 1508 (05-11-2026)
+      MaterialItem(challanNo: '1508', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 5), category: 'Sequence', productName: 'L L CHIKKU', itemType: 'cd', mtr: 180.0, mm: 5.0, qty: 60.0, rate: 82.80, amount: 4968.0),
+      MaterialItem(challanNo: '1508', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 5), category: 'Sequence', productName: 'L L CHIKKU', itemType: 'cd', mtr: 150.0, mm: 5.0, qty: 30.0, rate: 69.0, amount: 2070.0),
+      MaterialItem(challanNo: '1508', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 5), category: 'Sequence', productName: 'GLASH SILVAR', itemType: 'cd', mtr: 100.0, mm: 5.0, qty: 30.0, rate: 57.0, amount: 1710.0),
+
+      // 7. KHUSHI FASHION — Challan 1554 (20-11-2026)
+      MaterialItem(challanNo: '1554', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 20), category: 'Sequence', productName: 'M T 21', itemType: 'cd', mtr: 100.0, mm: 5.0, qty: 90.0, rate: 19.0, amount: 1710.0),
+      MaterialItem(challanNo: '1554', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 20), category: 'Sequence', productName: 'L. GLITAR', itemType: 'firka', mtr: 300.0, mm: 3.0, qty: 45.0, rate: 65.0, amount: 2925.0),
+      MaterialItem(challanNo: '1554', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 20), category: 'Sequence', productName: '2.5 BY 5 P7', itemType: 'firka', mtr: 500.0, mm: 5.0, qty: 25.0, rate: 180.0, amount: 4500.0),
+      MaterialItem(challanNo: '1554', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 20), category: 'Sequence', productName: '2.5 BY 5 P7', itemType: 'firka', mtr: 250.0, mm: 5.0, qty: 56.0, rate: 90.0, amount: 5040.0),
+      MaterialItem(challanNo: '1554', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 20), category: 'Sequence', productName: 'DEVDASH', itemType: 'firka', mtr: 250.0, mm: 3.0, qty: 48.0, rate: 32.50, amount: 1560.0),
+      MaterialItem(challanNo: '1554', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 20), category: 'Sequence', productName: 'DEVDASH', itemType: 'firka', mtr: 500.0, mm: 3.0, qty: 48.0, rate: 65.0, amount: 3120.0),
+      MaterialItem(challanNo: '1554', supplierName: 'KHUSHI FASHION', date: DateTime(2026, 11, 20), category: 'Sequence', productName: 'L.L. RANI 331', itemType: 'firka', mtr: 500.0, mm: 3.0, qty: 44.0, rate: 170.0, amount: 7480.0),
+
+      // 8. TRIVA BEADS — Challan 3719 (25-11-2026)
+      MaterialItem(challanNo: '3719', supplierName: 'TRIVA BEADS', date: DateTime(2026, 11, 25), category: 'Beads', productName: 'SILVER 3.8 MM #21', itemType: 'kg', mm: 3.8, qty: 60.0, rate: 550.0, amount: 33000.0),
+      MaterialItem(challanNo: '3719', supplierName: 'TRIVA BEADS', date: DateTime(2026, 11, 25), category: 'Beads', productName: 'SILVER 2.5 MM', itemType: 'kg', mm: 2.5, qty: 50.0, rate: 530.0, amount: 26500.0),
+
+      // 9. BHAGWATI JARI — Challan 4033 (01-11-2026)
+      MaterialItem(challanNo: '4033', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: 'XY SAMAK JARI', itemType: 'piece', qty: 150.0, rate: 115.0, amount: 17250.0),
+      MaterialItem(challanNo: '4033', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: 'AKSARLON [PILUYAN]', itemType: 'piece', qty: 100.0, rate: 85.0, amount: 8500.0),
+      MaterialItem(challanNo: '4033', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: 'JOLI POLISTAR', itemType: 'piece', qty: 84.0, rate: 24.0, amount: 2016.0),
+
+      // 10. BHAGWATI JARI — Challan 4043 (01-11-2026)
+      MaterialItem(challanNo: '4043', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: 'GOLDAN SAMK JARI 200G', itemType: 'piece', qty: 120.0, rate: 115.0, amount: 13800.0),
+      MaterialItem(challanNo: '4043', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: 'KM POLISTR', itemType: 'piece', qty: 36.0, rate: 25.0, amount: 900.0),
+      MaterialItem(challanNo: '4043', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: 'NAYLON JARI', itemType: 'piece', qty: 80.0, rate: 38.07, amount: 3045.60),
+
+      // 11. BHAGWATI JARI — Challan 4060 (01-11-2026)
+      MaterialItem(challanNo: '4060', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: 'JOLI POLISTAR', itemType: 'piece', qty: 60.0, rate: 24.0, amount: 1440.0),
+      MaterialItem(challanNo: '4060', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: 'KM POLISTR', itemType: 'piece', qty: 62.0, rate: 25.0, amount: 1550.0),
+      MaterialItem(challanNo: '4060', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: 'GODA DHAGO', itemType: 'piece', qty: 72.0, rate: 0.0, amount: 0.0),
+      MaterialItem(challanNo: '4060', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: '50NO VAIT BOBIN', itemType: 'kg', qty: 38.19, rate: 0.0, amount: 0.0),
+      MaterialItem(challanNo: '4060', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: 'AKSARLON [PILUYAN]', itemType: 'piece', qty: 101.0, rate: 85.0, amount: 8585.0),
+      MaterialItem(challanNo: '4060', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: 'ISCON', itemType: 'piece', qty: 150.0, rate: 0.0, amount: 0.0),
+      MaterialItem(challanNo: '4060', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: 'NAYLON JARI', itemType: 'piece', qty: 400.0, rate: 38.07, amount: 15228.0),
+      MaterialItem(challanNo: '4060', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: 'NAYLON JARI .CONIG', itemType: 'cone', qty: 320.0, rate: 0.0, amount: 0.0),
+
+      // 12. BHAGWATI JARI — Challan 4068 (01-11-2026)
+      MaterialItem(challanNo: '4068', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: '50NO KALAR BOBIN', itemType: 'kg', qty: 1.30, rate: 450.0, amount: 585.0),
+      MaterialItem(challanNo: '4068', supplierName: 'BHAGWATI JARI', date: DateTime(2026, 11, 1), category: 'Thread', productName: 'JOLI POLISTAR', itemType: 'piece', qty: 288.0, rate: 24.0, amount: 6912.0),
     ];
   }
 
@@ -198,44 +246,49 @@ class SampleData {
     ];
   }
 
-  /// Initial Master Products with Default Rates & Units (English-only)
+  /// Initial Master Products with Default Rates & Units (Deduplicated, English-only)
   static List<MaterialProduct> getInitialMaterialProducts() {
     return [
-      MaterialProduct(name: 'Open Cut', category: 'Sequence', defaultRate: 18.0, unit: 'piece'),
-      MaterialProduct(name: 'Navrang', category: 'Sequence', defaultRate: 26.0, unit: 'piece'),
-      MaterialProduct(name: 'Suvarna Roop', category: 'Sequence', defaultRate: 55.0, unit: 'piece'),
-      MaterialProduct(name: 'BTE Zagmag', category: 'Sequence', defaultRate: 23.0, unit: 'piece'),
-      MaterialProduct(name: 'XY Chakmak', category: 'Sequence', defaultRate: 115.0, unit: 'piece'),
-      MaterialProduct(name: 'L L CHIKKU cd (5mm)', category: 'Sequence', defaultRate: 87.4, unit: 'cd', defaultMtr: 190.0, defaultMm: 5.0),
-      MaterialProduct(name: 'L L CHIKKU firka (3mm)', category: 'Sequence', defaultRate: 150.0, unit: 'firka', defaultMtr: 500.0, defaultMm: 3.0),
-      MaterialProduct(name: 'Regular Daga', category: 'Thread', defaultRate: 600.0, unit: 'box'),
-      MaterialProduct(name: 'Jay Ambe', category: 'Thread', defaultRate: 42.0, unit: 'cone'),
-      MaterialProduct(name: 'Sonavale 1500 Daga', category: 'Thread', defaultRate: 60.81, unit: 'cone'),
-      MaterialProduct(name: 'KM Chocolate 24', category: 'Thread', defaultRate: 24.0, unit: 'cone'),
-      MaterialProduct(name: 'Rukshmani Shankhu', category: 'Thread', defaultRate: 85.0, unit: 'cone'),
-      MaterialProduct(name: 'Sharad Thread', category: 'Thread', defaultRate: 32.0, unit: 'cone'),
-      MaterialProduct(name: 'JOLLY POLISTER', category: 'Thread', defaultRate: 24.0, unit: 'pcs'),
-      MaterialProduct(name: 'Rukshmani 380', category: 'Beads', defaultRate: 85.0, unit: 'packet'),
-      MaterialProduct(name: 'Radha Raman', category: 'Beads', defaultRate: 95.0, unit: 'packet'),
-      MaterialProduct(name: 'SN TEX Beads', category: 'Beads', defaultRate: 382.0, unit: 'box'),
-      MaterialProduct(name: 'Gold Cutdana Beads (2.0mm)', category: 'Beads', defaultRate: 210.0, unit: 'packet', defaultMm: 2.0),
-      MaterialProduct(name: 'Pearl White Round Moti (4.0mm)', category: 'Beads', defaultRate: 185.0, unit: 'packet', defaultMm: 4.0),
+      // Sequence (KHUSHI FASHION)
+      MaterialProduct(name: 'M T 21', category: 'Sequence', defaultRate: 19.0, unit: 'cd', defaultMtr: 100.0, defaultMm: 5.0),
+      MaterialProduct(name: 'L. GLITAR', category: 'Sequence', defaultRate: 65.0, unit: 'firka', defaultMtr: 300.0, defaultMm: 3.0),
+      MaterialProduct(name: '2.5 BY 5 P7', category: 'Sequence', defaultRate: 90.0, unit: 'firka', defaultMtr: 250.0, defaultMm: 5.0),
+      MaterialProduct(name: 'DEVDASH', category: 'Sequence', defaultRate: 32.50, unit: 'firka', defaultMtr: 250.0, defaultMm: 3.0),
+      MaterialProduct(name: 'L.L. RANI 331', category: 'Sequence', defaultRate: 170.0, unit: 'firka', defaultMtr: 500.0, defaultMm: 3.0),
+      MaterialProduct(name: 'STILGREY', category: 'Sequence', defaultRate: 17.0, unit: 'cd', defaultMtr: 100.0, defaultMm: 5.0),
+      MaterialProduct(name: 'L L CHIKKU', category: 'Sequence', defaultRate: 85.10, unit: 'cd', defaultMtr: 185.0, defaultMm: 5.0),
+      MaterialProduct(name: 'GLASH SILVAR', category: 'Sequence', defaultRate: 57.0, unit: 'cd', defaultMtr: 100.0, defaultMm: 5.0),
+      MaterialProduct(name: '2.5 BY 5 COPAR', category: 'Sequence', defaultRate: 90.0, unit: 'firka', defaultMtr: 250.0, defaultMm: 5.0),
+
+      // Beads (TRIVA BEADS)
+      MaterialProduct(name: 'SILVER 3.8 MM #21', category: 'Beads', defaultRate: 550.0, unit: 'kg', defaultMm: 3.8),
+      MaterialProduct(name: 'SILVER 2.5 MM', category: 'Beads', defaultRate: 530.0, unit: 'kg', defaultMm: 2.5),
+
+      // Thread (SWETAYAN ENTERPRISE & BHAGWATI JARI)
+      MaterialProduct(name: 'S. SILK EMB. 12 CONES HW (12 CONES)', category: 'Thread', defaultRate: 366.0, unit: 'box'),
+      MaterialProduct(name: 'S. SILK EMB. 12 CONES 620 (12 CONES)', category: 'Thread', defaultRate: 366.0, unit: 'box'),
+      MaterialProduct(name: 'S. SILK EMB. 12 CONES 622LL (12 CONES)', category: 'Thread', defaultRate: 366.0, unit: 'box'),
+      MaterialProduct(name: 'JOLI POLISTAR', category: 'Thread', defaultRate: 24.0, unit: 'piece'),
+      MaterialProduct(name: 'KM POLISTR', category: 'Thread', defaultRate: 25.0, unit: 'piece'),
+      MaterialProduct(name: 'GODA DHAGO', category: 'Thread', defaultRate: 0.0, unit: 'piece'),
+      MaterialProduct(name: '50NO VAIT BOBIN', category: 'Thread', defaultRate: 0.0, unit: 'kg'),
+      MaterialProduct(name: 'AKSARLON [PILUYAN]', category: 'Thread', defaultRate: 85.0, unit: 'piece'),
+      MaterialProduct(name: 'ISCON', category: 'Thread', defaultRate: 0.0, unit: 'piece'),
+      MaterialProduct(name: 'NAYLON JARI', category: 'Thread', defaultRate: 38.07, unit: 'piece'),
+      MaterialProduct(name: 'NAYLON JARI .CONIG', category: 'Thread', defaultRate: 0.0, unit: 'cone'),
+      MaterialProduct(name: '50NO KALAR BOBIN', category: 'Thread', defaultRate: 450.0, unit: 'kg'),
+      MaterialProduct(name: 'GOLDAN SAMK JARI 200G', category: 'Thread', defaultRate: 115.0, unit: 'piece'),
+      MaterialProduct(name: 'XY SAMAK JARI', category: 'Thread', defaultRate: 115.0, unit: 'piece'),
     ];
   }
 
-  /// Initial Suppliers Master (English-only)
+  /// Initial Suppliers Master (Deduplicated, English-only)
   static List<Supplier> getInitialSuppliers() {
     return [
-      Supplier(name: 'Radha Raman', phone: '9825101010', city: 'Surat', notes: 'Beads & Sequence Material Supplier'),
-      Supplier(name: 'SN TEX', phone: '9825202020', city: 'Surat', notes: 'Zari, Viscose Threads & Raw Materials'),
-      Supplier(name: 'Khushi Fashion', phone: '9825303030', city: 'Surat', notes: 'Sequence Rolls, CD & Firka Specialist'),
-      Supplier(name: 'KHUSHI FASHION AMIT VEKARIYA', phone: '9825328524', city: 'Surat', notes: 'Embroidery Dhaga & Spun Polyester Cones'),
-      Supplier(name: 'Navrang Sequence', phone: '9825505050', city: 'Surat', notes: 'Multi-Color Film & Open Cut Sequence'),
-      Supplier(name: 'Suvarna Roop', phone: '9825606060', city: 'Surat', notes: 'Fancy Gold & Silver Sequence'),
-      Supplier(name: 'Rukshmani Enterprise', phone: '9825707070', city: 'Surat', notes: 'Shankhu, 380 Beads & Packets'),
-      Supplier(name: 'BHAGWATI JARI RAJU SORATHIYA', phone: '9737211542', city: 'Surat', notes: 'THREAD+JARI+CORDING DORI+BOBIN THREAD'),
-      Supplier(name: 'Shreeji Cutdana & Pearls', phone: '9825909090', city: 'Surat', notes: 'Glass Cutdana & Neck Pearls'),
-      Supplier(name: 'Om Crystal Beads Center', phone: '9825000000', city: 'Surat', notes: 'Round Beads, Drops & Crystals'),
+      Supplier(name: 'KHUSHI FASHION', phone: '9825328524', city: 'Surat', notes: 'Sequence Rolls, CD & Firka Specialist'),
+      Supplier(name: 'SWETAYAN ENTERPRISE', phone: '9974571847', city: 'Surat', gstNo: '24COVPN2409C1Z0', notes: 'S. Silk Embroidery 12 Cones Box'),
+      Supplier(name: 'TRIVA BEADS', phone: '9879820356', city: 'Surat', notes: 'Glass & Silver Embroidery Beads'),
+      Supplier(name: 'BHAGWATI JARI', phone: '9737211542', city: 'Surat', notes: 'Thread, Jari, Cording Dori & Bobin'),
     ];
   }
 

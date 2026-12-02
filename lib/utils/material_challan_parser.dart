@@ -196,18 +196,23 @@ class MaterialChallanParser {
     }
 
     // 2. Fallback: top header vendor/company name (in purchase challans, seller is at top)
-    for (final line in lines.take(6)) {
-      final upper = line.toUpperCase();
+    for (final line in lines.take(10)) {
+      final upper = line.toUpperCase().trim();
       if (upper.contains('TAX INVOICE') ||
           upper.contains('SALES CHALLAN') ||
           upper.contains('CHALLAN') ||
           upper.contains('GANESHAY') ||
           upper.contains('ORIGINAL') ||
+          upper.contains('ORDER NO') ||
+          upper.contains('SHOP-') ||
+          upper.contains('AREA:') ||
+          RegExp(r'^M\/?S\.?\s*[:\-]?$').hasMatch(upper) ||
+          RegExp(r'^(MO|NO)\s*[:\.\-]?$').hasMatch(upper) ||
           upper.length < 4 ||
           RegExp(r'^\d').hasMatch(upper)) {
         continue;
       }
-      if (!_isOwnCompany(line)) {
+      if (!_isOwnCompany(line) && !_isLabelNoise(line)) {
         return (null, line.trim());
       }
     }

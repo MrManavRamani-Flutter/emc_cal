@@ -2296,6 +2296,63 @@ class DatabaseHelper {
       await txn.delete('customer_payments');
       await txn.delete('expenses');
 
+      // 1. Ensure Suppliers (deduplicated)
+      for (final supp in SampleData.getInitialSuppliers()) {
+        final existing = await txn.query(
+          'suppliers',
+          where: 'LOWER(TRIM(name)) = ?',
+          whereArgs: [supp.name.trim().toLowerCase()],
+          limit: 1,
+        );
+        if (existing.isEmpty) {
+          await txn.insert('suppliers', supp.toMap()..remove('id'));
+        }
+      }
+
+      // 2. Ensure Products Master (deduplicated)
+      for (final prod in SampleData.getInitialMaterialProducts()) {
+        final existing = await txn.query(
+          'material_products',
+          where: 'LOWER(TRIM(name)) = ? AND LOWER(TRIM(category)) = ?',
+          whereArgs: [prod.name.trim().toLowerCase(), prod.category.trim().toLowerCase()],
+          limit: 1,
+        );
+        if (existing.isEmpty) {
+          await txn.insert('material_products', prod.toMap()..remove('id'));
+        }
+      }
+
+      // 3. Seed all 12 Material Challans & link Supplier <-> Product catalog (deduplicated)
+      final seenLinks = <String>{};
+      final nowStr = DateTime.now().toIso8601String();
+      for (final mat in SampleData.getDefaultBackupMaterials()) {
+        await txn.insert('material_items', mat.toMap()..remove('id'));
+        final linkKey = '${mat.supplierName.trim().toLowerCase()}|${mat.productName.trim().toLowerCase()}';
+        if (seenLinks.add(linkKey)) {
+          final existingLink = await txn.query(
+            'supplier_products',
+            where: 'LOWER(TRIM(supplier_name)) = ? AND LOWER(TRIM(product_name)) = ?',
+            whereArgs: [mat.supplierName.trim().toLowerCase(), mat.productName.trim().toLowerCase()],
+            limit: 1,
+          );
+          if (existingLink.isEmpty) {
+            await txn.insert('supplier_products', {
+              'supplier_name': mat.supplierName,
+              'product_name': mat.productName,
+              'category': mat.category,
+              'rate': mat.rate,
+              'mtr': mat.mtr,
+              'mm': mat.mm,
+              'default_qty': mat.qty,
+              'unit': mat.itemType,
+              'notes': '',
+              'is_active': 1,
+              'created_at': nowStr,
+            });
+          }
+        }
+      }
+
       for (final cust in SampleData.getDefaultBackupCustomers()) {
         await txn.insert('customers', cust.toMap());
       }
@@ -2696,6 +2753,15 @@ class DatabaseHelper {
   Future<int> insertMaterialProduct(MaterialProduct product) async {
     final db = await database;
     await _ensureMigration(db);
+    final existing = await db.query(
+      'material_products',
+      where: 'LOWER(TRIM(name)) = ? AND LOWER(TRIM(category)) = ?',
+      whereArgs: [product.name.trim().toLowerCase(), product.category.trim().toLowerCase()],
+      limit: 1,
+    );
+    if (existing.isNotEmpty) {
+      return (existing.first['id'] as int?) ?? 0;
+    }
     final map = product.toMap()..remove('id');
     return await db.insert('material_products', map);
   }
@@ -2747,6 +2813,15 @@ class DatabaseHelper {
   Future<int> insertSupplier(Supplier supplier) async {
     final db = await database;
     await _ensureMigration(db);
+    final existing = await db.query(
+      'suppliers',
+      where: 'LOWER(TRIM(name)) = ?',
+      whereArgs: [supplier.name.trim().toLowerCase()],
+      limit: 1,
+    );
+    if (existing.isNotEmpty) {
+      return (existing.first['id'] as int?) ?? 0;
+    }
     final map = supplier.toMap()..remove('id');
     return await db.insert('suppliers', map, conflictAlgorithm: ConflictAlgorithm.replace);
   }
