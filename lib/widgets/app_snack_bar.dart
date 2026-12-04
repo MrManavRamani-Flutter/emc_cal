@@ -102,6 +102,24 @@ class AppSnackBar {
     }
   }
 
+  /// Displays a Recycle Bin SnackBar with an inline 'Open Bin' button that auto-dismisses cleanly.
+  static void showMovedToBin(
+    BuildContext context, {
+    required String message,
+    required VoidCallback onOpenBin,
+  }) {
+    showSuccess(
+      context,
+      title: 'Recycle Bin',
+      message: message,
+      duration: const Duration(milliseconds: 2200),
+      action: SnackBarAction(
+        label: 'Open Bin',
+        onPressed: onOpenBin,
+      ),
+    );
+  }
+
   /// Displays an emerald-tinted success SnackBar.
   static void showSuccess(
     BuildContext context, {
@@ -272,7 +290,7 @@ class AppSnackBar {
               const SizedBox(width: 10),
               TextButton(
                 onPressed: () {
-                  messenger.hideCurrentSnackBar();
+                  messenger.clearSnackBars();
                   action.onPressed();
                 },
                 style: TextButton.styleFrom(

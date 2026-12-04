@@ -10,6 +10,7 @@ import '../../models/material_item.dart';
 import '../../models/supplier.dart';
 import '../../providers/production_provider.dart';
 import 'add_edit_material_dialog.dart';
+import '../../widgets/app_snack_bar.dart';
 import '../../widgets/app_svg_icon.dart';
 
 class ChallanDetailsDialog extends StatefulWidget {
@@ -101,15 +102,10 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                   _handleBack(context);
                 }
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Item "${item.productName}" moved to $binName.'),
-                      action: SnackBarAction(
-                        label: 'Open Bin',
-                        textColor: Colors.amberAccent,
-                        onPressed: () => prov.setActiveNavIndex(11),
-                      ),
-                    ),
+                  AppSnackBar.showMovedToBin(
+                    context,
+                    message: 'Item "${item.productName}" moved to $binName.',
+                    onOpenBin: () => prov.setActiveNavIndex(11),
                   );
                 }
               },

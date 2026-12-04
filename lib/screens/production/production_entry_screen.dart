@@ -211,15 +211,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
             : (lang == 'hi'
                 ? '$count रिकॉर्ड्स $binName में चले गए। आप कभी भी वापस ला सकते हैं।'
                 : '$count record(s) moved to $binName. You can restore anytime.');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(snackText),
-            action: SnackBarAction(
-              label: 'Open Bin',
-              textColor: Colors.amberAccent,
-              onPressed: () => provider.setActiveNavIndex(11),
-            ),
-          ),
+        AppSnackBar.showMovedToBin(
+          context,
+          message: snackText,
+          onOpenBin: () => provider.setActiveNavIndex(11),
         );
       }
     }

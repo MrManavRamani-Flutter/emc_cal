@@ -11,6 +11,7 @@ import '../models/production_record.dart';
 import '../providers/production_provider.dart';
 import '../screens/production/add_edit_record_dialog.dart';
 import '../core/widgets/app_empty_state.dart';
+import 'app_snack_bar.dart';
 import 'shift_badge.dart';
 import 'table_pagination_bar.dart';
 
@@ -134,15 +135,10 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
             : (lang == 'hi'
                 ? '$count रिकॉर्ड्स $binName में चले गए। आप कभी भी वापस ला सकते हैं।'
                 : '$count record(s) moved to $binName. You can restore anytime.');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(snackMsg),
-            action: SnackBarAction(
-              label: 'Open Bin',
-              textColor: Colors.amberAccent,
-              onPressed: () => provider.setActiveNavIndex(11),
-            ),
-          ),
+        AppSnackBar.showMovedToBin(
+          context,
+          message: snackMsg,
+          onOpenBin: () => provider.setActiveNavIndex(11),
         );
       }
     }

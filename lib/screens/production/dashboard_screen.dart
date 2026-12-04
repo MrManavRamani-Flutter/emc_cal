@@ -12,6 +12,7 @@ import '../../models/account_model.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
 import 'add_edit_record_dialog.dart';
+import '../../widgets/app_snack_bar.dart';
 import '../../widgets/widgets.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -160,15 +161,10 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             : (lang == 'hi'
                 ? '$count रिकॉर्ड्स $binName में चले गए। आप कभी भी वापस ला सकते हैं।'
                 : '$count record(s) moved to $binName. You can restore anytime.');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(snackText),
-            action: SnackBarAction(
-              label: 'Open Bin',
-              textColor: Colors.amberAccent,
-              onPressed: () => provider.setActiveNavIndex(11),
-            ),
-          ),
+        AppSnackBar.showMovedToBin(
+          context,
+          message: snackText,
+          onOpenBin: () => provider.setActiveNavIndex(11),
         );
       }
     }
@@ -1989,15 +1985,10 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               : (lang == 'hi'
                   ? 'रिकॉर्ड "${record.designNo}" $binName में चला गया।'
                   : 'Record "${record.designNo}" moved to $binName.');
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(snackMsg),
-              action: SnackBarAction(
-                label: 'Open Bin',
-                textColor: Colors.amberAccent,
-                onPressed: () => provider.setActiveNavIndex(11),
-              ),
-            ),
+          AppSnackBar.showMovedToBin(
+            context,
+            message: snackMsg,
+            onOpenBin: () => provider.setActiveNavIndex(11),
           );
         }
       }

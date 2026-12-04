@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../widgets/app_snack_bar.dart';
 import '../../core/localization/app_strings.dart';
 import '../../data/excel_exporter.dart';
 import '../../data/pdf_exporter.dart';
@@ -597,15 +598,10 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               }
               if (ctx.mounted) Navigator.of(ctx).pop();
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Supplier "${supplier.name}" moved to $binName.'),
-                    action: SnackBarAction(
-                      label: 'Open Bin',
-                      textColor: Colors.amberAccent,
-                      onPressed: () => prov.setActiveNavIndex(11),
-                    ),
-                  ),
+                AppSnackBar.showMovedToBin(
+                  context,
+                  message: 'Supplier "${supplier.name}" moved to $binName.',
+                  onOpenBin: () => prov.setActiveNavIndex(11),
                 );
               }
             },
@@ -640,15 +636,10 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               }
               if (ctx.mounted) Navigator.of(ctx).pop();
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Product "${product.name}" moved to $binName.'),
-                    action: SnackBarAction(
-                      label: 'Open Bin',
-                      textColor: Colors.amberAccent,
-                      onPressed: () => prov.setActiveNavIndex(11),
-                    ),
-                  ),
+                AppSnackBar.showMovedToBin(
+                  context,
+                  message: 'Product "${product.name}" moved to $binName.',
+                  onOpenBin: () => prov.setActiveNavIndex(11),
                 );
               }
             },
@@ -683,15 +674,10 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               }
               if (ctx.mounted) Navigator.of(ctx).pop();
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Item "${item.productName}" moved to $binName.'),
-                    action: SnackBarAction(
-                      label: 'Open Bin',
-                      textColor: Colors.amberAccent,
-                      onPressed: () => prov.setActiveNavIndex(11),
-                    ),
-                  ),
+                AppSnackBar.showMovedToBin(
+                  context,
+                  message: 'Item "${item.productName}" moved to $binName.',
+                  onOpenBin: () => prov.setActiveNavIndex(11),
                 );
               }
             },

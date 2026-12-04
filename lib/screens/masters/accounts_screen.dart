@@ -283,16 +283,10 @@ class _AccountsScreenState extends State<AccountsScreen> {
             : (lang == 'hi'
                 ? '${account.name} $binName में चला गया। आप कभी भी वापस ला सकते हैं।'
                 : '${account.name} moved to $binName. You can restore anytime.');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(snackText),
-            backgroundColor: AppTheme.successGreenDark,
-            action: SnackBarAction(
-              label: 'Open Bin',
-              textColor: Colors.amberAccent,
-              onPressed: () => prov.setActiveNavIndex(11),
-            ),
-          ),
+        AppSnackBar.showMovedToBin(
+          context,
+          message: snackText,
+          onOpenBin: () => prov.setActiveNavIndex(11),
         );
       }
     }

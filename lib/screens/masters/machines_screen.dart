@@ -397,16 +397,10 @@ class _MachinesScreenState extends State<MachinesScreen> {
                                           if (confirm == true && m.id != null) {
                                             await provider.deleteMachine(m.id!);
                                             if (context.mounted) {
-                                              ScaffoldMessenger.of(context).showSnackBar(
-                                                SnackBar(
-                                                  content: Text('${m.machineNo} moved to ${AppStrings.get("recycleBin", provider.settings.appLanguage)}. You can restore anytime.'),
-                                                  backgroundColor: AppTheme.successGreenDark,
-                                                  action: SnackBarAction(
-                                                    label: 'Open Bin',
-                                                    textColor: Colors.amberAccent,
-                                                    onPressed: () => provider.setActiveNavIndex(11),
-                                                  ),
-                                                ),
+                                              AppSnackBar.showMovedToBin(
+                                                context,
+                                                message: '${m.machineNo} moved to ${AppStrings.get("recycleBin", provider.settings.appLanguage)}. You can restore anytime.',
+                                                onOpenBin: () => provider.setActiveNavIndex(11),
                                               );
                                             }
                                           }
