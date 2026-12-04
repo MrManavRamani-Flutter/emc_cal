@@ -33,6 +33,7 @@ class ChallanItemDraft {
   late TextEditingController qtyCtrl;
   late TextEditingController rateCtrl;
   MaterialProduct? selectedProduct;
+  bool isPerMeterRate;
   VoidCallback? onUpdate;
 
   ChallanItemDraft({
@@ -44,6 +45,7 @@ class ChallanItemDraft {
     double? qty,
     double? rate,
     String? notes,
+    this.isPerMeterRate = false,
     this.onUpdate,
   }) : category = category ?? 'Sequence' {
     productNameCtrl = TextEditingController(text: productName ?? '');
@@ -55,6 +57,7 @@ class ChallanItemDraft {
 
     qtyCtrl.addListener(_notify);
     rateCtrl.addListener(_notify);
+    mtrCtrl.addListener(_notify);
   }
 
   void _notify() {
@@ -65,11 +68,14 @@ class ChallanItemDraft {
   double get rate => double.tryParse(rateCtrl.text.trim()) ?? 0.0;
   double get mtr => double.tryParse(mtrCtrl.text.trim()) ?? 0.0;
   double get mm => double.tryParse(mmCtrl.text.trim()) ?? 0.0;
-  double get amount => qty * rate;
+  double get effectiveUnitRate =>
+      (isPerMeterRate && category == 'Sequence' && mtr > 0) ? (rate * mtr) : rate;
+  double get amount => qty * effectiveUnitRate;
 
   void dispose() {
     qtyCtrl.removeListener(_notify);
     rateCtrl.removeListener(_notify);
+    mtrCtrl.removeListener(_notify);
     productNameCtrl.dispose();
     itemTypeCtrl.dispose();
     mtrCtrl.dispose();
@@ -221,6 +227,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
     if (sp.defaultQty > 0) {
       draft.qtyCtrl.text = sp.defaultQty.toStringAsFixed(2);
     }
+    draft.isPerMeterRate = sp.category == 'Sequence' && sp.rate > 0 && sp.rate < 5.0;
   }
 
   void _quickAddSupplierProduct(SupplierProduct sp) {
@@ -629,7 +636,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
         mtr: first.mtr,
         mm: first.mm,
         qty: first.qty,
-        rate: first.rate,
+        rate: first.effectiveUnitRate,
         amount: first.amount,
         usedQty: widget.initialItem!.usedQty,
         notes: '',
@@ -648,7 +655,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
             mtr: it.mtr,
             mm: it.mm,
             qty: it.qty,
-            rate: it.rate,
+            rate: it.effectiveUnitRate,
             amount: it.amount,
             notes: '',
           );
@@ -667,7 +674,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
           mtr: it.mtr,
           mm: it.mm,
           qty: it.qty,
-          rate: it.rate,
+          rate: it.effectiveUnitRate,
           amount: it.amount,
           notes: '',
         );
@@ -687,7 +694,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
             productId: it.selectedProduct?.id,
             productName: pName,
             category: it.category,
-            rate: it.rate,
+            rate: it.effectiveUnitRate,
             mtr: it.mtr,
             mm: it.mm,
             defaultQty: it.qty,
@@ -2004,13 +2011,6 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                 AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Select from Master', gu: 'પ્રોડક્ટ પસંદ કરો', hi: 'मास्टर से चुनें'),
                                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                               ),
-                              InkWell(
-                                onTap: () => _openAddNewProductDialog(item.category),
-                                child: Text(
-                                  'New Master',
-                                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: catColor),
-                                ),
-                              ),
                             ],
                           ),
                           const SizedBox(height: 5),
@@ -2194,7 +2194,33 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Rate (₹) *', gu: 'દર (₹) *', hi: 'દર (₹) *'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Rate (₹) *', gu: 'દર (₹) *', hi: 'દર (₹) *'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                              if (item.category == 'Sequence')
+                                InkWell(
+                                  onTap: () => setState(() => item.isPerMeterRate = !item.isPerMeterRate),
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: item.isPerMeterRate ? catColor.withValues(alpha: 0.16) : AppTheme.surfaceSubtle(context),
+                                      borderRadius: BorderRadius.circular(4),
+                                      border: Border.all(color: item.isPerMeterRate ? catColor : AppTheme.border(context)),
+                                    ),
+                                    child: Text(
+                                      item.isPerMeterRate ? 'Per Mtr (×Mtr)' : 'Flat / Unit',
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: item.isPerMeterRate ? catColor : AppTheme.textMuted(context),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                           const SizedBox(height: 5),
                           TextFormField(
                             controller: item.rateCtrl,
@@ -2312,7 +2338,9 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
-                                    '${item.qty > 0 ? qtyFormatter.format(item.qty) : "0"} × ₹${item.rate > 0 ? currencyFormatter.format(item.rate) : "0.00"} = ₹ ${currencyFormatter.format(item.amount)}',
+                                    (item.isPerMeterRate && item.category == 'Sequence' && item.mtr > 0)
+                                        ? '${item.qty > 0 ? qtyFormatter.format(item.qty) : "0"} × ${qtyFormatter.format(item.mtr)}m × ₹${item.rate > 0 ? currencyFormatter.format(item.rate) : "0.00"} = ₹ ${currencyFormatter.format(item.amount)}'
+                                        : '${item.qty > 0 ? qtyFormatter.format(item.qty) : "0"} × ₹${item.rate > 0 ? currencyFormatter.format(item.rate) : "0.00"} = ₹ ${currencyFormatter.format(item.amount)}',
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w700,

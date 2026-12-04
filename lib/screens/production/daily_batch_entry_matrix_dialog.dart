@@ -539,7 +539,6 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                   Expanded(flex: 9, child: Text('Note', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
                   Expanded(flex: 5, child: Text('Head', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
                   Expanded(flex: 6, child: Text('Rate', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 4, child: Text('Brk', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5), textAlign: TextAlign.center)),
                   Expanded(flex: 9, child: Text('Final Amt', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5), textAlign: TextAlign.right)),
                 ],
               ),
@@ -762,27 +761,6 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                             onChanged: (_) => setState(() {}),
                           ),
                         ),
-                        const SizedBox(width: 4),
-
-                        // Breakdown toggle
-                        Expanded(
-                          flex: 4,
-                          child: Center(
-                            child: Checkbox(
-                              value: isBreakdown,
-                              activeColor: Colors.red,
-                              onChanged: (val) {
-                                setState(() {
-                                  _breakdownFlags[machineNo] = val ?? false;
-                                  if (_breakdownFlags[machineNo]!) {
-                                    _stitchControllers[machineNo]!.text = '0';
-                                  }
-                                });
-                              },
-                            ),
-                          ),
-                        ),
-
                         // Final Amount
                         Expanded(
                           flex: 9,

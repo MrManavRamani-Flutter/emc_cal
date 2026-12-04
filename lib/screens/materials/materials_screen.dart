@@ -60,7 +60,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     'SEQUENCE',
     'BEADS',
     'THREAD',
-    'PRODUCTS MASTER',
     'SUPPLIERS MASTER',
   ];
 
@@ -74,8 +73,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         1: 'Sequence',
         2: 'Beads',
         3: 'Dhaga',
-        4: 'Products',
-        5: 'Suppliers',
+        4: 'Suppliers',
       };
       final provider = context.read<ProductionProvider>();
       final newCat = categoryMap[_tabController.index] ?? 'Challan';
@@ -793,7 +791,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               _currentView = MaterialScreenView.list;
               _activeSupplier = null;
               _supplierMasterStatus = 'All'; // Ensure newly added supplier is visible
-              _tabController.animateTo(5); // Auto open Suppliers Master Tab
+              _tabController.animateTo(4); // Auto open Suppliers Master Tab
             });
           },
           onBack: () => setState(() {
@@ -904,19 +902,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton.icon(
-                  onPressed: () => _openAddProduct(),
-                  icon: const Icon(Icons.inventory_2_outlined, size: 16),
-                  label: Text(AppStrings.t(lang, en: 'New Product Master', gu: 'પ્રોડક્ટ માસ્ટર', hi: 'उत्पाद मास्टर')),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.surfaceSubtle(context),
-                    foregroundColor: AppTheme.textPrimary(context),
-                    side: BorderSide(color: AppTheme.border(context)),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton.icon(
                   onPressed: () => _openAddEntry(),
                   icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
                   label: Text(AppStrings.t(lang,
@@ -954,7 +939,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
             const SizedBox(height: 14),
 
             // 4. KPI Summary Strip or Supplier Statement Banner
-            if (_tabController.index != 4 && _tabController.index != 5) ...[
+            if (_tabController.index != 4) ...[
               if (provider.materialSupplierFilter != 'All Suppliers') ...[
                 _buildSupplierStatementBanner(context, provider, accent),
                 const SizedBox(height: 14),
@@ -981,10 +966,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                   // Tab 3: Dhaga Records
                   _buildCategoryItemsTab(context, 'Dhaga', const Color(0xFF059669)),
 
-                  // Tab 4: Products Master
-                  _buildProductsMasterTab(context, productList, accent),
-
-                  // Tab 5: Suppliers Master
+                  // Tab 4: Suppliers Master (manage suppliers & their products)
                   _buildSuppliersMasterTab(context, provider.suppliers, accent),
                 ],
               ),
@@ -1021,8 +1003,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         case 3:
           return const Color(0xFF059669);
         case 4:
-          return const Color(0xFFD97706);
-        case 5:
           return const Color(0xFF6366F1);
         default:
           return accent;
@@ -1049,8 +1029,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
             1: 'Sequence',
             2: 'Beads',
             3: 'Dhaga',
-            4: 'Products',
-            5: 'Suppliers',
+            4: 'Suppliers',
           };
           final provider = context.read<ProductionProvider>();
           final newCat = categoryMap[index] ?? 'Challan';
@@ -1083,8 +1062,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           _buildSegmentTabItem(1, Icons.auto_awesome_rounded, getTabColor(1), 'SEQUENCE', seqCount, activeIndex == 1, context),
           _buildSegmentTabItem(2, Icons.lens_blur_rounded, getTabColor(2), 'BEADS', beadsCount, activeIndex == 2, context),
           _buildSegmentTabItem(3, Icons.line_weight_rounded, getTabColor(3), AppStrings.t(lang, en: 'THREAD', gu: 'દોરા / ધાગા', hi: 'धागा'), dhagaCount, activeIndex == 3, context),
-          _buildSegmentTabItem(4, Icons.inventory_2_rounded, getTabColor(4), 'PRODUCTS MASTER', productsCount, activeIndex == 4, context),
-          _buildSegmentTabItem(5, Icons.storefront_rounded, getTabColor(5), 'SUPPLIERS MASTER', suppliersCount, activeIndex == 5, context),
+          _buildSegmentTabItem(4, Icons.storefront_rounded, getTabColor(4), 'SUPPLIERS MASTER', suppliersCount, activeIndex == 4, context),
         ],
       ),
     );
@@ -1175,9 +1153,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           provider.materialSupplierFilter != 'All Suppliers' ||
           provider.materialProductFilter != 'All Products';
     } else if (tabIndex == 4) {
-      // Products Master: Search, Category
-      hasActiveFilter = provider.materialSearchQuery.isNotEmpty || _productMasterCategory != 'All';
-    } else if (tabIndex == 5) {
       // Suppliers Master: Search, Status
       hasActiveFilter = provider.materialSearchQuery.isNotEmpty ||
           _supplierMasterStatus != 'All';
@@ -1321,36 +1296,8 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
             _buildCategorySpecificProductDropdown(context, provider, tabIndex),
           ],
 
-          // 5. Products Master Tab Filters (Category Filter: All, Sequence, Beads, Dhaga)
-          if (tabIndex == 4)
-            Container(
-              height: 38,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                color: AppTheme.surfaceSubtle(context),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppTheme.border(context)),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: _productMasterCategory,
-                  icon: const Icon(Icons.category_rounded, size: 16),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                  items: [
-                    DropdownMenuItem(value: 'All', child: Text(AppStrings.t(provider.settings.appLanguage, en: 'All Categories', gu: 'તમામ કેટેગરી', hi: 'सभी श्रेणियां'))),
-                    DropdownMenuItem(value: 'Sequence', child: Text(AppStrings.t(provider.settings.appLanguage, en: 'Sequence', gu: 'સીક્વન્સ', hi: 'सीक्वेंस'))),
-                    DropdownMenuItem(value: 'Beads', child: Text(AppStrings.t(provider.settings.appLanguage, en: 'Beads', gu: 'મોતી / બિલ્લી', hi: 'मोती / बीड्स'))),
-                    DropdownMenuItem(value: 'Dhaga', child: Text(AppStrings.t(provider.settings.appLanguage, en: 'Thread', gu: 'દોરા / ધાગા', hi: 'धागा'))),
-                  ],
-                  onChanged: (val) {
-                    if (val != null) setState(() => _productMasterCategory = val);
-                  },
-                ),
-              ),
-            ),
-
-          // 6. Suppliers Master Tab Filters (City & Active Status Filter)
-          if (tabIndex == 5) ...[
+          // 5. Suppliers Master Tab Filters (City & Active Status Filter)
+          if (tabIndex == 4) ...[
             // Status Filter Dropdown
             Container(
               height: 38,

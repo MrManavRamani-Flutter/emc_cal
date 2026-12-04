@@ -658,43 +658,9 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                 'Production Entry (Excel Row Format)',
                                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
                               ),
-                              Row(
-                                children: [
-                                  Text(
-                                    'Final Stitch: ${calc.finalStitch > 0 ? NumberFormat('#,##,##0.##').format(calc.finalStitch) : '0'}',
-                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  InkWell(
-                                    onTap: () {
-                                      setState(() {
-                                        _isBreakdown = !_isBreakdown;
-                                        if (_isBreakdown) {
-                                          _stitchController.text = '0';
-                                        } else if (_stitchController.text == '0') {
-                                          _stitchController.text = '';
-                                        }
-                                      });
-                                    },
-                                    borderRadius: BorderRadius.circular(4),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: _isBreakdown ? AppTheme.dangerRed.withValues(alpha: 0.15) : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
-                                        borderRadius: BorderRadius.circular(4),
-                                        border: Border.all(color: _isBreakdown ? AppTheme.dangerRed : Colors.transparent),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(_isBreakdown ? Icons.build_circle_rounded : Icons.build_circle_outlined, size: 12, color: _isBreakdown ? AppTheme.dangerRed : AppTheme.textMuted(context)),
-                                          const SizedBox(width: 4),
-                                          Text('Breakdown (0)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: _isBreakdown ? AppTheme.dangerRed : AppTheme.textMuted(context))),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                              Text(
+                                'Final Stitch: ${calc.finalStitch > 0 ? NumberFormat('#,##,##0.##').format(calc.finalStitch) : '0'}',
+                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
                               ),
                             ],
                           ),

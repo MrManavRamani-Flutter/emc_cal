@@ -1879,6 +1879,7 @@ class PdfExporter {
     String? companyName,
     String? filterInfo,
     String currencyPrefix = 'Rs. ',
+    bool includeRateAndAmount = true,
   }) async {
     final pdf = pw.Document();
     final comp = (companyName ?? 'OM MAVTAR GROUP').trim();
@@ -1969,15 +1970,21 @@ class PdfExporter {
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
                   pw.Text(
-                    'DAY SHIFT: ${fmtNum.format(totalDayStitch)} Stitches | $currencyPrefix${fmtAmt.format(totalDayAmt)}',
+                    includeRateAndAmount
+                        ? 'DAY SHIFT: ${fmtNum.format(totalDayStitch)} Stitches | $currencyPrefix${fmtAmt.format(totalDayAmt)}'
+                        : 'DAY SHIFT: ${fmtNum.format(totalDayStitch)} Stitches',
                     style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.amber900),
                   ),
                   pw.Text(
-                    'NIGHT SHIFT: ${fmtNum.format(totalNightStitch)} Stitches | $currencyPrefix${fmtAmt.format(totalNightAmt)}',
+                    includeRateAndAmount
+                        ? 'NIGHT SHIFT: ${fmtNum.format(totalNightStitch)} Stitches | $currencyPrefix${fmtAmt.format(totalNightAmt)}'
+                        : 'NIGHT SHIFT: ${fmtNum.format(totalNightStitch)} Stitches',
                     style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
                   ),
                   pw.Text(
-                    'COMBINED: ${fmtNum.format(totalDayStitch + totalNightStitch)} Stitches | $currencyPrefix${fmtAmt.format(totalDayAmt + totalNightAmt)}',
+                    includeRateAndAmount
+                        ? 'COMBINED: ${fmtNum.format(totalDayStitch + totalNightStitch)} Stitches | $currencyPrefix${fmtAmt.format(totalDayAmt + totalNightAmt)}'
+                        : 'COMBINED: ${fmtNum.format(totalDayStitch + totalNightStitch)} Stitches',
                     style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.green900),
                   ),
                 ],
@@ -2002,14 +2009,14 @@ class PdfExporter {
               'DAY Stitch',
               'D.No',
               'Time',
-              'DAY Amt',
+              if (includeRateAndAmount) 'DAY Amt',
               'NIGHT Op',
               'Fr',
               'TB',
               'NIGHT Stitch',
               'D.No',
               'Time',
-              'NIGHT Amt',
+              if (includeRateAndAmount) 'NIGHT Amt',
             ],
             data: sortedKeys.map((key) {
               final parts = key.split('|');
@@ -2038,14 +2045,14 @@ class PdfExporter {
                 dayList.isEmpty ? '-' : fmtNum.format(dStitch),
                 dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.designNo),
                 dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.embDesignTime == '00:00' ? '' : r.embDesignTime),
-                dayList.isEmpty ? '-' : fmtAmt.format(dAmt),
+                if (includeRateAndAmount) dayList.isEmpty ? '-' : fmtAmt.format(dAmt),
                 nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.operatorName),
                 nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.frame),
                 nightList.isEmpty ? '-' : '$nTb',
                 nightList.isEmpty ? '-' : fmtNum.format(nStitch),
                 nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.designNo),
                 nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.embDesignTime == '00:00' ? '' : r.embDesignTime),
-                nightList.isEmpty ? '-' : fmtAmt.format(nAmt),
+                if (includeRateAndAmount) nightList.isEmpty ? '-' : fmtAmt.format(nAmt),
               ];
             }).toList(),
           ),
@@ -2061,13 +2068,16 @@ class PdfExporter {
     required List<ProductionRecord> records,
     String? companyName,
     String? filterInfo,
+    bool includeRateAndAmount = true,
   }) async {
     final pdfBytes = await generateDayNightComparisonPdf(
       records: records,
       companyName: companyName,
       filterInfo: filterInfo,
+      includeRateAndAmount: includeRateAndAmount,
     );
-    final filename = 'Day_Night_Production_${DateFormat("yyyyMMdd_HHmmss").format(DateTime.now())}.pdf';
+    final suffix = includeRateAndAmount ? '' : '_OperatorCopy';
+    final filename = 'Day_Night_Production${suffix}_${DateFormat("yyyyMMdd_HHmmss").format(DateTime.now())}.pdf';
     return await _fallbackSaveAndOpenPdf(
       pdfBytes: pdfBytes,
       filename: filename,

@@ -108,7 +108,7 @@ class AppSnackBar {
     required String message,
     String? title,
     SnackBarAction? action,
-    Duration duration = const Duration(seconds: 3),
+    Duration duration = const Duration(milliseconds: 1800),
   }) {
     _showCustom(
       context: context,
@@ -129,7 +129,7 @@ class AppSnackBar {
     required String message,
     String? title,
     SnackBarAction? action,
-    Duration duration = const Duration(seconds: 4),
+    Duration duration = const Duration(milliseconds: 2500),
   }) {
     _showCustom(
       context: context,
@@ -150,7 +150,7 @@ class AppSnackBar {
     required String message,
     String? title,
     SnackBarAction? action,
-    Duration duration = const Duration(seconds: 4),
+    Duration duration = const Duration(milliseconds: 2500),
   }) {
     _showCustom(
       context: context,
@@ -171,7 +171,7 @@ class AppSnackBar {
     required String message,
     String? title,
     SnackBarAction? action,
-    Duration duration = const Duration(seconds: 3),
+    Duration duration = const Duration(milliseconds: 1800),
   }) {
     _showCustom(
       context: context,
@@ -198,7 +198,7 @@ class AppSnackBar {
     required Duration duration,
   }) {
     final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
+    messenger.clearSnackBars();
 
     final snackBar = SnackBar(
       elevation: 0,
