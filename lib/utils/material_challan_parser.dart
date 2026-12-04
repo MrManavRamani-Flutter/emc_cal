@@ -275,73 +275,78 @@ class MaterialChallanParser {
         continue;
       }
 
-      // Pattern 1: Khushi Fashion / Sequence style
-      // e.g. "1 L L CHIKKU cd 180.00 5.00 60.00 82.80 4968.00"
+      // Pattern 1: Khushi Fashion / Sequence style (SrNo optional for Windows row-by-row OCR)
+      // e.g. "1 L L CHIKKU cd 180.00 5.00 60.00 82.80 4968.00" or "STILGREY ed 100.00 5.00 30.00 17.00 510.00"
       final seqMatch = RegExp(
-        r'^\d+\s+(.+?)\s+(cd|firka|cone|packet|box|kg|meter|roll|piece)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)(?:\s+[\d,]+(?:\.\d+)?)?$',
+        r'^(?:\d+\s+)?(.+?)\s+(cd|ed|firka|cone|packet|box|kg|meter|roll|piece)\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?)\s+(\d+(?:[.,]\d+)?)\s+([Bb]?\d+(?:[.,]\d+)?)(?:\s+[\d,.]+)?$',
         caseSensitive: false,
       ).firstMatch(line);
       if (seqMatch != null) {
         final name = seqMatch.group(1)!.trim().toUpperCase();
-        final unit = seqMatch.group(2)!.toLowerCase();
-        final mtr = double.tryParse(seqMatch.group(3)!) ?? 0.0;
-        final mm = double.tryParse(seqMatch.group(4)!) ?? 0.0;
-        final qty = double.tryParse(seqMatch.group(5)!) ?? 0.0;
-        final rate = double.tryParse(seqMatch.group(6)!) ?? 0.0;
-        rows.add(ParsedMaterialRow(
-          category: _inferCategory(name, unit, supUpper, masterProducts),
-          productName: name,
-          itemType: unit,
-          mtr: mtr,
-          mm: mm,
-          qty: qty,
-          rate: rate,
-        ));
-        continue;
+        if (!_isNonProductHeaderOrMeta(name.toLowerCase())) {
+          final unit = _normalizeUnit(seqMatch.group(2)!);
+          final mtr = _parseOcrDouble(seqMatch.group(3)!) ?? 0.0;
+          final mm = _parseOcrDouble(seqMatch.group(4)!) ?? 0.0;
+          final qty = _parseOcrDouble(seqMatch.group(5)!) ?? 0.0;
+          final rate = _parseOcrDouble(seqMatch.group(6)!) ?? 0.0;
+          rows.add(ParsedMaterialRow(
+            category: _inferCategory(name, unit, supUpper, masterProducts),
+            productName: name,
+            itemType: unit,
+            mtr: mtr,
+            mm: mm,
+            qty: qty,
+            rate: rate,
+          ));
+          continue;
+        }
       }
 
-      // Pattern 2: Tax Invoice (Swetayan) style
+      // Pattern 2: Tax Invoice (Swetayan) style (SrNo optional)
       // e.g. "1 S. Silk Emb. 12 Cones 54026200 10.00 BOX 5% 366.00 0.00 3660.00"
       final invMatch = RegExp(
-        r'^\d+\s+(.+?)\s+(?:\d{6,8}\s+)?(\d+(?:\.\d+)?)\s+(box|cone|cd|firka|packet|kg|meter|roll|piece|pcs)\s+(?:\d+(?:\.\d+)?%\s+)?(\d+(?:\.\d+)?)\s+(?:\d+(?:\.\d+)?\s+)?[\d,]+(?:\.\d+)?$',
+        r'^(?:\d+\s+)?(.+?)\s+(?:\d{6,8}\s+)?(\d+(?:[.,]\d+)?)\s+(box|cone|cd|ed|firka|packet|kg|meter|roll|piece|pcs)\s+(?:\d+(?:\.\d+)?%\s+)?(\d+(?:[.,]\d+)?)\s+(?:\d+(?:[.,]\d+)?\s+)?[\d,.]+$',
         caseSensitive: false,
       ).firstMatch(line);
       if (invMatch != null) {
         final name = invMatch.group(1)!.trim().toUpperCase();
-        final qty = double.tryParse(invMatch.group(2)!) ?? 0.0;
-        var unit = invMatch.group(3)!.toLowerCase();
-        if (unit == 'pcs') unit = 'piece';
-        final rate = double.tryParse(invMatch.group(4)!) ?? 0.0;
-        rows.add(ParsedMaterialRow(
-          category: _inferCategory(name, unit, supUpper, masterProducts),
-          productName: name,
-          itemType: unit,
-          qty: qty,
-          rate: rate,
-        ));
-        continue;
+        if (!_isNonProductHeaderOrMeta(name.toLowerCase())) {
+          final qty = _parseOcrDouble(invMatch.group(2)!) ?? 0.0;
+          final unit = _normalizeUnit(invMatch.group(3)!);
+          final rate = _parseOcrDouble(invMatch.group(4)!) ?? 0.0;
+          rows.add(ParsedMaterialRow(
+            category: _inferCategory(name, unit, supUpper, masterProducts),
+            productName: name,
+            itemType: unit,
+            qty: qty,
+            rate: rate,
+          ));
+          continue;
+        }
       }
 
-      // Pattern 3: Triva Beads style (Sr Product Bag NetWt Rate Amt)
+      // Pattern 3: Triva Beads style (Sr Product Bag NetWt Rate Amt, SrNo optional)
       // e.g. "1 SILVER 3.8 MM #21 3 60.000 550.00 33000.00"
       final beadsMatch = RegExp(
-        r'^\d+\s+(.+?)\s+\d+\s+(\d+\.\d{2,3})\s+(\d+(?:\.\d+)?)\s+[\d,]+(?:\.\d+)?$',
+        r'^(?:\d+\s+)?([A-Za-z].+?)\s+\d+\s+(\d+\.\d{2,3})\s+(\d+(?:[.,]\d+)?)\s+[\d,.]+$',
       ).firstMatch(line);
       if (beadsMatch != null) {
         final name = beadsMatch.group(1)!.trim().toUpperCase();
-        final qty = double.tryParse(beadsMatch.group(2)!) ?? 0.0;
-        final rate = double.tryParse(beadsMatch.group(3)!) ?? 0.0;
-        final mmMatch = RegExp(r'(\d+(?:\.\d+)?)\s*MM', caseSensitive: false).firstMatch(name);
-        final mm = mmMatch != null ? (double.tryParse(mmMatch.group(1)!) ?? 0.0) : 0.0;
-        rows.add(ParsedMaterialRow(
-          category: _inferCategory(name, 'kg', supUpper, masterProducts),
-          productName: name,
-          itemType: 'kg',
-          mm: mm,
-          qty: qty,
-          rate: rate,
-        ));
-        continue;
+        if (!_isNonProductHeaderOrMeta(name.toLowerCase())) {
+          final qty = _parseOcrDouble(beadsMatch.group(2)!) ?? 0.0;
+          final rate = _parseOcrDouble(beadsMatch.group(3)!) ?? 0.0;
+          final mmMatch = RegExp(r'(\d+(?:\.\d+)?)\s*MM', caseSensitive: false).firstMatch(name);
+          final mm = mmMatch != null ? (double.tryParse(mmMatch.group(1)!) ?? 0.0) : 0.0;
+          rows.add(ParsedMaterialRow(
+            category: _inferCategory(name, 'kg', supUpper, masterProducts),
+            productName: name,
+            itemType: 'kg',
+            mm: mm,
+            qty: qty,
+            rate: rate,
+          ));
+          continue;
+        }
       }
 
       // Pattern 4: Bhagwati Jari style (Sr Product Qty [Rate] [Amt])
