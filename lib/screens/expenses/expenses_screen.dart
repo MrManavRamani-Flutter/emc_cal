@@ -21,7 +21,7 @@ class ExpensesScreen extends StatefulWidget {
 class _ExpensesScreenState extends State<ExpensesScreen> {
   final TextEditingController _searchController = TextEditingController();
   Set<String>? _selectedCategories;
-  bool _isCategoryPanelExpanded = true;
+  bool _isCategoryPanelExpanded = false;
   String _selectedPeriod = 'ALL'; // 'TODAY', 'MONTH', 'ALL'
   
   // Table sorting
@@ -653,7 +653,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${currentFiltered.length} records selected  •  Total: ₹${NumberFormat("#,##,###.00").format(totalAmount)}',
+                      '${currentFiltered.length} records selected  •  Total: ₹${NumberFormat("#,##,##0.00").format(totalAmount)}',
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
@@ -1195,179 +1195,178 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            // PDF Export Button
-                            ElevatedButton.icon(
-                              onPressed: () => _showPdfExportDialog(context, filtered, provider, lang),
-                              icon: const Icon(Icons.picture_as_pdf_rounded, size: 16),
-                              label: Text(
-                                AppStrings.t(lang, en: 'PDF Report', gu: 'પીડીએફ રિપોર્ટ', hi: 'पीडीएफ रिपोर्ट'),
-                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                              ),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFDC2626),
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              ),
-                            ),
                           ],
                         ),
 
                         const SizedBox(height: 14),
                         const Divider(height: 1),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 10),
 
-                        // Category Checkbox Controls Header
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
+                        // Category Checkbox Controls Header (click anywhere to expand/collapse)
+                        InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: () => setState(() => _isCategoryPanelExpanded = !_isCategoryPanelExpanded),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Icon(Icons.checklist_rounded, size: 18, color: isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5)),
-                                const SizedBox(width: 6),
-                                Text(
-                                  AppStrings.t(lang, en: 'Filter by Categories', gu: 'કેટેગરી ચેકબોક્સ ફિલ્ટર', hi: 'श्रेणी चेकबॉक्स फ़िल्टर'),
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.bold,
-                                    color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF1E293B),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: activeCategories.length == allCats.length
-                                        ? (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9))
-                                        : const Color(0xFF6366F1).withValues(alpha: 0.15),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: activeCategories.length == allCats.length
-                                          ? (isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))
-                                          : const Color(0xFF6366F1),
+                                Row(
+                                  children: [
+                                    Icon(Icons.filter_list_rounded, size: 18, color: isDark ? const Color(0xFF818CF8) : const Color(0xFF4F46E5)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      AppStrings.t(lang, en: 'Filter by Categories', gu: 'કેટેગરી ચેકબોક્સ ફિલ્ટર', hi: 'श्रेणी चेकबॉक्स फ़िल्टर'),
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF1E293B),
+                                      ),
                                     ),
-                                  ),
-                                  child: Text(
-                                    '${activeCategories.length}/${allCats.length} Selected',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: activeCategories.length == allCats.length
-                                          ? (isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))
-                                          : const Color(0xFF6366F1),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: activeCategories.length == allCats.length
+                                            ? (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9))
+                                            : const Color(0xFF6366F1).withValues(alpha: 0.15),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: activeCategories.length == allCats.length
+                                              ? (isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))
+                                              : const Color(0xFF6366F1),
+                                        ),
+                                      ),
+                                      child: Text(
+                                        '${activeCategories.length}/${allCats.length} Selected',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: activeCategories.length == allCats.length
+                                              ? (isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))
+                                              : const Color(0xFF6366F1),
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                TextButton.icon(
-                                  onPressed: () => _selectAllCategories(allCats),
-                                  icon: const Icon(Icons.done_all_rounded, size: 16),
-                                  label: Text(
-                                    AppStrings.t(lang, en: 'Select All', gu: 'બધા પસંદ કરો', hi: 'सभी चुनें'),
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                                  ),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: const Color(0xFF10B981),
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                TextButton.icon(
-                                  onPressed: _deselectAllCategories,
-                                  icon: const Icon(Icons.remove_done_rounded, size: 16),
-                                  label: Text(
-                                    AppStrings.t(lang, en: 'Deselect All', gu: 'બધા દૂર કરો', hi: 'सभी हटाएं'),
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                                  ),
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: const Color(0xFFEF4444),
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                IconButton(
-                                  tooltip: _isCategoryPanelExpanded ? 'Collapse' : 'Expand',
-                                  icon: Icon(
-                                    _isCategoryPanelExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                                    size: 20,
-                                  ),
-                                  onPressed: () => setState(() => _isCategoryPanelExpanded = !_isCategoryPanelExpanded),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-
-                        // Checkbox Grid Wrap
-                        if (_isCategoryPanelExpanded) ...[
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: allCats.map((cat) {
-                              final isChecked = activeCategories.contains(cat);
-                              final count = allExpenses.where((e) => e.category.toUpperCase().trim() == cat).length;
-                              return InkWell(
-                                borderRadius: BorderRadius.circular(8),
-                                onTap: () => _toggleCategory(cat, allCats),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 150),
-                                  padding: const EdgeInsets.only(left: 4, right: 10, top: 4, bottom: 4),
-                                  decoration: BoxDecoration(
-                                    color: isChecked
-                                        ? (isDark ? const Color(0xFF312E81).withValues(alpha: 0.35) : const Color(0xFFEEF2FF))
-                                        : (isDark ? AppTheme.darkCardBg : const Color(0xFFF8FAFC)),
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(
-                                      color: isChecked
-                                          ? const Color(0xFF6366F1)
-                                          : (isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
-                                      width: isChecked ? 1.4 : 1,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      SizedBox(
-                                        width: 24,
-                                        height: 24,
-                                        child: Checkbox(
-                                          value: isChecked,
-                                          activeColor: const Color(0xFF6366F1),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                                          onChanged: (_) => _toggleCategory(cat, allCats),
+                                Row(
+                                  children: [
+                                    if (_isCategoryPanelExpanded) ...[
+                                      TextButton.icon(
+                                        onPressed: () => _selectAllCategories(allCats),
+                                        icon: const Icon(Icons.done_all_rounded, size: 16),
+                                        label: Text(
+                                          AppStrings.t(lang, en: 'Select All', gu: 'બધા પસંદ કરો', hi: 'सभी चुनें'),
+                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                        ),
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: const Color(0xFF10B981),
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                         ),
                                       ),
                                       const SizedBox(width: 4),
-                                      Text(
-                                        ExpenseCategories.getLabel(cat, lang),
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: isChecked ? FontWeight.bold : FontWeight.w500,
-                                          color: isChecked
-                                              ? (isDark ? Colors.white : const Color(0xFF1E1B4B))
-                                              : (isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                                      TextButton.icon(
+                                        onPressed: _deselectAllCategories,
+                                        icon: const Icon(Icons.remove_done_rounded, size: 16),
+                                        label: Text(
+                                          AppStrings.t(lang, en: 'Deselect All', gu: 'બધા દૂર કરો', hi: 'सभी हटाएं'),
+                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                                        ),
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: const Color(0xFFEF4444),
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                         ),
                                       ),
-                                      if (count > 0) ...[
-                                        const SizedBox(width: 6),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                          decoration: BoxDecoration(
-                                            color: isChecked
-                                                ? const Color(0xFF6366F1).withValues(alpha: 0.2)
-                                                : (isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
-                                            borderRadius: BorderRadius.circular(10),
+                                      const SizedBox(width: 4),
+                                    ],
+                                    Icon(
+                                      _isCategoryPanelExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                                      size: 20,
+                                      color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                        // Checkbox Grid Wrap (collapsed by default for fast, uncluttered UI)
+                        if (_isCategoryPanelExpanded) ...[
+                          const SizedBox(height: 10),
+                          Builder(
+                            builder: (context) {
+                              final counts = <String, int>{};
+                              for (final e in allExpenses) {
+                                final k = e.category.toUpperCase().trim();
+                                counts[k] = (counts[k] ?? 0) + 1;
+                              }
+                              return Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: allCats.map((cat) {
+                                  final isChecked = activeCategories.contains(cat);
+                                  final count = counts[cat] ?? 0;
+                                  final cleanLabel = ExpenseCategories.getLabel(cat, lang)
+                                      .replaceAll(RegExp(r'[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]', unicode: true), '')
+                                      .trim();
+                                  return InkWell(
+                                    borderRadius: BorderRadius.circular(8),
+                                    onTap: () => _toggleCategory(cat, allCats),
+                                    child: Container(
+                                      padding: const EdgeInsets.only(left: 4, right: 10, top: 4, bottom: 4),
+                                      decoration: BoxDecoration(
+                                        color: isChecked
+                                            ? (isDark ? const Color(0xFF312E81).withValues(alpha: 0.35) : const Color(0xFFEEF2FF))
+                                            : (isDark ? AppTheme.darkCardBg : const Color(0xFFF8FAFC)),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: isChecked
+                                              ? const Color(0xFF6366F1)
+                                              : (isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                                          width: isChecked ? 1.4 : 1,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          SizedBox(
+                                            width: 22,
+                                            height: 22,
+                                            child: Checkbox(
+                                              value: isChecked,
+                                              activeColor: const Color(0xFF6366F1),
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                              onChanged: (_) => _toggleCategory(cat, allCats),
+                                            ),
                                           ),
-                                          child: Text(
-                                            '$count',
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            cleanLabel,
                                             style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.bold,
+                                              fontSize: 12,
+                                              fontWeight: isChecked ? FontWeight.bold : FontWeight.w500,
+                                              color: isChecked
+                                                  ? (isDark ? Colors.white : const Color(0xFF1E1B4B))
+                                                  : (isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                                            ),
+                                          ),
+                                          if (count > 0) ...[
+                                            const SizedBox(width: 6),
+                                            Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                              decoration: BoxDecoration(
+                                                color: isChecked
+                                                    ? const Color(0xFF6366F1).withValues(alpha: 0.2)
+                                                    : (isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
+                                                borderRadius: BorderRadius.circular(10),
+                                              ),
+                                              child: Text(
+                                                '$count',
+                                                style: TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.bold,
                                               color: isChecked
                                                   ? const Color(0xFF6366F1)
                                                   : (isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
@@ -1380,6 +1379,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                 ),
                               );
                             }).toList(),
+                              );
+                            },
                           ),
                         ],
                       ],
@@ -1537,7 +1538,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                     Expanded(
                                       flex: 2,
                                       child: Text(
-                                        '₹${NumberFormat('#,##,###.00').format(exp.amount)}',
+                                        '₹${NumberFormat('#,##,##0.00').format(exp.amount)}',
                                         style: const TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.bold,
@@ -1601,7 +1602,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Showing ${pageItems.length} of $totalRecords records (Total: ₹${NumberFormat('#,##,###.00').format(totalFilteredAmount)})',
+                                'Showing ${pageItems.length} of $totalRecords records (Total: ₹${NumberFormat('#,##,##0.00').format(totalFilteredAmount)})',
                                 style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
                               ),
                               Row(
@@ -1744,7 +1745,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '₹${NumberFormat('#,##,###.00').format(amount)}',
+                  '₹${NumberFormat('#,##,##0.00').format(amount)}',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
