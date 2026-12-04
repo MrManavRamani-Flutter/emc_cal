@@ -1493,7 +1493,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               );
               final accColor = acc != null ? AppTheme.parseColor(acc.colorHex) : accent;
 
-              Color? rowBg;
+              Color rowBg;
               if (isCurrent) {
                 rowBg = AppTheme.tableRowSelected(context);
               } else if (isChecked) {
@@ -1505,7 +1505,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               }
 
               return Material(
-                color: rowBg ?? Colors.transparent,
+                color: rowBg,
                 child: InkWell(
                   onTap: () {
                     provider.selectEntryRecord(r);

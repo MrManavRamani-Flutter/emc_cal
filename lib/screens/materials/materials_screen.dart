@@ -52,7 +52,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
   String? _activeCategory;
 
   // Local filter states for specialized master tabs
-  String _productMasterCategory = 'All';
   String _supplierMasterStatus = 'All';
   bool _sortIdAscending = true; // Default ID sort: Ascending (1, 2, 3...)
 
@@ -123,22 +122,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
       _activeItem = item;
       _activeCategory = item.category;
       _currentView = MaterialScreenView.editMaterial;
-    });
-  }
-
-  void _openAddProduct([String? defaultCategory]) {
-    setState(() {
-      _activeProduct = null;
-      _activeCategory = defaultCategory ?? _currentTabCategory();
-      _currentView = MaterialScreenView.addProduct;
-    });
-  }
-
-  void _openEditProduct(MaterialProduct product) {
-    setState(() {
-      _activeProduct = product;
-      _activeCategory = product.category;
-      _currentView = MaterialScreenView.editProduct;
     });
   }
 
@@ -613,44 +596,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     );
   }
 
-  void _confirmDeleteProduct(MaterialProduct product) {
-    final prov = context.read<ProductionProvider>();
-    final lang = prov.settings.appLanguage;
-    final binName = AppStrings.get('recycleBin', lang);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: Text(lang == 'gu' ? 'પ્રોડક્ટને $binName માં મોકલો?' : (lang == 'hi' ? 'उत्पाद को $binName में भेजें?' : 'Move Product to $binName?')),
-        content: Text(lang == 'gu'
-            ? '"${product.name}" હટાવવું છે?\n\nતે સુરક્ષિત રીતે $binName માં જશે અને ગમે ત્યારે પાછું લાવી શકાય છે.'
-            : (lang == 'hi'
-                ? '"${product.name}" हटाना चाहते हैं?\n\nयह सुरक्षित रूप से $binName में जाएगा और कभी भी वापस लाया जा सकता है।'
-                : 'Remove "${product.name}"?\n\nIt will be moved to $binName and can be restored anytime.')),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(AppStrings.get('cancel', lang))),
-          ElevatedButton(
-            onPressed: () async {
-              if (product.id != null) {
-                await prov.deleteMaterialProduct(product.id!);
-              }
-              if (ctx.mounted) Navigator.of(ctx).pop();
-              if (mounted) {
-                AppSnackBar.showMovedToBin(
-                  context,
-                  message: 'Product "${product.name}" moved to $binName.',
-                  onOpenBin: () => prov.setActiveNavIndex(11),
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRedDark, foregroundColor: Colors.white),
-            child: const Text('Delete & Move to Bin'),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _confirmDeleteItem(MaterialItem item) {
     final prov = context.read<ProductionProvider>();
     final lang = prov.settings.appLanguage;
@@ -758,8 +703,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
             setState(() {
               _currentView = MaterialScreenView.list;
               _activeProduct = null;
-              _productMasterCategory = 'All'; // Ensure newly added product is visible
-              _tabController.animateTo(4); // Auto open Products Master Tab
+              _tabController.animateTo(4);
             });
           },
           onBack: () => setState(() {
@@ -1322,7 +1266,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 _searchCtrl.clear();
                 provider.resetMaterialFilters();
                 setState(() {
-                  _productMasterCategory = 'All';
                   _supplierMasterStatus = 'All';
                 });
               },
@@ -2258,222 +2201,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                         ],
                       ),
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Tab 4: Products Master
-  Widget _buildProductsMasterTab(BuildContext context, List<MaterialProduct> products, Color accent) {
-    final provider = context.watch<ProductionProvider>();
-    final query = provider.materialSearchQuery.trim().toLowerCase();
-
-    final filtered = products.where((p) {
-      if (_productMasterCategory != 'All' && p.category.toLowerCase() != _productMasterCategory.toLowerCase()) {
-        return false;
-      }
-      if (query.isEmpty) return true;
-      return p.name.toLowerCase().contains(query) ||
-          p.category.toLowerCase().contains(query) ||
-          p.unit.toLowerCase().contains(query);
-    }).toList();
-
-    filtered.sort((a, b) {
-      final idA = a.id ?? 0;
-      final idB = b.id ?? 0;
-      return _sortIdAscending ? idA.compareTo(idB) : idB.compareTo(idA);
-    });
-
-    if (filtered.isEmpty) {
-      return _buildEmptyState(
-        icon: Icons.inventory_2_outlined,
-        title: 'No Products in Master',
-        subtitle: 'Click "New Product Master" to add products and define default prices.',
-        onAction: () => _openAddProduct(),
-      );
-    }
-
-    final isDark = AppTheme.isDark(context);
-    final headerBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
-    final headerStyle = TextStyle(
-      fontSize: 12,
-      fontWeight: FontWeight.bold,
-      color: AppTheme.textPrimary(context),
-    );
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.cardBg(context),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.border(context)),
-      ),
-      child: Column(
-        children: [
-          // Header
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: headerBg,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
-              border: Border(bottom: BorderSide(color: AppTheme.border(context))),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 8,
-                  child: InkWell(
-                    onTap: () => setState(() => _sortIdAscending = !_sortIdAscending),
-                    borderRadius: BorderRadius.circular(4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('#ID', style: headerStyle),
-                        const SizedBox(width: 3),
-                        Icon(
-                          _sortIdAscending ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
-                          size: 13,
-                          color: accent,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Expanded(flex: 28, child: Text(AppStrings.t(provider.settings.appLanguage, en: 'Product Name', gu: 'પ્રોડક્ટનું નામ', hi: 'उत्पाद का नाम'), style: headerStyle)),
-                Expanded(flex: 16, child: Text('Category', style: headerStyle)),
-                Expanded(flex: 14, child: Text('Default Rate (₹)', style: headerStyle, textAlign: TextAlign.right)),
-                Expanded(flex: 14, child: Text('Unit / Form', style: headerStyle, textAlign: TextAlign.center)),
-                Expanded(flex: 18, child: Text('Specs (MTR / MM)', style: headerStyle)),
-                Expanded(flex: 10, child: Text('Actions', style: headerStyle, textAlign: TextAlign.center)),
-              ],
-            ),
-          ),
-          // List
-          Expanded(
-            child: ListView.separated(
-              padding: EdgeInsets.zero,
-              itemCount: filtered.length,
-              separatorBuilder: (_, __) => Divider(
-                height: 1,
-                thickness: 1,
-                color: AppTheme.border(context).withValues(alpha: 0.5),
-              ),
-              itemBuilder: (context, index) {
-                final prod = filtered[index];
-                final lang = provider.settings.appLanguage;
-                final catColor = prod.category == 'Sequence'
-                    ? const Color(0xFF2563EB)
-                    : prod.category == 'Beads'
-                        ? const Color(0xFF7C3AED)
-                        : const Color(0xFF059669);
-
-                final specs = [
-                  if (prod.defaultMm > 0) '${prod.defaultMm.toStringAsFixed(0)}mm',
-                  if (prod.defaultMtr > 0) '${prod.defaultMtr.toStringAsFixed(0)}m',
-                  if (prod.notes.isNotEmpty) prod.notes,
-                ].join(' • ');
-
-                return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  child: Row(
-                    children: [
-                      // 1. ID
-                      Expanded(
-                        flex: 8,
-                        child: Text(
-                          '#${prod.id ?? "—"}',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'monospace',
-                            color: AppTheme.textMuted(context),
-                          ),
-                        ),
-                      ),
-                      // 2. Product Name
-                      Expanded(
-                        flex: 28,
-                        child: Row(
-                          children: [
-                            Icon(Icons.style_rounded, size: 15, color: catColor),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                prod.name.toUpperCase(),
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      // 3. Category
-                      Expanded(
-                        flex: 16,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(color: catColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(4)),
-                            child: Text(AppStrings.categoryName(prod.category, lang), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: catColor)),
-                          ),
-                        ),
-                      ),
-                      // 4. Default Rate
-                      Expanded(
-                        flex: 14,
-                        child: Text(
-                          '₹ ${prod.defaultRate.toStringAsFixed(2)}',
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.successGreenDark),
-                          textAlign: TextAlign.right,
-                        ),
-                      ),
-                      // 5. Unit / Form
-                      Expanded(
-                        flex: 14,
-                        child: Center(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(color: AppTheme.surfaceSubtle(context), borderRadius: BorderRadius.circular(4), border: Border.all(color: AppTheme.border(context))),
-                            child: Text(prod.unit, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                          ),
-                        ),
-                      ),
-                      // 6. Specs
-                      Expanded(
-                        flex: 18,
-                        child: Text(
-                          specs.isEmpty ? '—' : specs,
-                          style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      // 7. Actions
-                      Expanded(
-                        flex: 10,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.edit_outlined, size: 16),
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Edit Product',
-                              onPressed: () => _openEditProduct(prod),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline_rounded, size: 16, color: AppTheme.dangerRedDark),
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Delete Product',
-                              onPressed: () => _confirmDeleteProduct(prod),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
                   ),
                 );
               },
