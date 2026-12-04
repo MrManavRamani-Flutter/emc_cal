@@ -787,7 +787,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                         Expanded(
                           flex: 9,
                           child: Text(
-                            '₹${NumberFormat('#,##,###.00').format(calc.finalAmount)}',
+                            '₹${NumberFormat('#,##,##0.00').format(calc.finalAmount)}',
                             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: isBreakdown ? Colors.red : AppTheme.textPrimary(context)),
                             textAlign: TextAlign.right,
                             overflow: TextOverflow.ellipsis,
@@ -808,7 +808,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Total Shift Stitches: ${NumberFormat('#,##,###').format(_totalStitches)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                    Text('Total Shift Value: ₹${NumberFormat('#,##,###.00').format(_totalAmount)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: accent)),
+                    Text('Total Shift Value: ₹${NumberFormat('#,##,##0.00').format(_totalAmount)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: accent)),
                   ],
                 ),
                 const Spacer(),

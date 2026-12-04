@@ -818,11 +818,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       _outputBadge('Final Stitch', NumberFormat('#,##,###').format(calc.finalStitch.toInt()), accent),
                       const Icon(Icons.arrow_forward_rounded, size: 16, color: AppTheme.slateLight),
-                      _outputBadge('Amount', '₹${NumberFormat('#,##,###.00').format(calc.amount)}', accent),
+                      _outputBadge('Amount', '₹${NumberFormat('#,##,##0.00').format(calc.amount)}', accent),
                       const Icon(Icons.arrow_forward_rounded, size: 16, color: AppTheme.slateLight),
                       _outputBadge(
                         AppStrings.t(_appLanguage, en: 'Final Amount', gu: 'કુલ રકમ', hi: 'कुल रकम'),
-                        '₹${NumberFormat('#,##,###.00').format(calc.finalAmount)}',
+                        '₹${NumberFormat('#,##,##0.00').format(calc.finalAmount)}',
                         AppTheme.successGreenDark,
                         isBold: true,
                       ),

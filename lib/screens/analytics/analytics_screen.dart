@@ -380,7 +380,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 Expanded(
                   child: _kpiCard(
                     title: AppStrings.t(lang, en: 'Total Amount', gu: 'કુલ રકમ (Amount)', hi: 'कुल रकम'),
-                    value: '₹ ${NumberFormat('#,##,###.00').format(totalAmount)}',
+                    value: '₹ ${NumberFormat('#,##,##0.00').format(totalAmount)}',
                     subtitle: 'From $totalBatches batches',
                     icon: Icons.currency_rupee_rounded,
                     color: const Color(0xFF2563EB),
@@ -524,7 +524,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         ),
                         const Spacer(),
                         Text(
-                          'Filtered Total: ₹ ${NumberFormat('#,##,###.00').format(totalAmount)}',
+                          'Filtered Total: ₹ ${NumberFormat('#,##,##0.00').format(totalAmount)}',
                           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.successGreenDark),
                         ),
                       ],
@@ -723,7 +723,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                         DataCell(Text('₹ ${r.rate.toStringAsFixed(2)}', style: const TextStyle(fontSize: 12))),
                                         DataCell(
                                           Text(
-                                            '₹ ${NumberFormat('#,##,###.00').format(r.finalAmount)}',
+                                            '₹ ${NumberFormat('#,##,##0.00').format(r.finalAmount)}',
                                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: AppTheme.successGreenDark),
                                           ),
                                         ),
@@ -1030,7 +1030,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               SizedBox(
                 width: 110,
                 child: Text(
-                  '₹ ${NumberFormat('#,##,###.00').format(m.totalAmount)}',
+                  '₹ ${NumberFormat('#,##,##0.00').format(m.totalAmount)}',
                   textAlign: TextAlign.end,
                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: AppTheme.successGreenDark),
                 ),
@@ -1088,7 +1088,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 const SizedBox(height: 14),
                 Text('Total Stitches: ${NumberFormat('#,##,###').format(dayStitches)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
-                Text('Revenue: ₹ ${NumberFormat('#,##,###.00').format(dayAmount)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
+                Text('Revenue: ₹ ${NumberFormat('#,##,##0.00').format(dayAmount)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
               ],
             ),
           ),
@@ -1126,7 +1126,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 const SizedBox(height: 14),
                 Text('Total Stitches: ${NumberFormat('#,##,###').format(nightStitches)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
-                Text('Revenue: ₹ ${NumberFormat('#,##,###.00').format(nightAmount)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
+                Text('Revenue: ₹ ${NumberFormat('#,##,##0.00').format(nightAmount)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
               ],
             ),
           ),

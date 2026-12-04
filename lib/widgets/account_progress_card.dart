@@ -141,7 +141,7 @@ class AccountProgressCard extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Text(
-                '$currency${NumberFormat('#,##,###.00').format(totalRevenue)}',
+                '$currency${NumberFormat('#,##,##0.00').format(totalRevenue)}',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.bold,

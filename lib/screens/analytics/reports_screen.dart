@@ -191,7 +191,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               Expanded(
                 child: _reportCard(
                   label: 'Total Amount',
-                  value: '$currency${NumberFormat('#,##,###.00').format(totalAmount)}',
+                  value: '$currency${NumberFormat('#,##,##0.00').format(totalAmount)}',
                   icon: Icons.currency_rupee_rounded,
                   color: const Color(0xFF9333EA),
                   bgColor: isDark ? const Color(0xFF581C87).withValues(alpha: 0.3) : const Color(0xFFFAF5FF),
@@ -202,7 +202,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               Expanded(
                 child: _reportCard(
                   label: 'Final Amount',
-                  value: '$currency${NumberFormat('#,##,###.00').format(finalAmount)}',
+                  value: '$currency${NumberFormat('#,##,##0.00').format(finalAmount)}',
                   icon: Icons.account_balance_wallet_rounded,
                   color: const Color(0xFFD97706),
                   bgColor: isDark ? const Color(0xFF78350F).withValues(alpha: 0.3) : const Color(0xFFFFFBEB),
@@ -270,8 +270,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                         DataCell(Text(mNo, style: TextStyle(fontWeight: FontWeight.bold, color: accent))),
                                         DataCell(Text('${items.length}', style: TextStyle(color: AppTheme.textPrimary(context)))),
                                         DataCell(Text(NumberFormat('#,##,###').format(mStitch), style: TextStyle(color: AppTheme.textPrimary(context)))),
-                                        DataCell(Text(NumberFormat('#,##,###.00').format(mAmount), style: TextStyle(color: AppTheme.textPrimary(context)))),
-                                        DataCell(Text(NumberFormat('#,##,###.00').format(mFinal), style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)))),
+                                        DataCell(Text(NumberFormat('#,##,##0.00').format(mAmount), style: TextStyle(color: AppTheme.textPrimary(context)))),
+                                        DataCell(Text(NumberFormat('#,##,##0.00').format(mFinal), style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)))),
                                       ],
                                     );
                                   }),
@@ -282,8 +282,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                       DataCell(Text('Total', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? Colors.white : AppTheme.darkNavy))),
                                       DataCell(Text('${records.length}', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)))),
                                       DataCell(Text(NumberFormat('#,##,###').format(totalStitches), style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)))),
-                                      DataCell(Text(NumberFormat('#,##,###.00').format(totalAmount), style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)))),
-                                      DataCell(Text(NumberFormat('#,##,###.00').format(finalAmount), style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFF34D399) : AppTheme.successGreenDark))),
+                                      DataCell(Text(NumberFormat('#,##,##0.00').format(totalAmount), style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)))),
+                                      DataCell(Text(NumberFormat('#,##,##0.00').format(finalAmount), style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFF34D399) : AppTheme.successGreenDark))),
                                     ],
                                   ),
                                 ],

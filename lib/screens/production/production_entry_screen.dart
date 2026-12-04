@@ -921,7 +921,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                         Expanded(
                           flex: 11,
                           child: Text(
-                            NumberFormat('#,##,###.00').format(r.finalAmount),
+                            NumberFormat('#,##,##0.00').format(r.finalAmount),
                             textAlign: TextAlign.right,
                             style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context), fontSize: 12.5),
                             overflow: TextOverflow.ellipsis,
@@ -1298,7 +1298,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                   stepTitle: 'Stitch Rate Calculation',
                   formula: 'Final Stitch × Rate ($currency) = Base Amount',
                   detail: '${NumberFormat('#,##,###').format(r.finalStitch.toInt())} × $currency${r.rate.toStringAsFixed(2)}',
-                  result: '$currency${NumberFormat('#,##,###.00').format(r.amount)}',
+                  result: '$currency${NumberFormat('#,##,##0.00').format(r.amount)}',
                   accentColor: AppTheme.purpleAccent,
                   context: context,
                 ),
@@ -1309,8 +1309,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                   stepNum: '3',
                   stepTitle: 'Machine Heads Multiplier',
                   formula: 'Base Amount × Machine Heads = Final Amount',
-                  detail: '$currency${NumberFormat('#,##,###.00').format(r.amount)} × ${r.heads} Heads',
-                  result: '$currency${NumberFormat('#,##,###.00').format(r.finalAmount)}',
+                  detail: '$currency${NumberFormat('#,##,##0.00').format(r.amount)} × ${r.heads} Heads',
+                  result: '$currency${NumberFormat('#,##,##0.00').format(r.finalAmount)}',
                   accentColor: AppTheme.successGreenDark,
                   context: context,
                 ),
@@ -1343,7 +1343,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '$currency${NumberFormat('#,##,###.00').format(r.finalAmount)}',
+                        '$currency${NumberFormat('#,##,##0.00').format(r.finalAmount)}',
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w900,

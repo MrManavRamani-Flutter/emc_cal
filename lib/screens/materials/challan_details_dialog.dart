@@ -283,7 +283,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                               style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
                             ),
                             Text(
-                              '₹${NumberFormat('#,##,###.00').format(totalBill)}',
+                              '₹${NumberFormat('#,##,##0.00').format(totalBill)}',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
@@ -300,7 +300,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                               style: const TextStyle(fontSize: 11, color: Color(0xFF10B981)),
                             ),
                             Text(
-                              '₹${NumberFormat('#,##,###.00').format(paidAmount)}',
+                              '₹${NumberFormat('#,##,##0.00').format(paidAmount)}',
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
@@ -320,7 +320,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                               ),
                             ),
                             Text(
-                              '₹${NumberFormat('#,##,###.00').format(remainingDue)}',
+                              '₹${NumberFormat('#,##,##0.00').format(remainingDue)}',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
@@ -1289,7 +1289,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    NumberFormat('#,##,###.00').format(item.qty),
+                                    NumberFormat('#,##,##0.00').format(item.qty),
                                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                                   ),
                                   Text(
@@ -1307,7 +1307,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    '₹ ${NumberFormat('#,##,###.00').format(item.rate)}',
+                                    '₹ ${NumberFormat('#,##,##0.00').format(item.rate)}',
                                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
                                   ),
                                   Text(
@@ -1322,7 +1322,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                             Expanded(
                               flex: 2,
                               child: Text(
-                                '₹ ${NumberFormat('#,##,###.00').format(item.amount)}',
+                                '₹ ${NumberFormat('#,##,##0.00').format(item.amount)}',
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w900,
@@ -1451,7 +1451,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context), letterSpacing: 0.5),
                     ),
                     Text(
-                      '${liveItems.length} Products  •  ${NumberFormat('#,##,###.00').format(totalQty)} Units Total',
+                      '${liveItems.length} Products  •  ${NumberFormat('#,##,##0.00').format(totalQty)} Units Total',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
                     ),
                   ],
@@ -1464,7 +1464,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
                     ),
                     Text(
-                      '₹ ${NumberFormat('#,##,###.00').format(totalAmount)}',
+                      '₹ ${NumberFormat('#,##,##0.00').format(totalAmount)}',
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w900,
@@ -1566,7 +1566,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
             stepTitle: 'Total Material Quantity',
             formula: 'Total Qty = ∑ Item.Quantity',
             detail: 'Cumulative units across all product lines',
-            result: '${NumberFormat('#,##,###.00').format(totalQty)} units',
+            result: '${NumberFormat('#,##,##0.00').format(totalQty)} units',
             accentColor: const Color(0xFF7C3AED),
             isDark: isDark,
           ),
@@ -1592,7 +1592,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
             stepTitle: 'Cumulative Gross Subtotal',
             formula: 'Grand Total = ∑ Line Amounts',
             detail: 'Sum of all individual product amounts',
-            result: '₹ ${NumberFormat('#,##,###.00').format(totalAmount)}',
+            result: '₹ ${NumberFormat('#,##,##0.00').format(totalAmount)}',
             accentColor: AppTheme.successGreenDark,
             isDark: isDark,
           ),
@@ -1663,7 +1663,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '₹ ${NumberFormat('#,##,###.00').format(totalAmount)}',
+                  '₹ ${NumberFormat('#,##,##0.00').format(totalAmount)}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 26,
@@ -1932,7 +1932,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
               Text(AppStrings.t(lang, en: 'Total Items', gu: 'કુલ માલ', hi: 'कुल वस्तुएं'), style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
               const SizedBox(height: 2),
               Text(
-                '${liveItems.length} Products (${NumberFormat('#,##,###.00').format(totalQty)} units)',
+                '${liveItems.length} Products (${NumberFormat('#,##,##0.00').format(totalQty)} units)',
                 style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
               ),
             ],
@@ -1943,7 +1943,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
               Text(AppStrings.t(lang, en: 'Challan Grand Total', gu: 'કુલ રકમ', hi: 'कुल राशि'), style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
               const SizedBox(height: 2),
               Text(
-                '₹ ${NumberFormat('#,##,###.00').format(totalAmount)}',
+                '₹ ${NumberFormat('#,##,##0.00').format(totalAmount)}',
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w900,
@@ -2078,7 +2078,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
 
               // Amount
               Text(
-                '₹ ${NumberFormat('#,##,###.00').format(item.amount)}',
+                '₹ ${NumberFormat('#,##,##0.00').format(item.amount)}',
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w900,

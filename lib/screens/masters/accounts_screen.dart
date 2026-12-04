@@ -685,7 +685,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                 // Total Revenue
                                 DataCell(
                                   Text(
-                                    '$currency${NumberFormat('#,##,###.00').format(summary.finalAmount)}',
+                                    '$currency${NumberFormat('#,##,##0.00').format(summary.finalAmount)}',
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.bold,

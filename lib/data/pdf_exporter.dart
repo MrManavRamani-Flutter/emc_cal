@@ -350,7 +350,7 @@ class PdfExporter {
                       ),
                       if (paidAmount > 0 || remainingAmount > 0)
                         pw.Text(
-                          'Paid: Rs. ${NumberFormat("#,##,###.00").format(paidAmount)}   |   Balance Due: Rs. ${NumberFormat("#,##,###.00").format(remainingAmount)}',
+                          'Paid: Rs. ${NumberFormat("#,##,##0.00").format(paidAmount)}   |   Balance Due: Rs. ${NumberFormat("#,##,##0.00").format(remainingAmount)}',
                           style: pw.TextStyle(font: fontBold, fontSize: 8.5, fontWeight: pw.FontWeight.bold),
                         )
                       else if (challan.isPaid)
@@ -514,7 +514,7 @@ class PdfExporter {
       final item = items[i];
       final qtyStr = item.qty.toStringAsFixed(3);
       final rateStr = item.rate.toStringAsFixed(2);
-      final amtStr = NumberFormat('#,##,###.00').format(item.amount);
+      final amtStr = NumberFormat('#,##,##0.00').format(item.amount);
 
       if (hasMtrOrMm) {
         rows.add(
@@ -567,7 +567,7 @@ class PdfExporter {
 
     // Totals Row
     final totalQtyStr = totalQty.toStringAsFixed(3);
-    final totalAmtStr = NumberFormat('#,##,###.00').format(totalAmount);
+    final totalAmtStr = NumberFormat('#,##,##0.00').format(totalAmount);
 
     if (hasMtrOrMm) {
       rows.add(
@@ -1470,7 +1470,7 @@ class PdfExporter {
                         pw.Text('Total Filtered Expenses', style: const pw.TextStyle(fontSize: 8, color: PdfColors.red800)),
                         pw.SizedBox(height: 3),
                         pw.Text(
-                          'Rs. ${NumberFormat("#,##,###.00").format(totalAmount)}',
+                          'Rs. ${NumberFormat("#,##,##0.00").format(totalAmount)}',
                           style: pw.TextStyle(font: fontBold, fontSize: 11, color: PdfColors.red900),
                         ),
                       ],
@@ -1576,7 +1576,7 @@ class PdfExporter {
                     (idx + 1).toString(),
                     cat.replaceAll('_', ' '),
                     items.length.toString(),
-                    'Rs. ${NumberFormat("#,##,###.00").format(catSum)}',
+                    'Rs. ${NumberFormat("#,##,##0.00").format(catSum)}',
                     '$pct %',
                   ];
                 }),
@@ -1625,7 +1625,7 @@ class PdfExporter {
                               style: pw.TextStyle(font: fontBold, fontSize: 8.5, color: PdfColors.white),
                             ),
                             pw.Text(
-                              '${catItems.length} Records  |  Subtotal: Rs. ${NumberFormat("#,##,###.00").format(catSum)}',
+                              '${catItems.length} Records  |  Subtotal: Rs. ${NumberFormat("#,##,##0.00").format(catSum)}',
                               style: pw.TextStyle(font: fontBold, fontSize: 8, color: PdfColors.amber200),
                             ),
                           ],
@@ -1641,7 +1641,7 @@ class PdfExporter {
                             e.title,
                             e.paymentMode,
                             e.notes.isNotEmpty ? e.notes : (e.paidBy.isNotEmpty ? 'To: ${e.paidBy}' : '-'),
-                            NumberFormat('#,##,###.00').format(e.amount),
+                            NumberFormat('#,##,##0.00').format(e.amount),
                           ];
                         }),
                         border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
@@ -1695,7 +1695,7 @@ class PdfExporter {
                     e.category.replaceAll('_', ' '),
                     e.paymentMode,
                     e.notes.isNotEmpty ? e.notes : (e.paidBy.isNotEmpty ? 'To: ${e.paidBy}' : '-'),
-                    NumberFormat('#,##,###.00').format(e.amount),
+                    NumberFormat('#,##,##0.00').format(e.amount),
                   ];
                 }),
                 border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
@@ -1746,7 +1746,7 @@ class PdfExporter {
                         style: pw.TextStyle(font: fontBold, fontSize: 9.5, color: PdfColors.blueGrey900),
                       ),
                       pw.Text(
-                        'Rs. ${NumberFormat("#,##,###.00").format(totalAmount)}',
+                        'Rs. ${NumberFormat("#,##,##0.00").format(totalAmount)}',
                         style: pw.TextStyle(font: fontBold, fontSize: 12, color: PdfColors.red900),
                       ),
                     ],

@@ -351,7 +351,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${AppStrings.t(lang, en: "Total Purchase Bill", gu: "કુલ ખરીદી બિલ", hi: "कुल खरीद बिल")}: ₹ ${NumberFormat("#,##,###.00").format(ch.totalAmount)}',
+                      '${AppStrings.t(lang, en: "Total Purchase Bill", gu: "કુલ ખરીદી બિલ", hi: "कुल खरीद बिल")}: ₹ ${NumberFormat("#,##,##0.00").format(ch.totalAmount)}',
                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
                     ),
                     const SizedBox(height: 4),
@@ -468,7 +468,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               const SizedBox(height: 4),
               Text('Supplier / Vendor: ${item.supplierName} • Challan #${item.challanNo}', style: const TextStyle(fontSize: 12)),
               const SizedBox(height: 4),
-              Text('Purchase Bill Amount: ₹ ${NumberFormat("#,##,###.00").format(item.amount)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+              Text('Purchase Bill Amount: ₹ ${NumberFormat("#,##,##0.00").format(item.amount)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1604,14 +1604,14 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           // Bottom Row: 3 Financial Metrics Strip
           Row(
             children: [
-              _miniKpi(context, AppStrings.t(provider.settings.appLanguage, en: 'Total Purchases', gu: 'કુલ ખરીદી બિલ', hi: 'कुल खरीद बिल'), '₹ ${NumberFormat("#,##,###.00").format(totalPurchases)}', const Color(0xFF2563EB)),
+              _miniKpi(context, AppStrings.t(provider.settings.appLanguage, en: 'Total Purchases', gu: 'કુલ ખરીદી બિલ', hi: 'कुल खरीद बिल'), '₹ ${NumberFormat("#,##,##0.00").format(totalPurchases)}', const Color(0xFF2563EB)),
               const SizedBox(width: 12),
-              _miniKpi(context, AppStrings.t(provider.settings.appLanguage, en: 'Paid to Supplier', gu: 'સપ્લાયરને ચૂકવેલ', hi: 'सप्लायर को भुगतान'), '₹ ${NumberFormat("#,##,###.00").format(paidAmount)}', const Color(0xFF10B981)),
+              _miniKpi(context, AppStrings.t(provider.settings.appLanguage, en: 'Paid to Supplier', gu: 'સપ્લાયરને ચૂકવેલ', hi: 'सप्लायर को भुगतान'), '₹ ${NumberFormat("#,##,##0.00").format(paidAmount)}', const Color(0xFF10B981)),
               const SizedBox(width: 12),
               _miniKpi(
                 context,
                 AppStrings.t(provider.settings.appLanguage, en: 'Payable Balance Due', gu: 'સપ્લાયરને ચૂકવવાનું બાકી', hi: 'सप्लायर को देय बाकी'),
-                '₹ ${NumberFormat("#,##,###.00").format(pendingAmount)}',
+                '₹ ${NumberFormat("#,##,##0.00").format(pendingAmount)}',
                 pendingAmount > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981),
               ),
             ],
@@ -1637,28 +1637,28 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         _miniKpi(
           context,
           AppStrings.t(lang, en: 'Total Purchases', gu: 'કુલ ખરીદી બિલ', hi: 'कुल खरीद बिल'),
-          '₹ ${NumberFormat('#,##,###.00').format(totalAmount)}',
+          '₹ ${NumberFormat('#,##,##0.00').format(totalAmount)}',
           const Color(0xFF2563EB),
         ),
         const SizedBox(width: 10),
         _miniKpi(
           context,
           AppStrings.t(lang, en: 'Paid to Suppliers', gu: 'સપ્લાયરને ચૂકવેલ', hi: 'सप्लायर को भुगतान'),
-          '₹ ${NumberFormat('#,##,###.00').format(paidAmount)}',
+          '₹ ${NumberFormat('#,##,##0.00').format(paidAmount)}',
           const Color(0xFF10B981),
         ),
         const SizedBox(width: 10),
         _miniKpi(
           context,
           AppStrings.t(lang, en: 'Payable Balance Due', gu: 'સપ્લાયરને ચૂકવવાનું બાકી', hi: 'सप्लायर को देय बाकी'),
-          '₹ ${NumberFormat('#,##,###.00').format(pendingAmount)}',
+          '₹ ${NumberFormat('#,##,##0.00').format(pendingAmount)}',
           pendingAmount > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981),
         ),
         const SizedBox(width: 10),
         _miniKpi(
           context,
           AppStrings.t(lang, en: 'Inward Stock / Qty', gu: 'ખરીદી જથ્થો (આવક)', hi: 'खरीद मात्रा (आवक)'),
-          '${NumberFormat('#,##,###.00').format(totalQty)} units',
+          '${NumberFormat('#,##,##0.00').format(totalQty)} units',
           const Color(0xFFF59E0B),
         ),
         const SizedBox(width: 10),
@@ -1903,7 +1903,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                           Expanded(
                             flex: 11,
                             child: Text(
-                              NumberFormat('#,##,###.00').format(ch.totalQty),
+                              NumberFormat('#,##,##0.00').format(ch.totalQty),
                               style: const TextStyle(fontSize: 12),
                               textAlign: TextAlign.right,
                             ),
@@ -1912,7 +1912,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                           Expanded(
                             flex: 15,
                             child: Text(
-                              '₹ ${NumberFormat('#,##,###.00').format(ch.totalAmount)}',
+                              '₹ ${NumberFormat('#,##,##0.00').format(ch.totalAmount)}',
                               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: AppTheme.successGreenDark),
                               textAlign: TextAlign.right,
                             ),
@@ -2200,7 +2200,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                           Expanded(
                             flex: 11,
                             child: Text(
-                              '${NumberFormat("#,##,###.00").format(item.qty)} ${item.itemType}',
+                              '${NumberFormat("#,##,##0.00").format(item.qty)} ${item.itemType}',
                               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                               textAlign: TextAlign.right,
                             ),
@@ -2218,7 +2218,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                           Expanded(
                             flex: 13,
                             child: Text(
-                              '₹ ${NumberFormat("#,##,###.00").format(item.amount)}',
+                              '₹ ${NumberFormat("#,##,##0.00").format(item.amount)}',
                               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: AppTheme.successGreenDark),
                               textAlign: TextAlign.right,
                             ),
@@ -2721,7 +2721,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '₹ ${NumberFormat("#,##,###.00").format(totalSpend)}',
+                              '₹ ${NumberFormat("#,##,##0.00").format(totalSpend)}',
                               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppTheme.successGreenDark),
                             ),
                             Text(
