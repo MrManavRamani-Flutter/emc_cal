@@ -678,16 +678,33 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                 ),
               ),
 
-              // 9. Final Stitch (Sortable)
-              _buildSortableHeaderCell(
-                context: context,
-                label: 'Final\nStitch',
-                columnKey: 'finalStitch',
-                flex: 8,
-                alignRight: true,
-                provider: provider,
-                accent: accent,
-                isDark: isDark,
+              // 9. Note
+              Expanded(
+                flex: 9,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 4.0),
+                  child: Text(
+                    'Note',
+                    maxLines: 2,
+                    softWrap: true,
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, height: 1.15, color: AppTheme.textPrimary(context)),
+                  ),
+                ),
+              ),
+
+              // 10. HEAD
+              Expanded(
+                flex: 5,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 4.0),
+                  child: Text(
+                    'HEAD',
+                    maxLines: 2,
+                    softWrap: true,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, height: 1.15, color: AppTheme.textPrimary(context)),
+                  ),
+                ),
               ),
 
               // 10. Rate (₹) (Sortable)
@@ -895,11 +912,28 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                           ),
                         ),
 
-                        // 9. Final Stitch
+                        // 9. Note
                         Expanded(
-                          flex: 8,
+                          flex: 9,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Text(
+                              r.notes.isEmpty ? '—' : r.notes,
+                              style: TextStyle(
+                                color: r.notes.isEmpty ? AppTheme.textMuted(context) : AppTheme.textSecondary(context),
+                                fontSize: 11.5,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+
+                        // 10. HEAD
+                        Expanded(
+                          flex: 5,
                           child: Text(
-                            NumberFormat('#,##,###').format(r.finalStitch.toInt()),
+                            '${r.heads}',
                             textAlign: TextAlign.right,
                             style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 12),
                             overflow: TextOverflow.ellipsis,

@@ -9,7 +9,7 @@ import '../providers/production_provider.dart';
 class AppSnackBar {
   AppSnackBar._();
 
-  /// Validates a [FormState] and displays an error banner if any required field is empty or invalid.
+  /// Validates a [FormState], focuses/scrolls to the first invalid field, and displays an error banner if any required field is empty or invalid.
   static bool validateFormOrShowError(
     BuildContext context,
     GlobalKey<FormState> formKey, {
@@ -17,6 +17,7 @@ class AppSnackBar {
   }) {
     final valid = formKey.currentState?.validate() ?? false;
     if (!valid) {
+      _focusFirstInvalidField(formKey);
       showError(
         context,
         title: 'Field is Empty',
@@ -24,6 +25,51 @@ class AppSnackBar {
       );
     }
     return valid;
+  }
+
+  static void _focusFirstInvalidField(GlobalKey<FormState> formKey) {
+    final formCtx = formKey.currentContext;
+    if (formCtx == null) return;
+
+    Element? firstErrorElement;
+    void findErrorField(Element el) {
+      if (firstErrorElement != null) return;
+      if (el is StatefulElement && el.state is FormFieldState && (el.state as FormFieldState).hasError) {
+        firstErrorElement = el;
+        return;
+      }
+      el.visitChildren(findErrorField);
+    }
+
+    formCtx.visitChildElements(findErrorField);
+    final errEl = firstErrorElement;
+    if (errEl == null) return;
+
+    try {
+      Scrollable.ensureVisible(
+        errEl,
+        duration: const Duration(milliseconds: 220),
+        alignment: 0.3,
+      );
+    } catch (_) {}
+
+    FocusNode? targetNode;
+    void findFocusableNode(Element el) {
+      if (targetNode != null) return;
+      final widget = el.widget;
+      if (widget is Focus && widget.focusNode != null && widget.focusNode!.canRequestFocus) {
+        targetNode = widget.focusNode;
+        return;
+      }
+      if (widget is EditableText && widget.focusNode.canRequestFocus) {
+        targetNode = widget.focusNode;
+        return;
+      }
+      el.visitChildren(findFocusableNode);
+    }
+
+    errEl.visitChildren(findFocusableNode);
+    targetNode?.requestFocus();
   }
 
   static String _defaultTitle(BuildContext context, String type) {
