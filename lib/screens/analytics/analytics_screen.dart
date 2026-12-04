@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -26,8 +27,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   DateTime? _endDate;
   final TextEditingController _searchCtrl = TextEditingController();
 
-  // Chart Mode: 0 = Date-wise Trend, 1 = Machine Comparison, 2 = Shift Breakdown
+  // Chart Mode: 0 = Date-wise Trend, 1 = Machine Comparison, 2 = Shift Breakdown, 3 = Progress (Up/Down)
   int _chartMode = 0;
+  bool _progressUseAmount = false;
 
   // Detailed Table Sorting
   int _tableSortColumnIndex = 1;
@@ -437,7 +439,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                     ? AppStrings.t(lang, en: 'Date-wise Production Chart', gu: 'તારીખ મુજબ પ્રોડક્શન ચાર્ટ', hi: 'तारीख अनुसार उत्पादन ट्रेंड')
                                     : _chartMode == 1
                                         ? AppStrings.t(lang, en: 'Machine-wise Comparison Chart', gu: 'મશીન મુજબ સરખામણી ચાર્ટ', hi: 'मशीन अनुसार तुलनात्मक चार्ट')
-                                        : AppStrings.t(lang, en: 'Shift Breakdown', gu: 'શિફ્ટ વિશ્લેષણ', hi: 'दिन बनाम रात शिफ्ट ब्रेकडाउन'),
+                                        : _chartMode == 2
+                                            ? AppStrings.t(lang, en: 'Shift Breakdown', gu: 'શિફ્ટ વિશ્લેષણ', hi: 'दिन बनाम रात शिफ्ट ब्रेकडाउन')
+                                            : AppStrings.t(lang, en: 'Production Progress Chart (Up / Down)', gu: 'પ્રોડક્શન પ્રોગ્રેસ ચાર્ટ (અપ / ડાઉન)', hi: 'उत्पादन प्रगति चार्ट (ऊपर / नीचे)'),
                                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                               ),
                             ],
@@ -463,6 +467,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             _chartModeBtn('Date Trend', 0, Icons.timeline_rounded, accent),
                             _chartModeBtn('Machine Wise', 1, Icons.precision_manufacturing_rounded, accent),
                             _chartModeBtn('Shift Wise', 2, Icons.wb_sunny_rounded, accent),
+                            _chartModeBtn('Progress', 3, Icons.show_chart_rounded, accent),
                           ],
                         ),
                       ),
@@ -491,7 +496,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           ? _buildDateWiseChart(sortedDateStats, accent, isDark)
                           : _chartMode == 1
                               ? _buildMachineComparisonChart(activeMachineStats, accent, isDark)
-                              : _buildShiftComparisonView(dayStitches, nightStitches, dayAmount, nightAmount, totalStitches, totalAmount, isDark),
+                              : _chartMode == 2
+                                  ? _buildShiftComparisonView(dayStitches, nightStitches, dayAmount, nightAmount, totalStitches, totalAmount, isDark)
+                                  : _buildProgressTrendChart(sortedDateStats, accent, isDark),
                 ],
               ),
             ),
@@ -764,15 +771,18 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.textSecondary(context)),
                       ),
                       const SizedBox(height: 4),
-                      Container(
-                        height: (160 * ratio).toDouble(),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                            colors: [accent, accent.withValues(alpha: 0.7)],
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 88),
+                        child: Container(
+                          height: (160 * ratio).toDouble(),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.bottomCenter,
+                              end: Alignment.topCenter,
+                              colors: [accent, accent.withValues(alpha: 0.7)],
+                            ),
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
                           ),
-                          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -797,6 +807,158 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             Text(AppStrings.t(lang, en: 'Date-wise Stitch Volume', gu: 'તારીખ મુજબ ટાંકા વોલ્યુમ', hi: 'तारीख अनुसार स्टिच वॉल्यूम'), style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context))),
           ],
         ),
+      ],
+    );
+  }
+
+  Widget _buildProgressTrendChart(List<_DateStat> stats, Color accent, bool isDark) {
+    if (stats.isEmpty) return const SizedBox();
+
+    final values = stats
+        .map((s) => _progressUseAmount ? s.totalAmount : s.totalStitches.toDouble())
+        .toList();
+    final labels = stats.map((s) => s.dateLabel).toList();
+
+    final double latestVal = values.last;
+    final double prevVal = values.length >= 2 ? values[values.length - 2] : latestVal;
+    final double delta = latestVal - prevVal;
+    final double pctChange = (values.length >= 2 && prevVal > 0) ? (delta / prevVal) * 100.0 : 0.0;
+    final bool isUp = delta > 0;
+    final bool isDown = delta < 0;
+
+    final Color trendColor = isUp
+        ? AppTheme.successGreenDark
+        : (isDown ? AppTheme.dangerRedDark : accent);
+    final IconData trendIcon = isUp
+        ? Icons.trending_up_rounded
+        : (isDown ? Icons.trending_down_rounded : Icons.trending_flat_rounded);
+    final String trendLabel = values.length < 2
+        ? 'Single Day Baseline'
+        : isUp
+            ? '+${pctChange.toStringAsFixed(1)}% UP vs previous day'
+            : isDown
+                ? '${pctChange.toStringAsFixed(1)}% DOWN vs previous day'
+                : '0.0% Flat vs previous day';
+
+    final maxVal = values.reduce(max);
+    final minVal = values.reduce(min);
+    final avgVal = values.reduce((a, b) => a + b) / values.length;
+
+    String fmtVal(double v) {
+      if (_progressUseAmount) {
+        return '₹${NumberFormat('#,##,##0').format(v)}';
+      }
+      if (v >= 100000) return '${(v / 100000).toStringAsFixed(2)}L';
+      if (v >= 1000) return '${(v / 1000).toStringAsFixed(1)}k';
+      return v.toStringAsFixed(0);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Top Trend & Metric Switcher Bar
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          alignment: WrapAlignment.spaceBetween,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: trendColor.withValues(alpha: isDark ? 0.16 : 0.10),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: trendColor.withValues(alpha: 0.4)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(trendIcon, size: 17, color: trendColor),
+                  const SizedBox(width: 6),
+                  Text(
+                    trendLabel,
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: trendColor),
+                  ),
+                ],
+              ),
+            ),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                _progressMetricChip('Peak: ${fmtVal(maxVal)}', AppTheme.successGreenDark, isDark),
+                _progressMetricChip('Avg: ${fmtVal(avgVal)}', accent, isDark),
+                _progressMetricChip('Low: ${fmtVal(minVal)}', Colors.amber.shade700, isDark),
+                ChoiceChip(
+                  label: Text(
+                    _progressUseAmount ? 'Amount (₹)' : 'Stitches',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                  ),
+                  selected: _progressUseAmount,
+                  selectedColor: accent.withValues(alpha: 0.2),
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (_) => setState(() => _progressUseAmount = !_progressUseAmount),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+
+        // Up/Down Line & Area Chart
+        SizedBox(
+          height: 230,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: _ProgressLinePainter(
+              values: values,
+              labels: labels,
+              isAmount: _progressUseAmount,
+              accent: accent,
+              upColor: AppTheme.successGreenDark,
+              downColor: AppTheme.dangerRedDark,
+              gridColor: AppTheme.border(context),
+              textColor: AppTheme.textPrimary(context),
+              mutedColor: AppTheme.textMuted(context),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // Legend
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _legendDot(AppTheme.successGreenDark, 'Going UP'),
+            const SizedBox(width: 18),
+            _legendDot(AppTheme.dangerRedDark, 'Going DOWN'),
+            const SizedBox(width: 18),
+            _legendDot(accent, 'Baseline / Flat'),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _progressMetricChip(String text, Color color, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: isDark ? 0.14 : 0.08),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      child: Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+    );
+  }
+
+  Widget _legendDot(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 6),
+        Text(label, style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
       ],
     );
   }
@@ -1136,4 +1298,145 @@ class _MachineStat {
   int batchesCount = 0;
 
   _MachineStat({required this.machineNo, required this.machineName});
+}
+
+class _ProgressLinePainter extends CustomPainter {
+  final List<double> values;
+  final List<String> labels;
+  final bool isAmount;
+  final Color accent;
+  final Color upColor;
+  final Color downColor;
+  final Color gridColor;
+  final Color textColor;
+  final Color mutedColor;
+
+  _ProgressLinePainter({
+    required this.values,
+    required this.labels,
+    required this.isAmount,
+    required this.accent,
+    required this.upColor,
+    required this.downColor,
+    required this.gridColor,
+    required this.textColor,
+    required this.mutedColor,
+  });
+
+  String _formatShort(double v) {
+    if (isAmount) {
+      if (v >= 100000) return '₹${(v / 100000).toStringAsFixed(1)}L';
+      if (v >= 1000) return '₹${(v / 1000).toStringAsFixed(1)}k';
+      return '₹${v.toStringAsFixed(0)}';
+    }
+    if (v >= 100000) return '${(v / 100000).toStringAsFixed(1)}L';
+    if (v >= 1000) return '${(v / 1000).toStringAsFixed(0)}k';
+    return v.toStringAsFixed(0);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.isEmpty) return;
+
+    const double leftPad = 18;
+    const double rightPad = 18;
+    const double topPad = 28;
+    const double bottomPad = 28;
+
+    final chartW = (size.width - leftPad - rightPad).clamp(1.0, double.infinity);
+    final chartH = (size.height - topPad - bottomPad).clamp(1.0, double.infinity);
+
+    final gridPaint = Paint()
+      ..color = gridColor.withValues(alpha: 0.45)
+      ..strokeWidth = 1;
+    for (int g = 0; g <= 3; g++) {
+      final y = topPad + (chartH / 3) * g;
+      canvas.drawLine(Offset(leftPad, y), Offset(leftPad + chartW, y), gridPaint);
+    }
+
+    final double maxVal = values.reduce(max);
+    final double minVal = values.reduce(min);
+    final double range = (maxVal - minVal).abs();
+
+    final points = <Offset>[];
+    for (int i = 0; i < values.length; i++) {
+      final x = values.length == 1
+          ? leftPad + chartW / 2
+          : leftPad + (chartW * i / (values.length - 1));
+      final norm = range < 0.0001 ? 0.5 : (values[i] - minVal) / range;
+      final y = topPad + chartH * (1.0 - (0.15 + 0.75 * norm));
+      points.add(Offset(x, y));
+    }
+
+    // Subtle area fill under curve
+    if (points.length >= 2) {
+      final fillPath = Path()..moveTo(points.first.dx, topPad + chartH);
+      for (final pt in points) {
+        fillPath.lineTo(pt.dx, pt.dy);
+      }
+      fillPath.lineTo(points.last.dx, topPad + chartH);
+      fillPath.close();
+
+      final overallUp = values.last >= values.first;
+      final fillColor = overallUp ? upColor : downColor;
+      final fillPaint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [fillColor.withValues(alpha: 0.22), fillColor.withValues(alpha: 0.0)],
+        ).createShader(Rect.fromLTWH(leftPad, topPad, chartW, chartH));
+      canvas.drawPath(fillPath, fillPaint);
+    }
+
+    // Segments colored green (UP), red (DOWN), or accent (flat)
+    for (int i = 1; i < points.length; i++) {
+      final segColor = values[i] > values[i - 1]
+          ? upColor
+          : (values[i] < values[i - 1] ? downColor : accent);
+      final segPaint = Paint()
+        ..color = segColor
+        ..strokeWidth = 3.0
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(points[i - 1], points[i], segPaint);
+    }
+
+    // Nodes, value labels, and date labels
+    for (int i = 0; i < points.length; i++) {
+      final pt = points[i];
+      final Color nodeColor = i == 0
+          ? accent
+          : (values[i] > values[i - 1]
+              ? upColor
+              : (values[i] < values[i - 1] ? downColor : accent));
+
+      canvas.drawCircle(pt, 5.5, Paint()..color = nodeColor);
+      canvas.drawCircle(pt, 2.5, Paint()..color = Colors.white);
+
+      final valTp = TextPainter(
+        text: TextSpan(
+          text: _formatShort(values[i]),
+          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: textColor),
+        ),
+        textDirection: ui.TextDirection.ltr,
+      );
+      valTp.layout();
+      valTp.paint(canvas, Offset(pt.dx - valTp.width / 2, pt.dy - 18));
+
+      final lblTp = TextPainter(
+        text: TextSpan(
+          text: labels[i],
+          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: mutedColor),
+        ),
+        textDirection: ui.TextDirection.ltr,
+      )..layout();
+      lblTp.paint(canvas, Offset(pt.dx - lblTp.width / 2, topPad + chartH + 8));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ProgressLinePainter oldDelegate) {
+    return oldDelegate.values != values ||
+        oldDelegate.isAmount != isAmount ||
+        oldDelegate.accent != accent;
+  }
 }
