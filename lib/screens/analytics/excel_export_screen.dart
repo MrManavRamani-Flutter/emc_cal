@@ -30,6 +30,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
   bool _incCategory = true;
   bool _incShift = true;
   bool _incDesign = true;
+  bool _incNote = true;
   bool _incMachine = true;
   bool _incOperator = true;
   bool _incFrame = true;
@@ -112,6 +113,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
           'Thread Break': _incThreadBreak,
           'Design No.': _incDesign,
           'EMB Time': _incEmbTime,
+          'Note': _incNote,
           'Total Stitch': _incTotalStitch,
           'Final Stitch': _incFinalStitch,
           'Rate': _incRate,
@@ -346,6 +348,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                     children: [
                       _checkItem('Design No.', _incDesign, (v) => setState(() => _incDesign = v ?? true), primaryTextColor, accent),
                       _checkItem('EMB Time', _incEmbTime, (v) => setState(() => _incEmbTime = v ?? true), primaryTextColor, accent),
+                      _checkItem('Note', _incNote, (v) => setState(() => _incNote = v ?? true), primaryTextColor, accent),
                       _checkItem('Total Stitch', _incTotalStitch, (v) => setState(() => _incTotalStitch = v ?? true), primaryTextColor, accent),
                       _checkItem('Final Stitch', _incFinalStitch, (v) => setState(() => _incFinalStitch = v ?? true), primaryTextColor, accent),
                       _checkItem('Rate', _incRate, (v) => setState(() => _incRate = v ?? true), primaryTextColor, accent),

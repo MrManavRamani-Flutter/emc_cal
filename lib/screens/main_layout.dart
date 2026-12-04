@@ -569,7 +569,7 @@ class _MainLayoutState extends State<MainLayout> {
                         ),
                       ),
                       Text(
-                        'v1.0.0 • ${AppStrings.get('offlineMode', provider.settings.appLanguage)}',
+                        'v1.0.1 • ${AppStrings.get('offlineMode', provider.settings.appLanguage)}',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
@@ -585,7 +585,7 @@ class _MainLayoutState extends State<MainLayout> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Tooltip(
-                message: 'v1.0.0 • Offline Mode (100% Local DB)',
+                message: 'v1.0.1 • Offline Mode (100% Local DB)',
                 child: Container(
                   width: 10,
                   height: 10,

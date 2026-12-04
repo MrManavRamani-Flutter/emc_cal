@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../models/production_record.dart';
+import '../../models/settings_model.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 import '../../core/app_theme.dart';
@@ -21,6 +22,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
   DateTime _selectedDate = DateTime.now();
   String _selectedAccount = '250 Area';
   String _selectedShift = 'Day';
+  double _headMultiplier = 1.0; // 1.0 = All Head, 1.5 = 1.5 Head, 2.0 = 2 Head
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -210,6 +212,9 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
         heads: heads,
         stitchDivider: provider.settings.stitchDivider,
         formulaMode: provider.settings.stitchFormulaMode,
+        headMultiplier: provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst
+            ? _headMultiplier
+            : 1.0,
       );
 
       recordsToSave.add(
@@ -222,7 +227,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
           finalStitch: calc.finalStitch,
           rate: rate,
           amount: calc.amount,
-          heads: heads,
+          heads: calc.heads,
           finalAmount: calc.finalAmount,
           notes: effectiveNotes,
           accountName: _selectedAccount,
@@ -456,6 +461,60 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                       ],
                     ),
                   ),
+                  if (provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Head Mode', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 4),
+                          Container(
+                            height: 38,
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: AppTheme.cardBg(context),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: AppTheme.border(context)),
+                            ),
+                            child: Row(
+                              children: [
+                                for (final opt in const [
+                                  (1.0, 'All Head'),
+                                  (1.5, '1.5 Head'),
+                                  (2.0, '2 Head'),
+                                ])
+                                  Expanded(
+                                    child: InkWell(
+                                      onTap: () => setState(() => _headMultiplier = opt.$1),
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: Container(
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: _headMultiplier == opt.$1 ? accent : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          opt.$2,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: _headMultiplier == opt.$1 ? Colors.white : AppTheme.textMuted(context),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -506,6 +565,9 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                     heads: heads,
                     stitchDivider: provider.settings.stitchDivider,
                     formulaMode: provider.settings.stitchFormulaMode,
+                    headMultiplier: provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst
+                        ? _headMultiplier
+                        : 1.0,
                   );
 
                   final ops = provider.operatorEmployees;
