@@ -2,7 +2,9 @@
 ; OM MAVTAR GROUP - Embroidery Production Calculator Windows Installer Script
 
 #define MyAppName "OM MAVTAR GROUP - Embroidery Calculator"
-#define MyAppVersion "1.0.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.1"
+#endif
 #define MyAppPublisher "OM MAVTAR GROUP"
 #define MyAppExeName "emb_cal.exe"
 #define MyAppAssocName MyAppName + " File"
@@ -19,7 +21,7 @@ DefaultDirName={autopf}\OM MAVTAR GROUP\Embroidery Calculator
 DefaultGroupName=OM MAVTAR GROUP
 AllowNoIcons=yes
 OutputDir=..\..\dist
-OutputBaseFilename=OM_MAVTAR_Calculator_v1.0_Setup
+OutputBaseFilename=OM_MAVTAR_GROUP_v{#MyAppVersion}_Windows_Setup
 SetupIconFile=..\runner\resources\app_icon.ico
 Compression=lzma2/ultra64
 SolidCompression=yes

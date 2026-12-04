@@ -1151,7 +1151,7 @@ class DatabaseHelper {
 
     final data = {
       'app': 'OM MAVTAR GROUP',
-      'version': '1.0.0',
+      'version': '1.0.1',
       'exported_at': DateTime.now().toIso8601String(),
       'backup_timestamp': DateTime.now().toIso8601String(),
       'accounts': accounts.map((a) => a.toMap()).toList(),
@@ -1197,7 +1197,7 @@ class DatabaseHelper {
     'customer_bills': {'id', 'bill_no', 'customer_id', 'customer_name', 'date', 'total_amount', 'paid_amount', 'payment_status', 'payment_date', 'design_details', 'notes', 'created_at'},
     'customer_payments': {'id', 'bill_id', 'customer_id', 'customer_name', 'amount', 'date', 'payment_mode', 'notes', 'created_at'},
     'bank_accounts': {'id', 'bank_name', 'holder_name', 'account_number', 'upi_id', 'is_active', 'created_at'},
-    'settings': {'id', 'company_name', 'operator_name', 'currency_symbol', 'stitch_divider', 'available_rates', 'available_heads', 'default_rate', 'default_heads', 'date_format', 'auto_refresh_seconds', 'is_dark_mode', 'theme_color_hex', 'employee_roles', 'expense_categories', 'sender_phone', 'whatsapp_auto_send', 'whatsapp_message_language', 'app_language', 'font_scale', 'company_address', 'company_phone', 'company_gst', 'pdf_footer_note', 'ui_density'},
+    'settings': {'id', 'company_name', 'operator_name', 'currency_symbol', 'stitch_divider', 'stitch_formula_mode', 'available_rates', 'available_heads', 'default_rate', 'default_heads', 'date_format', 'auto_refresh_seconds', 'is_dark_mode', 'theme_color_hex', 'employee_roles', 'expense_categories', 'sender_phone', 'whatsapp_auto_send', 'whatsapp_message_language', 'app_language', 'font_scale', 'company_address', 'company_phone', 'company_gst', 'pdf_footer_note', 'ui_density'},
   };
 
   static const _integerColumns = {
@@ -2106,7 +2106,14 @@ class DatabaseHelper {
             row.putIfAbsent('amount', () => 0.0);
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
             row.putIfAbsent('status', () => 'Sent');
-            await txn.insert('whatsapp_logs', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'whatsapp_logs',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'employee_name = ? AND created_at = ? AND message = ?',
+              whereArgs: [row['employee_name'], row['created_at'], row['message']],
+            );
           }
         }
       }
@@ -2126,7 +2133,14 @@ class DatabaseHelper {
             row.putIfAbsent('paid_to', () => '');
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await txn.insert('expenses', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'expenses',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'date = ? AND UPPER(category) = ? AND amount = ? AND paid_to = ?',
+              whereArgs: [row['date'], row['category'], row['amount'], row['paid_to']],
+            );
           }
         }
       }
@@ -2146,7 +2160,14 @@ class DatabaseHelper {
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('is_active', () => 1);
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await txn.insert('customers', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'customers',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'LOWER(TRIM(name)) = LOWER(?)',
+              whereArgs: [name],
+            );
           }
         }
       }
@@ -2167,7 +2188,14 @@ class DatabaseHelper {
             row.putIfAbsent('design_details', () => '');
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await txn.insert('customer_bills', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'customer_bills',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'LOWER(TRIM(customer_name)) = LOWER(?) AND bill_no = ? AND date = ?',
+              whereArgs: [cName, billNo, row['date']],
+            );
           }
         }
       }
@@ -2185,7 +2213,14 @@ class DatabaseHelper {
             row.putIfAbsent('payment_mode', () => 'Cash');
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await txn.insert('customer_payments', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'customer_payments',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'LOWER(TRIM(customer_name)) = LOWER(?) AND date = ? AND amount = ?',
+              whereArgs: [cName, row['date'], row['amount']],
+            );
           }
         }
       }
@@ -2201,7 +2236,8 @@ class DatabaseHelper {
             if (sName.isEmpty || pName.isEmpty) continue;
             row['supplier_name'] = sName;
             row['product_name'] = pName;
-            row.putIfAbsent('category', () => 'Sequence');
+            final rawCat = (row['category'] as String? ?? 'Sequence').trim();
+            row['category'] = (rawCat.toLowerCase() == 'daga' || rawCat.toLowerCase() == 'dhaga') ? 'Thread' : rawCat;
             row.putIfAbsent('rate', () => 0.0);
             row.putIfAbsent('mtr', () => 0.0);
             row.putIfAbsent('mm', () => 0.0);
@@ -2210,7 +2246,14 @@ class DatabaseHelper {
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('is_active', () => 1);
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await txn.insert('supplier_products', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'supplier_products',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'LOWER(TRIM(supplier_name)) = LOWER(?) AND LOWER(TRIM(product_name)) = LOWER(?) AND LOWER(TRIM(category)) = LOWER(?)',
+              whereArgs: [sName, pName, row['category']],
+            );
           }
         }
       }
@@ -2235,7 +2278,14 @@ class DatabaseHelper {
             row.putIfAbsent('status', () => 'Pending');
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await txn.insert('customer_orders', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'customer_orders',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'LOWER(TRIM(customer_name)) = LOWER(?) AND UPPER(TRIM(design_no)) = UPPER(?) AND order_date = ?',
+              whereArgs: [cName, dNo, row['order_date']],
+            );
           }
         }
       }
@@ -2255,11 +2305,41 @@ class DatabaseHelper {
             row.putIfAbsent('upi_id', () => '');
             row.putIfAbsent('is_active', () => 1);
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await txn.insert('bank_accounts', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'bank_accounts',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'LOWER(TRIM(bank_name)) = LOWER(?) AND account_number = ? AND upi_id = ?',
+              whereArgs: [row['bank_name'], row['account_number'], row['upi_id']],
+            );
           }
         }
       }
     });
+  }
+
+  Future<void> _upsertOrInsertBackupRow(
+    Transaction txn,
+    String table,
+    Map<String, dynamic> row, {
+    required bool effectiveMerge,
+    required String where,
+    required List<Object?> whereArgs,
+  }) async {
+    if (!effectiveMerge) {
+      await txn.insert(table, row, conflictAlgorithm: ConflictAlgorithm.replace);
+      return;
+    }
+    final existing = await txn.query(table, where: where, whereArgs: whereArgs);
+    if (existing.isNotEmpty) {
+      final existingId = existing.first['id'];
+      final updateMap = Map<String, dynamic>.from(row)..remove('id');
+      await txn.update(table, updateMap, where: 'id = ?', whereArgs: [existingId]);
+    } else {
+      final insertMap = Map<String, dynamic>.from(row)..remove('id');
+      await txn.insert(table, insertMap);
+    }
   }
 
   Future<void> resetToSampleData() async {
