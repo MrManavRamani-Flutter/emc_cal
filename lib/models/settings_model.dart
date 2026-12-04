@@ -3,6 +3,10 @@ class SettingsModel {
   final String operatorName;
   final String currencySymbol;
   final double stitchDivider;
+  final String stitchFormulaMode; // 'stitch_head_first' (image default) or 'divide_first_legacy'
+
+  static const String formulaImageHeadFirst = 'stitch_head_first';
+  static const String formulaClassicDivideFirst = 'divide_first_legacy';
   final List<double> availableRates;
   final List<int> availableHeads;
   final double defaultRate;
@@ -63,6 +67,7 @@ class SettingsModel {
     this.operatorName = 'Single User',
     this.currencySymbol = '₹',
     this.stitchDivider = 1000.0,
+    this.stitchFormulaMode = formulaImageHeadFirst,
     this.availableRates = const [1.00, 1.25, 1.50, 1.75, 2.00],
     this.availableHeads = const [6, 8, 10, 12, 14, 15, 16, 18, 20],
     this.defaultRate = 1.25,
@@ -90,6 +95,7 @@ class SettingsModel {
     String? operatorName,
     String? currencySymbol,
     double? stitchDivider,
+    String? stitchFormulaMode,
     List<double>? availableRates,
     List<int>? availableHeads,
     double? defaultRate,
@@ -116,6 +122,7 @@ class SettingsModel {
       operatorName: operatorName ?? this.operatorName,
       currencySymbol: currencySymbol ?? this.currencySymbol,
       stitchDivider: stitchDivider ?? this.stitchDivider,
+      stitchFormulaMode: stitchFormulaMode ?? this.stitchFormulaMode,
       availableRates: availableRates ?? this.availableRates,
       availableHeads: availableHeads ?? this.availableHeads,
       defaultRate: defaultRate ?? this.defaultRate,
@@ -149,6 +156,7 @@ class SettingsModel {
       'operator_name': operatorName,
       'currency_symbol': currencySymbol,
       'stitch_divider': stitchDivider,
+      'stitch_formula_mode': stitchFormulaMode,
       'available_rates': availableRates.join(','),
       'available_heads': availableHeads.join(','),
       'default_rate': defaultRate,
@@ -218,6 +226,9 @@ class SettingsModel {
       operatorName: map['operator_name'] as String? ?? 'Single User',
       currencySymbol: map['currency_symbol'] as String? ?? '₹',
       stitchDivider: (map['stitch_divider'] as num?)?.toDouble() ?? 1000.0,
+      stitchFormulaMode: (map['stitch_formula_mode'] as String?)?.isNotEmpty == true
+          ? map['stitch_formula_mode'] as String
+          : formulaImageHeadFirst,
       availableRates: parseRates(map['available_rates']),
       availableHeads: parseHeads(map['available_heads']),
       defaultRate: (map['default_rate'] as num?)?.toDouble() ?? 1.25,

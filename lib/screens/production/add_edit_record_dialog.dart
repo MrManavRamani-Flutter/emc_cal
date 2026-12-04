@@ -7,6 +7,7 @@ import '../../core/app_theme.dart';
 import '../../core/calculation_engine.dart';
 import '../../core/localization/app_strings.dart';
 import '../../models/production_record.dart';
+import '../../models/settings_model.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/app_svg_icon.dart';
 import '../../widgets/app_snack_bar.dart';
@@ -43,6 +44,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
   String? _selectedMachine;
   late String _selectedAccount;
   late String _selectedShift;
+  double _headMultiplier = 1.0; // 1.0 = All Head, 1.5 = 1.5 Head, 2.0 = 2 Head
   String _selectedOperator = '';
   bool _isBreakdown = false;
 
@@ -151,6 +153,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     final threadBreakCount = int.tryParse(_threadBreakController.text.trim()) ?? 0;
     final embTime = _embTimeController.text.trim().isEmpty ? '00:00' : _embTimeController.text.trim();
 
+    final effectiveHeads = provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst && _headMultiplier > 1.0
+        ? (_parsedHeads / _headMultiplier).round().clamp(1, 999)
+        : _parsedHeads;
+
     if (isEdit) {
       await provider.updateRecord(
         id: widget.existingRecord!.id!,
@@ -160,7 +166,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         machineNo: _selectedMachine!,
         totalStitch: _parsedStitch,
         rate: _parsedRate,
-        heads: _parsedHeads,
+        heads: effectiveHeads,
         notes: effectiveNotes,
         accountName: _selectedAccount,
         shift: _selectedShift,
@@ -177,7 +183,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         machineNo: _selectedMachine!,
         totalStitch: _parsedStitch,
         rate: _parsedRate,
-        heads: _parsedHeads,
+        heads: effectiveHeads,
         notes: effectiveNotes,
         accountName: _selectedAccount,
         shift: _selectedShift,
@@ -269,6 +275,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
       rate: _parsedRate,
       heads: _parsedHeads,
       stitchDivider: provider.settings.stitchDivider,
+      formulaMode: provider.settings.stitchFormulaMode,
+      headMultiplier: provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst
+          ? _headMultiplier
+          : 1.0,
     );
 
     return CallbackShortcuts(
@@ -941,6 +951,38 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                 validator: ProductionProvider.validateHeads,
                                 onFieldSubmitted: (_) => _submitForm(),
                               ),
+                              if (provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst) ...[
+                                const SizedBox(height: 6),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  children: [
+                                    for (final opt in const [
+                                      (1.0, 'All Head'),
+                                      (1.5, '1.5 Head'),
+                                      (2.0, '2 Head'),
+                                    ])
+                                      ChoiceChip(
+                                        label: Text(
+                                          opt.$2,
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: _headMultiplier == opt.$1
+                                                ? Colors.white
+                                                : AppTheme.textPrimary(context),
+                                          ),
+                                        ),
+                                        selected: _headMultiplier == opt.$1,
+                                        selectedColor: accent,
+                                        visualDensity: VisualDensity.compact,
+                                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                                        onSelected: (_) => setState(() => _headMultiplier = opt.$1),
+                                      ),
+                                  ],
+                                ),
+                              ],
                             ],
                           ),
                         ),
@@ -953,7 +995,9 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                             label: 'Final Amount ($currency)',
                             badgeText: 'Auto Calc',
                             value: '$currency${NumberFormat('#,##,###.00').format(calc.finalAmount)}',
-                            tooltip: 'Formula: (Total Stitch ÷ 1000) × Rate × Heads',
+                            tooltip: provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst
+                                ? 'Formula: (Stitch × Head) ÷ 1000 × Stitch Rate'
+                                : 'Formula: (Total Stitch ÷ 1000) × Rate × Heads',
                             isSuccess: true,
                           ),
                         ),

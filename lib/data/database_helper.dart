@@ -136,6 +136,7 @@ class DatabaseHelper {
             operator_name TEXT,
             currency_symbol TEXT,
             stitch_divider REAL,
+            stitch_formula_mode TEXT DEFAULT 'stitch_head_first',
             available_rates TEXT,
             available_heads TEXT,
             default_rate REAL,
@@ -710,6 +711,9 @@ class DatabaseHelper {
     } catch (_) {}
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN expense_categories TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN stitch_formula_mode TEXT DEFAULT 'stitch_head_first'");
     } catch (_) {}
 
     try {
@@ -1406,6 +1410,7 @@ class DatabaseHelper {
       'operatorName': 'operator_name',
       'currencySymbol': 'currency_symbol',
       'stitchDivider': 'stitch_divider',
+      'stitchFormulaMode': 'stitch_formula_mode',
       'availableRates': 'available_rates',
       'availableHeads': 'available_heads',
       'defaultRate': 'default_rate',

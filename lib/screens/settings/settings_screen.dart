@@ -9,6 +9,7 @@ import '../../core/whatsapp_service.dart';
 import '../employees/whatsapp_history_dialog.dart';
 import '../../models/settings_model.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/app_snack_bar.dart';
 import '../backup_restore/backup_restore_screen.dart';
 import '../recycle_bin/recycle_bin_screen.dart';
 import '../splash_screen.dart';
@@ -46,6 +47,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final TextEditingController _testStitchCtrl = TextEditingController(text: '300000');
   final TextEditingController _testRateCtrl = TextEditingController(text: '1.25');
   final TextEditingController _testHeadsCtrl = TextEditingController(text: '12');
+  double _testHeadMultiplier = 1.0; // 1.0 = All Head, 1.5 = 1.5 Head, 2.0 = 2 Head
 
   String _dateFormat = 'Indian (DD-MM-YYYY)';
   String _numberFormat = 'Indian (1,00,000)';
@@ -517,11 +519,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final testStitch = int.tryParse(_testStitchCtrl.text.replaceAll(',', '').trim()) ?? 0;
     final testRate = double.tryParse(_testRateCtrl.text.trim()) ?? 0.0;
     final testHeads = int.tryParse(_testHeadsCtrl.text.trim()) ?? 0;
+    final isImageFormula = settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst;
     final calc = CalculationEngine.calculate(
       totalStitch: testStitch,
       rate: testRate,
       heads: testHeads,
       stitchDivider: 1000.0,
+      formulaMode: settings.stitchFormulaMode,
+      headMultiplier: isImageFormula ? _testHeadMultiplier : 1.0,
     );
 
     return SingleChildScrollView(
@@ -558,6 +563,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 16),
 
+          // 0. Active Calculation Formula Selector (Both Formulas)
+          Text(
+            'Active Calculation Formula (Select Default)',
+            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _formulaModeCard(
+                  context: context,
+                  title: 'Formula 1: (Stitch × Head) ÷ 1000 × Rate',
+                  badge: 'DEFAULT',
+                  subtitle: 'Supports All Head, 1.5 Head & 2 Head modes',
+                  isSelected: isImageFormula,
+                  accent: accent,
+                  onTap: () {
+                    context.read<ProductionProvider>().updateSettings(
+                          settings.copyWith(stitchFormulaMode: SettingsModel.formulaImageHeadFirst),
+                        );
+                    AppSnackBar.showSuccess(
+                      context,
+                      title: 'Formula Updated',
+                      message: 'Active formula set to: (Stitch × Head) ÷ 1000 × Stitch Rate',
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _formulaModeCard(
+                  context: context,
+                  title: 'Formula 2: (Stitch ÷ 1000) × Rate × Heads',
+                  badge: 'CLASSIC',
+                  subtitle: 'Standard 3-step integer head calculation',
+                  isSelected: !isImageFormula,
+                  accent: accent,
+                  onTap: () {
+                    context.read<ProductionProvider>().updateSettings(
+                          settings.copyWith(stitchFormulaMode: SettingsModel.formulaClassicDivideFirst),
+                        );
+                    AppSnackBar.showSuccess(
+                      context,
+                      title: 'Formula Updated',
+                      message: 'Active formula set to: (Stitch ÷ 1000) × Rate × Heads',
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
 
           // 1. Three Step Formula Cards
           Text(
@@ -637,11 +694,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ],
                     ),
                     Text(
-                      'Formula: (Stitch ÷ 1000) × Rate × Heads',
+                      isImageFormula
+                          ? 'Formula: (Stitch × Head) ÷ 1000 × Stitch Rate'
+                          : 'Formula: (Stitch ÷ 1000) × Rate × Heads',
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
                     ),
                   ],
                 ),
+                if (isImageFormula) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text('Head Mode:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context))),
+                      for (final opt in const [
+                        (1.0, 'All Head'),
+                        (1.5, '1.5 Head'),
+                        (2.0, '2 Head'),
+                      ])
+                        ChoiceChip(
+                          label: Text(
+                            opt.$2,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: _testHeadMultiplier == opt.$1 ? Colors.white : AppTheme.textPrimary(context),
+                            ),
+                          ),
+                          selected: _testHeadMultiplier == opt.$1,
+                          selectedColor: accent,
+                          visualDensity: VisualDensity.compact,
+                          onSelected: (_) => setState(() => _testHeadMultiplier = opt.$1),
+                        ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 14),
                 Row(
                   children: [
@@ -762,6 +851,84 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _formulaModeCard({
+    required BuildContext context,
+    required String title,
+    required String badge,
+    required String subtitle,
+    required bool isSelected,
+    required Color accent,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isSelected ? accent.withValues(alpha: 0.10) : AppTheme.surfaceSubtle(context),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? accent : AppTheme.border(context),
+            width: isSelected ? 1.8 : 1.0,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              isSelected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+              color: isSelected ? accent : AppTheme.textMuted(context),
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.textPrimary(context),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: isSelected ? accent : AppTheme.border(context),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          badge,
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.bold,
+                            color: isSelected ? Colors.white : AppTheme.textMuted(context),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

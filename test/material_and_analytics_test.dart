@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:emb_cal/core/app_theme.dart';
+import 'package:emb_cal/core/calculation_engine.dart';
 import 'package:emb_cal/models/material_item.dart';
+import 'package:emb_cal/models/settings_model.dart';
 import 'package:emb_cal/models/supplier.dart';
 import 'package:emb_cal/providers/production_provider.dart';
 import 'package:emb_cal/utils/material_challan_parser.dart';
@@ -566,6 +568,53 @@ BOX
       expect(parsed.items[1].itemType, equals('box'));
       expect(parsed.items[1].qty, equals(10.0));
       expect(parsed.items[1].rate, equals(366.0));
+    });
+  });
+
+  group('5. Stitch Formula Modes & Head Multipliers', () {
+    test('SettingsModel defaults to image formula (stitch_head_first)', () {
+      final settings = SettingsModel();
+      expect(settings.stitchFormulaMode, equals(SettingsModel.formulaImageHeadFirst));
+    });
+
+    test('CalculationEngine computes All Head, 1.5 Head, and 2 Head accurately', () {
+      final allHead = CalculationEngine.calculate(
+        totalStitch: 50000,
+        rate: 1.20,
+        heads: 24,
+        formulaMode: SettingsModel.formulaImageHeadFirst,
+        headMultiplier: 1.0,
+      );
+      expect(allHead.heads, equals(24));
+      expect(allHead.finalAmount, closeTo(1440.0, 0.001));
+
+      final head15 = CalculationEngine.calculate(
+        totalStitch: 50000,
+        rate: 1.20,
+        heads: 24,
+        formulaMode: SettingsModel.formulaImageHeadFirst,
+        headMultiplier: 1.5,
+      );
+      expect(head15.heads, equals(16));
+      expect(head15.finalAmount, closeTo(960.0, 0.001));
+
+      final head2 = CalculationEngine.calculate(
+        totalStitch: 50000,
+        rate: 1.20,
+        heads: 24,
+        formulaMode: SettingsModel.formulaImageHeadFirst,
+        headMultiplier: 2.0,
+      );
+      expect(head2.heads, equals(12));
+      expect(head2.finalAmount, closeTo(720.0, 0.001));
+
+      final classic = CalculationEngine.calculate(
+        totalStitch: 50000,
+        rate: 1.20,
+        heads: 24,
+        formulaMode: SettingsModel.formulaClassicDivideFirst,
+      );
+      expect(classic.finalAmount, closeTo(1440.0, 0.001));
     });
   });
 }

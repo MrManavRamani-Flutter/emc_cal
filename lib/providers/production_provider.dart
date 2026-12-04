@@ -1042,6 +1042,7 @@ class ProductionProvider extends ChangeNotifier {
       rate: rate,
       heads: heads,
       stitchDivider: _settings.stitchDivider,
+      formulaMode: _settings.stitchFormulaMode,
     );
 
     final record = ProductionRecord(
@@ -1107,6 +1108,7 @@ class ProductionProvider extends ChangeNotifier {
       rate: rate,
       heads: heads,
       stitchDivider: _settings.stitchDivider,
+      formulaMode: _settings.stitchFormulaMode,
     );
 
     final record = ProductionRecord(
@@ -1152,6 +1154,7 @@ class ProductionProvider extends ChangeNotifier {
       rate: record.rate,
       heads: record.heads,
       stitchDivider: _settings.stitchDivider,
+      formulaMode: _settings.stitchFormulaMode,
     );
 
     final updated = record.copyWith(
