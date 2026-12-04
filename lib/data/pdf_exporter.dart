@@ -10,6 +10,7 @@ import 'package:printing/printing.dart';
 import '../models/challan_summary.dart';
 import '../models/material_item.dart';
 import '../models/expense_model.dart';
+import '../models/production_record.dart';
 import 'database_helper.dart';
 
 class PdfExporter {
@@ -1869,5 +1870,207 @@ class PdfExporter {
         filename: 'Expense_Report_${typeName}_${DateFormat("yyyyMMdd_HHmmss").format(DateTime.now())}.pdf',
       );
     }
+  }
+
+  /// Generates a Landscape A4 Day vs Night Production Comparison Register PDF
+  /// matching the factory's side-by-side Day & Night register layout.
+  static Future<Uint8List> generateDayNightComparisonPdf({
+    required List<ProductionRecord> records,
+    String? companyName,
+    String? filterInfo,
+    String currencyPrefix = 'Rs. ',
+  }) async {
+    final pdf = pw.Document();
+    final comp = (companyName ?? 'OM MAVTAR GROUP').trim();
+
+    final Map<String, List<ProductionRecord>> dayByKey = {};
+    final Map<String, List<ProductionRecord>> nightByKey = {};
+    final Set<String> allKeys = {};
+
+    int totalDayStitch = 0;
+    double totalDayAmt = 0.0;
+    int totalNightStitch = 0;
+    double totalNightAmt = 0.0;
+
+    for (final r in records) {
+      final dateStr = DateFormat('yyyy-MM-dd').format(r.date);
+      final key = '$dateStr|${r.machineNo}';
+      allKeys.add(key);
+      if (r.shift.toLowerCase() == 'night') {
+        nightByKey.putIfAbsent(key, () => []).add(r);
+        totalNightStitch += r.totalStitch;
+        totalNightAmt += r.finalAmount;
+      } else {
+        dayByKey.putIfAbsent(key, () => []).add(r);
+        totalDayStitch += r.totalStitch;
+        totalDayAmt += r.finalAmount;
+      }
+    }
+
+    final sortedKeys = allKeys.toList()
+      ..sort((a, b) {
+        final pa = a.split('|');
+        final pb = b.split('|');
+        final dateCmp = pb[0].compareTo(pa[0]);
+        if (dateCmp != 0) return dateCmp;
+        return pa[1].compareTo(pb[1]);
+      });
+
+    final fmtAmt = NumberFormat('#,##,##0.00');
+    final fmtNum = NumberFormat('#,##,##0');
+
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4.landscape,
+        margin: const pw.EdgeInsets.all(20),
+        header: (ctx) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      comp,
+                      style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
+                    ),
+                    pw.Text(
+                      'Day vs Night Production Comparison Register',
+                      style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800),
+                    ),
+                  ],
+                ),
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.end,
+                  children: [
+                    pw.Text(
+                      filterInfo ?? '${records.length} Records',
+                      style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
+                    ),
+                    pw.Text(
+                      'Generated: ${DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now())}',
+                      style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey600),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            pw.SizedBox(height: 6),
+            pw.Container(
+              padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: pw.BoxDecoration(
+                color: PdfColors.grey100,
+                border: pw.Border.all(color: PdfColors.grey400, width: 0.7),
+                borderRadius: pw.BorderRadius.circular(4),
+              ),
+              child: pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text(
+                    'DAY SHIFT: ${fmtNum.format(totalDayStitch)} Stitches | $currencyPrefix${fmtAmt.format(totalDayAmt)}',
+                    style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.amber900),
+                  ),
+                  pw.Text(
+                    'NIGHT SHIFT: ${fmtNum.format(totalNightStitch)} Stitches | $currencyPrefix${fmtAmt.format(totalNightAmt)}',
+                    style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
+                  ),
+                  pw.Text(
+                    'COMBINED: ${fmtNum.format(totalDayStitch + totalNightStitch)} Stitches | $currencyPrefix${fmtAmt.format(totalDayAmt + totalNightAmt)}',
+                    style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.green900),
+                  ),
+                ],
+              ),
+            ),
+            pw.SizedBox(height: 8),
+          ],
+        ),
+        build: (ctx) => [
+          pw.TableHelper.fromTextArray(
+            border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+            headerStyle: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+            headerDecoration: const pw.BoxDecoration(color: PdfColors.indigo800),
+            cellStyle: const pw.TextStyle(fontSize: 7.5),
+            cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3.5),
+            headers: [
+              'Date',
+              'M#',
+              'DAY Op',
+              'Fr',
+              'TB',
+              'DAY Stitch',
+              'D.No',
+              'Time',
+              'DAY Amt',
+              'NIGHT Op',
+              'Fr',
+              'TB',
+              'NIGHT Stitch',
+              'D.No',
+              'Time',
+              'NIGHT Amt',
+            ],
+            data: sortedKeys.map((key) {
+              final parts = key.split('|');
+              final dateFormatted = DateFormat('dd-MM-yy').format(DateTime.parse(parts[0]));
+              final machineNo = parts[1];
+              final dayList = dayByKey[key] ?? const [];
+              final nightList = nightByKey[key] ?? const [];
+
+              String joinVals(List<ProductionRecord> list, String Function(ProductionRecord) pick) =>
+                  list.map(pick).where((s) => s.isNotEmpty).toSet().join(', ');
+
+              final dStitch = dayList.fold<int>(0, (s, r) => s + r.totalStitch);
+              final dAmt = dayList.fold<double>(0.0, (s, r) => s + r.finalAmount);
+              final dTb = dayList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+
+              final nStitch = nightList.fold<int>(0, (s, r) => s + r.totalStitch);
+              final nAmt = nightList.fold<double>(0.0, (s, r) => s + r.finalAmount);
+              final nTb = nightList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+
+              return [
+                dateFormatted,
+                machineNo,
+                dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.operatorName),
+                dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.frame),
+                dayList.isEmpty ? '-' : '$dTb',
+                dayList.isEmpty ? '-' : fmtNum.format(dStitch),
+                dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.designNo),
+                dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.embDesignTime == '00:00' ? '' : r.embDesignTime),
+                dayList.isEmpty ? '-' : fmtAmt.format(dAmt),
+                nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.operatorName),
+                nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.frame),
+                nightList.isEmpty ? '-' : '$nTb',
+                nightList.isEmpty ? '-' : fmtNum.format(nStitch),
+                nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.designNo),
+                nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.embDesignTime == '00:00' ? '' : r.embDesignTime),
+                nightList.isEmpty ? '-' : fmtAmt.format(nAmt),
+              ];
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+
+    return pdf.save();
+  }
+
+  /// Generates, saves, and opens/shares the Day vs Night Production Comparison PDF.
+  static Future<String?> exportAndShareDayNightComparisonPdf({
+    required List<ProductionRecord> records,
+    String? companyName,
+    String? filterInfo,
+  }) async {
+    final pdfBytes = await generateDayNightComparisonPdf(
+      records: records,
+      companyName: companyName,
+      filterInfo: filterInfo,
+    );
+    final filename = 'Day_Night_Production_${DateFormat("yyyyMMdd_HHmmss").format(DateTime.now())}.pdf';
+    return await _fallbackSaveAndOpenPdf(
+      pdfBytes: pdfBytes,
+      filename: filename,
+    );
   }
 }

@@ -1,12 +1,17 @@
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
+import '../../data/excel_exporter.dart';
+import '../../data/pdf_exporter.dart';
 import '../../models/account_model.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/app_snack_bar.dart';
 import 'add_edit_record_dialog.dart';
 import 'daily_batch_entry_matrix_dialog.dart';
 import '../../widgets/widgets.dart';
@@ -21,6 +26,7 @@ class ProductionEntryScreen extends StatefulWidget {
 class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   DateTime? _filterDate;
+  bool _isDayNightCompareView = false;
 
   @override
   void dispose() {
@@ -40,6 +46,95 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
       context: context,
       builder: (_) => const DailyBatchEntryMatrixDialog(),
     );
+  }
+
+  List<ProductionRecord> _resolveExportRecords(
+    List<ProductionRecord> filteredRecords,
+    ProductionProvider provider,
+  ) {
+    if (provider.selectedIds.isNotEmpty) {
+      final selected = filteredRecords
+          .where((r) => r.id != null && provider.selectedIds.contains(r.id!))
+          .toList();
+      if (selected.isNotEmpty) return selected;
+    }
+    return filteredRecords;
+  }
+
+  Future<void> _exportProductionPdf(
+    List<ProductionRecord> filteredRecords,
+    ProductionProvider provider,
+  ) async {
+    final targetRecords = _resolveExportRecords(filteredRecords, provider);
+    if (targetRecords.isEmpty) {
+      AppSnackBar.showWarning(context, title: 'No Records', message: 'No production records to export.');
+      return;
+    }
+    final scopeLabel = provider.selectedIds.isNotEmpty
+        ? '${targetRecords.length} Selected Records'
+        : '${targetRecords.length} Filtered Records (${provider.selectedAccountFilter})';
+    try {
+      final savedPath = await PdfExporter.exportAndShareDayNightComparisonPdf(
+        records: targetRecords,
+        companyName: provider.settings.companyName,
+        filterInfo: scopeLabel,
+      );
+      if (!mounted) return;
+      if (savedPath != null) {
+        AppSnackBar.showSuccess(
+          context,
+          title: 'PDF Ready to Share',
+          message: 'Exported $scopeLabel to $savedPath',
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackBar.showError(context, title: 'PDF Export Failed', message: '$e');
+    }
+  }
+
+  Future<void> _exportProductionExcel(
+    List<ProductionRecord> filteredRecords,
+    ProductionProvider provider,
+  ) async {
+    final targetRecords = _resolveExportRecords(filteredRecords, provider);
+    if (targetRecords.isEmpty) {
+      AppSnackBar.showWarning(context, title: 'No Records', message: 'No production records to export.');
+      return;
+    }
+    final scopeLabel = provider.selectedIds.isNotEmpty
+        ? '${targetRecords.length} Selected Records'
+        : '${targetRecords.length} Filtered Records (${provider.selectedAccountFilter})';
+    try {
+      final bytes = ExcelExporter.generateDayNightComparisonExcel(
+        records: targetRecords,
+        title: '${provider.settings.companyName} - Day vs Night Production',
+        filterInfo: scopeLabel,
+        currencySymbol: provider.settings.currencySymbol,
+      );
+      if (bytes == null) {
+        if (mounted) {
+          AppSnackBar.showError(context, title: 'Excel Error', message: 'Could not encode Excel file.');
+        }
+        return;
+      }
+      final fileName = 'Day_Night_Production_${DateFormat('yyyyMMdd_HHmmss').format(DateTime.now())}.xlsx';
+      final saveUri = await FilePicker.saveFile(
+        dialogTitle: 'Save Day vs Night Production Excel',
+        fileName: fileName,
+        bytes: Uint8List.fromList(bytes),
+      );
+      if (saveUri == null) return;
+      if (!mounted) return;
+      AppSnackBar.showSuccess(
+        context,
+        title: 'Excel Exported',
+        message: 'Saved $scopeLabel to ${saveUri.toFilePath()}',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackBar.showError(context, title: 'Excel Export Failed', message: '$e');
+    }
   }
 
   void _openEditDialog() {
@@ -174,9 +269,14 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               ),
               child: Column(
                       children: [
-                        // Top Toolbar: + Add Record | Edit | Delete | Khata Filter | Search | Date
-                        Row(
-                          children: [
+                        // Top Toolbar: + Add Record | Edit | Delete | Khata Filter | Search | Date | View | PDF | Excel
+                        SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
                             // + Add Record
                             ElevatedButton.icon(
                               onPressed: _openAddDialog,
@@ -295,10 +395,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             const SizedBox(width: 12),
 
                             // Search input
-                            Expanded(
-                              child: SizedBox(
-                                height: 40,
-                                child: TextField(
+                            SizedBox(
+                              width: 220,
+                              height: 40,
+                              child: TextField(
                                   controller: _searchCtrl,
                                   style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 13),
                                   onChanged: provider.setSearchQuery,
@@ -323,9 +423,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                     contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 12),
                                   ),
                                 ),
-                              ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 4),
 
                             // Date Filter with Clear capability
                             Container(
@@ -373,7 +472,93 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                 ],
                               ),
                             ),
+                            const SizedBox(width: 8),
+
+                            // View Toggle: Table | Day vs Night
+                            Container(
+                              height: 40,
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                color: AppTheme.surfaceSubtle(context),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppTheme.border(context)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  InkWell(
+                                    onTap: () => setState(() => _isDayNightCompareView = false),
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: !_isDayNightCompareView ? accent : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.table_rows_rounded, size: 14, color: !_isDayNightCompareView ? Colors.white : AppTheme.textMuted(context)),
+                                          const SizedBox(width: 4),
+                                          Text('Table', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: !_isDayNightCompareView ? Colors.white : AppTheme.textMuted(context))),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  InkWell(
+                                    onTap: () => setState(() => _isDayNightCompareView = true),
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: _isDayNightCompareView ? accent : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.compare_arrows_rounded, size: 14, color: _isDayNightCompareView ? Colors.white : AppTheme.textMuted(context)),
+                                          const SizedBox(width: 4),
+                                          Text('Day vs Night', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _isDayNightCompareView ? Colors.white : AppTheme.textMuted(context))),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+
+                            // Export/Share PDF (Selected or Filtered)
+                            OutlinedButton.icon(
+                              onPressed: () => _exportProductionPdf(records, provider),
+                              icon: const Icon(Icons.picture_as_pdf_rounded, size: 15, color: Color(0xFFDC2626)),
+                              label: Text(
+                                provider.selectedIds.isNotEmpty ? 'PDF (${provider.selectedIds.length})' : 'PDF',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                                side: BorderSide(color: const Color(0xFFDC2626).withValues(alpha: 0.45)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+
+                            // Export/Share Excel (Selected or Filtered)
+                            OutlinedButton.icon(
+                              onPressed: () => _exportProductionExcel(records, provider),
+                              icon: const Icon(Icons.table_view_rounded, size: 15, color: AppTheme.successGreenDark),
+                              label: Text(
+                                provider.selectedIds.isNotEmpty ? 'Excel (${provider.selectedIds.length})' : 'Excel',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                                side: BorderSide(color: AppTheme.successGreenDark.withValues(alpha: 0.45)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                            ),
                           ],
+                          ),
                         ),
                         const SizedBox(height: 16),
 
@@ -426,7 +611,15 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                     ],
                                   ),
                                 )
-                              : _buildFullWidthRecordsTable(
+                              : _isDayNightCompareView
+                                  ? _buildDayNightCompareView(
+                                      context: context,
+                                      records: records,
+                                      provider: provider,
+                                      accent: accent,
+                                      isDark: isDark,
+                                    )
+                                  : _buildFullWidthRecordsTable(
                                   context: context,
                                   provider: provider,
                                   records: records,
@@ -530,6 +723,208 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   }
 
   // Full-Width Zero-Horizontal-Scroll Data Table with Dynamic Header Click Sorting
+  Widget _buildDayNightCompareView({
+    required BuildContext context,
+    required List<ProductionRecord> records,
+    required ProductionProvider provider,
+    required Color accent,
+    required bool isDark,
+  }) {
+    final currency = provider.settings.currencySymbol;
+    final activeList = _resolveExportRecords(records, provider);
+
+    final Map<String, List<ProductionRecord>> dayByKey = {};
+    final Map<String, List<ProductionRecord>> nightByKey = {};
+    final Set<String> allKeys = {};
+
+    int totalDayStitch = 0;
+    double totalDayAmt = 0.0;
+    int totalNightStitch = 0;
+    double totalNightAmt = 0.0;
+
+    for (final r in activeList) {
+      final dateStr = DateFormat('yyyy-MM-dd').format(r.date);
+      final key = '$dateStr|${r.machineNo}';
+      allKeys.add(key);
+      if (r.shift.toLowerCase() == 'night') {
+        nightByKey.putIfAbsent(key, () => []).add(r);
+        totalNightStitch += r.totalStitch;
+        totalNightAmt += r.finalAmount;
+      } else {
+        dayByKey.putIfAbsent(key, () => []).add(r);
+        totalDayStitch += r.totalStitch;
+        totalDayAmt += r.finalAmount;
+      }
+    }
+
+    final sortedKeys = allKeys.toList()
+      ..sort((a, b) {
+        final pa = a.split('|');
+        final pb = b.split('|');
+        final dateCmp = pb[0].compareTo(pa[0]);
+        if (dateCmp != 0) return dateCmp;
+        return pa[1].compareTo(pb[1]);
+      });
+
+    final fmtAmt = NumberFormat('#,##,##0.00');
+    final fmtNum = NumberFormat('#,##,##0');
+
+    return Column(
+      children: [
+        // Day vs Night Summary Bar
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppTheme.surfaceSubtle(context),
+            border: Border(bottom: BorderSide(color: AppTheme.border(context))),
+          ),
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.wb_sunny_rounded, size: 15, color: Colors.amber.shade600),
+                  const SizedBox(width: 6),
+                  Text(
+                    'DAY: ${fmtNum.format(totalDayStitch)} st • $currency${fmtAmt.format(totalDayAmt)}',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.nightlight_round, size: 14, color: Colors.indigo.shade300),
+                  const SizedBox(width: 6),
+                  Text(
+                    'NIGHT: ${fmtNum.format(totalNightStitch)} st • $currency${fmtAmt.format(totalNightAmt)}',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                  ),
+                ],
+              ),
+              Text(
+                'Diff: ${totalDayStitch >= totalNightStitch ? 'Day +' : 'Night +'}${fmtNum.format((totalDayStitch - totalNightStitch).abs())} st',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: totalDayStitch >= totalNightStitch ? Colors.amber.shade700 : Colors.indigo.shade400,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Side-by-Side Column Header
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+            border: Border(bottom: BorderSide(color: AppTheme.border(context))),
+          ),
+          child: Row(
+            children: [
+              Expanded(flex: 2, child: Text('Date / M#', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)))),
+              Expanded(
+                flex: 5,
+                child: Row(
+                  children: [
+                    Icon(Icons.wb_sunny_rounded, size: 13, color: Colors.amber.shade600),
+                    const SizedBox(width: 4),
+                    Text('DAY SHIFT (Op • Fr • TB • Stitch • D.No • Time • Amt)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.amber.shade700), overflow: TextOverflow.ellipsis),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 5,
+                child: Row(
+                  children: [
+                    Icon(Icons.nightlight_round, size: 12, color: Colors.indigo.shade300),
+                    const SizedBox(width: 4),
+                    Text('NIGHT SHIFT (Op • Fr • TB • Stitch • D.No • Time • Amt)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.indigo.shade400), overflow: TextOverflow.ellipsis),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Rows
+        Expanded(
+          child: ListView.separated(
+            itemCount: sortedKeys.length,
+            separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context).withValues(alpha: 0.5)),
+            itemBuilder: (context, idx) {
+              final parts = sortedKeys[idx].split('|');
+              final dateLabel = DateFormat('dd-MM-yy').format(DateTime.parse(parts[0]));
+              final machineNo = parts[1];
+              final dayList = dayByKey[sortedKeys[idx]] ?? const [];
+              final nightList = nightByKey[sortedKeys[idx]] ?? const [];
+
+              Widget buildShiftSummary(List<ProductionRecord> list, Color badgeColor) {
+                if (list.isEmpty) {
+                  return Text('— No Entry —', style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)));
+                }
+                final st = list.fold<int>(0, (s, r) => s + r.totalStitch);
+                final amt = list.fold<double>(0.0, (s, r) => s + r.finalAmount);
+                final tb = list.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+                final ops = list.map((r) => r.operatorName).where((e) => e.isNotEmpty).toSet().join(', ');
+                final frames = list.map((r) => r.frame).where((e) => e.isNotEmpty).toSet().join(', ');
+                final designs = list.map((r) => r.designNo).where((e) => e.isNotEmpty).toSet().join(', ');
+                final times = list.map((r) => r.embDesignTime).where((e) => e.isNotEmpty && e != '00:00').join(', ');
+
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 3,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (ops.isNotEmpty)
+                      Text(ops, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context))),
+                    if (frames.isNotEmpty)
+                      Text('Fr:$frames', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
+                    Text('TB:$tb', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
+                    Text('${fmtNum.format(st)} st', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: badgeColor)),
+                    if (designs.isNotEmpty)
+                      Text('D:$designs', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
+                    if (times.isNotEmpty)
+                      Text(times, style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppTheme.textMuted(context))),
+                    Text('$currency${fmtAmt.format(amt)}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
+                  ],
+                );
+              }
+
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(machineNo, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: accent)),
+                          Text(dateLabel, style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
+                        ],
+                      ),
+                    ),
+                    Expanded(flex: 5, child: buildShiftSummary(dayList, Colors.amber.shade700)),
+                    const SizedBox(width: 10),
+                    Expanded(flex: 5, child: buildShiftSummary(nightList, Colors.indigo.shade400)),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildFullWidthRecordsTable({
     required BuildContext context,
     required ProductionProvider provider,
