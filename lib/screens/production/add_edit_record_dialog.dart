@@ -953,34 +953,48 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                               ),
                               if (provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst) ...[
                                 const SizedBox(height: 6),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 4,
-                                  children: [
-                                    for (final opt in const [
-                                      (1.0, 'All Head'),
-                                      (1.5, '1.5 Head'),
-                                      (2.0, '2 Head'),
-                                    ])
-                                      ChoiceChip(
-                                        label: Text(
-                                          opt.$2,
-                                          style: TextStyle(
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w600,
-                                            color: _headMultiplier == opt.$1
-                                                ? Colors.white
-                                                : AppTheme.textPrimary(context),
+                                Container(
+                                  height: 30,
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: BoxDecoration(
+                                    color: inputFill,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: borderColor),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      for (final opt in const [
+                                        (1.0, 'All Head'),
+                                        (1.5, '1.5 Head'),
+                                        (2.0, '2 Head'),
+                                      ])
+                                        Expanded(
+                                          child: InkWell(
+                                            onTap: () => setState(() => _headMultiplier = opt.$1),
+                                            borderRadius: BorderRadius.circular(6),
+                                            child: Container(
+                                              alignment: Alignment.center,
+                                              decoration: BoxDecoration(
+                                                color: _headMultiplier == opt.$1 ? accent : Colors.transparent,
+                                                borderRadius: BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                opt.$2,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: _headMultiplier == opt.$1
+                                                      ? Colors.white
+                                                      : AppTheme.textMuted(context),
+                                                ),
+                                              ),
+                                            ),
                                           ),
                                         ),
-                                        selected: _headMultiplier == opt.$1,
-                                        selectedColor: accent,
-                                        visualDensity: VisualDensity.compact,
-                                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                                        onSelected: (_) => setState(() => _headMultiplier = opt.$1),
-                                      ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ],
                             ],
@@ -994,7 +1008,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                             context: context,
                             label: 'Final Amount ($currency)',
                             badgeText: 'Auto Calc',
-                            value: '$currency${NumberFormat('#,##,###.00').format(calc.finalAmount)}',
+                            value: '$currency${NumberFormat('#,##,##0.00').format(calc.finalAmount)}',
                             tooltip: provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst
                                 ? 'Formula: (Stitch × Head) ÷ 1000 × Stitch Rate'
                                 : 'Formula: (Total Stitch ÷ 1000) × Rate × Heads',
