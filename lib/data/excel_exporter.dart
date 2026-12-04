@@ -39,16 +39,17 @@ class ExcelExporter {
     final bool incOperator = selectedColumns?['Operator'] ?? true;
     final bool incFrame = selectedColumns?['Frame'] ?? true;
     final bool incThreadBreak = selectedColumns?['Thread Break'] ?? true;
+    final bool incTotalStitch = selectedColumns?['Total Stitch'] ?? true;
     final bool incDesign = selectedColumns?['Design No.'] ?? true;
     final bool incEmbTime = selectedColumns?['EMB Time'] ?? true;
-    final bool incTotalStitch = selectedColumns?['Total Stitch'] ?? true;
-    final bool incFinalStitch = selectedColumns?['Final Stitch'] ?? true;
-    final bool incRate = selectedColumns?['Rate'] ?? true;
-    final bool incAmount = selectedColumns?['Amount'] ?? true;
+    final bool incNote = selectedColumns?['Note'] ?? true;
+    final bool incFinalStitch = selectedColumns?['Final Stitch'] ?? false;
     final bool incHeads = selectedColumns?['Heads'] ?? true;
+    final bool incRate = selectedColumns?['Rate'] ?? true;
+    final bool incAmount = selectedColumns?['Amount'] ?? false;
     final bool incFinalAmount = selectedColumns?['Final Amount'] ?? true;
 
-    // Table Headers
+    // Table Headers (matching notebook Excel Format)
     final List<CellValue> headers = [];
     if (incNo) headers.add(TextCellValue('No.'));
     if (incDate) headers.add(TextCellValue('Date'));
@@ -58,13 +59,14 @@ class ExcelExporter {
     if (incOperator) headers.add(TextCellValue('Operator'));
     if (incFrame) headers.add(TextCellValue('Frame'));
     if (incThreadBreak) headers.add(TextCellValue('Thread Break'));
-    if (incDesign) headers.add(TextCellValue('Design No.'));
-    if (incEmbTime) headers.add(TextCellValue('EMB Time'));
-    if (incTotalStitch) headers.add(TextCellValue('Total Stitch'));
+    if (incTotalStitch) headers.add(TextCellValue('Stitch'));
+    if (incDesign) headers.add(TextCellValue('D.No'));
+    if (incEmbTime) headers.add(TextCellValue('Time'));
+    if (incNote) headers.add(TextCellValue('Note'));
     if (incFinalStitch) headers.add(TextCellValue('Final Stitch'));
+    if (incHeads) headers.add(TextCellValue('HEAD'));
     if (incRate) headers.add(TextCellValue('Rate ($currencySymbol)'));
     if (incAmount) headers.add(TextCellValue('Amount ($currencySymbol)'));
-    if (incHeads) headers.add(TextCellValue('Heads'));
     if (incFinalAmount) headers.add(TextCellValue('Final Amount ($currencySymbol)'));
 
     sheet.appendRow(headers);
@@ -91,13 +93,14 @@ class ExcelExporter {
       if (incOperator) rowCells.add(TextCellValue(r.operatorName));
       if (incFrame) rowCells.add(TextCellValue(r.frame));
       if (incThreadBreak) rowCells.add(IntCellValue(r.threadBreakingCount));
+      if (incTotalStitch) rowCells.add(IntCellValue(r.totalStitch));
       if (incDesign) rowCells.add(TextCellValue(r.designNo));
       if (incEmbTime) rowCells.add(TextCellValue(r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime));
-      if (incTotalStitch) rowCells.add(IntCellValue(r.totalStitch));
+      if (incNote) rowCells.add(TextCellValue(r.notes));
       if (incFinalStitch) rowCells.add(DoubleCellValue(double.parse(r.finalStitch.toStringAsFixed(2))));
+      if (incHeads) rowCells.add(IntCellValue(r.heads));
       if (incRate) rowCells.add(DoubleCellValue(double.parse(r.rate.toStringAsFixed(2))));
       if (incAmount) rowCells.add(DoubleCellValue(double.parse(r.amount.toStringAsFixed(2))));
-      if (incHeads) rowCells.add(IntCellValue(r.heads));
       if (incFinalAmount) rowCells.add(DoubleCellValue(double.parse(r.finalAmount.toStringAsFixed(2))));
 
       sheet.appendRow(rowCells);
@@ -116,13 +119,14 @@ class ExcelExporter {
     if (incOperator) totalRowCells.add(TextCellValue(''));
     if (incFrame) totalRowCells.add(TextCellValue(''));
     if (incThreadBreak) totalRowCells.add(IntCellValue(grandThreadBreak));
+    if (incTotalStitch) totalRowCells.add(IntCellValue(grandTotalStitch));
     if (incDesign) totalRowCells.add(TextCellValue(''));
     if (incEmbTime) totalRowCells.add(TextCellValue(''));
-    if (incTotalStitch) totalRowCells.add(IntCellValue(grandTotalStitch));
+    if (incNote) totalRowCells.add(TextCellValue(''));
     if (incFinalStitch) totalRowCells.add(TextCellValue(''));
+    if (incHeads) totalRowCells.add(TextCellValue(''));
     if (incRate) totalRowCells.add(TextCellValue(''));
     if (incAmount) totalRowCells.add(DoubleCellValue(double.parse(grandTotalAmount.toStringAsFixed(2))));
-    if (incHeads) totalRowCells.add(TextCellValue(''));
     if (incFinalAmount) totalRowCells.add(DoubleCellValue(double.parse(grandFinalAmount.toStringAsFixed(2))));
 
     sheet.appendRow(totalRowCells);
