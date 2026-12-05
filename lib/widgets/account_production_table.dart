@@ -288,11 +288,58 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
       ).toList();
     }
 
-    final totalFiltered = filtered.length;
+    // Group filtered records by (Date, Machine No.) -> Day first, Night second (with empty slot if missing)
+    final Map<String, List<ProductionRecord>> groupedByDateMachine = {};
+    for (final r in filtered) {
+      final dKey = DateFormat('yyyy-MM-dd').format(r.date);
+      final mKey = r.machineNo.trim().isEmpty ? '—' : r.machineNo.trim();
+      groupedByDateMachine.putIfAbsent('$dKey|$mKey', () => []).add(r);
+    }
+    final sortedGroupKeys = groupedByDateMachine.keys.toList()
+      ..sort((a, b) {
+        final pa = a.split('|');
+        final pb = b.split('|');
+        final dateCmp = pb[0].compareTo(pa[0]);
+        if (dateCmp != 0) return dateCmp;
+        return pa[1].compareTo(pb[1]);
+      });
+
+    final List<({DateTime date, String machineNo, String shift, ProductionRecord? record})> displaySlots = [];
+    for (final gKey in sortedGroupKeys) {
+      final groupRecords = groupedByDateMachine[gKey]!;
+      final parts = gKey.split('|');
+      final groupDate = DateTime.parse(parts[0]);
+      final machineNo = parts[1];
+      final dayRecs = groupRecords.where((r) => r.shift.toLowerCase() != 'night').toList();
+      final nightRecs = groupRecords.where((r) => r.shift.toLowerCase() == 'night').toList();
+
+      if (_shiftFilter == 'All' || _shiftFilter.toLowerCase() == 'day') {
+        if (dayRecs.isNotEmpty) {
+          for (final r in dayRecs) {
+            displaySlots.add((date: r.date, machineNo: machineNo, shift: 'Day', record: r));
+          }
+        } else {
+          displaySlots.add((date: groupDate, machineNo: machineNo, shift: 'Day', record: null));
+        }
+      }
+
+      if (_shiftFilter == 'All' || _shiftFilter.toLowerCase() == 'night') {
+        if (nightRecs.isNotEmpty) {
+          for (final r in nightRecs) {
+            displaySlots.add((date: r.date, machineNo: machineNo, shift: 'Night', record: r));
+          }
+        } else {
+          displaySlots.add((date: groupDate, machineNo: machineNo, shift: 'Night', record: null));
+        }
+      }
+    }
+
+    final totalFiltered = displaySlots.length;
     final totalPages = max(1, (totalFiltered / _rowsPerPage).ceil());
     final validPage = _currentPage.clamp(1, totalPages);
     final startIndex = (validPage - 1) * _rowsPerPage;
-    final pagedRecords = filtered.skip(startIndex).take(_rowsPerPage).toList();
+    final pagedSlots = displaySlots.skip(startIndex).take(_rowsPerPage).toList();
+    final pagedRecords = pagedSlots.map((s) => s.record).whereType<ProductionRecord>().toList();
 
     // Track selections for this account's records
     final selectedInAccount = pagedRecords.where((r) => r.id != null && provider.selectedIds.contains(r.id!)).toList();
@@ -660,11 +707,70 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                       DataColumn(label: Text('Final Amount ($currency)', style: _headerStyle(isDark)), numeric: true),
                       DataColumn(label: Text('Action', style: _headerStyle(isDark))),
                     ],
-                    rows: pagedRecords.map((r) {
-                            final isRowSelected = r.id != null && provider.selectedIds.contains(r.id!);
+                    rows: pagedSlots.map((slot) {
+                      final r = slot.record;
+                      final isNight = slot.shift.toLowerCase() == 'night';
+                      final shiftTint = isNight
+                          ? Colors.indigo.withValues(alpha: isDark ? 0.09 : 0.04)
+                          : Colors.amber.withValues(alpha: isDark ? 0.05 : 0.04);
 
-                            return DataRow(
-                              selected: isRowSelected,
+                      if (r == null) {
+                        final emptyTextStyle = TextStyle(fontSize: 12, color: textMuted.withValues(alpha: 0.7));
+                        return DataRow(
+                          color: WidgetStatePropertyAll(shiftTint),
+                          cells: [
+                            DataCell(
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const SizedBox(width: 40),
+                                  Text(
+                                    DateFormat('dd-MM-yyyy').format(slot.date),
+                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textMuted),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            DataCell(ShiftBadge(shift: slot.shift, isDark: isDark)),
+                            DataCell(Text('—', style: emptyTextStyle)),
+                            DataCell(
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  slot.machineNo,
+                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: textMuted),
+                                ),
+                              ),
+                            ),
+                            DataCell(Text('—', style: emptyTextStyle)),
+                            DataCell(Text('—', style: emptyTextStyle)),
+                            DataCell(Text('—', style: emptyTextStyle)),
+                            DataCell(Text('—', style: emptyTextStyle)),
+                            DataCell(Text('—', style: emptyTextStyle)),
+                            DataCell(Text('—', style: emptyTextStyle)),
+                            DataCell(
+                              IconButton(
+                                icon: Icon(Icons.add_circle_outline_rounded, size: 16, color: accountColor),
+                                tooltip: 'Add ${slot.shift} Entry',
+                                onPressed: _openAddRecord,
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+
+                      final isRowSelected = r.id != null && provider.selectedIds.contains(r.id!);
+
+                      return DataRow(
+                        selected: isRowSelected,
+                        color: WidgetStateProperty.resolveWith((states) {
+                          if (states.contains(WidgetState.selected)) return null;
+                          return shiftTint;
+                        }),
                               onSelectChanged: (val) {
                                 if (r.id != null) {
                                   provider.toggleSelectId(r.id!);
