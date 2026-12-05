@@ -6,6 +6,7 @@ import '../../core/app_theme.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
 
+import '../../widgets/app_snack_bar.dart';
 class ReportsScreen extends StatefulWidget {
   const ReportsScreen({super.key});
 
@@ -131,12 +132,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
               ElevatedButton(
                 onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Report refreshed: ${records.length} records processed'),
-                      backgroundColor: AppTheme.successGreenDark,
-                    ),
-                  );
+                  AppSnackBar.showSuccess(context, message: 'Report refreshed: ${records.length} records processed');
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: accent,

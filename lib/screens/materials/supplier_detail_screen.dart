@@ -11,6 +11,7 @@ import '../../providers/production_provider.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 import 'add_edit_supplier_dialog.dart';
 
+import '../../widgets/app_snack_bar.dart';
 /// Dedicated full-screen Supplier / Party Detail view showing:
 /// - Registered products for this supplier (with rate, mtr, mm, unit, category, and total purchased)
 /// - Total supply purchased, paid amount, and pending due
@@ -47,9 +48,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
 
   Future<void> _exportPdf(BuildContext context, Supplier supp, List<MaterialItem> items) async {
     if (items.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No purchase records found for ${supp.name}.')),
-      );
+      AppSnackBar.showWarning(context, message: 'No purchase records found for ${supp.name}.');
       return;
     }
     final provider = context.read<ProductionProvider>();
@@ -64,9 +63,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
       );
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error generating PDF: $e'), backgroundColor: Colors.red),
-        );
+        AppSnackBar.showError(context, message: 'Error generating PDF: $e');
       }
     }
   }

@@ -71,12 +71,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
 
       if (userCanceled) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Backup cancelled: No destination selected.'),
-              duration: Duration(seconds: 2),
-            ),
-          );
+          AppSnackBar.showWarning(context, message: 'Backup cancelled: No destination selected.');
         }
         return;
       }
@@ -87,22 +82,11 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       });
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Backup created successfully!\nFile: $defaultFilename'),
-            backgroundColor: AppTheme.successGreenDark,
-            duration: const Duration(seconds: 4),
-          ),
-        );
+        AppSnackBar.showSuccess(context, message: 'Backup created successfully!\nFile: $defaultFilename');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Backup failed: $e'),
-            backgroundColor: AppTheme.dangerRed,
-          ),
-        );
+        AppSnackBar.showError(context, message: 'Backup failed: $e');
       }
     } finally {
       if (mounted) setState(() => _isBackingUp = false);
@@ -154,13 +138,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         });
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Backup file "${picked.name}" loaded and verified.'),
-              backgroundColor: AppTheme.successGreenDark,
-              duration: const Duration(seconds: 2),
-            ),
-          );
+          AppSnackBar.showSuccess(context, message: 'Backup file "${picked.name}" loaded and verified.');
         }
       }
     } catch (e) {
@@ -170,21 +148,14 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         _restorePreviewData = null;
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Invalid backup file: $e'),
-            backgroundColor: AppTheme.dangerRed,
-          ),
-        );
+        AppSnackBar.showError(context, message: 'Invalid backup file: $e');
       }
     }
   }
 
   Future<void> _restoreDatabase() async {
     if (_selectedRestoreContent == null || _restorePreviewData == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a valid backup file first')),
-      );
+      AppSnackBar.showWarning(context, message: 'Please select a valid backup file first');
       return;
     }
 
@@ -426,12 +397,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     if (confirm == true && mounted) {
       await provider.clearAllDummyData();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('All dummy records removed successfully! Database is now clean.'),
-            backgroundColor: AppTheme.successGreenDark,
-          ),
-        );
+        AppSnackBar.showSuccess(context, message: 'All dummy records removed successfully! Database is now clean.');
       }
     }
   }

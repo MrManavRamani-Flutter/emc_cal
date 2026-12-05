@@ -125,12 +125,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     provider.saveSettings(updated);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Settings saved successfully!'),
-        backgroundColor: AppTheme.successGreenDark,
-      ),
-    );
+    AppSnackBar.showSuccess(context, message: 'Settings saved successfully!');
   }
 
   void _applyCustomColor() {
@@ -140,12 +135,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     final parsed = AppTheme.parseColor(hex, const Color(0x00000000));
     if (parsed == const Color(0x00000000) && hex.length < 7) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid 6-character hex code (e.g. #2563EB)'),
-          backgroundColor: AppTheme.dangerRedDark,
-        ),
-      );
+      AppSnackBar.showError(context, message: 'Please enter a valid 6-character hex code (e.g. #2563EB)');
       return;
     }
 

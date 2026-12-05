@@ -115,9 +115,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     final target = provider.dashboardSelectedRecord;
 
     if (selectedCount == 0 && target == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a record to delete')),
-      );
+      AppSnackBar.showWarning(context, message: 'Please select a record to delete');
       return;
     }
 

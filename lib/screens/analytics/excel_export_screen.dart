@@ -11,6 +11,7 @@ import '../../data/excel_exporter.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/app_list_card.dart';
 
+import '../../widgets/app_snack_bar.dart';
 class ExcelExportScreen extends StatefulWidget {
   const ExcelExportScreen({super.key});
 
@@ -81,12 +82,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
     }).toList();
 
     if (list.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No records match the selected date range and machine filter.'),
-          backgroundColor: AppTheme.dangerRed,
-        ),
-      );
+      AppSnackBar.showError(context, message: 'No records match the selected date range and machine filter.');
       return;
     }
 
@@ -149,9 +145,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
       });
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Export failed: $e'), backgroundColor: AppTheme.dangerRed),
-        );
+        AppSnackBar.showError(context, message: 'Export failed: $e');
       }
     } finally {
       setState(() => _isExporting = false);

@@ -258,9 +258,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
 
   void _removeItem(int index) {
     if (_items.length <= 1) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppStrings.t(context.read<ProductionProvider>().settings.appLanguage, en: 'At least 1 product required in challan', gu: 'ચલાનમાં ઓછામાં ઓછી ૧ પ્રોડક્ટ હોવી જરૂરી છે', hi: 'चालान में कम से कम 1 उत्पाद होना आवश्यक है'))),
-      );
+      AppSnackBar.showError(context, message: AppStrings.t(context.read<ProductionProvider>().settings.appLanguage, en: 'At least 1 product required in challan', gu: 'ચલાનમાં ઓછામાં ઓછી ૧ પ્રોડક્ટ હોવી જરૂરી છે', hi: 'चालान में कम से कम 1 उत्पाद होना आवश्यक है'));
       return;
     }
     setState(() {
@@ -434,12 +432,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
         _scanProgress = 0.0;
         _scanStageLabel = '';
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Could not scan image: $e'),
-          backgroundColor: AppTheme.dangerRedDark,
-        ),
-      );
+      AppSnackBar.showError(context, message: 'Could not scan image: $e');
     } finally {
       if (mounted && _isScanning) setState(() => _isScanning = false);
     }
@@ -543,55 +536,31 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
 
     final lang = context.read<ProductionProvider>().settings.appLanguage;
     if (supplierName.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.t(
+      AppSnackBar.showError(context, message: AppStrings.t(
               lang,
               en: 'Please select a Supplier / Vendor first! Products depend on a supplier.',
               gu: 'કૃપા કરીને પહેલા સપ્લાયર / પાર્ટી પસંદ કરો!',
               hi: 'कृपया पहले आपूर्तिकर्ता / पार्टी चुनें! हर उत्पाद के लिए सप्लायर ज़रूरी है।',
-            ),
-          ),
-          backgroundColor: AppTheme.dangerRedDark,
-        ),
-      );
+            ));
       return;
     }
     if (_items.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppStrings.t(lang, en: 'Please add at least 1 item', gu: 'કૃપા કરીને ઓછામાં ઓછી ૧ પ્રોડક્ટ ઉમેરો', hi: 'कृपया कम से कम 1 उत्पाद जोड़ें'))),
-      );
+      AppSnackBar.showWarning(context, message: AppStrings.t(lang, en: 'Please add at least 1 item', gu: 'કૃપા કરીને ઓછામાં ઓછી ૧ પ્રોડક્ટ ઉમેરો', hi: 'कृपया कम से कम 1 उत्पाद जोड़ें'));
       return;
     }
 
     for (int i = 0; i < _items.length; i++) {
       final it = _items[i];
       if (it.productNameCtrl.text.trim().isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.t(lang, en: 'Item #${i + 1}: Product name is required', gu: 'આઈટમ #${i + 1}: પ્રોડક્ટ નું નામ દાખલ કરો', hi: 'आइटम #${i + 1}: उत्पाद का नाम आवश्यक है')),
-            backgroundColor: AppTheme.dangerRedDark,
-          ),
-        );
+        AppSnackBar.showError(context, message: AppStrings.t(lang, en: 'Item #${i + 1}: Product name is required', gu: 'આઈટમ #${i + 1}: પ્રોડક્ટ નું નામ દાખલ કરો', hi: 'आइटम #${i + 1}: उत्पाद का नाम आवश्यक है'));
         return;
       }
       if (it.qty <= 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.t(lang, en: 'Item #${i + 1} (${it.productNameCtrl.text.trim()}): Qty must be > 0', gu: 'આઈટમ #${i + 1} (${it.productNameCtrl.text.trim()}): જથ્થો 0 થી વધુ હોવો જોઈએ', hi: 'आइटम #${i + 1} (${it.productNameCtrl.text.trim()}): मात्रा 0 से अधिक होनी चाहिए')),
-            backgroundColor: AppTheme.dangerRedDark,
-          ),
-        );
+        AppSnackBar.showError(context, message: AppStrings.t(lang, en: 'Item #${i + 1} (${it.productNameCtrl.text.trim()}): Qty must be > 0', gu: 'આઈટમ #${i + 1} (${it.productNameCtrl.text.trim()}): જથ્થો 0 થી વધુ હોવો જોઈએ', hi: 'आइटम #${i + 1} (${it.productNameCtrl.text.trim()}): मात्रा 0 से अधिक होनी चाहिए'));
         return;
       }
       if (it.rate < 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.t(lang, en: 'Item #${i + 1}: Valid rate is required', gu: 'આઈટમ #${i + 1}: ભાવ (Rate) યોગ્ય હોવો જોઈએ', hi: 'आइटम #${i + 1}: सही दर आवश्यक है')),
-            backgroundColor: AppTheme.dangerRedDark,
-          ),
-        );
+        AppSnackBar.showError(context, message: AppStrings.t(lang, en: 'Item #${i + 1}: Valid rate is required', gu: 'આઈટમ #${i + 1}: ભાવ (Rate) યોગ્ય હોવો જોઈએ', hi: 'आइटम #${i + 1}: सही दर आवश्यक है'));
         return;
       }
     }
@@ -713,18 +682,11 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
       } else if (Navigator.of(context).canPop()) {
         Navigator.of(context).pop();
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.t(lang,
+      AppSnackBar.showWarning(context, message: AppStrings.t(lang,
               en: 'Challan #$challanNo (${_items.length} items, total: ₹${currencyFormatter.format(grandTotalBill)}) saved successfully!',
               gu: 'ચલાન #$challanNo (${_items.length} આઈટમ, કુલ બિલ: ₹${currencyFormatter.format(grandTotalBill)}) સફળતાપૂર્વક સાચવાઈ ગયું!',
               hi: 'चालान #$challanNo (${_items.length} आइटम, कुल: ₹${currencyFormatter.format(grandTotalBill)}) सफलतापूर्वक सहेजा गया!',
-            ),
-          ),
-          backgroundColor: AppTheme.successGreenDark,
-        ),
-      );
+            ));
     }
   }
 

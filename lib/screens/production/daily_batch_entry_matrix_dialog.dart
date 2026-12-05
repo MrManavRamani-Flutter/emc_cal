@@ -268,6 +268,38 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
       return;
     }
 
+    final duplicates = recordsToSave.where((nr) => provider.allRecords.any((er) =>
+        er.date.year == nr.date.year &&
+        er.date.month == nr.date.month &&
+        er.date.day == nr.date.day &&
+        er.accountName.toLowerCase() == nr.accountName.toLowerCase() &&
+        er.machineNo == nr.machineNo &&
+        er.shift.toLowerCase() == nr.shift.toLowerCase())).toList();
+
+    if (duplicates.isNotEmpty) {
+      final dupLabel = duplicates.map((d) => '${d.machineNo} (${d.shift})').join(', ');
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Duplicate Shift Entry Warning'),
+          content: Text(
+            'Entries already exist on ${DateFormat('dd-MM-yyyy').format(entryDate)} under $_selectedAccount for:\n$dupLabel\n\nSave anyway?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Save Anyway'),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true || !mounted) return;
+    }
+
     await provider.addBatchRecords(recordsToSave);
 
     if (!mounted) return;
@@ -540,6 +572,43 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                  ],
+                  if (_selectedShift == 'Both') ...[
+                    const SizedBox(width: 10),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        int copied = 0;
+                        for (final m in machines) {
+                          final dayKey = '${m.machineNo}|Day';
+                          final nightKey = '${m.machineNo}|Night';
+                          final dayStitch = _stitchControllers[dayKey]?.text.trim() ?? '';
+                          final nightStitch = _stitchControllers[nightKey]?.text.trim() ?? '';
+                          if (dayStitch.isNotEmpty && nightStitch.isEmpty) {
+                            _operatorSelections[nightKey] = _operatorSelections[dayKey] ?? '';
+                            _frameControllers[nightKey]?.text = _frameControllers[dayKey]?.text ?? '';
+                            _threadBreakControllers[nightKey]?.text = _threadBreakControllers[dayKey]?.text ?? '';
+                            _stitchControllers[nightKey]?.text = dayStitch;
+                            _designControllers[nightKey]?.text = _designControllers[dayKey]?.text ?? '';
+                            _embTimeControllers[nightKey]?.text = _embTimeControllers[dayKey]?.text ?? '';
+                            _noteControllers[nightKey]?.text = _noteControllers[dayKey]?.text ?? '';
+                            _headsControllers[nightKey]?.text = _headsControllers[dayKey]?.text ?? '';
+                            _rateControllers[nightKey]?.text = _rateControllers[dayKey]?.text ?? '';
+                            copied++;
+                          }
+                        }
+                        setState(() {});
+                        AppSnackBar.showInfo(
+                          context,
+                          title: 'Copied Day → Night',
+                          message: copied > 0 ? 'Copied $copied Day row(s) into empty Night rows.' : 'No empty Night rows with Day data to copy.',
+                        );
+                      },
+                      icon: const Icon(Icons.copy_all_rounded, size: 15),
+                      label: const Text('Copy Day → Night', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                       ),
                     ),
                   ],

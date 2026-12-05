@@ -49,10 +49,10 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   }
 
   void _openAddEmployeeDialog([EmployeeModel? employee]) async {
-    final result = await showDialog<EmployeeModel>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AddEditEmployeeDialog(employee: employee),
+    final result = await Navigator.of(context).push<EmployeeModel>(
+      MaterialPageRoute(
+        builder: (context) => AddEditEmployeeDialog(employee: employee),
+      ),
     );
 
     if (result != null && mounted) {
@@ -61,32 +61,18 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       if (employee == null) {
         await provider.addEmployee(result);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                AppStrings.t(lang,
+          AppSnackBar.showSuccess(context, message: AppStrings.t(lang,
                     en: 'Employee "${result.name}" added successfully!',
                     gu: 'કર્મચારી "${result.name}" સફળતાપૂર્વક ઉમેરાયા!',
-                    hi: 'कर्मचारी "${result.name}" सफलतापूर्वक जोड़ा गया!'),
-              ),
-              backgroundColor: const Color(0xFF059669),
-            ),
-          );
+                    hi: 'कर्मचारी "${result.name}" सफलतापूर्वक जोड़ा गया!'));
         }
       } else {
         await provider.updateEmployee(result);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                AppStrings.t(lang,
+          AppSnackBar.showInfo(context, message: AppStrings.t(lang,
                     en: 'Employee "${result.name}" updated successfully!',
                     gu: 'કર્મચારી "${result.name}" ની વિગત અપડેટ થઈ!',
-                    hi: 'कर्मचारी "${result.name}" का विवरण अपडेट हो गया!'),
-              ),
-              backgroundColor: const Color(0xFF2563EB),
-            ),
-          );
+                    hi: 'कर्मचारी "${result.name}" का विवरण अपडेट हो गया!'));
         }
       }
     }
@@ -96,17 +82,10 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     final provider = context.read<ProductionProvider>();
     final lang = provider.settings.appLanguage;
     if (provider.employees.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.t(lang,
+      AppSnackBar.showError(context, message: AppStrings.t(lang,
                 en: 'Please add an employee first',
                 gu: 'પહેલાં કર્મચારી ઉમેરો',
-                hi: 'कृपया पहले एक कर्मचारी जोड़ें'),
-          ),
-          backgroundColor: const Color(0xFFDC2626),
-        ),
-      );
+                hi: 'कृपया पहले एक कर्मचारी जोड़ें'));
       return;
     }
 
@@ -115,30 +94,23 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         ? provider.getEmployeeTotalUpad(targetEmp.id!, unsettledOnly: true)
         : 0.0;
 
-    final result = await showDialog<EmployeeUpadModel>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AddUpadDialog(
-        employees: provider.employees,
-        preselectedEmployee: preselected,
-        currentPendingUpad: currentUpad,
+    final result = await Navigator.of(context).push<EmployeeUpadModel>(
+      MaterialPageRoute(
+        builder: (context) => AddUpadDialog(
+          employees: provider.employees,
+          preselectedEmployee: preselected,
+          currentPendingUpad: currentUpad,
+        ),
       ),
     );
 
     if (result != null && mounted) {
       await provider.addEmployeeUpad(result);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.t(lang,
+        AppSnackBar.showSuccess(context, message: AppStrings.t(lang,
                   en: 'Advance of ₹${result.amount.toStringAsFixed(0)} recorded for ${result.employeeName}!',
                   gu: '₹${result.amount.toStringAsFixed(0)} નો ઉપાડ ${result.employeeName} ના ખાતામાં નોંધાયો!',
-                  hi: '₹${result.amount.toStringAsFixed(0)} का अग्रिम ${result.employeeName} के खाते में दर्ज हुआ!'),
-            ),
-            backgroundColor: const Color(0xFF059669),
-          ),
-        );
+                  hi: '₹${result.amount.toStringAsFixed(0)} का अग्रिम ${result.employeeName} के खाते में दर्ज हुआ!'));
       }
     }
   }

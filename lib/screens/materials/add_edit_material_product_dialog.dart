@@ -102,16 +102,9 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
         Navigator.of(context).pop(product);
       }
       final lang = context.read<ProductionProvider>().settings.appLanguage;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            widget.initialProduct == null
+      AppSnackBar.showSuccess(context, message: widget.initialProduct == null
                 ? AppStrings.t(lang, en: 'New product master added successfully!', gu: 'નવું પ્રોડક્ટ માસ્ટર સફળતાપૂર્વક ઉમેરાઈ ગયું!', hi: 'नया उत्पाद मास्टर सफलतापूर्वक जोड़ा गया!')
-                : AppStrings.t(lang, en: 'Product master updated successfully!', gu: 'પ્રોડક્ટ માસ્ટર અપડેટ થઈ ગયું!', hi: 'उत्पाद मास्टर अपडेट हो गया!'),
-          ),
-          backgroundColor: AppTheme.successGreenDark,
-        ),
-      );
+                : AppStrings.t(lang, en: 'Product master updated successfully!', gu: 'પ્રોડક્ટ માસ્ટર અપડેટ થઈ ગયું!', hi: 'उत्पाद मास्टर अपडेट हो गया!'));
     }
   }
 

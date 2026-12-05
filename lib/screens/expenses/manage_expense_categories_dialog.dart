@@ -6,6 +6,7 @@ import '../../models/expense_model.dart';
 import '../../models/settings_model.dart';
 import '../../providers/production_provider.dart';
 
+import '../../widgets/app_snack_bar.dart';
 class ManageExpenseCategoriesDialog extends StatefulWidget {
   const ManageExpenseCategoriesDialog({super.key});
 
@@ -30,30 +31,20 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
 
     final upperKey = text.toUpperCase().replaceAll(' ', '_');
     if (provider.expenseCategories.any((c) => c.trim().toUpperCase() == upperKey || c.trim().toUpperCase() == text.toUpperCase())) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.t(lang,
+      AppSnackBar.showError(context, message: AppStrings.t(lang,
               en: 'Category "$text" already exists!',
               gu: 'કેટેગરી "$text" પહેલેથી અસ્તિત્વમાં છે!',
-              hi: 'श्रेणी "$text" पहले से मौजूद है!')),
-          backgroundColor: const Color(0xFFDC2626),
-        ),
-      );
+              hi: 'श्रेणी "$text" पहले से मौजूद है!'));
       return;
     }
 
     await provider.addExpenseCategory(upperKey);
     _newCategoryController.clear();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.t(lang,
+      AppSnackBar.showSuccess(context, message: AppStrings.t(lang,
               en: 'New expense category "$text" added successfully!',
               gu: 'નવી ખર્ચ કેટેગરી "$text" સફળતાપૂર્વક ઉમેરાઈ!',
-              hi: 'नई खर्च श्रेणी "$text" सफलतापूर्वक जोड़ी गई!')),
-          backgroundColor: const Color(0xFF059669),
-        ),
-      );
+              hi: 'नई खर्च श्रेणी "$text" सफलतापूर्वक जोड़ी गई!'));
     }
   }
 

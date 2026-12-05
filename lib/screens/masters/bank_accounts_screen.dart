@@ -7,6 +7,7 @@ import '../../providers/production_provider.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 import '../../widgets/widgets.dart';
 
+import '../../widgets/app_snack_bar.dart';
 /// Dedicated screen to manage Bank & UPI accounts (Bank Name, Holder Name, Account No, UPI ID).
 /// Selected accounts appear in Payment Mode dropdowns across Expenses & Payments.
 class BankAccountsScreen extends StatefulWidget {
@@ -19,7 +20,6 @@ class BankAccountsScreen extends StatefulWidget {
 class _BankAccountsScreenState extends State<BankAccountsScreen> {
   void _openAddEditDialog([BankAccountModel? existing]) {
     final isEdit = existing != null;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final formKey = GlobalKey<FormState>();
 
     final bankNameCtrl = TextEditingController(text: existing?.bankName ?? '');
@@ -28,12 +28,11 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
     final upiCtrl = TextEditingController(text: existing?.upiId ?? '');
     bool isActive = existing?.isActive ?? true;
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          Future<void> submitBank() async {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            Future<void> submitBank() async {
             if (formKey.currentState?.validate() != true) return;
             final provider = context.read<ProductionProvider>();
             final bank = BankAccountModel(
@@ -52,36 +51,50 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
               await provider.addBankAccount(bank);
             }
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    isEdit
+              AppSnackBar.showSuccess(context, message: isEdit
                         ? 'Bank account "${bank.bankName}" updated!'
-                        : 'Bank account "${bank.bankName}" added!',
-                  ),
-                  backgroundColor: const Color(0xFF059669),
-                ),
-              );
+                        : 'Bank account "${bank.bankName}" added!');
             }
           }
 
           return KeyboardDialogShortcuts(
             onCancel: () => Navigator.of(ctx).pop(),
             onSubmit: submitBank,
-            child: AlertDialog(
-              backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              title: Row(
-                children: [
-                  const Icon(Icons.account_balance_rounded, color: AppTheme.primaryBlue, size: 22),
-                  const SizedBox(width: 10),
-                  Text(
-                    isEdit ? 'Edit Bank / UPI Account' : 'Add Bank / UPI Account',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                ],
+            child: Scaffold(
+              backgroundColor: AppTheme.cardBg(ctx),
+              appBar: AppBar(
+                backgroundColor: AppTheme.cardBg(ctx),
+                surfaceTintColor: Colors.transparent,
+                elevation: 0,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  tooltip: 'Back (Esc)',
+                  onPressed: () => Navigator.of(ctx).pop(),
+                ),
+                title: Row(
+                  children: [
+                    const Icon(Icons.account_balance_rounded, color: AppTheme.primaryBlue, size: 22),
+                    const SizedBox(width: 10),
+                    Text(
+                      isEdit ? 'Edit Bank / UPI Account' : 'Add Bank / UPI Account',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                bottom: PreferredSize(
+                  preferredSize: const Size.fromHeight(1),
+                  child: Divider(height: 1, color: AppTheme.border(ctx)),
+                ),
               ),
-              content: SizedBox(
+              body: SafeArea(
+                child: SizedBox.expand(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: SizedBox(
                 width: 520,
                 child: Form(
                   key: formKey,
@@ -158,24 +171,36 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
                   ),
                 ),
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
-                  child: const Text('Cancel (Esc)'),
-                ),
-                ElevatedButton.icon(
-                  onPressed: submitBank,
-                  icon: const Icon(Icons.check_rounded, size: 16),
-                  label: Text(isEdit ? 'Update Account' : 'Save Account'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryBlue,
-                    foregroundColor: Colors.white,
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              child: const Text('Cancel (Esc)'),
+                            ),
+                            const SizedBox(width: 10),
+                            ElevatedButton.icon(
+                              onPressed: submitBank,
+                              icon: const Icon(Icons.check_rounded, size: 16),
+                              label: Text(isEdit ? 'Update Account' : 'Save Account'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.primaryBlue,
+                                foregroundColor: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ],
+              ),
             ),
           );
         },
+      ),
       ),
     );
   }

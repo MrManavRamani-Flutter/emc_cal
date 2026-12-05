@@ -50,12 +50,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
               (m) => m.machineNo.toUpperCase() == machineNo && m.id != machine?.id,
             );
             if (duplicate) {
-              ScaffoldMessenger.of(ctx).showSnackBar(
-                SnackBar(
-                  content: Text('Machine No. "$machineNo" already exists!'),
-                  backgroundColor: AppTheme.dangerRed,
-                ),
-              );
+              AppSnackBar.showError(ctx, message: 'Machine No. "$machineNo" already exists!');
               return;
             }
             try {
@@ -77,12 +72,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
               if (ctx.mounted) Navigator.pop(ctx);
             } catch (e) {
               if (ctx.mounted) {
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  SnackBar(
-                    content: Text('Error saving machine: $e'),
-                    backgroundColor: AppTheme.dangerRed,
-                  ),
-                );
+                AppSnackBar.showError(ctx, message: 'Error saving machine: $e');
               }
             }
           }

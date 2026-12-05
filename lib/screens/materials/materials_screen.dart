@@ -165,9 +165,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     final provider = context.read<ProductionProvider>();
     final items = provider.getMaterialsForSupplier(supplierName);
     if (items.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No order records found for $supplierName.')),
-      );
+      AppSnackBar.showWarning(context, message: 'No order records found for $supplierName.');
       return;
     }
 
@@ -185,9 +183,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
       );
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error generating PDF: $e'), backgroundColor: Colors.red),
-        );
+        AppSnackBar.showError(context, message: 'Error generating PDF: $e');
       }
     }
   }
@@ -213,19 +209,11 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         supplierGst: supp?.gstNo,
       );
       if (mounted && savedPath != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Item PDF Challan opened in Preview! Saved to: $savedPath'),
-            backgroundColor: const Color(0xFF059669),
-            duration: const Duration(seconds: 4),
-          ),
-        );
+        AppSnackBar.showSuccess(context, message: 'Item PDF Challan opened in Preview! Saved to: $savedPath');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error generating item PDF: $e'), backgroundColor: Colors.red),
-        );
+        AppSnackBar.showError(context, message: 'Error generating item PDF: $e');
       }
     }
   }
@@ -235,9 +223,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     final provider = context.read<ProductionProvider>();
     final items = provider.getMaterialsForSupplier(supplierName);
     if (items.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No order records found for $supplierName.')),
-      );
+      AppSnackBar.showWarning(context, message: 'No order records found for $supplierName.');
       return;
     }
 
@@ -254,9 +240,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     );
 
     if (bytes == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to encode Excel file.'), backgroundColor: Colors.red),
-      );
+      AppSnackBar.showError(context, message: 'Failed to encode Excel file.');
       return;
     }
 
@@ -281,12 +265,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     }
 
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Excel Report exported for $supplierName.'),
-          backgroundColor: const Color(0xFF10B981),
-        ),
-      );
+      AppSnackBar.showSuccess(context, message: 'Excel Report exported for $supplierName.');
     }
   }
 
@@ -390,12 +369,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                   Navigator.of(ctx).pop();
                   await provider.updateChallanPaymentStatus(ch.challanNo, ch.supplierName, 'Paid');
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Challan #${ch.challanNo} marked as Paid to Supplier.'),
-                        backgroundColor: const Color(0xFF10B981),
-                      ),
-                    );
+                    AppSnackBar.showSuccess(context, message: 'Challan #${ch.challanNo} marked as Paid to Supplier.');
                   }
                 },
               ),
@@ -408,12 +382,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                   Navigator.of(ctx).pop();
                   await provider.updateChallanPaymentStatus(ch.challanNo, ch.supplierName, 'Pending');
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Challan #${ch.challanNo} marked as Payable / Pending.'),
-                        backgroundColor: const Color(0xFFEF4444),
-                      ),
-                    );
+                    AppSnackBar.showError(context, message: 'Challan #${ch.challanNo} marked as Payable / Pending.');
                   }
                 },
               ),
@@ -486,9 +455,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                   Navigator.of(ctx).pop();
                   await provider.updateMaterialItemPaymentStatus(item.id!, 'Paid');
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('${item.productName} marked as Paid to Supplier.'), backgroundColor: const Color(0xFF10B981)),
-                    );
+                    AppSnackBar.showSuccess(context, message: '${item.productName} marked as Paid to Supplier.');
                   }
                 },
               ),
@@ -501,9 +468,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                   Navigator.of(ctx).pop();
                   await provider.updateMaterialItemPaymentStatus(item.id!, 'Pending');
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('${item.productName} marked as Payable to Supplier.'), backgroundColor: const Color(0xFFEF4444)),
-                    );
+                    AppSnackBar.showError(context, message: '${item.productName} marked as Payable to Supplier.');
                   }
                 },
               ),
@@ -543,12 +508,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               Navigator.of(ctx).pop();
               await provider.updateSupplierAllPaymentStatus(supplierName, 'Paid');
               if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('All purchase bills for "$supplierName" marked as Paid to Supplier.'),
-                    backgroundColor: const Color(0xFF10B981),
-                  ),
-                );
+                AppSnackBar.showSuccess(context, message: 'All purchase bills for "$supplierName" marked as Paid to Supplier.');
               }
             },
             child: Text(AppStrings.t(lang, en: 'Yes, Mark Paid to Supplier', gu: 'હા, ચૂકતે કરો', hi: 'हाँ, भुगतान चिह्नित करें')),

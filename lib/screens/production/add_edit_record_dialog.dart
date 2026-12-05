@@ -130,9 +130,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
   Future<void> _submitForm({bool addNext = false}) async {
     if (!AppSnackBar.validateFormOrShowError(context, _formKey)) return;
     if (_selectedMachine == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select or register a machine first')),
-      );
+      AppSnackBar.showWarning(context, message: 'Please select or register a machine first');
       return;
     }
 
@@ -156,6 +154,38 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     final effectiveHeads = provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst && _headMultiplier > 1.0
         ? (_parsedHeads / _headMultiplier).round().clamp(1, 999)
         : _parsedHeads;
+
+    if (!isEdit) {
+      final hasDuplicate = provider.allRecords.any((r) =>
+          r.date.year == entryDate.year &&
+          r.date.month == entryDate.month &&
+          r.date.day == entryDate.day &&
+          r.accountName.toLowerCase() == _selectedAccount.toLowerCase() &&
+          r.machineNo == _selectedMachine &&
+          r.shift.toLowerCase() == _selectedShift.toLowerCase());
+      if (hasDuplicate) {
+        final proceed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Duplicate Entry Warning'),
+            content: Text(
+              'An entry for $_selectedMachine ($_selectedShift) under $_selectedAccount on ${DateFormat('dd-MM-yyyy').format(entryDate)} already exists.\n\nDo you still want to save this entry?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text('Save Anyway'),
+              ),
+            ],
+          ),
+        );
+        if (proceed != true || !mounted) return;
+      }
+    }
 
     if (isEdit) {
       await provider.updateRecord(

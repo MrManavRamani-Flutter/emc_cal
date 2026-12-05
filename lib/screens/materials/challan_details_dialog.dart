@@ -139,19 +139,11 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
         supplierGst: supp?.gstNo,
       );
       if (context.mounted && savedPath != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('PDF Bill opened in Preview! Saved to: $savedPath'),
-            backgroundColor: const Color(0xFF059669),
-            duration: const Duration(seconds: 4),
-          ),
-        );
+        AppSnackBar.showSuccess(context, message: 'PDF Bill opened in Preview! Saved to: $savedPath');
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error generating PDF bill: $e'), backgroundColor: Colors.red),
-        );
+        AppSnackBar.showError(context, message: 'Error generating PDF bill: $e');
       }
     }
   }
@@ -176,19 +168,11 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
         supplierGst: supp?.gstNo,
       );
       if (context.mounted && savedPath != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Item PDF Challan opened in Preview! Saved to: $savedPath'),
-            backgroundColor: const Color(0xFF059669),
-            duration: const Duration(seconds: 4),
-          ),
-        );
+        AppSnackBar.showSuccess(context, message: 'Item PDF Challan opened in Preview! Saved to: $savedPath');
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error generating item PDF: $e'), backgroundColor: Colors.red),
-        );
+        AppSnackBar.showError(context, message: 'Error generating item PDF: $e');
       }
     }
   }
@@ -455,14 +439,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     paymentDate: paymentDate,
                   );
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Payment of ₹${payVal.toStringAsFixed(2)} recorded for Challan #${challan.challanNo}!',
-                        ),
-                        backgroundColor: const Color(0xFF059669),
-                      ),
-                    );
+                    AppSnackBar.showSuccess(context, message: 'Payment of ₹${payVal.toStringAsFixed(2)} recorded for Challan #${challan.challanNo}!');
                   }
                 },
                 style: ElevatedButton.styleFrom(

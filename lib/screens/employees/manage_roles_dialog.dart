@@ -5,6 +5,7 @@ import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
 import '../../providers/production_provider.dart';
 
+import '../../widgets/app_snack_bar.dart';
 class UpperCaseTextFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
@@ -41,30 +42,20 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
     if (text.isEmpty) return;
 
     if (provider.employeeRoles.any((r) => r.trim().toUpperCase() == text)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.t(lang,
+      AppSnackBar.showError(context, message: AppStrings.t(lang,
               en: 'Role "$text" already exists!',
               gu: 'રોલ "$text" પહેલેથી અસ્તિત્વમાં છે!',
-              hi: 'भूमिका "$text" पहले से मौजूद है!')),
-          backgroundColor: const Color(0xFFDC2626),
-        ),
-      );
+              hi: 'भूमिका "$text" पहले से मौजूद है!'));
       return;
     }
 
     await provider.addEmployeeRole(text);
     _newRoleController.clear();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.t(lang,
+      AppSnackBar.showSuccess(context, message: AppStrings.t(lang,
               en: 'New role "$text" added successfully!',
               gu: 'નવો રોલ "$text" સફળતાપૂર્વક ઉમેરાયો!',
-              hi: 'नई भूमिका "$text" सफलतापूर्वक जोड़ी गई!')),
-          backgroundColor: const Color(0xFF059669),
-        ),
-      );
+              hi: 'नई भूमिका "$text" सफलतापूर्वक जोड़ी गई!'));
     }
   }
 
@@ -142,15 +133,10 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
               final newName = editController.text.trim().toUpperCase();
               if (newName.isNotEmpty && newName != currentUpper) {
                 if (provider.employeeRoles.any((r) => r.trim().toUpperCase() == newName && r.trim().toUpperCase() != currentUpper)) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(AppStrings.t(lang,
+                  AppSnackBar.showError(context, message: AppStrings.t(lang,
                           en: 'Role "$newName" already exists!',
                           gu: 'રોલ "$newName" પહેલેથી અસ્તિત્વમાં છે!',
-                          hi: 'भूमिका "$newName" पहले से मौजूद है!')),
-                      backgroundColor: const Color(0xFFDC2626),
-                    ),
-                  );
+                          hi: 'भूमिका "$newName" पहले से मौजूद है!'));
                   return;
                 }
                 final messenger = ScaffoldMessenger.of(context);
@@ -224,12 +210,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
 
     await provider.deleteEmployeeRole(role);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.t(lang, en: 'Role "$role" removed.', gu: 'રોલ "$role" હટાવવામાં આવ્યો.', hi: 'भूमिका "$role" हटा दी गई।')),
-          backgroundColor: const Color(0xFF334155),
-        ),
-      );
+      AppSnackBar.showSuccess(context, message: AppStrings.t(lang, en: 'Role "$role" removed.', gu: 'રોલ "$role" હટાવવામાં આવ્યો.', hi: 'भूमिका "$role" हटा दी गई।'));
     }
   }
 
@@ -470,15 +451,10 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                     onPressed: () async {
                       await provider.resetEmployeeRolesToDefault();
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(AppStrings.t(lang,
+                        AppSnackBar.showSuccess(context, message: AppStrings.t(lang,
                                 en: 'Roles reset to defaults!',
                                 gu: 'રોલ ડિફૉલ્ટ લિસ્ટ પર રીસેટ થયા!',
-                                hi: 'भूमिकाएं डिफ़ॉल्ट पर रीसेट हुईं!')),
-                            backgroundColor: const Color(0xFF334155),
-                          ),
-                        );
+                                hi: 'भूमिकाएं डिफ़ॉल्ट पर रीसेट हुईं!'));
                       }
                     },
                     icon: const Icon(Icons.restore_rounded, size: 16),

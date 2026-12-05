@@ -10,6 +10,7 @@ import '../../models/customer_payment_model.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 
+import '../../widgets/app_snack_bar.dart';
 /// Full-screen dedicated Party / Customer Dashboard showing:
 /// - Total Orders Taken, Budget, Completed Qty, Pending/Remaining Qty & Delivery Deadlines
 /// - Completed Designs vs Pending Designs summary
@@ -116,16 +117,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
               await provider.addCustomerOrder(order);
             }
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    isEdit
+              AppSnackBar.showSuccess(context, message: isEdit
                         ? 'Order "${order.designNo}" updated!'
-                        : 'Order "${order.designNo}" added for ${widget.customer.name}!',
-                  ),
-                  backgroundColor: const Color(0xFF059669),
-                ),
-              );
+                        : 'Order "${order.designNo}" added for ${widget.customer.name}!');
             }
           }
 
@@ -412,12 +406,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
             Navigator.of(ctx).pop();
             await context.read<ProductionProvider>().addCustomerBill(bill);
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Bill ${bill.billNo} (₹${_currFmt.format(amt)}) created!'),
-                  backgroundColor: const Color(0xFF059669),
-                ),
-              );
+              AppSnackBar.showSuccess(context, message: 'Bill ${bill.billNo} (₹${_currFmt.format(amt)}) created!');
             }
           }
 
@@ -588,12 +577,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
               ),
             );
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Payment ₹${_currFmt.format(payVal)} recorded for ${bill.billNo}!'),
-                  backgroundColor: const Color(0xFF10B981),
-                ),
-              );
+              AppSnackBar.showSuccess(context, message: 'Payment ₹${_currFmt.format(payVal)} recorded for ${bill.billNo}!');
             }
           }
 
@@ -903,9 +887,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                           if (pendingBill != null) {
                             _openCollectPaymentDialog(pendingBill);
                           } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Create a bill first before recording payment.')),
-                            );
+                            AppSnackBar.showSuccess(context, message: 'Create a bill first before recording payment.');
                           }
                         },
                         icon: const Icon(Icons.payments_rounded, size: 16),

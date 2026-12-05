@@ -217,12 +217,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                     (a) => a.name.toLowerCase() == accName.toLowerCase() && a.id != account?.id,
                                   );
                                   if (isDuplicate) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('Account name "$accName" already exists!'),
-                                        backgroundColor: AppTheme.dangerRed,
-                                      ),
-                                    );
+                                    AppSnackBar.showError(context, message: 'Account name "$accName" already exists!');
                                     return;
                                   }
 
@@ -251,12 +246,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                     if (ctx.mounted) Navigator.pop(ctx);
                                   } catch (e) {
                                     if (mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text('Error saving account: $e'),
-                                          backgroundColor: AppTheme.dangerRed,
-                                        ),
-                                      );
+                                      AppSnackBar.showError(context, message: 'Error saving account: $e');
                                     }
                                   }
                                 }

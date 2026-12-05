@@ -8,6 +8,7 @@ import '../../models/deleted_record_item.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/app_svg_icon.dart';
 
+import '../../widgets/app_snack_bar.dart';
 class RecycleBinScreen extends StatefulWidget {
   const RecycleBinScreen({super.key});
 
@@ -793,20 +794,9 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
     final success = await provider.restoreDeletedRecord(item.id!);
     if (context.mounted) {
       if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('"${item.recordTitle}" successfully restored back!'),
-            backgroundColor: AppTheme.successGreenDark,
-            duration: const Duration(seconds: 2),
-          ),
-        );
+        AppSnackBar.showError(context, message: '"${item.recordTitle}" successfully restored back!');
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to restore record.'),
-            backgroundColor: AppTheme.dangerRed,
-          ),
-        );
+        AppSnackBar.showError(context, message: 'Failed to restore record.');
       }
     }
   }
@@ -854,13 +844,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
     if (confirm == true && item.id != null) {
       await provider.permanentlyDeleteRecord(item.id!);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('"${item.recordTitle}" permanently deleted.'),
-            backgroundColor: AppTheme.dangerRed,
-            duration: const Duration(seconds: 2),
-          ),
-        );
+        AppSnackBar.showError(context, message: '"${item.recordTitle}" permanently deleted.');
       }
     }
   }
@@ -905,12 +889,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
     if (confirm == true) {
       final restored = await provider.restoreAllDeletedRecords();
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Successfully restored $restored records back to active data!'),
-            backgroundColor: AppTheme.successGreenDark,
-          ),
-        );
+        AppSnackBar.showError(context, message: 'Successfully restored $restored records back to active data!');
       }
     }
   }
@@ -957,13 +936,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
     if (confirm == true) {
       await provider.emptyRecycleBin();
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Recycle Bin permanently emptied. Nothing is stored.'),
-            backgroundColor: AppTheme.dangerRed,
-            duration: Duration(seconds: 3),
-          ),
-        );
+        AppSnackBar.showError(context, message: 'Recycle Bin permanently emptied. Nothing is stored.');
       }
     }
   }

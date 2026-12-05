@@ -11,6 +11,7 @@ import '../../providers/production_provider.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 import 'manage_expense_categories_dialog.dart';
 
+import '../../widgets/app_snack_bar.dart';
 class ExpensesScreen extends StatefulWidget {
   const ExpensesScreen({super.key});
 
@@ -76,12 +77,11 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
     final formKey = GlobalKey<FormState>();
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          Future<void> submitExpense() async {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            Future<void> submitExpense() async {
             if (formKey.currentState?.validate() != true) return;
             final title = titleController.text.trim();
             final amount = double.tryParse(amountController.text.trim()) ?? 0.0;
@@ -126,53 +126,67 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             }
 
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    isEdit
+              AppSnackBar.showSuccess(context, message: isEdit
                         ? 'Expense "$title" updated successfully!'
-                        : 'Expense of ₹${amount.toStringAsFixed(2)} recorded!',
-                  ),
-                  backgroundColor: const Color(0xFF059669),
-                ),
-              );
+                        : 'Expense of ₹${amount.toStringAsFixed(2)} recorded!');
             }
           }
 
           return KeyboardDialogShortcuts(
             onCancel: () => Navigator.of(ctx).pop(),
             onSubmit: submitExpense,
-            child: AlertDialog(
-            backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEF4444).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(
-                    isEdit ? Icons.edit_note_rounded : Icons.add_circle_outline_rounded,
-                    color: const Color(0xFFEF4444),
-                    size: 22,
-                  ),
+            child: Scaffold(
+              backgroundColor: AppTheme.cardBg(ctx),
+              appBar: AppBar(
+                backgroundColor: AppTheme.cardBg(ctx),
+                surfaceTintColor: Colors.transparent,
+                elevation: 0,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  tooltip: 'Back (Esc)',
+                  onPressed: () => Navigator.of(ctx).pop(),
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  isEdit
-                      ? AppStrings.t(lang, en: 'Edit Expense Entry', gu: 'ખર્ચ સુધારો', hi: 'खर्च संपादित करें')
-                      : AppStrings.t(lang, en: 'Add Factory Expense', gu: 'નવો કારખાના ખર્ચ નોંધો', hi: 'नया कारखाना खर्च दर्ज करें'),
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
-                  ),
+                title: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        isEdit ? Icons.edit_note_rounded : Icons.add_circle_outline_rounded,
+                        color: const Color(0xFFEF4444),
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      isEdit
+                          ? AppStrings.t(lang, en: 'Edit Expense Entry', gu: 'ખર્ચ સુધારો', hi: 'खर्च संपादित करें')
+                          : AppStrings.t(lang, en: 'Add Factory Expense', gu: 'નવો કારખાના ખર્ચ નોંધો', hi: 'नया कारखाना खर्च दर्ज करें'),
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            content: SizedBox(
+                bottom: PreferredSize(
+                  preferredSize: const Size.fromHeight(1),
+                  child: Divider(height: 1, color: AppTheme.border(ctx)),
+                ),
+              ),
+              body: SafeArea(
+                child: SizedBox.expand(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: SizedBox(
               width: 580,
               child: Form(
                 key: formKey,
@@ -472,30 +486,42 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 ),
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
-              ),
-              ElevatedButton(
-                onPressed: submitExpense,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFEF4444),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
+                            ),
+                            const SizedBox(width: 10),
+                            ElevatedButton(
+                              onPressed: submitExpense,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFEF4444),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                              child: Text(
+                                isEdit
+                                    ? AppStrings.t(lang, en: 'Save Changes', gu: 'ફેરફાર સાચવો', hi: 'बदलाव सहेजें')
+                                    : AppStrings.t(lang, en: 'Record Expense', gu: 'ખર્ચ સાચવો', hi: 'खर्च दर्ज करें'),
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                child: Text(
-                  isEdit
-                      ? AppStrings.t(lang, en: 'Save Changes', gu: 'ફેરફાર સાચવો', hi: 'बदलाव सहेजें')
-                      : AppStrings.t(lang, en: 'Record Expense', gu: 'ખર્ચ સાચવો', hi: 'खर्च दर्ज करें'),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
               ),
-            ],
-          ),
+            ),
           );
         },
+      ),
       ),
     );
   }
@@ -600,13 +626,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       _currentPage = 1;
     });
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('All filters cleared! Showing all records.'),
-          duration: Duration(seconds: 2),
-          backgroundColor: Color(0xFF6366F1),
-        ),
-      );
+      AppSnackBar.showError(context, message: 'All filters cleared! Showing all records.');
     }
   }
 
@@ -821,12 +841,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
   }) async {
     if (filtered.isEmpty) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No expenses to export! Please select at least one category.'),
-            backgroundColor: Colors.orange,
-          ),
-        );
+        AppSnackBar.showWarning(context, message: 'No expenses to export! Please select at least one category.');
       }
       return;
     }
@@ -848,23 +863,13 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       );
 
       if (mounted && savedPath != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              isGrouped
+        AppSnackBar.showSuccess(context, message: isGrouped
                   ? 'Grouped Category PDF Report opened in Preview! Saved: $savedPath'
-                  : 'Itemized Expense Register PDF opened in Preview! Saved: $savedPath',
-            ),
-            backgroundColor: const Color(0xFF059669),
-            duration: const Duration(seconds: 4),
-          ),
-        );
+                  : 'Itemized Expense Register PDF opened in Preview! Saved: $savedPath');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error generating PDF report: $e'), backgroundColor: Colors.red),
-        );
+        AppSnackBar.showError(context, message: 'Error generating PDF report: $e');
       }
     }
   }

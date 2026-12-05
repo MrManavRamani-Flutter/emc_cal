@@ -11,6 +11,7 @@ import '../core/localization/app_strings.dart';
 import '../providers/production_provider.dart';
 import 'app_svg_icon.dart';
 
+import 'app_snack_bar.dart';
 /// Data model representing a printable voucher / slip
 class PrintSlipData {
   final String title;
@@ -228,29 +229,16 @@ Worker Sign / Thumb        Authorized Manager
 
       await launchUrl(uri);
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.t(
+        AppSnackBar.showWarning(context, message: AppStrings.t(
                 lang,
                 en: 'Print voucher opened in browser. Select your printer to print.',
                 gu: 'પ્રિન્ટ વાઉચર બ્રાઉઝરમાં ખૂલ્યું છે. પ્રિન્ટર પસંદ કરી પ્રિન્ટ કરો.',
                 hi: 'प्रिंट वाउचर ब्राउज़र में खुल गया है। प्रिंटर चुनकर प्रिंट करें।',
-              ),
-            ),
-            backgroundColor: const Color(0xFF059669),
-            duration: const Duration(seconds: 3),
-          ),
-        );
+              ));
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${AppStrings.t(lang, en: 'Print error:', gu: 'પ્રિન્ટ એરર:', hi: 'प्रिंट त्रुटि:')} $e'),
-            backgroundColor: AppTheme.dangerRed,
-          ),
-        );
+        AppSnackBar.showError(context, message: '${AppStrings.t(lang, en: 'Print error:', gu: 'પ્રિન્ટ એરર:', hi: 'प्रिंट त्रुटि:')} $e');
       }
     }
   }
@@ -258,20 +246,12 @@ Worker Sign / Thumb        Authorized Manager
   void _handleCopyText(BuildContext context) {
     final lang = context.read<ProductionProvider>().settings.appLanguage;
     Clipboard.setData(ClipboardData(text: generateTextReceipt(data)));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          AppStrings.t(
+    AppSnackBar.showSuccess(context, message: AppStrings.t(
             lang,
             en: 'Full slip text receipt copied to clipboard!',
             gu: 'સ્લિપની સંપૂર્ણ ટેક્સ્ટ રસીદ ક્લિપબોર્ડ પર કોપી થઈ ગઈ છે!',
             hi: 'पर्ची की पूरी रसीद क्लिपबोर्ड पर कॉपी हो गई है!',
-          ),
-        ),
-        backgroundColor: const Color(0xFF16A34A),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+          ));
   }
 
   @override

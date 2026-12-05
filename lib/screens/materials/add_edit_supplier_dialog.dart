@@ -89,9 +89,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
   void _addCatalogItem() {
     final prodName = _draftProductNameCtrl.text.trim().toUpperCase();
     if (prodName.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select or enter a product name.')),
-      );
+      AppSnackBar.showWarning(context, message: 'Please select or enter a product name.');
       return;
     }
 
@@ -168,10 +166,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
         Navigator.of(context).pop(supplier);
       }
       final lang = provider.settings.appLanguage;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            widget.initialSupplier == null
+      AppSnackBar.showSuccess(context, message: widget.initialSupplier == null
                 ? AppStrings.t(lang,
                     en: 'Supplier added successfully!',
                     gu: 'સપ્લાયર સફળતાપૂર્વક ઉમેરાઈ ગયો!',
@@ -179,11 +174,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                 : AppStrings.t(lang,
                     en: 'Supplier updated successfully!',
                     gu: 'સપ્લાયર અપડેટ થઈ ગયો!',
-                    hi: 'आपूर्तिकर्ता अपडेट हो गया!'),
-          ),
-          backgroundColor: AppTheme.successGreenDark,
-        ),
-      );
+                    hi: 'आपूर्तिकर्ता अपडेट हो गया!'));
     }
   }
 

@@ -164,9 +164,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     final target = singleTarget ?? provider.entrySelectedRecord;
 
     if (selectedCount == 0 && target == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a record to delete')),
-      );
+      AppSnackBar.showWarning(context, message: 'Please select a record to delete');
       return;
     }
 

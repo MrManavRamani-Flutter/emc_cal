@@ -9,6 +9,7 @@ import '../../core/whatsapp_service.dart';
 import '../../models/whatsapp_log_model.dart';
 import '../../providers/production_provider.dart';
 
+import '../../widgets/app_snack_bar.dart';
 /// Dialog to view, search, inspect, and resend historical WhatsApp messages
 /// sent to employees (Upad receipts, Khata statements, etc.).
 class WhatsAppHistoryDialog extends StatefulWidget {
@@ -788,16 +789,10 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
               label: Text(AppStrings.t(lang, en: 'Copy Message', gu: 'મેસેજ કોપી કરો', hi: 'संदेश कॉपी करें')),
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: log.message));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(AppStrings.t(lang,
+                AppSnackBar.showSuccess(context, message: AppStrings.t(lang,
                         en: 'Message copied to clipboard',
                         gu: 'મેસેજ ક્લિપબોર્ડ પર કોપી થઈ ગયો છે',
-                        hi: 'संदेश क्लिपबोर्ड पर कॉपी हो गया है')),
-                    backgroundColor: const Color(0xFF16A34A),
-                    duration: const Duration(seconds: 2),
-                  ),
-                );
+                        hi: 'संदेश क्लिपबोर्ड पर कॉपी हो गया है'));
               },
             ),
             FilledButton.icon(
@@ -828,15 +823,10 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
       message: log.message,
     );
     if (mounted && !launched) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppStrings.t(lang,
+      AppSnackBar.showError(context, message: AppStrings.t(lang,
               en: 'Could not open WhatsApp',
               gu: 'WhatsApp ખોલી શકાયું નથી',
-              hi: 'WhatsApp नहीं खोला जा सका')),
-          backgroundColor: const Color(0xFFDC2626),
-        ),
-      );
+              hi: 'WhatsApp नहीं खोला जा सका'));
     }
   }
 

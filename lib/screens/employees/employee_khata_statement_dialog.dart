@@ -34,13 +34,13 @@ class _EmployeeKhataStatementDialogState extends State<EmployeeKhataStatementDia
 
   void _openAddUpad(EmployeeModel employee, double pendingUpad) async {
     final provider = context.read<ProductionProvider>();
-    final result = await showDialog<EmployeeUpadModel>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AddUpadDialog(
-        employees: [employee],
-        preselectedEmployee: employee,
-        currentPendingUpad: pendingUpad,
+    final result = await Navigator.of(context).push<EmployeeUpadModel>(
+      MaterialPageRoute(
+        builder: (ctx) => AddUpadDialog(
+          employees: [employee],
+          preselectedEmployee: employee,
+          currentPendingUpad: pendingUpad,
+        ),
       ),
     );
 

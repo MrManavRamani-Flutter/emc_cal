@@ -12,6 +12,7 @@ import '../../providers/production_provider.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 import 'customer_detail_screen.dart';
 
+import '../../widgets/app_snack_bar.dart';
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
 
@@ -91,14 +92,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
           }
 
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  isEdit ? 'Customer "$name" updated!' : 'Customer "$name" added successfully!',
-                ),
-                backgroundColor: const Color(0xFF059669),
-              ),
-            );
+            AppSnackBar.showSuccess(context, message: isEdit ? 'Customer "$name" updated!' : 'Customer "$name" added successfully!');
           }
         }
 
@@ -274,12 +268,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
 
     final customers = provider.customers;
     if (customers.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please add at least one customer first.'),
-          backgroundColor: Color(0xFFEF4444),
-        ),
-      );
+      AppSnackBar.showError(context, message: 'Please add at least one customer first.');
       _openAddCustomerDialog();
       return;
     }
@@ -649,12 +638,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                               await provider.addCustomerBill(bill);
 
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('Customer Bill "$billNo" for ₹${totalAmtVal.toStringAsFixed(2)} created! Status: ${bill.paymentStatus.toUpperCase()} (Due: ₹${bill.remainingAmount.toStringAsFixed(2)})'),
-                                    backgroundColor: const Color(0xFF059669),
-                                  ),
-                                );
+                                AppSnackBar.showSuccess(context, message: 'Customer Bill "$billNo" for ₹${totalAmtVal.toStringAsFixed(2)} created! Status: ${bill.paymentStatus.toUpperCase()} (Due: ₹${bill.remainingAmount.toStringAsFixed(2)})');
                               }
                             },
                             style: ElevatedButton.styleFrom(
@@ -1016,12 +1000,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                               await provider.updateCustomerBill(updated);
 
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('Bill #$billNo updated! Status: ${updated.paymentStatus.toUpperCase()} (Due: ₹${updated.remainingAmount.toStringAsFixed(2)})'),
-                                    backgroundColor: const Color(0xFF059669),
-                                  ),
-                                );
+                                AppSnackBar.showWarning(context, message: 'Bill #$billNo updated! Status: ${updated.paymentStatus.toUpperCase()} (Due: ₹${updated.remainingAmount.toStringAsFixed(2)})');
                               }
                             },
                             style: ElevatedButton.styleFrom(
@@ -1418,12 +1397,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   await provider.recordCustomerPayment(payment);
 
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Payment of ₹${payVal.toStringAsFixed(2)} collected from ${bill.customerName}!'),
-                        backgroundColor: const Color(0xFF059669),
-                      ),
-                    );
+                    AppSnackBar.showSuccess(context, message: 'Payment of ₹${payVal.toStringAsFixed(2)} collected from ${bill.customerName}!');
                   }
                 },
                 style: ElevatedButton.styleFrom(
@@ -1454,9 +1428,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
     final unpaidBills = allBills.where((b) => !b.isPaid).toList();
 
     if (allBills.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No bills found. Create a bill first.')),
-      );
+      AppSnackBar.showWarning(context, message: 'No bills found. Create a bill first.');
       return;
     }
 
@@ -1614,12 +1586,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
     if (confirm == true && cust.id != null) {
       await provider.deleteCustomer(cust.id!);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Customer "${cust.name}" deleted.'),
-            backgroundColor: const Color(0xFF334155),
-          ),
-        );
+        AppSnackBar.showSuccess(context, message: 'Customer "${cust.name}" deleted.');
       }
     }
   }
@@ -1652,12 +1619,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
     if (confirm == true && bill.id != null) {
       await provider.deleteCustomerBill(bill.id!);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Bill #${bill.billNo} deleted.'),
-            backgroundColor: const Color(0xFF334155),
-          ),
-        );
+        AppSnackBar.showSuccess(context, message: 'Bill #${bill.billNo} deleted.');
       }
     }
   }
@@ -2099,9 +2061,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             } else if (custBills.isNotEmpty) {
                               _openRecordCustomerPaymentDialog(custBills.first);
                             } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('No bills found for this customer. Create a bill first.')),
-                              );
+                              AppSnackBar.showWarning(context, message: 'No bills found for this customer. Create a bill first.');
                             }
                           },
                           icon: const Icon(Icons.payments_rounded, size: 14),
@@ -2580,12 +2540,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             if (confirm == true && p.id != null) {
                               await prov.deleteCustomerPayment(p.id!);
                               if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text('Receipt of ₹${p.amount.toStringAsFixed(2)} deleted. Bill status updated.'),
-                                    backgroundColor: const Color(0xFF334155),
-                                  ),
-                                );
+                                AppSnackBar.showSuccess(context, message: 'Receipt of ₹${p.amount.toStringAsFixed(2)} deleted. Bill status updated.');
                               }
                             }
                           },
