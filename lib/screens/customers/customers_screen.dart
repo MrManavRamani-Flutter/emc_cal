@@ -106,7 +106,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
           onCancel: () => Navigator.of(ctx).pop(),
           onSubmit: submitCustomer,
           child: Scaffold(
-            backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+            backgroundColor: AppTheme.cardBg(ctx),
             appBar: AppBar(
               backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
               surfaceTintColor: Colors.transparent,
@@ -143,16 +143,9 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
               ),
             ),
             body: SafeArea(
-              child: Center(
-                child: Container(
-                  margin: const EdgeInsets.all(20),
-                  constraints: const BoxConstraints(maxWidth: 620),
+              child: SizedBox.expand(
+                child: Padding(
                   padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppTheme.darkCardBg : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppTheme.border(ctx)),
-                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -315,7 +308,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
           final dueAmt = (totalAmt - paidAmt).clamp(0.0, double.infinity);
 
           return Scaffold(
-            backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+            backgroundColor: AppTheme.cardBg(ctx),
             appBar: AppBar(
               backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
               surfaceTintColor: Colors.transparent,
@@ -346,16 +339,9 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
               ),
             ),
             body: SafeArea(
-              child: Center(
-                child: Container(
-                  margin: const EdgeInsets.all(20),
-                  constraints: const BoxConstraints(maxWidth: 680),
+              child: SizedBox.expand(
+                child: Padding(
                   padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppTheme.darkCardBg : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppTheme.border(ctx)),
-                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -718,7 +704,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
           final currentDue = (totalAmt - currentPaid).clamp(0.0, double.infinity);
 
           return Scaffold(
-            backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+            backgroundColor: AppTheme.cardBg(ctx),
             appBar: AppBar(
               backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
               surfaceTintColor: Colors.transparent,
@@ -760,16 +746,9 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
               ),
             ),
             body: SafeArea(
-              child: Center(
-                child: Container(
-                  margin: const EdgeInsets.all(20),
-                  constraints: const BoxConstraints(maxWidth: 680),
+              child: SizedBox.expand(
+                child: Padding(
                   padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: isDark ? AppTheme.darkCardBg : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppTheme.border(ctx)),
-                  ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,

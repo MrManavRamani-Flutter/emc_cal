@@ -91,7 +91,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
             onCancel: () => Navigator.pop(ctx),
             onSubmit: submitMachine,
             child: Scaffold(
-              backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+              backgroundColor: AppTheme.cardBg(ctx),
               appBar: AppBar(
                 backgroundColor: AppTheme.cardBg(ctx),
                 surfaceTintColor: Colors.transparent,
@@ -105,16 +105,9 @@ class _MachinesScreenState extends State<MachinesScreen> {
                 ),
               ),
               body: SafeArea(
-                child: Center(
-                  child: Container(
-                    margin: const EdgeInsets.all(20),
-                    constraints: const BoxConstraints(maxWidth: 560),
+                child: SizedBox.expand(
+                  child: Padding(
                     padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardBg(ctx),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.border(ctx)),
-                    ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,

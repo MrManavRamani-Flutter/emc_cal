@@ -133,7 +133,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
             onCancel: () => Navigator.of(ctx).pop(),
             onSubmit: submitOrder,
             child: Scaffold(
-              backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+              backgroundColor: AppTheme.cardBg(ctx),
               appBar: AppBar(
                 backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
                 surfaceTintColor: Colors.transparent,
@@ -153,16 +153,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                 ),
               ),
               body: SafeArea(
-                child: Center(
-                  child: Container(
-                    margin: const EdgeInsets.all(20),
-                    constraints: const BoxConstraints(maxWidth: 720),
+                child: SizedBox.expand(
+                  child: Padding(
                     padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: isDark ? AppTheme.darkCardBg : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.border(ctx)),
-                    ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -432,7 +425,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
             onCancel: () => Navigator.of(ctx).pop(),
             onSubmit: submitBill,
             child: Scaffold(
-              backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+              backgroundColor: AppTheme.cardBg(ctx),
               appBar: AppBar(
                 backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
                 surfaceTintColor: Colors.transparent,
@@ -443,16 +436,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                 title: Text('New Bill for ${widget.customer.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               ),
               body: SafeArea(
-                child: Center(
-                  child: Container(
-                    margin: const EdgeInsets.all(20),
-                    constraints: const BoxConstraints(maxWidth: 620),
+                child: SizedBox.expand(
+                  child: Padding(
                     padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: isDark ? AppTheme.darkCardBg : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppTheme.border(ctx)),
-                    ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,

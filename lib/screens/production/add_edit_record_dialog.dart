@@ -297,100 +297,87 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         },
       },
       child: FocusScope(
-        child: Dialog(
+        child: Scaffold(
           backgroundColor: AppTheme.cardBg(context),
-          surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(color: borderColor, width: 1),
-          ),
-          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-          child: Container(
-            width: 1220,
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: AppTheme.cardBg(context),
-              borderRadius: BorderRadius.circular(16),
+          appBar: AppBar(
+            backgroundColor: AppTheme.cardBg(context),
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_rounded),
+              tooltip: 'Back (Esc)',
+              onPressed: () => Navigator.of(context).pop(),
             ),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: isEdit
+                      ? AppSvgIcon.edit(color: accent, size: 18)
+                      : AppSvgIcon.add(color: accent, size: 18),
+                ),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          isEdit
+                              ? AppStrings.t(provider.settings.appLanguage, en: 'Edit Production Record', gu: 'પ્રોડક્શન રેકોર્ડ સુધારો', hi: 'उत्पादन रिकॉर्ड संपादित करें')
+                              : AppStrings.t(provider.settings.appLanguage, en: 'Add Production Record', gu: 'પ્રોડક્શન રેકોર્ડ ઉમેરો', hi: 'उत्पादन प्रविष्टि'),
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.textPrimary(context),
+                          ),
+                        ),
+                        if (isEdit && widget.existingRecord?.id != null) ...[
+                          const SizedBox(width: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: accent.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: accent.withValues(alpha: 0.3)),
+                            ),
+                            child: Text(
+                              'ID: #PR-${widget.existingRecord!.id}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: accent,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    Text(
+                      'Select Category/Khata and Machine, then enter stitch & rate data',
+                      style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(1),
+              child: Divider(height: 1, color: borderColor),
+            ),
+          ),
+          body: SafeArea(
             child: Form(
               key: _formKey,
               child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Header
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: accent.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: isEdit
-                                  ? AppSvgIcon.edit(color: accent, size: 20)
-                                  : AppSvgIcon.add(color: accent, size: 20),
-                            ),
-                            const SizedBox(width: 10),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      isEdit
-                                          ? AppStrings.t(provider.settings.appLanguage, en: 'Edit Production Record', gu: 'પ્રોડક્શન રેકોર્ડ સુધારો', hi: 'उत्पादन रिकॉर्ड संपादित करें')
-                                          : AppStrings.t(provider.settings.appLanguage, en: 'Add Production Record', gu: 'પ્રોડક્શન રેકોર્ડ ઉમેરો', hi: 'उत्पादन प्रविष्टि'),
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                        color: AppTheme.textPrimary(context),
-                                      ),
-                                    ),
-                                    if (isEdit && widget.existingRecord?.id != null) ...[
-                                      const SizedBox(width: 10),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                        decoration: BoxDecoration(
-                                          color: accent.withValues(alpha: 0.15),
-                                          borderRadius: BorderRadius.circular(6),
-                                          border: Border.all(color: accent.withValues(alpha: 0.3)),
-                                        ),
-                                        child: Text(
-                                          'ID: #PR-${widget.existingRecord!.id}',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.bold,
-                                            color: accent,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                Text(
-                                  'Select Category/Khata and Machine, then enter stitch & rate data',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppTheme.textMuted(context),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        IconButton(
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: Icon(Icons.close_rounded, size: 20, color: AppTheme.textMuted(context)),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-
                     // SECTION 1: NOTEBOOK HEADER BAR (Category | Machine | Date | Shift Day / Night)
                     Container(
                       padding: const EdgeInsets.all(14),
@@ -1101,8 +1088,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
             ),
           ),
         ),
-      ),
-    );
+        ),
+      );
   }
 }
 

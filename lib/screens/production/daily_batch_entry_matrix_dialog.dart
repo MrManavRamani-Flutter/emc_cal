@@ -267,16 +267,10 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
       onCancel: () => Navigator.of(context).pop(),
       onSubmit: _saveBatch,
       child: Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        backgroundColor: AppTheme.cardBg(context),
         body: SafeArea(
-          child: Container(
-            margin: const EdgeInsets.all(16),
+          child: Padding(
             padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: AppTheme.cardBg(context),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppTheme.border(context)),
-            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
