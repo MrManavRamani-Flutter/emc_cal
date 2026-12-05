@@ -37,10 +37,10 @@ class _MachinesScreenState extends State<MachinesScreen> {
     );
     bool isActive = machine?.isActive ?? true;
 
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) {
           Future<void> submitMachine() async {
             if (!AppSnackBar.validateFormOrShowError(ctx, formKey)) return;
             final provider = ctx.read<ProductionProvider>();
@@ -90,13 +90,36 @@ class _MachinesScreenState extends State<MachinesScreen> {
           return KeyboardDialogShortcuts(
             onCancel: () => Navigator.pop(ctx),
             onSubmit: submitMachine,
-            child: AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: Text(
-              machine == null ? 'Add Machine' : 'Edit Machine',
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-            ),
-            content: SizedBox(
+            child: Scaffold(
+              backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+              appBar: AppBar(
+                backgroundColor: AppTheme.cardBg(ctx),
+                surfaceTintColor: Colors.transparent,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  onPressed: () => Navigator.pop(ctx),
+                ),
+                title: Text(
+                  machine == null ? 'Add Machine' : 'Edit Machine',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                ),
+              ),
+              body: SafeArea(
+                child: Center(
+                  child: Container(
+                    margin: const EdgeInsets.all(20),
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: AppTheme.cardBg(ctx),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppTheme.border(ctx)),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
               width: 440,
               child: Form(
                 key: formKey,
@@ -153,24 +176,35 @@ class _MachinesScreenState extends State<MachinesScreen> {
                 ),
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.primaryBlue,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text('Cancel'),
+                            ),
+                            const SizedBox(width: 10),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.primaryBlue,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                              ),
+                              onPressed: submitMachine,
+                              child: const Text('Save Machine'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                onPressed: submitMachine,
-                child: const Text('Save Machine'),
               ),
-            ],
-          ),
+            ),
           );
         },
+      ),
       ),
     );
   }

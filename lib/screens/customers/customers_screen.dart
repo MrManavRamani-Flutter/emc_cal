@@ -62,10 +62,9 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
 
     final formKey = GlobalKey<FormState>();
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) {
         Future<void> submitCustomer() async {
           if (formKey.currentState?.validate() != true) return;
           final name = nameController.text.trim();
@@ -106,37 +105,60 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
         return KeyboardDialogShortcuts(
           onCancel: () => Navigator.of(ctx).pop(),
           onSubmit: submitCustomer,
-          child: AlertDialog(
-        backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: const Color(0xFF6366F1).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(8),
+          child: Scaffold(
+            backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+            appBar: AppBar(
+              backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
+              surfaceTintColor: Colors.transparent,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => Navigator.of(ctx).pop(),
               ),
-              child: Icon(
-                isEdit ? Icons.edit_rounded : Icons.person_add_rounded,
-                color: const Color(0xFF6366F1),
-                size: 22,
+              title: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF6366F1).withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      isEdit ? Icons.edit_rounded : Icons.person_add_rounded,
+                      color: const Color(0xFF6366F1),
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    isEdit
+                        ? AppStrings.t(lang, en: 'Edit Customer / Party', gu: 'ગ્રાહક વિગત સુધારો', hi: 'ग्राहक विवरण संपादित करें')
+                        : AppStrings.t(lang, en: 'Add New Customer / Party', gu: 'નવો ગ્રાહક / પાર્ટી ઉમેરો', hi: 'नया ग्राहक / पार्टी जोड़ें'),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 12),
-            Text(
-              isEdit
-                  ? AppStrings.t(lang, en: 'Edit Customer / Party', gu: 'ગ્રાહક વિગત સુધારો', hi: 'ग्राहक विवरण संपादित करें')
-                  : AppStrings.t(lang, en: 'Add New Customer / Party', gu: 'નવો ગ્રાહક / પાર્ટી ઉમેરો', hi: 'नया ग्राहक / पार्टी जोड़ें'),
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
-              ),
-            ),
-          ],
-        ),
-        content: SizedBox(
+            body: SafeArea(
+              child: Center(
+                child: Container(
+                  margin: const EdgeInsets.all(20),
+                  constraints: const BoxConstraints(maxWidth: 620),
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppTheme.darkCardBg : Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppTheme.border(ctx)),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Flexible(
+                        child: SizedBox(
           width: 440,
           child: Form(
             key: formKey,
@@ -213,30 +235,42 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
             ),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
-          ),
-          ElevatedButton(
-            onPressed: submitCustomer,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF6366F1),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
+                          ),
+                          const SizedBox(width: 10),
+                          ElevatedButton(
+                            onPressed: submitCustomer,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF6366F1),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            child: Text(
+                              isEdit
+                                  ? AppStrings.t(lang, en: 'Save Changes', gu: 'સાચવો', hi: 'सहेजें')
+                                  : AppStrings.t(lang, en: 'Add Customer', gu: 'ગ્રાહક ઉમેરો', hi: 'ग्राहक जोड़ें'),
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
-            child: Text(
-              isEdit
-                  ? AppStrings.t(lang, en: 'Save Changes', gu: 'સાચવો', hi: 'सहेजें')
-                  : AppStrings.t(lang, en: 'Add Customer', gu: 'ગ્રાહક ઉમેરો', hi: 'ग्राहक जोड़ें'),
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
           ),
-        ],
-      ),
         );
       },
+      ),
     );
   }
 
@@ -267,13 +301,12 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
 
     final formKey = GlobalKey<FormState>();
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          final totalAmt = double.tryParse(amountController.text.trim()) ?? 0.0;
-          double paidAmt = 0.0;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            final totalAmt = double.tryParse(amountController.text.trim()) ?? 0.0;
+            double paidAmt = 0.0;
           if (paymentOption == 'FULL') {
             paidAmt = totalAmt;
           } else if (paymentOption == 'PARTIAL') {
@@ -281,31 +314,54 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
           }
           final dueAmt = (totalAmt - paidAmt).clamp(0.0, double.infinity);
 
-          return AlertDialog(
-            backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
+          return Scaffold(
+            backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+            appBar: AppBar(
+              backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
+              surfaceTintColor: Colors.transparent,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => Navigator.of(ctx).pop(),
+              ),
+              title: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.receipt_rounded, color: Color(0xFF10B981), size: 20),
                   ),
-                  child: const Icon(Icons.receipt_rounded, color: Color(0xFF10B981), size: 22),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  AppStrings.t(lang, en: 'New Customer Bill / Invoice', gu: 'નવું ગ્રાહક બિલ બનાવો', hi: 'नया ग्राहक बिल बनाएं'),
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                  const SizedBox(width: 10),
+                  Text(
+                    AppStrings.t(lang, en: 'New Customer Bill / Invoice', gu: 'નવું ગ્રાહક બિલ બનાવો', hi: 'नया ग्राहक बिल बनाएं'),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            content: SizedBox(
+            body: SafeArea(
+              child: Center(
+                child: Container(
+                  margin: const EdgeInsets.all(20),
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppTheme.darkCardBg : Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppTheme.border(ctx)),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Flexible(
+                        child: SizedBox(
               width: 500,
               child: Form(
                 key: formKey,
@@ -569,61 +625,73 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                 ),
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'રદ્દ करें')),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  if (formKey.currentState?.validate() != true) return;
-                  final billNo = billNoController.text.trim();
-                  final totalAmtVal = double.tryParse(amountController.text.trim()) ?? 0.0;
-                  double initialPaid = 0.0;
-                  if (paymentOption == 'FULL') {
-                    initialPaid = totalAmtVal;
-                  } else if (paymentOption == 'PARTIAL') {
-                    initialPaid = (double.tryParse(advanceController.text.trim()) ?? 0.0).clamp(0.0, totalAmtVal);
-                  }
-                  final desc = descController.text.trim();
-
-                  Navigator.of(ctx).pop();
-
-                  final bill = CustomerBillModel(
-                    billNo: billNo,
-                    customerId: selectedCustomer.id!,
-                    customerName: selectedCustomer.name,
-                    date: billDate,
-                    totalAmount: totalAmtVal,
-                    paidAmount: initialPaid,
-                    notes: desc,
-                  );
-
-                  await provider.addCustomerBill(bill);
-
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Customer Bill "$billNo" for ₹${totalAmtVal.toStringAsFixed(2)} created! Status: ${bill.paymentStatus.toUpperCase()} (Due: ₹${bill.remainingAmount.toStringAsFixed(2)})'),
-                        backgroundColor: const Color(0xFF059669),
                       ),
-                    );
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF10B981),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                child: Text(
-                  AppStrings.t(lang, en: 'Create Bill', gu: 'બિલ બનાવો', hi: 'बिल बनाएं'),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'રદ્દ करें')),
+                          ),
+                          const SizedBox(width: 10),
+                          ElevatedButton(
+                            onPressed: () async {
+                              if (formKey.currentState?.validate() != true) return;
+                              final billNo = billNoController.text.trim();
+                              final totalAmtVal = double.tryParse(amountController.text.trim()) ?? 0.0;
+                              double initialPaid = 0.0;
+                              if (paymentOption == 'FULL') {
+                                initialPaid = totalAmtVal;
+                              } else if (paymentOption == 'PARTIAL') {
+                                initialPaid = (double.tryParse(advanceController.text.trim()) ?? 0.0).clamp(0.0, totalAmtVal);
+                              }
+                              final desc = descController.text.trim();
+
+                              Navigator.of(ctx).pop();
+
+                              final bill = CustomerBillModel(
+                                billNo: billNo,
+                                customerId: selectedCustomer.id!,
+                                customerName: selectedCustomer.name,
+                                date: billDate,
+                                totalAmount: totalAmtVal,
+                                paidAmount: initialPaid,
+                                notes: desc,
+                              );
+
+                              await provider.addCustomerBill(bill);
+
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Customer Bill "$billNo" for ₹${totalAmtVal.toStringAsFixed(2)} created! Status: ${bill.paymentStatus.toUpperCase()} (Due: ₹${bill.remainingAmount.toStringAsFixed(2)})'),
+                                    backgroundColor: const Color(0xFF059669),
+                                  ),
+                                );
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF10B981),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            child: Text(
+                              AppStrings.t(lang, en: 'Create Bill', gu: 'બિલ બનાવો', hi: 'बिल बनाएं'),
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
+            ),
           );
         },
+      ),
       ),
     );
   }
@@ -641,51 +709,73 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
 
     final formKey = GlobalKey<FormState>();
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          final totalAmt = double.tryParse(amountController.text.trim()) ?? 0.0;
-          final currentPaid = double.tryParse(paidAmountController.text.trim()) ?? 0.0;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            final totalAmt = double.tryParse(amountController.text.trim()) ?? 0.0;
+            final currentPaid = double.tryParse(paidAmountController.text.trim()) ?? 0.0;
           final currentDue = (totalAmt - currentPaid).clamp(0.0, double.infinity);
 
-          return AlertDialog(
-            backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF6366F1).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
+          return Scaffold(
+            backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+            appBar: AppBar(
+              backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
+              surfaceTintColor: Colors.transparent,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => Navigator.of(ctx).pop(),
+              ),
+              title: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF6366F1).withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.edit_note_rounded, color: Color(0xFF6366F1), size: 20),
                   ),
-                  child: const Icon(Icons.edit_note_rounded, color: Color(0xFF6366F1), size: 22),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        AppStrings.t(lang, en: 'Edit Bill & Payment Status', gu: 'બિલ અને ચૂકવણી સુધારો', hi: 'बिल और भुगतान संशोधित करें'),
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          AppStrings.t(lang, en: 'Edit Bill & Payment Status', gu: 'બિલ અને ચૂકવણી સુધારો', hi: 'बिल और भुगतान संशोधित करें'),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                          ),
                         ),
-                      ),
-                      Text(
-                        'Party: ${existingBill.customerName} • Current: ${existingBill.paymentStatus.toUpperCase()}',
-                        style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
-                      ),
-                    ],
+                        Text(
+                          'Party: ${existingBill.customerName} • Current: ${existingBill.paymentStatus.toUpperCase()}',
+                          style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            content: SizedBox(
+            body: SafeArea(
+              child: Center(
+                child: Container(
+                  margin: const EdgeInsets.all(20),
+                  constraints: const BoxConstraints(maxWidth: 680),
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppTheme.darkCardBg : Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppTheme.border(ctx)),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Flexible(
+                        child: SizedBox(
               width: 500,
               child: Form(
                 key: formKey,
@@ -913,57 +1003,69 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                 ),
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'રદ્દ करें')),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  if (formKey.currentState?.validate() != true) return;
-                  final billNo = billNoController.text.trim();
-                  final totalAmtVal = double.tryParse(amountController.text.trim()) ?? 0.0;
-                  final paidAmtVal = (double.tryParse(paidAmountController.text.trim()) ?? 0.0).clamp(0.0, totalAmtVal);
-                  final desc = descController.text.trim();
-
-                  Navigator.of(ctx).pop();
-
-                  final updated = existingBill.copyWith(
-                    billNo: billNo,
-                    date: billDate,
-                    totalAmount: totalAmtVal,
-                    paidAmount: paidAmtVal,
-                    paymentStatus: paidAmtVal >= totalAmtVal && totalAmtVal > 0
-                        ? 'Paid'
-                        : (paidAmtVal > 0 ? 'Partial' : 'Unpaid'),
-                    notes: desc,
-                  );
-
-                  await provider.updateCustomerBill(updated);
-
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Bill #$billNo updated! Status: ${updated.paymentStatus.toUpperCase()} (Due: ₹${updated.remainingAmount.toStringAsFixed(2)})'),
-                        backgroundColor: const Color(0xFF059669),
                       ),
-                    );
-                  }
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF6366F1),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-                child: Text(
-                  AppStrings.t(lang, en: 'Save Changes', gu: 'ફેરફાર સાચવો', hi: 'परिवर्तन सहेजें'),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'રદ્દ करें')),
+                          ),
+                          const SizedBox(width: 10),
+                          ElevatedButton(
+                            onPressed: () async {
+                              if (formKey.currentState?.validate() != true) return;
+                              final billNo = billNoController.text.trim();
+                              final totalAmtVal = double.tryParse(amountController.text.trim()) ?? 0.0;
+                              final paidAmtVal = (double.tryParse(paidAmountController.text.trim()) ?? 0.0).clamp(0.0, totalAmtVal);
+                              final desc = descController.text.trim();
+
+                              Navigator.of(ctx).pop();
+
+                              final updated = existingBill.copyWith(
+                                billNo: billNo,
+                                date: billDate,
+                                totalAmount: totalAmtVal,
+                                paidAmount: paidAmtVal,
+                                paymentStatus: paidAmtVal >= totalAmtVal && totalAmtVal > 0
+                                    ? 'Paid'
+                                    : (paidAmtVal > 0 ? 'Partial' : 'Unpaid'),
+                                notes: desc,
+                              );
+
+                              await provider.updateCustomerBill(updated);
+
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('Bill #$billNo updated! Status: ${updated.paymentStatus.toUpperCase()} (Due: ₹${updated.remainingAmount.toStringAsFixed(2)})'),
+                                    backgroundColor: const Color(0xFF059669),
+                                  ),
+                                );
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF6366F1),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            child: Text(
+                              AppStrings.t(lang, en: 'Save Changes', gu: 'ફેરફાર સાચવો', hi: 'परिवर्तन सहेजें'),
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ],
+            ),
           );
         },
+      ),
       ),
     );
   }

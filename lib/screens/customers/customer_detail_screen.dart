@@ -72,12 +72,11 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
 
     const units = ['pcs', 'saree', 'suit', 'dupatta', 'meter', 'dress', 'set'];
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          void autoCalcBudget() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            void autoCalcBudget() {
             final q = double.tryParse(totalQtyCtrl.text.trim()) ?? 0.0;
             final r = double.tryParse(rateCtrl.text.trim()) ?? 0.0;
             if (q > 0 && r > 0) {
@@ -133,22 +132,43 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
           return KeyboardDialogShortcuts(
             onCancel: () => Navigator.of(ctx).pop(),
             onSubmit: submitOrder,
-            child: AlertDialog(
-              backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              title: Row(
-                children: [
-                  const Icon(Icons.design_services_rounded, color: Color(0xFF6366F1), size: 22),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
+            child: Scaffold(
+              backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+              appBar: AppBar(
+                backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
+                surfaceTintColor: Colors.transparent,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  onPressed: () => Navigator.of(ctx).pop(),
+                ),
+                title: Row(
+                  children: [
+                    const Icon(Icons.design_services_rounded, color: Color(0xFF6366F1), size: 22),
+                    const SizedBox(width: 10),
+                    Text(
                       isEdit ? 'Edit Order / Design' : 'Add Party Order / Design',
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              content: SizedBox(
+              body: SafeArea(
+                child: Center(
+                  child: Container(
+                    margin: const EdgeInsets.all(20),
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppTheme.darkCardBg : Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppTheme.border(ctx)),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Flexible(
+                          child: SizedBox(
                 width: 600,
                 child: Form(
                   key: formKey,
@@ -336,24 +356,36 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                   ),
                 ),
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(ctx).pop(),
-                  child: const Text('Cancel (Esc)'),
-                ),
-                ElevatedButton.icon(
-                  onPressed: submitOrder,
-                  icon: const Icon(Icons.check_rounded, size: 16),
-                  label: Text(isEdit ? 'Update Order' : 'Save Order'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF6366F1),
-                    foregroundColor: Colors.white,
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(),
+                              child: const Text('Cancel (Esc)'),
+                            ),
+                            const SizedBox(width: 10),
+                            ElevatedButton.icon(
+                              onPressed: submitOrder,
+                              icon: const Icon(Icons.check_rounded, size: 16),
+                              label: Text(isEdit ? 'Update Order' : 'Save Order'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF6366F1),
+                                foregroundColor: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ],
+              ),
             ),
           );
         },
+      ),
       ),
     );
   }
@@ -367,12 +399,11 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     final notesCtrl = TextEditingController();
     DateTime billDate = DateTime.now();
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          Future<void> submitBill() async {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            Future<void> submitBill() async {
             if (formKey.currentState?.validate() != true) return;
             final amt = double.tryParse(amountCtrl.text.trim()) ?? 0.0;
             final bill = CustomerBillModel(
@@ -400,11 +431,33 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
           return KeyboardDialogShortcuts(
             onCancel: () => Navigator.of(ctx).pop(),
             onSubmit: submitBill,
-            child: AlertDialog(
-              backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              title: Text('New Bill for ${widget.customer.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              content: SizedBox(
+            child: Scaffold(
+              backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+              appBar: AppBar(
+                backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
+                surfaceTintColor: Colors.transparent,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  onPressed: () => Navigator.of(ctx).pop(),
+                ),
+                title: Text('New Bill for ${widget.customer.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              ),
+              body: SafeArea(
+                child: Center(
+                  child: Container(
+                    margin: const EdgeInsets.all(20),
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: isDark ? AppTheme.darkCardBg : Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppTheme.border(ctx)),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
                 width: 480,
                 child: Form(
                   key: formKey,
@@ -480,18 +533,29 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                   ),
                 ),
               ),
-              actions: [
-                TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel (Esc)')),
-                ElevatedButton.icon(
-                  onPressed: submitBill,
-                  icon: const Icon(Icons.check_rounded, size: 16),
-                  label: const Text('Save Bill'),
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6366F1), foregroundColor: Colors.white),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel (Esc)')),
+                            const SizedBox(width: 10),
+                            ElevatedButton.icon(
+                              onPressed: submitBill,
+                              icon: const Icon(Icons.check_rounded, size: 16),
+                              label: const Text('Save Bill'),
+                              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6366F1), foregroundColor: Colors.white),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ],
+              ),
             ),
           );
         },
+      ),
       ),
     );
   }

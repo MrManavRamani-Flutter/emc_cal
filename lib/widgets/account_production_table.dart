@@ -51,16 +51,18 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
   }
 
   void _openAddRecord() {
-    showDialog(
-      context: context,
-      builder: (_) => AddEditRecordDialog(initialAccountName: widget.account.name),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AddEditRecordDialog(initialAccountName: widget.account.name),
+      ),
     ).then((_) => widget.onRecordChanged?.call());
   }
 
   void _openEditRecord(ProductionRecord record) {
-    showDialog(
-      context: context,
-      builder: (_) => AddEditRecordDialog(existingRecord: record),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AddEditRecordDialog(existingRecord: record),
+      ),
     ).then((_) => widget.onRecordChanged?.call());
   }
 

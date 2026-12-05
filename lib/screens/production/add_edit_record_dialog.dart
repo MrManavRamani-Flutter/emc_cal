@@ -151,6 +151,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     final threadBreakCount = int.tryParse(_threadBreakController.text.trim()) ?? 0;
     final embTime = _embTimeController.text.trim().isEmpty ? '00:00' : _embTimeController.text.trim();
 
+    final effectiveHeads = _parsedHeads;
+
     if (isEdit) {
       await provider.updateRecord(
         id: widget.existingRecord!.id!,
@@ -160,7 +162,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         machineNo: _selectedMachine!,
         totalStitch: _parsedStitch,
         rate: _parsedRate,
-        heads: _parsedHeads,
+        heads: effectiveHeads,
         notes: effectiveNotes,
         accountName: _selectedAccount,
         shift: _selectedShift,
@@ -177,7 +179,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         machineNo: _selectedMachine!,
         totalStitch: _parsedStitch,
         rate: _parsedRate,
-        heads: _parsedHeads,
+        heads: effectiveHeads,
         notes: effectiveNotes,
         accountName: _selectedAccount,
         shift: _selectedShift,
@@ -294,10 +296,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(color: borderColor, width: 1),
           ),
-          insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
           child: Container(
-            width: 780,
-            padding: const EdgeInsets.all(28),
+            width: 1220,
+            padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               color: AppTheme.cardBg(context),
               borderRadius: BorderRadius.circular(16),
@@ -381,325 +383,609 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                     ),
                     const SizedBox(height: 20),
 
-                    // SECTION 1: MASTER SELECTION (Category / Khata & Machine No.)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Category / Khata Dropdown
-                        Expanded(
-                          flex: 6,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(Icons.category_rounded, size: 14, color: accent),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    AppStrings.t(provider.settings.appLanguage, en: 'Category / Khata *', gu: 'ખાતું / કેટેગરી *', hi: 'खाता / श्रेणी *'),
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13,
-                                      color: AppTheme.textPrimary(context),
+                    // SECTION 1: NOTEBOOK HEADER BAR (Category | Machine | Date | Shift Day / Night)
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: inputFill.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Category / Khata
+                          Expanded(
+                            flex: 3,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(Icons.category_rounded, size: 13, color: accent),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      AppStrings.t(provider.settings.appLanguage, en: 'Category *', gu: 'ખાતું *', hi: 'श्रेणी *'),
+                                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.textPrimary(context)),
                                     ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                DropdownButtonFormField<String>(
+                                  isExpanded: true,
+                                  initialValue: provider.accounts.any((a) => a.name == _selectedAccount)
+                                      ? _selectedAccount
+                                      : (provider.accounts.isNotEmpty ? provider.accounts.first.name : '250 Area'),
+                                  dropdownColor: AppTheme.cardBg(context),
+                                  style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12.5, fontWeight: FontWeight.w600),
+                                  decoration: InputDecoration(
+                                    isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                    filled: true,
+                                    fillColor: inputFill,
+                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
+                                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
+                                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              DropdownButtonFormField<String>(
-                                isExpanded: true,
-                                initialValue: provider.accounts.any((a) => a.name == _selectedAccount)
-                                    ? _selectedAccount
-                                    : (provider.accounts.isNotEmpty ? provider.accounts.first.name : '250 Area'),
-                                dropdownColor: AppTheme.cardBg(context),
-                                style: TextStyle(
-                                  color: AppTheme.textPrimary(context),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                decoration: InputDecoration(
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                                  filled: true,
-                                  fillColor: inputFill,
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
-                                ),
-                                items: () {
-                                  final list = provider.accounts.map((a) {
-                                    final color = AppTheme.parseColor(a.colorHex);
-                                    return DropdownMenuItem(
-                                      value: a.name,
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: 10,
-                                            height: 10,
-                                            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(a.name, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppTheme.textPrimary(context))),
-                                          if (a.area.isNotEmpty) ...[
+                                  items: () {
+                                    final list = provider.accounts.map((a) {
+                                      final color = AppTheme.parseColor(a.colorHex);
+                                      return DropdownMenuItem(
+                                        value: a.name,
+                                        child: Row(
+                                          children: [
+                                            Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
                                             const SizedBox(width: 6),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                                              decoration: BoxDecoration(
-                                                color: color.withValues(alpha: 0.12),
-                                                borderRadius: BorderRadius.circular(4),
-                                              ),
-                                              child: Text(
-                                                a.area,
-                                                style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color),
-                                              ),
+                                            Expanded(
+                                              child: Text(a.name, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: AppTheme.textPrimary(context))),
                                             ),
                                           ],
-                                        ],
-                                      ),
-                                    );
-                                  }).toList();
-                                  if (!provider.accounts.any((a) => a.name == _selectedAccount)) {
-                                    list.add(DropdownMenuItem(
-                                      value: _selectedAccount,
-                                      child: Row(
-                                        children: [
-                                          Text(_selectedAccount, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppTheme.dangerRed)),
-                                          const SizedBox(width: 6),
-                                          const Text('(Archived/Deleted)', style: TextStyle(fontSize: 10, color: AppTheme.dangerRed)),
-                                        ],
-                                      ),
-                                    ));
-                                  }
-                                  return list;
-                                }(),
-                                onChanged: (val) {
-                                  if (val != null) setState(() => _selectedAccount = val);
-                                },
-                              ),
-                            ],
+                                        ),
+                                      );
+                                    }).toList();
+                                    if (!provider.accounts.any((a) => a.name == _selectedAccount)) {
+                                      list.add(DropdownMenuItem(
+                                        value: _selectedAccount,
+                                        child: Text('$_selectedAccount (Archived)', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.dangerRed)),
+                                      ));
+                                    }
+                                    return list;
+                                  }(),
+                                  onChanged: (val) {
+                                    if (val != null) setState(() => _selectedAccount = val);
+                                  },
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 16),
+                          const SizedBox(width: 12),
 
-                        // Machine No. Dropdown
-                        Expanded(
-                          flex: 5,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(Icons.precision_manufacturing_rounded, size: 14, color: accent),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    AppStrings.t(provider.settings.appLanguage, en: 'Machine No. *', gu: 'મશીન નંબર *', hi: 'मशीन नंबर *'),
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13,
-                                      color: AppTheme.textPrimary(context),
+                          // Machine No.
+                          Expanded(
+                            flex: 3,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(Icons.precision_manufacturing_rounded, size: 13, color: accent),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      AppStrings.t(provider.settings.appLanguage, en: 'Machine No. *', gu: 'મશીન નંબર *', hi: 'मशीन नं. *'),
+                                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.textPrimary(context)),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                DropdownButtonFormField<String>(
+                                  isExpanded: true,
+                                  initialValue: provider.machines.any((m) => m.machineNo == _selectedMachine)
+                                      ? _selectedMachine
+                                      : (provider.machines.isNotEmpty ? provider.machines.first.machineNo : null),
+                                  dropdownColor: AppTheme.cardBg(context),
+                                  style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12.5, fontWeight: FontWeight.w600),
+                                  decoration: InputDecoration(
+                                    isDense: true,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                    filled: true,
+                                    fillColor: inputFill,
+                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
+                                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
+                                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
+                                  ),
+                                  items: () {
+                                    final list = provider.machines.map((m) {
+                                      return DropdownMenuItem(
+                                        value: m.machineNo,
+                                        child: Text('${m.machineNo} (${m.name})', overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: AppTheme.textPrimary(context))),
+                                      );
+                                    }).toList();
+                                    if (_selectedMachine != null && !provider.machines.any((m) => m.machineNo == _selectedMachine)) {
+                                      list.add(DropdownMenuItem(
+                                        value: _selectedMachine,
+                                        child: Text('$_selectedMachine (Archived)', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.dangerRed)),
+                                      ));
+                                    }
+                                    return list;
+                                  }(),
+                                  onChanged: (val) {
+                                    if (val != null) setState(() => _selectedMachine = val);
+                                  },
+                                  validator: (val) => val == null ? 'Select machine' : null,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+
+                          // Date Picker
+                          Expanded(
+                            flex: 2,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  AppStrings.t(provider.settings.appLanguage, en: 'Date *', gu: 'તારીખ *', hi: 'तारीख *'),
+                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.textPrimary(context)),
+                                ),
+                                const SizedBox(height: 6),
+                                InkWell(
+                                  onTap: _pickDate,
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Container(
+                                    height: 40,
+                                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                                    decoration: BoxDecoration(
+                                      border: Border.all(color: borderColor),
+                                      borderRadius: BorderRadius.circular(8),
+                                      color: inputFill,
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          DateFormat('dd-MM-yyyy').format(_selectedDate),
+                                          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: AppTheme.textPrimary(context)),
+                                        ),
+                                        Icon(Icons.calendar_today_rounded, size: 15, color: accent),
+                                      ],
                                     ),
                                   ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              DropdownButtonFormField<String>(
-                                isExpanded: true,
-                                initialValue: provider.machines.any((m) => m.machineNo == _selectedMachine)
-                                    ? _selectedMachine
-                                    : (provider.machines.isNotEmpty ? provider.machines.first.machineNo : null),
-                                dropdownColor: AppTheme.cardBg(context),
-                                style: TextStyle(
-                                  color: AppTheme.textPrimary(context),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
                                 ),
-                                decoration: InputDecoration(
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                                  filled: true,
-                                  fillColor: inputFill,
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
-                                ),
-                                items: () {
-                                  final list = provider.machines.map((m) {
-                                    return DropdownMenuItem(
-                                      value: m.machineNo,
-                                      child: Row(
-                                        children: [
-                                          Text(m.machineNo, style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
-                                          const SizedBox(width: 6),
-                                          Text('(${m.name})', style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context))),
-                                        ],
-                                      ),
-                                    );
-                                  }).toList();
-                                  if (_selectedMachine != null && !provider.machines.any((m) => m.machineNo == _selectedMachine)) {
-                                    list.add(DropdownMenuItem(
-                                      value: _selectedMachine,
-                                      child: Row(
-                                        children: [
-                                          Text(_selectedMachine!, style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.dangerRed)),
-                                          const SizedBox(width: 6),
-                                          const Text('(Archived/Deleted)', style: TextStyle(fontSize: 11.5, color: AppTheme.dangerRed)),
-                                        ],
-                                      ),
-                                    ));
-                                  }
-                                  return list;
-                                }(),
-                                onChanged: (val) {
-                                  if (val != null) setState(() => _selectedMachine = val);
-                                },
-                                validator: (val) => val == null ? 'Select machine' : null,
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
+                          const SizedBox(width: 12),
 
-                    // SECTION 2: DATE & SHIFT
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Date Picker (Current date by default)
-                        Expanded(
-                          flex: 1,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppStrings.t(provider.settings.appLanguage, en: 'Date *', gu: 'તારીખ *', hi: 'तारीख *'),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
-                                  color: AppTheme.textPrimary(context),
+                          // Shift Toggle (Day / Night)
+                          Expanded(
+                            flex: 2,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  AppStrings.t(provider.settings.appLanguage, en: 'Shift', gu: 'શિફ્ટ', hi: 'पाली'),
+                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.textPrimary(context)),
                                 ),
-                              ),
-                              const SizedBox(height: 6),
-                              InkWell(
-                                onTap: _pickDate,
-                                borderRadius: BorderRadius.circular(8),
-                                child: Container(
-                                  height: 48,
-                                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                                const SizedBox(height: 6),
+                                Container(
+                                  height: 40,
+                                  padding: const EdgeInsets.all(3),
                                   decoration: BoxDecoration(
-                                    border: Border.all(color: borderColor),
-                                    borderRadius: BorderRadius.circular(8),
                                     color: inputFill,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: borderColor),
                                   ),
                                   child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Text(
-                                        DateFormat('dd-MM-yyyy').format(_selectedDate),
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 13,
-                                          color: AppTheme.textPrimary(context),
+                                      Expanded(
+                                        child: InkWell(
+                                          onTap: () => setState(() => _selectedShift = 'Day'),
+                                          borderRadius: BorderRadius.circular(6),
+                                          child: Container(
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              color: _selectedShift == 'Day' ? (isDark ? const Color(0xFF334155) : Colors.white) : Colors.transparent,
+                                              borderRadius: BorderRadius.circular(6),
+                                            ),
+                                            child: Row(
+                                              mainAxisAlignment: MainAxisAlignment.center,
+                                              children: [
+                                                Icon(Icons.wb_sunny_rounded, size: 14, color: _selectedShift == 'Day' ? Colors.amber.shade600 : AppTheme.textMuted(context)),
+                                                const SizedBox(width: 4),
+                                                Text('Day', style: TextStyle(fontSize: 12, fontWeight: _selectedShift == 'Day' ? FontWeight.bold : FontWeight.w500, color: _selectedShift == 'Day' ? AppTheme.textPrimary(context) : AppTheme.textMuted(context))),
+                                              ],
+                                            ),
+                                          ),
                                         ),
                                       ),
-                                      Icon(Icons.calendar_today_rounded, size: 16, color: accent),
+                                      Expanded(
+                                        child: InkWell(
+                                          onTap: () => setState(() => _selectedShift = 'Night'),
+                                          borderRadius: BorderRadius.circular(6),
+                                          child: Container(
+                                            alignment: Alignment.center,
+                                            decoration: BoxDecoration(
+                                              color: _selectedShift == 'Night' ? (isDark ? const Color(0xFF334155) : Colors.white) : Colors.transparent,
+                                              borderRadius: BorderRadius.circular(6),
+                                            ),
+                                            child: Row(
+                                              mainAxisAlignment: MainAxisAlignment.center,
+                                              children: [
+                                                Icon(Icons.nightlight_round, size: 13, color: _selectedShift == 'Night' ? Colors.indigo.shade300 : AppTheme.textMuted(context)),
+                                                const SizedBox(width: 4),
+                                                Text('Night', style: TextStyle(fontSize: 12, fontWeight: _selectedShift == 'Night' ? FontWeight.bold : FontWeight.w500, color: _selectedShift == 'Night' ? AppTheme.textPrimary(context) : AppTheme.textMuted(context))),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    // SECTION 2: EXCEL FORMAT SINGLE-ROW ENTRY
+                    // Order: Operator | Frame | Thread Break | Stitch * | D.No * | Time | Note | HEAD * | Rate * | Final Amount
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: inputFill.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: borderColor),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Production Entry (Excel Row Format)',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
+                              ),
+                              Text(
+                                'Final Stitch: ${calc.finalStitch > 0 ? NumberFormat('#,##,##0.##').format(calc.finalStitch) : '0'}',
+                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
                               ),
                             ],
                           ),
-                        ),
-                        const SizedBox(width: 14),
-
-                        // Shift Toggle (Day / Night)
-                        Expanded(
-                          flex: 1,
-                          child: Column(
+                          const SizedBox(height: 10),
+                          Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                AppStrings.t(provider.settings.appLanguage, en: 'Shift', gu: 'શિફ્ટ', hi: 'पाली (Shift)'),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
-                                  color: AppTheme.textPrimary(context),
+                              // 1. Operator Name
+                              Expanded(
+                                flex: 11,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Operator', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    const SizedBox(height: 5),
+                                    DropdownButtonFormField<String>(
+                                      initialValue: _selectedOperator,
+                                      dropdownColor: AppTheme.cardBg(context),
+                                      isExpanded: true,
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w600),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                        filled: true,
+                                        fillColor: inputFill,
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                      items: () {
+                                        final ops = provider.operatorEmployees;
+                                        final items = <DropdownMenuItem<String>>[
+                                          DropdownMenuItem(value: '', child: Text('— Select —', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)))),
+                                          ...ops.map((emp) => DropdownMenuItem(value: emp.name, child: Text(emp.name, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context))))),
+                                        ];
+                                        if (_selectedOperator.isNotEmpty && !ops.any((e) => e.name == _selectedOperator)) {
+                                          items.add(DropdownMenuItem(value: _selectedOperator, child: Text(_selectedOperator, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)))));
+                                        }
+                                        return items;
+                                      }(),
+                                      onChanged: (val) {
+                                        if (val != null) setState(() => _selectedOperator = val);
+                                      },
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: 6),
-                              Container(
-                                height: 48,
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: inputFill,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: borderColor),
-                                ),
-                                child: Row(
+                              const SizedBox(width: 8),
+
+                              // 2. Frame
+                              Expanded(
+                                flex: 5,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    // Day button
-                                    Expanded(
-                                      child: InkWell(
-                                        onTap: () => setState(() => _selectedShift = 'Day'),
-                                        borderRadius: BorderRadius.circular(6),
-                                        child: Container(
-                                          alignment: Alignment.center,
-                                          decoration: BoxDecoration(
-                                            color: _selectedShift == 'Day'
-                                                ? (isDark ? const Color(0xFF334155) : Colors.white)
-                                                : Colors.transparent,
-                                            borderRadius: BorderRadius.circular(6),
-                                            boxShadow: _selectedShift == 'Day'
-                                                ? [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 4, offset: const Offset(0, 1))]
-                                                : null,
-                                          ),
-                                          child: Row(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              Icon(Icons.wb_sunny_rounded, size: 15, color: _selectedShift == 'Day' ? Colors.amber.shade600 : AppTheme.textMuted(context)),
-                                              const SizedBox(width: 5),
-                                              Text(
-                                                AppStrings.t(provider.settings.appLanguage, en: 'Day', gu: 'દિવસ', hi: 'दिन'),
-                                                style: TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: _selectedShift == 'Day' ? FontWeight.bold : FontWeight.w500,
-                                                  color: _selectedShift == 'Day' ? AppTheme.textPrimary(context) : AppTheme.textMuted(context),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
+                                    Text('Frame', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    const SizedBox(height: 5),
+                                    TextFormField(
+                                      controller: _frameController,
+                                      textInputAction: TextInputAction.next,
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        hintText: '2',
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                        filled: true,
+                                        fillColor: inputFill,
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
                                       ),
                                     ),
-                                    // Night button
-                                    Expanded(
-                                      child: InkWell(
-                                        onTap: () => setState(() => _selectedShift = 'Night'),
-                                        borderRadius: BorderRadius.circular(6),
-                                        child: Container(
-                                          alignment: Alignment.center,
-                                          decoration: BoxDecoration(
-                                            color: _selectedShift == 'Night'
-                                                ? (isDark ? const Color(0xFF334155) : Colors.white)
-                                                : Colors.transparent,
-                                            borderRadius: BorderRadius.circular(6),
-                                            boxShadow: _selectedShift == 'Night'
-                                                ? [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 4, offset: const Offset(0, 1))]
-                                                : null,
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+
+                              // 3. Thread Break
+                              Expanded(
+                                flex: 6,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('T.Break', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    const SizedBox(height: 5),
+                                    TextFormField(
+                                      controller: _threadBreakController,
+                                      textInputAction: TextInputAction.next,
+                                      keyboardType: TextInputType.number,
+                                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        hintText: '0',
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                        filled: true,
+                                        fillColor: inputFill,
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+
+                              // 4. Stitch *
+                              Expanded(
+                                flex: 9,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Stitch *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    const SizedBox(height: 5),
+                                    TextFormField(
+                                      controller: _stitchController,
+                                      focusNode: _stitchFocus,
+                                      autofocus: !isEdit,
+                                      textInputAction: TextInputAction.next,
+                                      keyboardType: TextInputType.number,
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        hintText: '3,00,000',
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                        filled: true,
+                                        fillColor: inputFill,
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                      validator: (val) => ProductionProvider.validateTotalStitch(val, allowZero: _isBreakdown),
+                                      onChanged: (val) {
+                                        final clean = val.replaceAll(',', '').trim();
+                                        if (clean == '0' && !_isBreakdown) {
+                                          setState(() => _isBreakdown = true);
+                                        } else if (clean.isNotEmpty && clean != '0' && _isBreakdown) {
+                                          setState(() => _isBreakdown = false);
+                                        }
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+
+                              // 5. D.No *
+                              Expanded(
+                                flex: 8,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('D.No *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    const SizedBox(height: 5),
+                                    TextFormField(
+                                      controller: _designController,
+                                      focusNode: _designFocus,
+                                      textInputAction: TextInputAction.next,
+                                      textCapitalization: TextCapitalization.characters,
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        hintText: 'D012',
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                        filled: true,
+                                        fillColor: inputFill,
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                      validator: ProductionProvider.validateDesignNo,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+
+                              // 6. Time (00:00)
+                              Expanded(
+                                flex: 6,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Time', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    const SizedBox(height: 5),
+                                    TextFormField(
+                                      controller: _embTimeController,
+                                      textInputAction: TextInputAction.next,
+                                      keyboardType: TextInputType.number,
+                                      inputFormatters: [_EmbTimeInputFormatter()],
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold, fontFamily: 'monospace'),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        hintText: '00:00',
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                        filled: true,
+                                        fillColor: inputFill,
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                      validator: (val) {
+                                        final v = (val ?? '').trim();
+                                        if (!RegExp(r'^\d{2}:\d{2}$').hasMatch(v)) return '00:00';
+                                        final parts = v.split(':');
+                                        if ((int.tryParse(parts[1]) ?? 99) > 59) return '00-59';
+                                        return null;
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+
+                              // 7. Note
+                              Expanded(
+                                flex: 10,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Note', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    const SizedBox(height: 5),
+                                    TextFormField(
+                                      controller: _notesController,
+                                      textInputAction: TextInputAction.next,
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        hintText: 'Note...',
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                        filled: true,
+                                        fillColor: inputFill,
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+
+                              // 8. HEAD *
+                              Expanded(
+                                flex: 9,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('HEAD *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    const SizedBox(height: 5),
+                                    TextFormField(
+                                      controller: _headsController,
+                                      focusNode: _headsFocus,
+                                      textInputAction: TextInputAction.next,
+                                      keyboardType: TextInputType.number,
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        hintText: '12',
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                        filled: true,
+                                        fillColor: inputFill,
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                      validator: ProductionProvider.validateHeads,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+
+                              // 9. Rate *
+                              Expanded(
+                                flex: 7,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Rate ($currency) *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    const SizedBox(height: 5),
+                                    TextFormField(
+                                      controller: _rateController,
+                                      focusNode: _rateFocus,
+                                      textInputAction: TextInputAction.done,
+                                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        hintText: '1.25',
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                        filled: true,
+                                        fillColor: inputFill,
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                      validator: ProductionProvider.validateRate,
+                                      onFieldSubmitted: (_) => _submitForm(),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+
+                              // 10. Final Amount
+                              Expanded(
+                                flex: 10,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Final Amount', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    const SizedBox(height: 5),
+                                    Tooltip(
+                                      message: 'Formula: (Total Stitch ÷ 1000) × Rate × Heads',
+                                      child: Container(
+                                        height: 38,
+                                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                                        alignment: Alignment.centerLeft,
+                                        decoration: BoxDecoration(
+                                          color: AppTheme.successGreenDark.withValues(alpha: isDark ? 0.16 : 0.10),
+                                          borderRadius: BorderRadius.circular(7),
+                                          border: Border.all(color: AppTheme.successGreenDark.withValues(alpha: 0.45)),
+                                        ),
+                                        child: Text(
+                                          '$currency${NumberFormat('#,##,##0.00').format(calc.finalAmount)}',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w800,
+                                            color: isDark ? const Color(0xFF34D399) : AppTheme.successGreenDark,
                                           ),
-                                          child: Row(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              Icon(Icons.nightlight_round, size: 14, color: _selectedShift == 'Night' ? Colors.indigo.shade300 : AppTheme.textMuted(context)),
-                                              const SizedBox(width: 5),
-                                              Text(
-                                                AppStrings.t(provider.settings.appLanguage, en: 'Night', gu: 'રાત', hi: 'रात'),
-                                                style: TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: _selectedShift == 'Night' ? FontWeight.bold : FontWeight.w500,
-                                                  color: _selectedShift == 'Night' ? AppTheme.textPrimary(context) : AppTheme.textMuted(context),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
+                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                     ),
@@ -708,517 +994,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                               ),
                             ],
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 16),
-
-                    // SECTION 3: STITCH & RATE
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Total Stitch
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    'Total Stitch *',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13,
-                                      color: AppTheme.textPrimary(context),
-                                    ),
-                                  ),
-                                  InkWell(
-                                    onTap: () {
-                                      setState(() {
-                                        _isBreakdown = !_isBreakdown;
-                                        if (_isBreakdown) {
-                                          _stitchController.text = '0';
-                                        } else {
-                                          if (_stitchController.text == '0') {
-                                            _stitchController.text = '';
-                                          }
-                                        }
-                                      });
-                                    },
-                                    borderRadius: BorderRadius.circular(4),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: _isBreakdown
-                                            ? AppTheme.dangerRed.withValues(alpha: 0.15)
-                                            : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
-                                        borderRadius: BorderRadius.circular(4),
-                                        border: Border.all(
-                                          color: _isBreakdown ? AppTheme.dangerRed : Colors.transparent,
-                                          width: 1,
-                                        ),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Icon(
-                                            _isBreakdown ? Icons.build_circle_rounded : Icons.build_circle_outlined,
-                                            size: 12,
-                                            color: _isBreakdown ? AppTheme.dangerRed : AppTheme.textMuted(context),
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            'Breakdown (0)',
-                                            style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.bold,
-                                              color: _isBreakdown ? AppTheme.dangerRed : AppTheme.textMuted(context),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              TextFormField(
-                                controller: _stitchController,
-                                focusNode: _stitchFocus,
-                                autofocus: !isEdit,
-                                textInputAction: TextInputAction.next,
-                                keyboardType: TextInputType.number,
-                                style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 13, fontWeight: FontWeight.bold),
-                                decoration: InputDecoration(
-                                  hintText: 'Ex: 3,00,000',
-                                  hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: 13),
-                                  filled: true,
-                                  fillColor: inputFill,
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
-                                ),
-                                validator: (val) => ProductionProvider.validateTotalStitch(val, allowZero: _isBreakdown),
-                                onChanged: (val) {
-                                  final clean = val.replaceAll(',', '').trim();
-                                  if (clean == '0' && !_isBreakdown) {
-                                    setState(() => _isBreakdown = true);
-                                  } else if (clean.isNotEmpty && clean != '0' && _isBreakdown) {
-                                    setState(() => _isBreakdown = false);
-                                  }
-                                },
-                                onFieldSubmitted: (_) => _submitForm(),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-
-                        // Final Stitch (Auto-calculated / Disabled appearance)
-                        Expanded(
-                          child: _buildDisabledField(
-                            context: context,
-                            label: 'Final Stitch',
-                            badgeText: 'Auto: ÷ 1,000',
-                            value: calc.finalStitch > 0 ? NumberFormat('#,##,###').format(calc.finalStitch.toInt()) : '0',
-                            tooltip: 'Formula: Total Stitch ÷ 1,000',
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-
-                        // Rate
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Rate ($currency) *',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
-                                  color: AppTheme.textPrimary(context),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              TextFormField(
-                                controller: _rateController,
-                                focusNode: _rateFocus,
-                                textInputAction: TextInputAction.next,
-                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 13, fontWeight: FontWeight.bold),
-                                decoration: InputDecoration(
-                                  hintText: 'Ex: 1.25',
-                                  hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: 13),
-                                  prefixText: '$currency ',
-                                  prefixStyle: TextStyle(color: accent, fontWeight: FontWeight.bold),
-                                  filled: true,
-                                  fillColor: inputFill,
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
-                                ),
-                                validator: ProductionProvider.validateRate,
-                                onFieldSubmitted: (_) => _submitForm(),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // SECTION 4: DESIGN NO, HEADS & FINAL AMOUNT
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Design No
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppStrings.t(provider.settings.appLanguage, en: 'Design No. *', gu: 'ડિઝાઇન નંબર *', hi: 'डिजाइन नं. *'),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
-                                  color: AppTheme.textPrimary(context),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              TextFormField(
-                                controller: _designController,
-                                focusNode: _designFocus,
-                                textInputAction: TextInputAction.next,
-                                textCapitalization: TextCapitalization.characters,
-                                style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 13, fontWeight: FontWeight.bold),
-                                decoration: InputDecoration(
-                                  hintText: 'Ex: D012',
-                                  hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: 13),
-                                  filled: true,
-                                  fillColor: inputFill,
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
-                                ),
-                                validator: ProductionProvider.validateDesignNo,
-                                onFieldSubmitted: (_) => _submitForm(),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-
-                        // Heads
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppStrings.t(provider.settings.appLanguage, en: 'Heads *', gu: 'હેડ્સ *', hi: 'हेड्स *'),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
-                                  color: AppTheme.textPrimary(context),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              TextFormField(
-                                controller: _headsController,
-                                focusNode: _headsFocus,
-                                textInputAction: TextInputAction.next,
-                                keyboardType: TextInputType.number,
-                                style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 13, fontWeight: FontWeight.bold),
-                                decoration: InputDecoration(
-                                  hintText: 'Ex: 12',
-                                  hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: 13),
-                                  filled: true,
-                                  fillColor: inputFill,
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
-                                ),
-                                validator: ProductionProvider.validateHeads,
-                                onFieldSubmitted: (_) => _submitForm(),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-
-                        // Final Amount (Auto-calculated / Disabled appearance)
-                        Expanded(
-                          child: _buildDisabledField(
-                            context: context,
-                            label: 'Final Amount ($currency)',
-                            badgeText: 'Auto Calc',
-                            value: '$currency${NumberFormat('#,##,###.00').format(calc.finalAmount)}',
-                            tooltip: 'Formula: (Total Stitch ÷ 1000) × Rate × Heads',
-                            isSuccess: true,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // SECTION 5: OPERATOR, FRAME, THREAD BREAKING COUNT & EMB DESIGN TIME (00:00)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Operator Name (from Employees)
-                        Expanded(
-                          flex: 3,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(Icons.engineering_rounded, size: 14, color: accent),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    AppStrings.t(provider.settings.appLanguage,
-                                        en: 'Operator Name',
-                                        gu: 'ઓપરેટરનું નામ',
-                                        hi: 'ऑपरेटर का नाम'),
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 13,
-                                      color: AppTheme.textPrimary(context),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              DropdownButtonFormField<String>(
-                                value: _selectedOperator,
-                                dropdownColor: AppTheme.cardBg(context),
-                                isExpanded: true,
-                                style: TextStyle(
-                                  color: AppTheme.textPrimary(context),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                decoration: InputDecoration(
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                                  filled: true,
-                                  fillColor: inputFill,
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
-                                ),
-                                items: () {
-                                  final ops = provider.operatorEmployees;
-                                  final items = <DropdownMenuItem<String>>[
-                                    DropdownMenuItem(
-                                      value: '',
-                                      child: Text(
-                                        '— Select Operator —',
-                                        style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted(context)),
-                                      ),
-                                    ),
-                                    ...ops.map((emp) {
-                                      return DropdownMenuItem(
-                                        value: emp.name,
-                                        child: Text(
-                                          '${emp.name} (${emp.role})',
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                                        ),
-                                      );
-                                    }),
-                                  ];
-                                  if (_selectedOperator.isNotEmpty &&
-                                      !ops.any((e) => e.name == _selectedOperator)) {
-                                    items.add(
-                                      DropdownMenuItem(
-                                        value: _selectedOperator,
-                                        child: Text(
-                                          _selectedOperator,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                  return items;
-                                }(),
-                                onChanged: (val) {
-                                  if (val != null) setState(() => _selectedOperator = val);
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-
-                        // Frame
-                        Expanded(
-                          flex: 2,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppStrings.t(provider.settings.appLanguage, en: 'Frame', gu: 'ફ્રેમ', hi: 'फ्रेम'),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
-                                  color: AppTheme.textPrimary(context),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              TextFormField(
-                                controller: _frameController,
-                                textInputAction: TextInputAction.next,
-                                style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 13, fontWeight: FontWeight.bold),
-                                decoration: InputDecoration(
-                                  hintText: 'Ex: 2',
-                                  hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: 12.5),
-                                  filled: true,
-                                  fillColor: inputFill,
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-
-                        // Thread Breaking Count
-                        Expanded(
-                          flex: 2,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppStrings.t(provider.settings.appLanguage, en: 'Thread Break', gu: 'દોરો તૂટ્યો', hi: 'धागा टूटना'),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
-                                  color: AppTheme.textPrimary(context),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              TextFormField(
-                                controller: _threadBreakController,
-                                textInputAction: TextInputAction.next,
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 13, fontWeight: FontWeight.bold),
-                                decoration: InputDecoration(
-                                  hintText: '0',
-                                  hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: 12.5),
-                                  filled: true,
-                                  fillColor: inputFill,
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-
-                        // Emb Design Time (Fixed 00:00 format)
-                        Expanded(
-                          flex: 2,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                AppStrings.t(provider.settings.appLanguage, en: 'Emb Time (00:00)', gu: 'સમય (00:00)', hi: 'समय (00:00)'),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
-                                  color: AppTheme.textPrimary(context),
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              TextFormField(
-                                controller: _embTimeController,
-                                textInputAction: TextInputAction.done,
-                                keyboardType: TextInputType.number,
-                                inputFormatters: [_EmbTimeInputFormatter()],
-                                style: TextStyle(
-                                  color: AppTheme.textPrimary(context),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                  fontFamily: 'monospace',
-                                ),
-                                decoration: InputDecoration(
-                                  hintText: '00:00',
-                                  hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: 12.5),
-                                  prefixIcon: Icon(Icons.timer_outlined, size: 16, color: accent),
-                                  filled: true,
-                                  fillColor: inputFill,
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
-                                ),
-                                validator: (val) {
-                                  final v = (val ?? '').trim();
-                                  if (!RegExp(r'^\d{2}:\d{2}$').hasMatch(v)) {
-                                    return 'Use 00:00';
-                                  }
-                                  final parts = v.split(':');
-                                  final mins = int.tryParse(parts[1]) ?? 99;
-                                  if (mins > 59) return 'Min 00-59';
-                                  return null;
-                                },
-                                onFieldSubmitted: (_) => _submitForm(),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // SECTION 6: NOTES / REMARKS (OPTIONAL)
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.notes_rounded, size: 14, color: accent),
-                            const SizedBox(width: 4),
-                            Text(
-                              AppStrings.t(provider.settings.appLanguage,
-                                  en: 'Notes / Special Remarks (Optional)',
-                                  gu: 'નોંધ / ખાસ વિગત (વૈકલ્પિક)',
-                                  hi: 'नोट / विशेष टिप्पणी (वैकल्पिक)'),
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13,
-                                color: AppTheme.textPrimary(context),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        TextFormField(
-                          controller: _notesController,
-                          maxLines: 2,
-                          minLines: 1,
-                          style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 13),
-                          decoration: InputDecoration(
-                            hintText: AppStrings.t(provider.settings.appLanguage,
-                                en: 'Add any special note (e.g. thread issue, design change, urgent)...',
-                                gu: 'કોઈ ખાસ નોંધ ઉમેરો...',
-                                hi: 'कोई विशेष बात या नोट लिखें...'),
-                            hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: 12.5),
-                            filled: true,
-                            fillColor: inputFill,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
 
                     // FOOTER BUTTONS: Cancel & Save
                     Row(
@@ -1271,122 +1050,6 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildDisabledField({
-    required BuildContext context,
-    required String label,
-    required String badgeText,
-    required String value,
-    required String tooltip,
-    bool isSuccess = false,
-  }) {
-    final isDark = AppTheme.isDark(context);
-    final bgColor = isSuccess
-        ? (isDark ? const Color(0xFF052E16).withValues(alpha: 0.6) : const Color(0xFFF0FDF4))
-        : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9));
-    final borderColor = isSuccess
-        ? (isDark ? const Color(0xFF166534) : const Color(0xFF86EFAC))
-        : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1));
-    final textColor = isSuccess
-        ? (isDark ? const Color(0xFF4ADE80) : const Color(0xFF15803D))
-        : (isDark ? const Color(0xFFF8FAFC) : const Color(0xFF334155));
-    final iconColor = isSuccess
-        ? (isDark ? const Color(0xFF22C55E) : const Color(0xFF16A34A))
-        : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF94A3B8));
-    final badgeBg = isSuccess
-        ? (isDark ? const Color(0xFF14532D) : const Color(0xFFDCFCE7))
-        : (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0));
-    final badgeTextCol = isSuccess
-        ? (isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534))
-        : (isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569));
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                  color: isSuccess
-                      ? (isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D))
-                      : AppTheme.textPrimary(context),
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: badgeBg,
-                borderRadius: BorderRadius.circular(4),
-                border: isSuccess ? Border.all(color: const Color(0xFF22C55E).withValues(alpha: 0.4)) : null,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.lock_rounded, size: 9.5, color: iconColor),
-                  const SizedBox(width: 3),
-                  Text(
-                    badgeText,
-                    style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: badgeTextCol),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        MouseRegion(
-          cursor: SystemMouseCursors.forbidden,
-          child: Tooltip(
-            message: '$tooltip (Auto-calculated, read-only)',
-            child: Container(
-              width: double.infinity,
-              height: 48,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                border: Border.all(color: borderColor, width: 1.2),
-                borderRadius: BorderRadius.circular(8),
-                color: bgColor,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    value,
-                    style: TextStyle(
-                      fontWeight: isSuccess ? FontWeight.w900 : FontWeight.bold,
-                      fontSize: isSuccess ? 16 : 14,
-                      color: textColor,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: badgeBg,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.lock_outline_rounded,
-                      size: 13,
-                      color: iconColor,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

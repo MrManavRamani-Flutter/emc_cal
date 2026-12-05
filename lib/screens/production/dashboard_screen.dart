@@ -84,9 +84,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
   }
 
   void _openAddDialog() {
-    showDialog(
-      context: context,
-      builder: (_) => const AddEditRecordDialog(),
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const AddEditRecordDialog()),
     );
   }
 
@@ -103,9 +102,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     target ??= provider.dashboardSelectedRecord;
 
     if (target != null) {
-      showDialog(
-        context: context,
-        builder: (_) => AddEditRecordDialog(existingRecord: target),
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => AddEditRecordDialog(existingRecord: target)),
       );
     }
   }
@@ -1742,9 +1740,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                                     splashRadius: 16,
                                     tooltip: 'Edit record',
                                     onPressed: () {
-                                      showDialog(
-                                        context: context,
-                                        builder: (_) => AddEditRecordDialog(existingRecord: r),
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(builder: (_) => AddEditRecordDialog(existingRecord: r)),
                                       );
                                     },
                                   ),

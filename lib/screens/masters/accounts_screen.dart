@@ -47,34 +47,58 @@ class _AccountsScreenState extends State<AccountsScreen> {
     String selectedColor = account?.colorHex ?? _presetColors.first;
     bool isActive = account?.isActive ?? true;
 
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          final isDark = Theme.of(context).brightness == Brightness.dark;
-          final inputFill = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
-          final borderColor = isDark ? const Color(0xFF334155) : AppTheme.slateBorder;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            final isDark = Theme.of(context).brightness == Brightness.dark;
+            final inputFill = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
+            final borderColor = isDark ? const Color(0xFF334155) : AppTheme.slateBorder;
 
-          final lang = context.read<ProductionProvider>().settings.appLanguage;
-          return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: Row(
-              children: [
-                Icon(
-                  account == null ? Icons.add_circle_outline_rounded : Icons.edit_outlined,
-                  color: AppTheme.parseColor(selectedColor),
-                  size: 22,
+            final lang = context.read<ProductionProvider>().settings.appLanguage;
+            return Scaffold(
+              backgroundColor: Theme.of(ctx).scaffoldBackgroundColor,
+              appBar: AppBar(
+                backgroundColor: AppTheme.cardBg(ctx),
+                surfaceTintColor: Colors.transparent,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded),
+                  onPressed: () => Navigator.pop(ctx),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  account == null
-                      ? AppStrings.t(lang, en: 'Add New Account / Khata', gu: 'નવું ખાતું ઉમેરો', hi: 'नया खाता जोड़ें')
-                      : AppStrings.t(lang, en: 'Edit Account / Khata', gu: 'ખાતું સુધારો', hi: 'खाता संपादित करें'),
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                title: Row(
+                  children: [
+                    Icon(
+                      account == null ? Icons.add_circle_outline_rounded : Icons.edit_outlined,
+                      color: AppTheme.parseColor(selectedColor),
+                      size: 22,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      account == null
+                          ? AppStrings.t(lang, en: 'Add New Account / Khata', gu: 'નવું ખાતું ઉમેરો', hi: 'नया खाता जोड़ें')
+                          : AppStrings.t(lang, en: 'Edit Account / Khata', gu: 'ખાતું સુધારો', hi: 'खाता संपादित करें'),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            content: SizedBox(
+              ),
+              body: SafeArea(
+                child: Center(
+                  child: Container(
+                    margin: const EdgeInsets.all(20),
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: AppTheme.cardBg(ctx),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppTheme.border(ctx)),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Flexible(
+                          child: SizedBox(
               width: 480,
               child: Form(
                 key: formKey,
@@ -174,76 +198,88 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ),
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.parseColor(selectedColor),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                onPressed: () async {
-                  if (AppSnackBar.validateFormOrShowError(ctx, formKey)) {
-                    final provider = context.read<ProductionProvider>();
-                    final accName = nameCtrl.text.trim();
-
-                    final isDuplicate = provider.accounts.any(
-                      (a) => a.name.toLowerCase() == accName.toLowerCase() && a.id != account?.id,
-                    );
-                    if (isDuplicate) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Account name "$accName" already exists!'),
-                          backgroundColor: AppTheme.dangerRed,
                         ),
-                      );
-                      return;
-                    }
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text('Cancel'),
+                            ),
+                            const SizedBox(width: 10),
+                            ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppTheme.parseColor(selectedColor),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                              onPressed: () async {
+                                if (AppSnackBar.validateFormOrShowError(ctx, formKey)) {
+                                  final provider = context.read<ProductionProvider>();
+                                  final accName = nameCtrl.text.trim();
 
-                    try {
-                      if (account == null) {
-                        await provider.addAccount(
-                          AccountModel(
-                            name: accName,
-                            area: areaCtrl.text.trim(),
-                            colorHex: selectedColor,
-                            isActive: isActive,
-                            notes: '',
-                          ),
-                        );
-                      } else {
-                        await provider.updateAccount(
-                          account.copyWith(
-                            name: accName,
-                            area: areaCtrl.text.trim(),
-                            colorHex: selectedColor,
-                            isActive: isActive,
-                            notes: '',
-                          ),
-                        );
-                      }
-                      if (ctx.mounted) Navigator.pop(ctx);
-                    } catch (e) {
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Error saving account: $e'),
-                            backgroundColor: AppTheme.dangerRed,
-                          ),
-                        );
-                      }
-                    }
-                  }
-                },
-                child: Text(account == null ? 'Add Account' : 'Save Changes'),
+                                  final isDuplicate = provider.accounts.any(
+                                    (a) => a.name.toLowerCase() == accName.toLowerCase() && a.id != account?.id,
+                                  );
+                                  if (isDuplicate) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Account name "$accName" already exists!'),
+                                        backgroundColor: AppTheme.dangerRed,
+                                      ),
+                                    );
+                                    return;
+                                  }
+
+                                  try {
+                                    if (account == null) {
+                                      await provider.addAccount(
+                                        AccountModel(
+                                          name: accName,
+                                          area: areaCtrl.text.trim(),
+                                          colorHex: selectedColor,
+                                          isActive: isActive,
+                                          notes: '',
+                                        ),
+                                      );
+                                    } else {
+                                      await provider.updateAccount(
+                                        account.copyWith(
+                                          name: accName,
+                                          area: areaCtrl.text.trim(),
+                                          colorHex: selectedColor,
+                                          isActive: isActive,
+                                          notes: '',
+                                        ),
+                                      );
+                                    }
+                                    if (ctx.mounted) Navigator.pop(ctx);
+                                  } catch (e) {
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text('Error saving account: $e'),
+                                          backgroundColor: AppTheme.dangerRed,
+                                        ),
+                                      );
+                                    }
+                                  }
+                                }
+                              },
+                              child: Text(account == null ? 'Add Account' : 'Save Changes'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

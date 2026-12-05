@@ -29,16 +29,14 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   }
 
   void _openAddDialog() {
-    showDialog(
-      context: context,
-      builder: (_) => const AddEditRecordDialog(),
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const AddEditRecordDialog()),
     );
   }
 
   void _openMatrixDialog() {
-    showDialog(
-      context: context,
-      builder: (_) => const DailyBatchEntryMatrixDialog(),
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const DailyBatchEntryMatrixDialog()),
     );
   }
 
@@ -55,9 +53,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     target ??= provider.entrySelectedRecord;
 
     if (target != null) {
-      showDialog(
-        context: context,
-        builder: (_) => AddEditRecordDialog(existingRecord: target),
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => AddEditRecordDialog(existingRecord: target)),
       );
     }
   }

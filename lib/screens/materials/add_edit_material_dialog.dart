@@ -350,7 +350,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
       type: FileType.image,
       dialogTitle: 'Select Material Challan or Bill Image',
     );
-    final path = (result != null && result.isNotEmpty) ? result.first.path : null;
+    final path = result.isNotEmpty ? result.first.path : null;
     if (path != null && mounted) {
       await _scanImagePath(path);
     }
