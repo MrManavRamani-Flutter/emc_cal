@@ -455,64 +455,6 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                           ),
                           const SizedBox(width: 12),
 
-                          // Machine No.
-                          Expanded(
-                            flex: 3,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(Icons.precision_manufacturing_rounded, size: 13, color: accent),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      AppStrings.t(provider.settings.appLanguage, en: 'Machine No. *', gu: 'મશીન નંબર *', hi: 'मशीन नं. *'),
-                                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.textPrimary(context)),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                DropdownButtonFormField<String>(
-                                  isExpanded: true,
-                                  initialValue: provider.machines.any((m) => m.machineNo == _selectedMachine)
-                                      ? _selectedMachine
-                                      : (provider.machines.isNotEmpty ? provider.machines.first.machineNo : null),
-                                  dropdownColor: AppTheme.cardBg(context),
-                                  style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12.5, fontWeight: FontWeight.w600),
-                                  decoration: InputDecoration(
-                                    isDense: true,
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                                    filled: true,
-                                    fillColor: inputFill,
-                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
-                                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
-                                  ),
-                                  items: () {
-                                    final list = provider.machines.map((m) {
-                                      return DropdownMenuItem(
-                                        value: m.machineNo,
-                                        child: Text('${m.machineNo} (${m.name})', overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: AppTheme.textPrimary(context))),
-                                      );
-                                    }).toList();
-                                    if (_selectedMachine != null && !provider.machines.any((m) => m.machineNo == _selectedMachine)) {
-                                      list.add(DropdownMenuItem(
-                                        value: _selectedMachine,
-                                        child: Text('$_selectedMachine (Archived)', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.dangerRed)),
-                                      ));
-                                    }
-                                    return list;
-                                  }(),
-                                  onChanged: (val) {
-                                    if (val != null) setState(() => _selectedMachine = val);
-                                  },
-                                  validator: (val) => val == null ? 'Select machine' : null,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-
                           // Date Picker
                           Expanded(
                             flex: 2,
@@ -655,6 +597,63 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              // 0. Machine No. (M.No only, e.g., M-01 / M-001)
+                              Expanded(
+                                flex: 8,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('M.No *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    const SizedBox(height: 5),
+                                    DropdownButtonFormField<String>(
+                                      initialValue: provider.machines.any((m) => m.machineNo == _selectedMachine)
+                                          ? _selectedMachine
+                                          : (provider.machines.isNotEmpty ? provider.machines.first.machineNo : null),
+                                      dropdownColor: AppTheme.cardBg(context),
+                                      isExpanded: true,
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w600),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                        filled: true,
+                                        fillColor: inputFill,
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                      items: () {
+                                        final list = provider.machines.map((m) {
+                                          return DropdownMenuItem(
+                                            value: m.machineNo,
+                                            child: Text(m.machineNo, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.textPrimary(context))),
+                                          );
+                                        }).toList();
+                                        if (_selectedMachine != null && !provider.machines.any((m) => m.machineNo == _selectedMachine)) {
+                                          list.add(DropdownMenuItem(
+                                            value: _selectedMachine,
+                                            child: Text(_selectedMachine!, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.dangerRed)),
+                                          ));
+                                        }
+                                        return list;
+                                      }(),
+                                      onChanged: (val) {
+                                        if (val != null) {
+                                          setState(() => _selectedMachine = val);
+                                          if (!isEdit) {
+                                            final matched = provider.machines.where((m) => m.machineNo == val).firstOrNull;
+                                            if (matched != null) {
+                                              _headsController.text = matched.headCapacity.toString();
+                                            }
+                                          }
+                                        }
+                                      },
+                                      validator: (val) => val == null ? 'Select' : null,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+
                               // 1. Operator Name
                               Expanded(
                                 flex: 11,
