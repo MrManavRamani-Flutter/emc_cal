@@ -158,10 +158,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     }
   }
 
-  void _confirmDelete() async {
+  void _confirmDelete([ProductionRecord? singleTarget]) async {
     final provider = context.read<ProductionProvider>();
-    final selectedCount = provider.selectedIds.length;
-    final target = provider.entrySelectedRecord;
+    final selectedCount = singleTarget != null ? 0 : provider.selectedIds.length;
+    final target = singleTarget ?? provider.entrySelectedRecord;
 
     if (selectedCount == 0 && target == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1456,12 +1456,12 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                 isDark: isDark,
               ),
 
-              // Math icon column
+              // Action Menu column
               const SizedBox(
-                width: 38,
+                width: 44,
                 child: Center(
                   child: Text(
-                    'Math',
+                    'Action',
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5),
                   ),
                 ),
@@ -1470,17 +1470,46 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
           ),
         ),
 
-        // Table Rows (Smooth Scrollable ListView)
+        // Table Rows (Grouped by Date & Machine: Day top, Night bottom)
         Expanded(
-          child: ListView.separated(
-            itemCount: records.length,
-            separatorBuilder: (context, index) => Divider(
-              height: 1,
-              thickness: 0.8,
-              color: AppTheme.border(context).withValues(alpha: 0.5),
-            ),
-            itemBuilder: (context, idx) {
-              final r = records[idx];
+          child: Builder(
+            builder: (context) {
+              final displayRecords = List<ProductionRecord>.from(records);
+              if (provider.sortColumn == 'date') {
+                displayRecords.sort((a, b) {
+                  final dA = DateTime(a.date.year, a.date.month, a.date.day);
+                  final dB = DateTime(b.date.year, b.date.month, b.date.day);
+                  final dateCmp = provider.sortAscending ? dA.compareTo(dB) : dB.compareTo(dA);
+                  if (dateCmp != 0) return dateCmp;
+                  final mCmp = a.machineNo.compareTo(b.machineNo);
+                  if (mCmp != 0) return mCmp;
+                  final sA = a.shift.toLowerCase() == 'night' ? 1 : 0;
+                  final sB = b.shift.toLowerCase() == 'night' ? 1 : 0;
+                  if (sA != sB) return sA.compareTo(sB);
+                  return (a.id ?? 0).compareTo(b.id ?? 0);
+                });
+              }
+
+              return ListView.separated(
+                itemCount: displayRecords.length,
+                separatorBuilder: (context, index) {
+                  final curr = displayRecords[index];
+                  final next = index + 1 < displayRecords.length ? displayRecords[index + 1] : null;
+                  final sameGroup = next != null &&
+                      curr.date.year == next.date.year &&
+                      curr.date.month == next.date.month &&
+                      curr.date.day == next.date.day &&
+                      curr.machineNo == next.machineNo;
+                  return Divider(
+                    height: sameGroup ? 1 : 2,
+                    thickness: sameGroup ? 0.8 : 1.6,
+                    color: sameGroup
+                        ? AppTheme.border(context).withValues(alpha: 0.45)
+                        : accent.withValues(alpha: 0.25),
+                  );
+                },
+                itemBuilder: (context, idx) {
+                  final r = displayRecords[idx];
               final isCurrent = provider.entrySelectedRecord?.id == r.id;
               final isChecked = r.id != null && provider.selectedIds.contains(r.id!);
 
@@ -1691,15 +1720,55 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                           ),
                         ),
 
-                        // Math Action
+                        // Action Menu (View Details / Edit / Delete)
                         SizedBox(
-                          width: 38,
-                          child: IconButton(
-                            icon: Icon(Icons.calculate_outlined, size: 17, color: accent),
-                            tooltip: 'View Step-by-Step Math',
-                            onPressed: () {
-                              _showCalculationDetailsDialog(context, r, provider, accent, isDark);
+                          width: 44,
+                          child: PopupMenuButton<String>(
+                            tooltip: 'Actions',
+                            icon: Icon(Icons.more_vert_rounded, size: 18, color: AppTheme.textMuted(context)),
+                            onSelected: (action) {
+                              if (action == 'view') {
+                                _showCalculationDetailsDialog(context, r, provider, accent, isDark);
+                              } else if (action == 'edit') {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(builder: (_) => AddEditRecordDialog(existingRecord: r)),
+                                );
+                              } else if (action == 'delete') {
+                                _confirmDelete(r);
+                              }
                             },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem<String>(
+                                value: 'view',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.visibility_outlined, size: 16),
+                                    SizedBox(width: 8),
+                                    Text('View Details', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                  ],
+                                ),
+                              ),
+                              PopupMenuItem<String>(
+                                value: 'edit',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.edit_outlined, size: 16),
+                                    SizedBox(width: 8),
+                                    Text('Edit', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                  ],
+                                ),
+                              ),
+                              PopupMenuItem<String>(
+                                value: 'delete',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFEF4444)),
+                                    SizedBox(width: 8),
+                                    Text('Delete', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFFEF4444))),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
@@ -1707,6 +1776,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                   ),
                 ),
               );
+            },
+          );
             },
           ),
         ),
@@ -1777,35 +1848,64 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     Color accent,
     bool isDark,
   ) {
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-        child: Container(
-          width: 460,
-          constraints: const BoxConstraints(maxHeight: 700),
-          decoration: BoxDecoration(
-            color: isDark ? AppTheme.darkCardBg : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.border(ctx)),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black26,
-                blurRadius: 20,
-                offset: Offset(0, 8),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (ctx) => Scaffold(
+          backgroundColor: AppTheme.cardBg(ctx),
+          appBar: AppBar(
+            backgroundColor: AppTheme.cardBg(ctx),
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_rounded),
+              tooltip: 'Back',
+              onPressed: () => Navigator.of(ctx).pop(),
+            ),
+            title: Text(
+              'Record Details • ${r.machineNo} (${r.shift})',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(ctx)),
+            ),
+            actions: [
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => AddEditRecordDialog(existingRecord: r)),
+                  );
+                },
+                icon: const Icon(Icons.edit_outlined, size: 16),
+                label: const Text('Edit'),
               ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(ctx).pop();
+                  _confirmDelete(r);
+                },
+                icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFEF4444)),
+                label: const Text('Delete', style: TextStyle(color: Color(0xFFEF4444))),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: const Color(0xFFEF4444).withValues(alpha: 0.45)),
+                ),
+              ),
+              const SizedBox(width: 16),
             ],
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(1),
+              child: Divider(height: 1, color: AppTheme.border(ctx)),
+            ),
           ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: _buildCalculationInspectorSidePanel(
-              ctx,
-              r,
-              provider,
-              accent,
-              isDark,
-              isDialog: true,
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: _buildCalculationInspectorSidePanel(
+                ctx,
+                r,
+                provider,
+                accent,
+                isDark,
+                isDialog: true,
+              ),
             ),
           ),
         ),
