@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
 import '../core/calculation_engine.dart';
 import '../core/localization/app_strings.dart';
 import '../data/database_helper.dart';
@@ -459,6 +461,7 @@ class ProductionProvider extends ChangeNotifier {
       _dashboardSelectedRecord = null;
       _entrySelectedRecord = null;
       _errorMessage = null;
+      _runAutoDailyBackup();
     } catch (e) {
       _errorMessage = 'Failed to load data: $e';
     } finally {
@@ -1336,6 +1339,38 @@ class ProductionProvider extends ChangeNotifier {
   // Database Backup / Reset
   Future<String> exportBackupJson() async {
     return await _db.exportBackupJson();
+  }
+
+  /// Silently writes one daily JSON backup to AppDocuments/OM_MAVTAR_Backups
+  /// and keeps the latest 30 daily backups.
+  Future<void> _runAutoDailyBackup() async {
+    if (_records.isEmpty && _materials.isEmpty) return;
+    try {
+      final docsDir = await getApplicationDocumentsDirectory();
+      final backupDir = Directory('${docsDir.path}${Platform.pathSeparator}OM_MAVTAR_Backups');
+      if (!await backupDir.exists()) {
+        await backupDir.create(recursive: true);
+      }
+      final todayName = 'auto_backup_${DateFormat('yyyy-MM-dd').format(DateTime.now())}.json';
+      final todayFile = File('${backupDir.path}${Platform.pathSeparator}$todayName');
+      if (!await todayFile.exists()) {
+        final jsonStr = await _db.exportBackupJson();
+        await todayFile.writeAsString(jsonStr);
+      }
+      final files = backupDir
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.json'))
+          .toList()
+        ..sort((a, b) => b.path.compareTo(a.path));
+      if (files.length > 30) {
+        for (final old in files.skip(30)) {
+          await old.delete();
+        }
+      }
+    } catch (_) {
+      // Never block UI or tests if filesystem/path_provider is unavailable
+    }
   }
 
   Future<bool> isDatabaseEmpty() async {

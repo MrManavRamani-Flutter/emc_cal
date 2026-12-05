@@ -228,24 +228,34 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
 
     if (addNext && !isEdit) {
       final currentMachine = _selectedMachine!;
+      final machinesList = provider.machines;
+      final currIdx = machinesList.indexWhere((m) => m.machineNo == currentMachine);
+      final nextMachineObj = (currIdx != -1 && currIdx + 1 < machinesList.length)
+          ? machinesList[currIdx + 1]
+          : null;
 
       setState(() {
         _stitchController.clear();
         _notesController.clear();
+        _threadBreakController.text = '0';
         _isBreakdown = false;
-        // Keep _selectedMachine so the user can enter another record or manually choose a machine
+        if (nextMachineObj != null) {
+          _selectedMachine = nextMachineObj.machineNo;
+          _headsController.text = nextMachineObj.headCapacity.toString();
+        }
       });
 
       final lang = provider.settings.appLanguage;
       FocusScope.of(context).requestFocus(_stitchFocus);
 
+      final nextLabel = nextMachineObj != null ? ' Next: ${nextMachineObj.machineNo}' : '';
       AppSnackBar.showSuccess(
         context,
         title: AppStrings.t(lang, en: '$currentMachine Saved', gu: '$currentMachine સેવ થયો', hi: '$currentMachine सहेजा गया'),
         message: AppStrings.t(lang,
-          en: '$currentMachine saved! Ready to add more entries.',
-          gu: '$currentMachine સેવ થઈ ગયું! વધુ એન્ટ્રી કરવા માટે તૈયાર.',
-          hi: '$currentMachine सहेजा गया! और प्रविष्टि करने के लिए तैयार।',
+          en: '$currentMachine saved!$nextLabel Ready for next entry.',
+          gu: '$currentMachine સેવ થઈ ગયું!$nextLabel નવી એન્ટ્રી માટે તૈયાર.',
+          hi: '$currentMachine सहेजा गया!$nextLabel अगली प्रविष्टि के लिए तैयार।',
         ),
       );
     } else {

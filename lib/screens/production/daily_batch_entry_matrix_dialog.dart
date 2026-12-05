@@ -575,6 +575,47 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                       ),
                     ),
                   ],
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      final targetDay = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day);
+                      int loaded = 0;
+                      for (final row in _visibleRows(machines)) {
+                        final mNo = row.machine.machineNo;
+                        final rowKey = row.key;
+                        if ((_designControllers[rowKey]?.text.trim() ?? '').isNotEmpty) continue;
+                        final candidates = provider.allRecords.where((r) =>
+                            r.machineNo == mNo &&
+                            r.shift.toLowerCase() == row.shift.toLowerCase() &&
+                            DateTime(r.date.year, r.date.month, r.date.day).isBefore(targetDay)).toList();
+                        if (candidates.isEmpty) continue;
+                        candidates.sort((a, b) => b.date.compareTo(a.date));
+                        final prev = candidates.where((r) => r.accountName == _selectedAccount).firstOrNull ?? candidates.first;
+                        _operatorSelections[rowKey] = prev.operatorName;
+                        _frameControllers[rowKey]?.text = prev.frame;
+                        _designControllers[rowKey]?.text = prev.designNo;
+                        _headsControllers[rowKey]?.text = prev.heads.toString();
+                        _rateControllers[rowKey]?.text = prev.rate.toString();
+                        if (prev.embDesignTime.isNotEmpty && prev.embDesignTime != '00:00') {
+                          _embTimeControllers[rowKey]?.text = prev.embDesignTime;
+                        }
+                        loaded++;
+                      }
+                      setState(() {});
+                      AppSnackBar.showInfo(
+                        context,
+                        title: 'Previous Day Loaded',
+                        message: loaded > 0
+                            ? 'Pre-filled $loaded row(s) from previous entries. Enter Stitch & save!'
+                            : 'No previous day entries found for empty rows.',
+                      );
+                    },
+                    icon: const Icon(Icons.history_rounded, size: 15),
+                    label: const Text('Load Prev Day', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+                    ),
+                  ),
                   if (_selectedShift == 'Both') ...[
                     const SizedBox(width: 10),
                     OutlinedButton.icon(

@@ -487,6 +487,40 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             ),
                             const SizedBox(width: 8),
 
+                            // Quick Date Presets (Today / Yesterday / This Month)
+                            for (final preset in const [
+                              ('Today', 0),
+                              ('Yesterday', 1),
+                              ('This Month', 30),
+                            ])
+                              ActionChip(
+                                label: Text(
+                                  preset.$1,
+                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                                ),
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(horizontal: 6),
+                                backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                                side: BorderSide(color: AppTheme.border(context)),
+                                onPressed: () {
+                                  final now = DateTime.now();
+                                  final today = DateTime(now.year, now.month, now.day);
+                                  if (preset.$2 == 0) {
+                                    setState(() => _filterDate = today);
+                                    provider.setDateRange(today, today);
+                                  } else if (preset.$2 == 1) {
+                                    final yest = today.subtract(const Duration(days: 1));
+                                    setState(() => _filterDate = yest);
+                                    provider.setDateRange(yest, yest);
+                                  } else {
+                                    final monthStart = DateTime(now.year, now.month, 1);
+                                    setState(() => _filterDate = null);
+                                    provider.setDateRange(monthStart, today);
+                                  }
+                                },
+                              ),
+                            const SizedBox(width: 8),
+
                             // Machine Filter
                             Container(
                               height: 40,
@@ -755,6 +789,52 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                   allSelected: allSelected,
                                 ),
                         ),
+
+                        // Sticky Filtered Totals Strip
+                        if (baseFiltered.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                              border: Border(
+                                top: BorderSide(color: AppTheme.border(context)),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Filtered Total: ${baseFiltered.length} Batch(es)',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.textSecondary(context),
+                                  ),
+                                ),
+                                Row(
+                                  children: [
+                                    Text(
+                                      'Total Stitch: ${NumberFormat('#,##,##0', 'en_IN').format(baseFiltered.fold<int>(0, (s, r) => s + r.totalStitch))} st',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: accent,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 16),
+                                    Text(
+                                      'Total Amount: $currency${NumberFormat('#,##,##0.00', 'en_IN').format(baseFiltered.fold<double>(0.0, (s, r) => s + r.finalAmount))}',
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppTheme.successGreenDark,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
 
                         Divider(height: 1, color: AppTheme.border(context)),
 
