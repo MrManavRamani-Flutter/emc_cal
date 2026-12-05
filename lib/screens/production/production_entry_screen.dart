@@ -1481,6 +1481,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                   final dB = DateTime(b.date.year, b.date.month, b.date.day);
                   final dateCmp = provider.sortAscending ? dA.compareTo(dB) : dB.compareTo(dA);
                   if (dateCmp != 0) return dateCmp;
+                  final catCmp = a.accountName.toLowerCase().compareTo(b.accountName.toLowerCase());
+                  if (catCmp != 0) return catCmp;
                   final mCmp = a.machineNo.compareTo(b.machineNo);
                   if (mCmp != 0) return mCmp;
                   final sA = a.shift.toLowerCase() == 'night' ? 1 : 0;
@@ -1488,6 +1490,18 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                   if (sA != sB) return sA.compareTo(sB);
                   return (a.id ?? 0).compareTo(b.id ?? 0);
                 });
+              }
+
+              // Precompute per-date totals for Date Section Headers
+              final Map<String, ({int count, int stitch, double amt})> dateTotals = {};
+              for (final rec in displayRecords) {
+                final dk = rec.formattedDate;
+                final prev = dateTotals[dk];
+                dateTotals[dk] = (
+                  count: (prev?.count ?? 0) + 1,
+                  stitch: (prev?.stitch ?? 0) + rec.totalStitch,
+                  amt: (prev?.amt ?? 0.0) + rec.finalAmount,
+                );
               }
 
               return ListView.separated(
@@ -1499,6 +1513,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                       curr.date.year == next.date.year &&
                       curr.date.month == next.date.month &&
                       curr.date.day == next.date.day &&
+                      curr.accountName.toLowerCase() == next.accountName.toLowerCase() &&
                       curr.machineNo == next.machineNo;
                   return Divider(
                     height: sameGroup ? 1 : 2,
@@ -1510,6 +1525,14 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                 },
                 itemBuilder: (context, idx) {
                   final r = displayRecords[idx];
+                  final prevRec = idx > 0 ? displayRecords[idx - 1] : null;
+                  final showDateHeader = provider.sortColumn == 'date' &&
+                      (prevRec == null ||
+                          prevRec.date.year != r.date.year ||
+                          prevRec.date.month != r.date.month ||
+                          prevRec.date.day != r.date.day);
+                  final dateSummary = dateTotals[r.formattedDate];
+                  final isNightRow = r.shift.toLowerCase() == 'night';
               final isCurrent = provider.entrySelectedRecord?.id == r.id;
               final isChecked = r.id != null && provider.selectedIds.contains(r.id!);
 
@@ -1530,7 +1553,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                 rowBg = Colors.amber.withValues(alpha: isDark ? 0.05 : 0.04);
               }
 
-              return Material(
+              final rowWidget = Material(
                 color: rowBg,
                 child: InkWell(
                   onTap: () {
@@ -1559,13 +1582,25 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                         ),
                         const SizedBox(width: 8),
 
-                        // 1. Date
+                        // 1. Date + Shift Icon
                         Expanded(
                           flex: 9,
-                          child: Text(
-                            r.formattedDate,
-                            style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 12),
-                            overflow: TextOverflow.ellipsis,
+                          child: Row(
+                            children: [
+                              Icon(
+                                isNightRow ? Icons.nightlight_round : Icons.wb_sunny_rounded,
+                                size: 12,
+                                color: isNightRow ? Colors.indigo.shade300 : Colors.amber.shade600,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  r.formattedDate,
+                                  style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 12),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
 
@@ -1775,6 +1810,43 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                     ),
                   ),
                 ),
+              );
+
+              if (!showDateHeader) return rowWidget;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    margin: EdgeInsets.only(top: idx == 0 ? 4 : 12),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: isDark ? 0.14 : 0.08),
+                      border: Border(
+                        top: BorderSide(color: accent.withValues(alpha: 0.35), width: 1.2),
+                        bottom: BorderSide(color: accent.withValues(alpha: 0.25)),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.calendar_today_rounded, size: 13, color: accent),
+                        const SizedBox(width: 6),
+                        Text(
+                          r.formattedDate,
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
+                        ),
+                        const SizedBox(width: 10),
+                        if (dateSummary != null)
+                          Text(
+                            '${dateSummary.count} ${dateSummary.count == 1 ? 'Entry' : 'Entries'} • ${NumberFormat('#,##,##0').format(dateSummary.stitch)} st • $currency${NumberFormat('#,##,##0.00').format(dateSummary.amt)}',
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
+                          ),
+                      ],
+                    ),
+                  ),
+                  rowWidget,
+                ],
               );
             },
           );
