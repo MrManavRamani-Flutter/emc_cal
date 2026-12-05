@@ -11,6 +11,7 @@ import '../models/production_record.dart';
 import '../providers/production_provider.dart';
 import '../screens/production/add_edit_record_dialog.dart';
 import '../core/widgets/app_empty_state.dart';
+import 'app_snack_bar.dart';
 import 'shift_badge.dart';
 import 'table_pagination_bar.dart';
 
@@ -136,15 +137,10 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
             : (lang == 'hi'
                 ? '$count रिकॉर्ड्स $binName में चले गए। आप कभी भी वापस ला सकते हैं।'
                 : '$count record(s) moved to $binName. You can restore anytime.');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(snackMsg),
-            action: SnackBarAction(
-              label: 'Open Bin',
-              textColor: Colors.amberAccent,
-              onPressed: () => provider.setActiveNavIndex(11),
-            ),
-          ),
+        AppSnackBar.showMovedToBin(
+          context,
+          message: snackMsg,
+          onOpenBin: () => provider.setActiveNavIndex(11),
         );
       }
     }
@@ -194,6 +190,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
           rate: newRate,
           heads: record.heads,
           stitchDivider: provider.settings.stitchDivider,
+          formulaMode: provider.settings.stitchFormulaMode,
         );
         provider.updateRecordDirect(
           record.copyWith(
@@ -251,6 +248,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
           rate: record.rate,
           heads: newHeads,
           stitchDivider: provider.settings.stitchDivider,
+          formulaMode: provider.settings.stitchFormulaMode,
         );
         provider.updateRecordDirect(
           record.copyWith(
@@ -463,7 +461,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                     ),
                     _buildStatChip(
                       icon: Icons.currency_rupee_rounded,
-                      label: '$currency${NumberFormat('#,##,###.00').format(summary.finalAmount)}',
+                      label: '$currency${NumberFormat('#,##,##0.00').format(summary.finalAmount)}',
                       color: AppTheme.successGreenDark,
                       isDark: isDark,
                       isBold: true,
@@ -778,7 +776,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                 // Base Amount
                                 DataCell(
                                   Text(
-                                    '$currency${NumberFormat('#,##,###.00').format(r.amount)}',
+                                    '$currency${NumberFormat('#,##,##0.00').format(r.amount)}',
                                     style: TextStyle(fontSize: 12.5, color: textPrimary),
                                   ),
                                 ),
@@ -814,7 +812,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                 // Final Amount (Bold Green)
                                 DataCell(
                                   Text(
-                                    '$currency${NumberFormat('#,##,###.00').format(r.finalAmount)}',
+                                    '$currency${NumberFormat('#,##,##0.00').format(r.finalAmount)}',
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.bold,

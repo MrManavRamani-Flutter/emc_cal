@@ -136,6 +136,7 @@ class DatabaseHelper {
             operator_name TEXT,
             currency_symbol TEXT,
             stitch_divider REAL,
+            stitch_formula_mode TEXT DEFAULT 'stitch_head_first',
             available_rates TEXT,
             available_heads TEXT,
             default_rate REAL,
@@ -574,12 +575,36 @@ class DatabaseHelper {
         )
       ''');
 
-      final existingSuppliers = await db.query('suppliers');
-      if (existingSuppliers.isEmpty) {
+      final existingSuppliers = await db.query('suppliers', columns: ['name']);
+      final existingSuppNames = existingSuppliers
+          .map((r) => (r['name'] as String? ?? '').trim().toLowerCase())
+          .where((n) => n.isNotEmpty)
+          .toSet();
+      final missingSuppliers = SampleData.getInitialSuppliers()
+          .where((s) => !existingSuppNames.contains(s.name.trim().toLowerCase()))
+          .toList();
+      if (missingSuppliers.isNotEmpty) {
         final batch = db.batch();
-        for (final supplier in SampleData.getInitialSuppliers()) {
+        for (final supplier in missingSuppliers) {
           final map = supplier.toMap()..remove('id');
           batch.insert('suppliers', map);
+        }
+        await batch.commit(noResult: true);
+      }
+
+      // Merge any missing default master material products (safe for existing DBs)
+      final existingProducts = await db.query('material_products', columns: ['name', 'category']);
+      final existingProdKeys = existingProducts
+          .map((r) => '${(r['category'] as String? ?? '').trim().toLowerCase()}::${(r['name'] as String? ?? '').trim().toLowerCase()}')
+          .toSet();
+      final missingProducts = SampleData.getInitialMaterialProducts()
+          .where((p) => !existingProdKeys.contains('${p.category.trim().toLowerCase()}::${p.name.trim().toLowerCase()}'))
+          .toList();
+      if (missingProducts.isNotEmpty) {
+        final batch = db.batch();
+        for (final prod in missingProducts) {
+          final map = prod.toMap()..remove('id');
+          batch.insert('material_products', map);
         }
         await batch.commit(noResult: true);
       }
@@ -686,6 +711,9 @@ class DatabaseHelper {
     } catch (_) {}
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN expense_categories TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN stitch_formula_mode TEXT DEFAULT 'stitch_head_first'");
     } catch (_) {}
 
     try {
@@ -1123,7 +1151,7 @@ class DatabaseHelper {
 
     final data = {
       'app': 'OM MAVTAR GROUP',
-      'version': '1.0.0',
+      'version': '1.0.1',
       'exported_at': DateTime.now().toIso8601String(),
       'backup_timestamp': DateTime.now().toIso8601String(),
       'accounts': accounts.map((a) => a.toMap()).toList(),
@@ -1169,7 +1197,7 @@ class DatabaseHelper {
     'customer_bills': {'id', 'bill_no', 'customer_id', 'customer_name', 'date', 'total_amount', 'paid_amount', 'payment_status', 'payment_date', 'design_details', 'notes', 'created_at'},
     'customer_payments': {'id', 'bill_id', 'customer_id', 'customer_name', 'amount', 'date', 'payment_mode', 'notes', 'created_at'},
     'bank_accounts': {'id', 'bank_name', 'holder_name', 'account_number', 'upi_id', 'is_active', 'created_at'},
-    'settings': {'id', 'company_name', 'operator_name', 'currency_symbol', 'stitch_divider', 'available_rates', 'available_heads', 'default_rate', 'default_heads', 'date_format', 'auto_refresh_seconds', 'is_dark_mode', 'theme_color_hex', 'employee_roles', 'expense_categories', 'sender_phone', 'whatsapp_auto_send', 'whatsapp_message_language', 'app_language', 'font_scale', 'company_address', 'company_phone', 'company_gst', 'pdf_footer_note', 'ui_density'},
+    'settings': {'id', 'company_name', 'operator_name', 'currency_symbol', 'stitch_divider', 'stitch_formula_mode', 'available_rates', 'available_heads', 'default_rate', 'default_heads', 'date_format', 'auto_refresh_seconds', 'is_dark_mode', 'theme_color_hex', 'employee_roles', 'expense_categories', 'sender_phone', 'whatsapp_auto_send', 'whatsapp_message_language', 'app_language', 'font_scale', 'company_address', 'company_phone', 'company_gst', 'pdf_footer_note', 'ui_density'},
   };
 
   static const _integerColumns = {
@@ -1382,6 +1410,7 @@ class DatabaseHelper {
       'operatorName': 'operator_name',
       'currencySymbol': 'currency_symbol',
       'stitchDivider': 'stitch_divider',
+      'stitchFormulaMode': 'stitch_formula_mode',
       'availableRates': 'available_rates',
       'availableHeads': 'available_heads',
       'defaultRate': 'default_rate',
@@ -2077,7 +2106,14 @@ class DatabaseHelper {
             row.putIfAbsent('amount', () => 0.0);
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
             row.putIfAbsent('status', () => 'Sent');
-            await txn.insert('whatsapp_logs', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'whatsapp_logs',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'employee_name = ? AND created_at = ? AND message = ?',
+              whereArgs: [row['employee_name'], row['created_at'], row['message']],
+            );
           }
         }
       }
@@ -2097,7 +2133,14 @@ class DatabaseHelper {
             row.putIfAbsent('paid_to', () => '');
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await txn.insert('expenses', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'expenses',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'date = ? AND UPPER(category) = ? AND amount = ? AND paid_to = ?',
+              whereArgs: [row['date'], row['category'], row['amount'], row['paid_to']],
+            );
           }
         }
       }
@@ -2117,7 +2160,14 @@ class DatabaseHelper {
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('is_active', () => 1);
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await txn.insert('customers', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'customers',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'LOWER(TRIM(name)) = LOWER(?)',
+              whereArgs: [name],
+            );
           }
         }
       }
@@ -2138,7 +2188,14 @@ class DatabaseHelper {
             row.putIfAbsent('design_details', () => '');
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await txn.insert('customer_bills', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'customer_bills',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'LOWER(TRIM(customer_name)) = LOWER(?) AND bill_no = ? AND date = ?',
+              whereArgs: [cName, billNo, row['date']],
+            );
           }
         }
       }
@@ -2156,7 +2213,14 @@ class DatabaseHelper {
             row.putIfAbsent('payment_mode', () => 'Cash');
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await txn.insert('customer_payments', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'customer_payments',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'LOWER(TRIM(customer_name)) = LOWER(?) AND date = ? AND amount = ?',
+              whereArgs: [cName, row['date'], row['amount']],
+            );
           }
         }
       }
@@ -2172,7 +2236,8 @@ class DatabaseHelper {
             if (sName.isEmpty || pName.isEmpty) continue;
             row['supplier_name'] = sName;
             row['product_name'] = pName;
-            row.putIfAbsent('category', () => 'Sequence');
+            final rawCat = (row['category'] as String? ?? 'Sequence').trim();
+            row['category'] = (rawCat.toLowerCase() == 'daga' || rawCat.toLowerCase() == 'dhaga') ? 'Thread' : rawCat;
             row.putIfAbsent('rate', () => 0.0);
             row.putIfAbsent('mtr', () => 0.0);
             row.putIfAbsent('mm', () => 0.0);
@@ -2181,7 +2246,14 @@ class DatabaseHelper {
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('is_active', () => 1);
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await txn.insert('supplier_products', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'supplier_products',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'LOWER(TRIM(supplier_name)) = LOWER(?) AND LOWER(TRIM(product_name)) = LOWER(?) AND LOWER(TRIM(category)) = LOWER(?)',
+              whereArgs: [sName, pName, row['category']],
+            );
           }
         }
       }
@@ -2206,7 +2278,14 @@ class DatabaseHelper {
             row.putIfAbsent('status', () => 'Pending');
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await txn.insert('customer_orders', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'customer_orders',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'LOWER(TRIM(customer_name)) = LOWER(?) AND UPPER(TRIM(design_no)) = UPPER(?) AND order_date = ?',
+              whereArgs: [cName, dNo, row['order_date']],
+            );
           }
         }
       }
@@ -2226,11 +2305,41 @@ class DatabaseHelper {
             row.putIfAbsent('upi_id', () => '');
             row.putIfAbsent('is_active', () => 1);
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await txn.insert('bank_accounts', row, conflictAlgorithm: ConflictAlgorithm.replace);
+            await _upsertOrInsertBackupRow(
+              txn,
+              'bank_accounts',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'LOWER(TRIM(bank_name)) = LOWER(?) AND account_number = ? AND upi_id = ?',
+              whereArgs: [row['bank_name'], row['account_number'], row['upi_id']],
+            );
           }
         }
       }
     });
+  }
+
+  Future<void> _upsertOrInsertBackupRow(
+    Transaction txn,
+    String table,
+    Map<String, dynamic> row, {
+    required bool effectiveMerge,
+    required String where,
+    required List<Object?> whereArgs,
+  }) async {
+    if (!effectiveMerge) {
+      await txn.insert(table, row, conflictAlgorithm: ConflictAlgorithm.replace);
+      return;
+    }
+    final existing = await txn.query(table, where: where, whereArgs: whereArgs);
+    if (existing.isNotEmpty) {
+      final existingId = existing.first['id'];
+      final updateMap = Map<String, dynamic>.from(row)..remove('id');
+      await txn.update(table, updateMap, where: 'id = ?', whereArgs: [existingId]);
+    } else {
+      final insertMap = Map<String, dynamic>.from(row)..remove('id');
+      await txn.insert(table, insertMap);
+    }
   }
 
   Future<void> resetToSampleData() async {
@@ -2278,6 +2387,129 @@ class DatabaseHelper {
       final defaultSettings = SettingsModel();
       final settingsMap = defaultSettings.toMap()..['id'] = 1;
       await txn.insert('settings', settingsMap);
+    });
+  }
+
+  /// Keeps Machines, Accounts, Suppliers, Products, Bank Accounts & Settings intact,
+  /// wipes junk transactional data and seeds clean sample Customers, Orders, Bills, Payments & Expenses.
+  Future<void> resetTransactionalDataKeepMasters() async {
+    final db = await database;
+    await _ensureMigration(db);
+    await db.transaction((txn) async {
+      await txn.delete('production_records');
+      await txn.delete('material_items');
+      await txn.delete('deleted_records');
+      await txn.delete('customers');
+      await txn.delete('customer_orders');
+      await txn.delete('customer_bills');
+      await txn.delete('customer_payments');
+      await txn.delete('expenses');
+
+      // 1. Ensure Suppliers (deduplicated)
+      for (final supp in SampleData.getInitialSuppliers()) {
+        final existing = await txn.query(
+          'suppliers',
+          where: 'LOWER(TRIM(name)) = ?',
+          whereArgs: [supp.name.trim().toLowerCase()],
+          limit: 1,
+        );
+        if (existing.isEmpty) {
+          await txn.insert('suppliers', supp.toMap()..remove('id'));
+        }
+      }
+
+      // 2. Ensure Products Master (deduplicated)
+      for (final prod in SampleData.getInitialMaterialProducts()) {
+        final existing = await txn.query(
+          'material_products',
+          where: 'LOWER(TRIM(name)) = ? AND LOWER(TRIM(category)) = ?',
+          whereArgs: [prod.name.trim().toLowerCase(), prod.category.trim().toLowerCase()],
+          limit: 1,
+        );
+        if (existing.isEmpty) {
+          await txn.insert('material_products', prod.toMap()..remove('id'));
+        }
+      }
+
+      // 3. Seed all 12 Material Challans & link Supplier <-> Product catalog (deduplicated)
+      final seenLinks = <String>{};
+      final nowStr = DateTime.now().toIso8601String();
+      for (final mat in SampleData.getDefaultBackupMaterials()) {
+        await txn.insert('material_items', mat.toMap()..remove('id'));
+        final linkKey = '${mat.supplierName.trim().toLowerCase()}|${mat.productName.trim().toLowerCase()}';
+        if (seenLinks.add(linkKey)) {
+          final existingLink = await txn.query(
+            'supplier_products',
+            where: 'LOWER(TRIM(supplier_name)) = ? AND LOWER(TRIM(product_name)) = ?',
+            whereArgs: [mat.supplierName.trim().toLowerCase(), mat.productName.trim().toLowerCase()],
+            limit: 1,
+          );
+          if (existingLink.isEmpty) {
+            await txn.insert('supplier_products', {
+              'supplier_name': mat.supplierName,
+              'product_name': mat.productName,
+              'category': mat.category,
+              'rate': mat.rate,
+              'mtr': mat.mtr,
+              'mm': mat.mm,
+              'default_qty': mat.qty,
+              'unit': mat.itemType,
+              'notes': '',
+              'is_active': 1,
+              'created_at': nowStr,
+            });
+          }
+        }
+      }
+
+      for (final cust in SampleData.getDefaultBackupCustomers()) {
+        await txn.insert('customers', cust.toMap());
+      }
+      for (final ord in SampleData.getDefaultBackupCustomerOrders()) {
+        final map = ord.toMap()..remove('id');
+        await txn.insert('customer_orders', map);
+      }
+      for (final bill in SampleData.getDefaultBackupCustomerBills()) {
+        await txn.insert('customer_bills', bill.toMap());
+      }
+      for (final pay in SampleData.getDefaultBackupCustomerPayments()) {
+        await txn.insert('customer_payments', pay.toMap());
+      }
+
+      final todayStr = DateTime.now().toIso8601String().split('T').first;
+      final nowIso = DateTime.now().toIso8601String();
+      final sampleExpenses = [
+        {
+          'date': todayStr,
+          'category': 'LIGHT_BILL',
+          'amount': 18500.0,
+          'payment_mode': 'Bank',
+          'paid_to': 'DGVCL Power',
+          'notes': 'Monthly factory electricity bill',
+          'created_at': nowIso,
+        },
+        {
+          'date': todayStr,
+          'category': 'MACHINE_OIL',
+          'amount': 2400.0,
+          'payment_mode': 'Cash',
+          'paid_to': 'Surat Machine Parts',
+          'notes': 'Embroidery machine oil & needles',
+          'created_at': nowIso,
+        },
+        {
+          'date': todayStr,
+          'category': 'TEA_SNACKS',
+          'amount': 1250.0,
+          'payment_mode': 'Cash',
+          'paid_to': 'Staff Canteen',
+          'notes': 'Weekly karigar tea & snacks',
+          'created_at': nowIso,
+        },
+      ];
+      for (final ex in sampleExpenses) {
+        await txn.insert('expenses', ex);
+      }
     });
   }
 
@@ -2430,6 +2662,26 @@ class DatabaseHelper {
           break;
         case 'bank_account':
           await txn.insert('bank_accounts', _filterTableColumns('bank_accounts', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
+          break;
+        case 'employee_role':
+          final role = (dataMap['role'] ?? '').toString().trim().toUpperCase();
+          if (role.isNotEmpty) {
+            final sMaps = await txn.query('settings', where: 'id = 1');
+            final current = sMaps.isNotEmpty ? SettingsModel.fromMap(sMaps.first) : SettingsModel();
+            final updatedRoles = {...current.employeeRoles, role}.toList();
+            final map = current.copyWith(employeeRoles: updatedRoles).toMap()..['id'] = 1;
+            await txn.insert('settings', map, conflictAlgorithm: ConflictAlgorithm.replace);
+          }
+          break;
+        case 'expense_category':
+          final cat = (dataMap['category'] ?? '').toString().trim().toUpperCase();
+          if (cat.isNotEmpty) {
+            final sMaps = await txn.query('settings', where: 'id = 1');
+            final current = sMaps.isNotEmpty ? SettingsModel.fromMap(sMaps.first) : SettingsModel();
+            final updatedCats = {...current.expenseCategories, cat}.toList();
+            final map = current.copyWith(expenseCategories: updatedCats).toMap()..['id'] = 1;
+            await txn.insert('settings', map, conflictAlgorithm: ConflictAlgorithm.replace);
+          }
           break;
       }
       await txn.delete('deleted_records', where: 'id = ?', whereArgs: [id]);
@@ -2610,6 +2862,15 @@ class DatabaseHelper {
   Future<int> insertMaterialProduct(MaterialProduct product) async {
     final db = await database;
     await _ensureMigration(db);
+    final existing = await db.query(
+      'material_products',
+      where: 'LOWER(TRIM(name)) = ? AND LOWER(TRIM(category)) = ?',
+      whereArgs: [product.name.trim().toLowerCase(), product.category.trim().toLowerCase()],
+      limit: 1,
+    );
+    if (existing.isNotEmpty) {
+      return (existing.first['id'] as int?) ?? 0;
+    }
     final map = product.toMap()..remove('id');
     return await db.insert('material_products', map);
   }
@@ -2661,6 +2922,15 @@ class DatabaseHelper {
   Future<int> insertSupplier(Supplier supplier) async {
     final db = await database;
     await _ensureMigration(db);
+    final existing = await db.query(
+      'suppliers',
+      where: 'LOWER(TRIM(name)) = ?',
+      whereArgs: [supplier.name.trim().toLowerCase()],
+      limit: 1,
+    );
+    if (existing.isNotEmpty) {
+      return (existing.first['id'] as int?) ?? 0;
+    }
     final map = supplier.toMap()..remove('id');
     return await db.insert('suppliers', map, conflictAlgorithm: ConflictAlgorithm.replace);
   }

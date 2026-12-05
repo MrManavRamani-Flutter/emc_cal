@@ -1042,6 +1042,7 @@ class ProductionProvider extends ChangeNotifier {
       rate: rate,
       heads: heads,
       stitchDivider: _settings.stitchDivider,
+      formulaMode: _settings.stitchFormulaMode,
     );
 
     final record = ProductionRecord(
@@ -1107,6 +1108,7 @@ class ProductionProvider extends ChangeNotifier {
       rate: rate,
       heads: heads,
       stitchDivider: _settings.stitchDivider,
+      formulaMode: _settings.stitchFormulaMode,
     );
 
     final record = ProductionRecord(
@@ -1152,6 +1154,7 @@ class ProductionProvider extends ChangeNotifier {
       rate: record.rate,
       heads: record.heads,
       stitchDivider: _settings.stitchDivider,
+      formulaMode: _settings.stitchFormulaMode,
     );
 
     final updated = record.copyWith(
@@ -1361,6 +1364,11 @@ class ProductionProvider extends ChangeNotifier {
 
   Future<void> resetToSampleData() async {
     await _db.resetToSampleData();
+    await init();
+  }
+
+  Future<void> resetToCleanDemoDataKeepMasters() async {
+    await _db.resetTransactionalDataKeepMasters();
     await init();
   }
 
@@ -1906,6 +1914,16 @@ class ProductionProvider extends ChangeNotifier {
     if (updatedList.isEmpty) return;
     _settings = _settings.copyWith(employeeRoles: updatedList);
     await _db.saveSettings(_settings);
+    await _db.insertDeletedRecord(
+      DeletedRecordItem(
+        recordType: 'employee_role',
+        recordTitle: 'Role: $target',
+        recordSubtitle: 'Employee Role',
+        originalData: jsonEncode({'role': target}),
+        deletedAt: DateTime.now(),
+      ),
+    );
+    _deletedRecords = await _db.getDeletedRecords();
     notifyListeners();
   }
 
@@ -2062,6 +2080,16 @@ class ProductionProvider extends ChangeNotifier {
     if (updatedList.isEmpty) return;
     _settings = _settings.copyWith(expenseCategories: updatedList);
     await _db.saveSettings(_settings);
+    await _db.insertDeletedRecord(
+      DeletedRecordItem(
+        recordType: 'expense_category',
+        recordTitle: 'Category: $target',
+        recordSubtitle: 'Expense Category',
+        originalData: jsonEncode({'category': target}),
+        deletedAt: DateTime.now(),
+      ),
+    );
+    _deletedRecords = await _db.getDeletedRecords();
     notifyListeners();
   }
 

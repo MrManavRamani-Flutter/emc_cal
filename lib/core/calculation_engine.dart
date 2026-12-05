@@ -1,4 +1,5 @@
 import '../models/calculation_result.dart';
+import '../models/settings_model.dart';
 export '../models/calculation_result.dart';
 
 
@@ -22,23 +23,48 @@ class CalculationEngine {
     return amount * heads;
   }
 
-  /// Complete calculation pipeline
+  /// Complete calculation pipeline supporting both formula modes:
+  /// - [SettingsModel.formulaImageHeadFirst] (default):
+  ///   (Total Stitch × Effective Head) ÷ 1000 × Stitch Rate
+  /// - [SettingsModel.formulaClassicDivideFirst]:
+  ///   (Total Stitch ÷ 1000) × Rate × Effective Head
   static CalculationResult calculate({
     required int totalStitch,
     required double rate,
     required int heads,
     double stitchDivider = defaultStitchDivider,
+    String formulaMode = SettingsModel.formulaImageHeadFirst,
+    double headMultiplier = 1.0,
   }) {
-    final finalStitch = calculateFinalStitch(totalStitch, stitchDivider: stitchDivider);
+    final safeDivider = stitchDivider <= 0 ? defaultStitchDivider : stitchDivider;
+    final safeHeadDivisor = headMultiplier <= 0 ? 1.0 : headMultiplier;
+    final effectiveHeads = heads / safeHeadDivisor;
+
+    if (formulaMode == SettingsModel.formulaImageHeadFirst) {
+      final totalHeadStitches = totalStitch * effectiveHeads;
+      final finalStitch = totalHeadStitches / safeDivider;
+      final finalAmount = finalStitch * rate;
+      final perHeadAmount = (totalStitch / safeDivider) * rate;
+      return CalculationResult(
+        totalStitch: totalStitch,
+        finalStitch: totalStitch / safeDivider,
+        rate: rate,
+        amount: perHeadAmount,
+        heads: effectiveHeads.round(),
+        finalAmount: finalAmount,
+      );
+    }
+
+    final finalStitch = calculateFinalStitch(totalStitch, stitchDivider: safeDivider);
     final amount = calculateAmount(finalStitch, rate);
-    final finalAmount = calculateFinalAmount(amount, heads);
+    final finalAmount = amount * effectiveHeads;
 
     return CalculationResult(
       totalStitch: totalStitch,
       finalStitch: finalStitch,
       rate: rate,
       amount: amount,
-      heads: heads,
+      heads: effectiveHeads.round(),
       finalAmount: finalAmount,
     );
   }

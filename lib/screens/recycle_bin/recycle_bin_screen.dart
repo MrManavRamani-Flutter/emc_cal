@@ -416,6 +416,8 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
       {'key': 'customer_bill', 'label': 'Bills', 'count': currentList.where((i) => i.recordType == 'customer_bill').length},
       {'key': 'customer_order', 'label': 'Orders', 'count': currentList.where((i) => i.recordType == 'customer_order').length},
       {'key': 'bank_account', 'label': 'Bank & UPI', 'count': currentList.where((i) => i.recordType == 'bank_account').length},
+      {'key': 'employee_role', 'label': 'Roles', 'count': currentList.where((i) => i.recordType == 'employee_role').length},
+      {'key': 'expense_category', 'label': 'Exp. Categories', 'count': currentList.where((i) => i.recordType == 'expense_category').length},
     ];
 
     String hintText;

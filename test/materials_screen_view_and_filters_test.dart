@@ -4,12 +4,10 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:emb_cal/models/material_item.dart';
-import 'package:emb_cal/models/material_product.dart';
 import 'package:emb_cal/models/supplier.dart';
 import 'package:emb_cal/providers/production_provider.dart';
 import 'package:emb_cal/screens/materials/materials_screen.dart';
 import 'package:emb_cal/screens/materials/add_edit_material_dialog.dart';
-import 'package:emb_cal/screens/materials/add_edit_material_product_dialog.dart';
 import 'package:emb_cal/screens/materials/add_edit_supplier_dialog.dart';
 import 'package:emb_cal/core/localization/app_strings.dart';
 
@@ -42,7 +40,7 @@ void main() {
     expect(find.text('SEQUENCE'), findsOneWidget);
     expect(find.text('BEADS'), findsOneWidget);
     expect(find.text('THREAD'), findsOneWidget);
-    expect(find.text('PRODUCTS MASTER'), findsOneWidget);
+    expect(find.text('PRODUCTS MASTER'), findsNothing);
     expect(find.text('SUPPLIERS MASTER'), findsOneWidget);
 
     // Verify Tab 0 (Challan Register) filter bar contains search, date, supplier, but NO product filter
@@ -85,37 +83,16 @@ void main() {
     expect(find.text('#CH-99'), findsOneWidget);
   });
 
-  testWidgets('Switching to Products Master shows Category filter and hides Date and Supplier filters', (tester) async {
+  testWidgets('Products Master tab and New Product Master button are removed from MaterialsScreen', (tester) async {
     final provider = ProductionProvider();
     await tester.binding.setSurfaceSize(const Size(1400, 900));
-
-    final prod = MaterialProduct(
-      id: 77,
-      name: 'Sample Royal Beads',
-      category: 'Beads',
-      defaultRate: 25.0,
-      unit: 'packet',
-    );
-    provider.materialProducts.add(prod);
 
     await tester.pumpWidget(createMaterialsWidget(provider));
     await tester.pumpAndSettle();
 
-    // Tap on 'Products Master' Tab
-    await tester.tap(find.text('PRODUCTS MASTER'));
-    await tester.pumpAndSettle();
-
-    // Verify Category Filter is present
-    expect(find.text('All Categories'), findsOneWidget);
-
-    // Verify Date & Supplier filters are HIDDEN on Products Master
-    expect(find.text('All Time'), findsNothing);
-    expect(find.text('All Suppliers (વ્યાપારી)'), findsNothing);
-
-    // Verify Product #ID badge is rendered
-    expect(find.text('#ID'), findsOneWidget);
-    expect(find.text('#77'), findsOneWidget);
-    expect(find.text('SAMPLE ROYAL BEADS'), findsOneWidget);
+    expect(find.text('PRODUCTS MASTER'), findsNothing);
+    expect(find.text('New Product Master'), findsNothing);
+    expect(find.text('SUPPLIERS MASTER'), findsOneWidget);
   });
 
   testWidgets('Switching to Suppliers Master shows Status and City filters and hides Date and Product filters', (tester) async {
@@ -176,27 +153,17 @@ void main() {
     expect(find.text('CHALLAN REGISTER'), findsOneWidget);
   });
 
-  testWidgets('New Product Master button opens full screen product setup and can return', (tester) async {
+  testWidgets('Suppliers Master allows managing products inside supplier setup', (tester) async {
     final provider = ProductionProvider();
     await tester.binding.setSurfaceSize(const Size(1400, 900));
 
     await tester.pumpWidget(createMaterialsWidget(provider));
     await tester.pumpAndSettle();
 
-    // Click on 'New Product Master'
-    await tester.tap(find.text('New Product Master'));
+    await tester.tap(find.text('SUPPLIERS MASTER'));
     await tester.pumpAndSettle();
 
-    // Verify AddEditMaterialProductDialog is rendered full screen
-    expect(find.byType(AddEditMaterialProductDialog), findsOneWidget);
-    expect(find.byTooltip(AppStrings.get('back', provider.settings.appLanguage)), findsOneWidget);
-
-    // Click Back to return
-    await tester.tap(find.byTooltip(AppStrings.get('back', provider.settings.appLanguage)));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(AddEditMaterialProductDialog), findsNothing);
-    expect(find.text('CHALLAN REGISTER'), findsOneWidget);
+    expect(find.text('All Status'), findsOneWidget);
   });
 
   testWidgets('New Supplier button opens full screen supplier master and can return', (tester) async {

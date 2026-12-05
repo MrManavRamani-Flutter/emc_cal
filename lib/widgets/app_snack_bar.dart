@@ -9,7 +9,7 @@ import '../providers/production_provider.dart';
 class AppSnackBar {
   AppSnackBar._();
 
-  /// Validates a [FormState] and displays an error banner if any required field is empty or invalid.
+  /// Validates a [FormState], focuses/scrolls to the first invalid field, and displays an error banner if any required field is empty or invalid.
   static bool validateFormOrShowError(
     BuildContext context,
     GlobalKey<FormState> formKey, {
@@ -17,6 +17,7 @@ class AppSnackBar {
   }) {
     final valid = formKey.currentState?.validate() ?? false;
     if (!valid) {
+      _focusFirstInvalidField(formKey);
       showError(
         context,
         title: 'Field is Empty',
@@ -24,6 +25,51 @@ class AppSnackBar {
       );
     }
     return valid;
+  }
+
+  static void _focusFirstInvalidField(GlobalKey<FormState> formKey) {
+    final formCtx = formKey.currentContext;
+    if (formCtx == null) return;
+
+    Element? firstErrorElement;
+    void findErrorField(Element el) {
+      if (firstErrorElement != null) return;
+      if (el is StatefulElement && el.state is FormFieldState && (el.state as FormFieldState).hasError) {
+        firstErrorElement = el;
+        return;
+      }
+      el.visitChildren(findErrorField);
+    }
+
+    formCtx.visitChildElements(findErrorField);
+    final errEl = firstErrorElement;
+    if (errEl == null) return;
+
+    try {
+      Scrollable.ensureVisible(
+        errEl,
+        duration: const Duration(milliseconds: 220),
+        alignment: 0.3,
+      );
+    } catch (_) {}
+
+    FocusNode? targetNode;
+    void findFocusableNode(Element el) {
+      if (targetNode != null) return;
+      final widget = el.widget;
+      if (widget is Focus && widget.focusNode != null && widget.focusNode!.canRequestFocus) {
+        targetNode = widget.focusNode;
+        return;
+      }
+      if (widget is EditableText && widget.focusNode.canRequestFocus) {
+        targetNode = widget.focusNode;
+        return;
+      }
+      el.visitChildren(findFocusableNode);
+    }
+
+    errEl.visitChildren(findFocusableNode);
+    targetNode?.requestFocus();
   }
 
   static String _defaultTitle(BuildContext context, String type) {
@@ -56,13 +102,31 @@ class AppSnackBar {
     }
   }
 
+  /// Displays a Recycle Bin SnackBar with an inline 'Open Bin' button that auto-dismisses cleanly.
+  static void showMovedToBin(
+    BuildContext context, {
+    required String message,
+    required VoidCallback onOpenBin,
+  }) {
+    showSuccess(
+      context,
+      title: 'Recycle Bin',
+      message: message,
+      duration: const Duration(milliseconds: 2200),
+      action: SnackBarAction(
+        label: 'Open Bin',
+        onPressed: onOpenBin,
+      ),
+    );
+  }
+
   /// Displays an emerald-tinted success SnackBar.
   static void showSuccess(
     BuildContext context, {
     required String message,
     String? title,
     SnackBarAction? action,
-    Duration duration = const Duration(seconds: 3),
+    Duration duration = const Duration(milliseconds: 1800),
   }) {
     _showCustom(
       context: context,
@@ -83,7 +147,7 @@ class AppSnackBar {
     required String message,
     String? title,
     SnackBarAction? action,
-    Duration duration = const Duration(seconds: 4),
+    Duration duration = const Duration(milliseconds: 2500),
   }) {
     _showCustom(
       context: context,
@@ -104,7 +168,7 @@ class AppSnackBar {
     required String message,
     String? title,
     SnackBarAction? action,
-    Duration duration = const Duration(seconds: 4),
+    Duration duration = const Duration(milliseconds: 2500),
   }) {
     _showCustom(
       context: context,
@@ -125,7 +189,7 @@ class AppSnackBar {
     required String message,
     String? title,
     SnackBarAction? action,
-    Duration duration = const Duration(seconds: 3),
+    Duration duration = const Duration(milliseconds: 1800),
   }) {
     _showCustom(
       context: context,
@@ -152,7 +216,7 @@ class AppSnackBar {
     required Duration duration,
   }) {
     final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
+    messenger.clearSnackBars();
 
     final snackBar = SnackBar(
       elevation: 0,
@@ -226,7 +290,7 @@ class AppSnackBar {
               const SizedBox(width: 10),
               TextButton(
                 onPressed: () {
-                  messenger.hideCurrentSnackBar();
+                  messenger.clearSnackBars();
                   action.onPressed();
                 },
                 style: TextButton.styleFrom(

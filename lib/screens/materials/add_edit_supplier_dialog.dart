@@ -803,6 +803,22 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                         ),
                         const SizedBox(width: 6),
                         InkWell(
+                          onTap: () {
+                            setState(() {
+                              _draftCategory = item.category;
+                              _draftProductNameCtrl.text = item.productName;
+                              _draftRateCtrl.text = item.rate > 0 ? item.rate.toStringAsFixed(2) : '';
+                              _draftMtrCtrl.text = item.mtr > 0 ? item.mtr.toStringAsFixed(2) : '';
+                              _draftMmCtrl.text = item.mm > 0 ? item.mm.toStringAsFixed(2) : '';
+                              _draftQtyCtrl.text = item.defaultQty > 0 ? item.defaultQty.toStringAsFixed(2) : '';
+                              _draftUnit = _units.contains(item.unit) ? item.unit : 'piece';
+                              _catalogItems.removeAt(idx);
+                            });
+                          },
+                          child: const Icon(Icons.edit_outlined, size: 16, color: AppTheme.primaryBlue),
+                        ),
+                        const SizedBox(width: 8),
+                        InkWell(
                           onTap: () => setState(() => _catalogItems.removeAt(idx)),
                           child: const Icon(Icons.delete_outline_rounded, size: 16, color: Colors.redAccent),
                         ),

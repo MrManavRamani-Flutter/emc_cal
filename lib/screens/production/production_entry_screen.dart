@@ -1,12 +1,17 @@
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
+import '../../data/excel_exporter.dart';
+import '../../data/pdf_exporter.dart';
 import '../../models/account_model.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/app_snack_bar.dart';
 import 'add_edit_record_dialog.dart';
 import 'daily_batch_entry_matrix_dialog.dart';
 import '../../widgets/widgets.dart';
@@ -21,6 +26,9 @@ class ProductionEntryScreen extends StatefulWidget {
 class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   DateTime? _filterDate;
+  int _viewMode = 0; // 0: Table, 1: Day vs Night, 2: Ranking
+  String _filterMachine = 'All Machines';
+  String _filterOperator = 'All Operators';
 
   @override
   void dispose() {
@@ -38,6 +46,97 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const DailyBatchEntryMatrixDialog()),
     );
+  }
+
+  List<ProductionRecord> _resolveExportRecords(
+    List<ProductionRecord> filteredRecords,
+    ProductionProvider provider,
+  ) {
+    if (provider.selectedIds.isNotEmpty) {
+      final selected = filteredRecords
+          .where((r) => r.id != null && provider.selectedIds.contains(r.id!))
+          .toList();
+      if (selected.isNotEmpty) return selected;
+    }
+    return filteredRecords;
+  }
+
+  Future<void> _exportProductionPdf(
+    List<ProductionRecord> filteredRecords,
+    ProductionProvider provider, {
+    bool includeRateAndAmount = true,
+  }) async {
+    final targetRecords = _resolveExportRecords(filteredRecords, provider);
+    if (targetRecords.isEmpty) {
+      AppSnackBar.showWarning(context, title: 'No Records', message: 'No production records to export.');
+      return;
+    }
+    final scopeLabel = provider.selectedIds.isNotEmpty
+        ? '${targetRecords.length} Selected Records'
+        : '${targetRecords.length} Filtered Records (${provider.selectedAccountFilter})';
+    try {
+      final savedPath = await PdfExporter.exportAndShareDayNightComparisonPdf(
+        records: targetRecords,
+        companyName: provider.settings.companyName,
+        filterInfo: scopeLabel,
+        includeRateAndAmount: includeRateAndAmount,
+      );
+      if (!mounted) return;
+      if (savedPath != null) {
+        AppSnackBar.showSuccess(
+          context,
+          title: 'PDF Ready to Share',
+          message: 'Exported $scopeLabel to $savedPath',
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackBar.showError(context, title: 'PDF Export Failed', message: '$e');
+    }
+  }
+
+  Future<void> _exportProductionExcel(
+    List<ProductionRecord> filteredRecords,
+    ProductionProvider provider,
+  ) async {
+    final targetRecords = _resolveExportRecords(filteredRecords, provider);
+    if (targetRecords.isEmpty) {
+      AppSnackBar.showWarning(context, title: 'No Records', message: 'No production records to export.');
+      return;
+    }
+    final scopeLabel = provider.selectedIds.isNotEmpty
+        ? '${targetRecords.length} Selected Records'
+        : '${targetRecords.length} Filtered Records (${provider.selectedAccountFilter})';
+    try {
+      final bytes = ExcelExporter.generateDayNightComparisonExcel(
+        records: targetRecords,
+        title: '${provider.settings.companyName} - Day vs Night Production',
+        filterInfo: scopeLabel,
+        currencySymbol: provider.settings.currencySymbol,
+      );
+      if (bytes == null) {
+        if (mounted) {
+          AppSnackBar.showError(context, title: 'Excel Error', message: 'Could not encode Excel file.');
+        }
+        return;
+      }
+      final fileName = 'Day_Night_Production_${DateFormat('yyyyMMdd_HHmmss').format(DateTime.now())}.xlsx';
+      final saveUri = await FilePicker.saveFile(
+        dialogTitle: 'Save Day vs Night Production Excel',
+        fileName: fileName,
+        bytes: Uint8List.fromList(bytes),
+      );
+      if (saveUri == null) return;
+      if (!mounted) return;
+      AppSnackBar.showSuccess(
+        context,
+        title: 'Excel Exported',
+        message: 'Saved $scopeLabel to ${saveUri.toFilePath()}',
+      );
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackBar.showError(context, title: 'Excel Export Failed', message: '$e');
+    }
   }
 
   void _openEditDialog() {
@@ -109,15 +208,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
             : (lang == 'hi'
                 ? '$count रिकॉर्ड्स $binName में चले गए। आप कभी भी वापस ला सकते हैं।'
                 : '$count record(s) moved to $binName. You can restore anytime.');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(snackText),
-            action: SnackBarAction(
-              label: 'Open Bin',
-              textColor: Colors.amberAccent,
-              onPressed: () => provider.setActiveNavIndex(11),
-            ),
-          ),
+        AppSnackBar.showMovedToBin(
+          context,
+          message: snackText,
+          onOpenBin: () => provider.setActiveNavIndex(11),
         );
       }
     }
@@ -142,8 +236,27 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<ProductionProvider>();
     final currency = provider.settings.currencySymbol;
-    final records = provider.paginatedRecords;
-    final totalFiltered = provider.filteredRecords.length;
+    final machineOptions = <String>{
+      'All Machines',
+      ...provider.machines.map((m) => m.machineNo).where((s) => s.isNotEmpty),
+      ...provider.allRecords.map((r) => r.machineNo).where((s) => s.isNotEmpty),
+    }.toList();
+    final operatorOptions = <String>{
+      'All Operators',
+      ...provider.allRecords.map((r) => r.operatorName).where((s) => s.isNotEmpty),
+    }.toList();
+    final activeMachine = machineOptions.contains(_filterMachine) ? _filterMachine : 'All Machines';
+    final activeOperator = operatorOptions.contains(_filterOperator) ? _filterOperator : 'All Operators';
+    final hasLocalFilter = activeMachine != 'All Machines' || activeOperator != 'All Operators';
+    final baseFiltered = hasLocalFilter
+        ? provider.filteredRecords.where((r) {
+            if (activeMachine != 'All Machines' && r.machineNo != activeMachine) return false;
+            if (activeOperator != 'All Operators' && r.operatorName != activeOperator) return false;
+            return true;
+          }).toList()
+        : provider.filteredRecords;
+    final records = hasLocalFilter ? baseFiltered : provider.paginatedRecords;
+    final totalFiltered = baseFiltered.length;
     final allSelected = records.isNotEmpty && records.every((r) => provider.selectedIds.contains(r.id));
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
     final isDark = provider.settings.isDarkMode;
@@ -171,9 +284,14 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               ),
               child: Column(
                       children: [
-                        // Top Toolbar: + Add Record | Edit | Delete | Khata Filter | Search | Date
-                        Row(
-                          children: [
+                        // Top Toolbar: + Add Record | Edit | Delete | Khata Filter | Search | Date | View | PDF | Excel
+                        SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
                             // + Add Record
                             ElevatedButton.icon(
                               onPressed: _openAddDialog,
@@ -192,7 +310,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             ElevatedButton.icon(
                               onPressed: _openMatrixDialog,
                               icon: const Icon(Icons.flash_on, size: 16, color: Colors.white),
-                              label: const Text('⚡ Batch Matrix (M01-08)'),
+                              label: const Text('Batch Matrix (M01-08)'),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF10B981),
                                 foregroundColor: Colors.white,
@@ -292,10 +410,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             const SizedBox(width: 12),
 
                             // Search input
-                            Expanded(
-                              child: SizedBox(
-                                height: 40,
-                                child: TextField(
+                            SizedBox(
+                              width: 220,
+                              height: 40,
+                              child: TextField(
                                   controller: _searchCtrl,
                                   style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 13),
                                   onChanged: provider.setSearchQuery,
@@ -320,9 +438,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                     contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 12),
                                   ),
                                 ),
-                              ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 4),
 
                             // Date Filter with Clear capability
                             Container(
@@ -370,7 +487,194 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                 ],
                               ),
                             ),
+                            const SizedBox(width: 8),
+
+                            // Machine Filter
+                            Container(
+                              height: 40,
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppTheme.border(context)),
+                              ),
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: activeMachine,
+                                  dropdownColor: AppTheme.cardBg(context),
+                                  icon: Icon(Icons.precision_manufacturing_outlined, size: 14, color: AppTheme.textMuted(context)),
+                                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                  items: machineOptions.map((m) => DropdownMenuItem(value: m, child: Text(m))).toList(),
+                                  onChanged: (val) {
+                                    if (val != null) setState(() => _filterMachine = val);
+                                  },
+                                ),
+                              ),
+                            ),
+
+                            // Operator Filter
+                            Container(
+                              height: 40,
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppTheme.border(context)),
+                              ),
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: activeOperator,
+                                  dropdownColor: AppTheme.cardBg(context),
+                                  icon: Icon(Icons.person_outline_rounded, size: 15, color: AppTheme.textMuted(context)),
+                                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                  items: operatorOptions.map((op) => DropdownMenuItem(value: op, child: Text(op))).toList(),
+                                  onChanged: (val) {
+                                    if (val != null) setState(() => _filterOperator = val);
+                                  },
+                                ),
+                              ),
+                            ),
+
+                            // View Toggle: Table | Day vs Night | Ranking
+                            Container(
+                              height: 40,
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                color: AppTheme.surfaceSubtle(context),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppTheme.border(context)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  InkWell(
+                                    onTap: () => setState(() => _viewMode = 0),
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: _viewMode == 0 ? accent : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.table_rows_rounded, size: 14, color: _viewMode == 0 ? Colors.white : AppTheme.textMuted(context)),
+                                          const SizedBox(width: 4),
+                                          Text('Table', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _viewMode == 0 ? Colors.white : AppTheme.textMuted(context))),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  InkWell(
+                                    onTap: () => setState(() => _viewMode = 1),
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: _viewMode == 1 ? accent : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.compare_arrows_rounded, size: 14, color: _viewMode == 1 ? Colors.white : AppTheme.textMuted(context)),
+                                          const SizedBox(width: 4),
+                                          Text('Day vs Night', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _viewMode == 1 ? Colors.white : AppTheme.textMuted(context))),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  InkWell(
+                                    onTap: () => setState(() => _viewMode = 2),
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: _viewMode == 2 ? accent : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.leaderboard_rounded, size: 14, color: _viewMode == 2 ? Colors.white : AppTheme.textMuted(context)),
+                                          const SizedBox(width: 4),
+                                          Text('Ranking', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _viewMode == 2 ? Colors.white : AppTheme.textMuted(context))),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+
+                            // Export/Share PDF (With or Without Rate & Amount)
+                            PopupMenuButton<bool>(
+                              tooltip: 'Share / Export PDF',
+                              onSelected: (includeAmt) => _exportProductionPdf(
+                                baseFiltered,
+                                provider,
+                                includeRateAndAmount: includeAmt,
+                              ),
+                              itemBuilder: (_) => const [
+                                PopupMenuItem<bool>(
+                                  value: true,
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.picture_as_pdf_rounded, size: 16, color: Color(0xFFDC2626)),
+                                      SizedBox(width: 8),
+                                      Text('PDF (With Rate & Amt)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuItem<bool>(
+                                  value: false,
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.visibility_off_outlined, size: 16, color: Color(0xFFDC2626)),
+                                      SizedBox(width: 8),
+                                      Text('PDF (No Rate & Amt)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: const Color(0xFFDC2626).withValues(alpha: 0.45)),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.picture_as_pdf_rounded, size: 15, color: Color(0xFFDC2626)),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      provider.selectedIds.isNotEmpty ? 'PDF (${provider.selectedIds.length})' : 'PDF',
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+                                    ),
+                                    const SizedBox(width: 2),
+                                    const Icon(Icons.arrow_drop_down, size: 16, color: Color(0xFFDC2626)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+
+                            // Export/Share Excel (Selected or Filtered)
+                            OutlinedButton.icon(
+                              onPressed: () => _exportProductionExcel(baseFiltered, provider),
+                              icon: const Icon(Icons.table_view_rounded, size: 15, color: AppTheme.successGreenDark),
+                              label: Text(
+                                provider.selectedIds.isNotEmpty ? 'Excel (${provider.selectedIds.length})' : 'Excel',
+                                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                                side: BorderSide(color: AppTheme.successGreenDark.withValues(alpha: 0.45)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                            ),
                           ],
+                          ),
                         ),
                         const SizedBox(height: 16),
 
@@ -406,7 +710,11 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                           OutlinedButton.icon(
                                             onPressed: () {
                                               _searchCtrl.clear();
-                                              setState(() => _filterDate = null);
+                                              setState(() {
+                                                _filterDate = null;
+                                                _filterMachine = 'All Machines';
+                                                _filterOperator = 'All Operators';
+                                              });
                                               provider.clearFilters();
                                             },
                                             icon: const Icon(Icons.refresh_rounded, size: 16),
@@ -423,7 +731,23 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                     ],
                                   ),
                                 )
-                              : _buildFullWidthRecordsTable(
+                              : _viewMode == 1
+                                  ? _buildDayNightCompareView(
+                                      context: context,
+                                      records: baseFiltered,
+                                      provider: provider,
+                                      accent: accent,
+                                      isDark: isDark,
+                                    )
+                                  : _viewMode == 2
+                                      ? _buildProductionRankingView(
+                                          context: context,
+                                          records: baseFiltered,
+                                          provider: provider,
+                                          accent: accent,
+                                          isDark: isDark,
+                                        )
+                                      : _buildFullWidthRecordsTable(
                                   context: context,
                                   provider: provider,
                                   records: records,
@@ -527,6 +851,410 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   }
 
   // Full-Width Zero-Horizontal-Scroll Data Table with Dynamic Header Click Sorting
+  Widget _buildDayNightCompareView({
+    required BuildContext context,
+    required List<ProductionRecord> records,
+    required ProductionProvider provider,
+    required Color accent,
+    required bool isDark,
+  }) {
+    final currency = provider.settings.currencySymbol;
+    final activeList = _resolveExportRecords(records, provider);
+
+    final Map<String, List<ProductionRecord>> dayByKey = {};
+    final Map<String, List<ProductionRecord>> nightByKey = {};
+    final Set<String> allKeys = {};
+
+    int totalDayStitch = 0;
+    double totalDayAmt = 0.0;
+    int totalNightStitch = 0;
+    double totalNightAmt = 0.0;
+
+    for (final r in activeList) {
+      final dateStr = DateFormat('yyyy-MM-dd').format(r.date);
+      final key = '$dateStr|${r.machineNo}';
+      allKeys.add(key);
+      if (r.shift.toLowerCase() == 'night') {
+        nightByKey.putIfAbsent(key, () => []).add(r);
+        totalNightStitch += r.totalStitch;
+        totalNightAmt += r.finalAmount;
+      } else {
+        dayByKey.putIfAbsent(key, () => []).add(r);
+        totalDayStitch += r.totalStitch;
+        totalDayAmt += r.finalAmount;
+      }
+    }
+
+    final sortedKeys = allKeys.toList()
+      ..sort((a, b) {
+        final pa = a.split('|');
+        final pb = b.split('|');
+        final dateCmp = pb[0].compareTo(pa[0]);
+        if (dateCmp != 0) return dateCmp;
+        return pa[1].compareTo(pb[1]);
+      });
+
+    final fmtAmt = NumberFormat('#,##,##0.00');
+    final fmtNum = NumberFormat('#,##,##0');
+
+    return Column(
+      children: [
+        // Day vs Night Summary Bar
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppTheme.surfaceSubtle(context),
+            border: Border(bottom: BorderSide(color: AppTheme.border(context))),
+          ),
+          child: Wrap(
+            spacing: 12,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.wb_sunny_rounded, size: 15, color: Colors.amber.shade600),
+                  const SizedBox(width: 6),
+                  Text(
+                    'DAY: ${fmtNum.format(totalDayStitch)} st • $currency${fmtAmt.format(totalDayAmt)}',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.nightlight_round, size: 14, color: Colors.indigo.shade300),
+                  const SizedBox(width: 6),
+                  Text(
+                    'NIGHT: ${fmtNum.format(totalNightStitch)} st • $currency${fmtAmt.format(totalNightAmt)}',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                  ),
+                ],
+              ),
+              Text(
+                'Diff: ${totalDayStitch >= totalNightStitch ? 'Day +' : 'Night +'}${fmtNum.format((totalDayStitch - totalNightStitch).abs())} st',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: totalDayStitch >= totalNightStitch ? Colors.amber.shade700 : Colors.indigo.shade400,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Side-by-Side Column Header
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+            border: Border(bottom: BorderSide(color: AppTheme.border(context))),
+          ),
+          child: Row(
+            children: [
+              Expanded(flex: 2, child: Text('Date / M#', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)))),
+              Expanded(
+                flex: 5,
+                child: Row(
+                  children: [
+                    Icon(Icons.wb_sunny_rounded, size: 13, color: Colors.amber.shade600),
+                    const SizedBox(width: 4),
+                    Text('DAY SHIFT (Op • Fr • TB • Stitch • D.No • Time • Amt)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.amber.shade700), overflow: TextOverflow.ellipsis),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 5,
+                child: Row(
+                  children: [
+                    Icon(Icons.nightlight_round, size: 12, color: Colors.indigo.shade300),
+                    const SizedBox(width: 4),
+                    Text('NIGHT SHIFT (Op • Fr • TB • Stitch • D.No • Time • Amt)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.indigo.shade400), overflow: TextOverflow.ellipsis),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Rows
+        Expanded(
+          child: ListView.separated(
+            itemCount: sortedKeys.length,
+            separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context).withValues(alpha: 0.5)),
+            itemBuilder: (context, idx) {
+              final parts = sortedKeys[idx].split('|');
+              final dateLabel = DateFormat('dd-MM-yy').format(DateTime.parse(parts[0]));
+              final machineNo = parts[1];
+              final dayList = dayByKey[sortedKeys[idx]] ?? const [];
+              final nightList = nightByKey[sortedKeys[idx]] ?? const [];
+              final daySt = dayList.fold<int>(0, (s, r) => s + r.totalStitch);
+              final nightSt = nightList.fold<int>(0, (s, r) => s + r.totalStitch);
+              final diffSt = nightSt - daySt;
+
+              Widget buildShiftSummary(List<ProductionRecord> list, Color badgeColor, {required bool isDay}) {
+                final bgTint = isDay
+                    ? Colors.amber.withValues(alpha: isDark ? 0.08 : 0.07)
+                    : Colors.indigo.withValues(alpha: isDark ? 0.14 : 0.07);
+                if (list.isEmpty) {
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: bgTint,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text('— No Entry —', style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context))),
+                  );
+                }
+                final st = list.fold<int>(0, (s, r) => s + r.totalStitch);
+                final amt = list.fold<double>(0.0, (s, r) => s + r.finalAmount);
+                final tb = list.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+                final ops = list.map((r) => r.operatorName).where((e) => e.isNotEmpty).toSet().join(', ');
+                final frames = list.map((r) => r.frame).where((e) => e.isNotEmpty).toSet().join(', ');
+                final designs = list.map((r) => r.designNo).where((e) => e.isNotEmpty).toSet().join(', ');
+                final times = list.map((r) => r.embDesignTime).where((e) => e.isNotEmpty && e != '00:00').join(', ');
+
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: bgTint,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 3,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (ops.isNotEmpty)
+                        Text(ops, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context))),
+                      if (frames.isNotEmpty)
+                        Text('Fr:$frames', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
+                      Text('TB:$tb', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
+                      Text('${fmtNum.format(st)} st', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: badgeColor)),
+                      if (designs.isNotEmpty)
+                        Text('D:$designs', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
+                      if (times.isNotEmpty)
+                        Text(times, style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppTheme.textMuted(context))),
+                      Text('$currency${fmtAmt.format(amt)}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
+                    ],
+                  ),
+                );
+              }
+
+              final bool isNightHigher = diffSt >= 0;
+              final trendColor = diffSt == 0
+                  ? AppTheme.textMuted(context)
+                  : (isNightHigher ? AppTheme.successGreenDark : const Color(0xFFEF4444));
+
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(machineNo, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: accent)),
+                          Text(dateLabel, style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
+                          const SizedBox(height: 3),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                diffSt == 0
+                                    ? Icons.remove_rounded
+                                    : (isNightHigher ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded),
+                                size: 13,
+                                color: trendColor,
+                              ),
+                              const SizedBox(width: 2),
+                              Flexible(
+                                child: Text(
+                                  diffSt == 0 ? 'Equal' : '${isNightHigher ? '+' : '-'}${fmtNum.format(diffSt.abs())}',
+                                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: trendColor),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(flex: 5, child: buildShiftSummary(dayList, Colors.amber.shade700, isDay: true)),
+                    const SizedBox(width: 10),
+                    Expanded(flex: 5, child: buildShiftSummary(nightList, Colors.indigo.shade400, isDay: false)),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProductionRankingView({
+    required BuildContext context,
+    required List<ProductionRecord> records,
+    required ProductionProvider provider,
+    required Color accent,
+    required bool isDark,
+  }) {
+    final activeList = _resolveExportRecords(records, provider);
+    final fmtNum = NumberFormat('#,##,##0');
+
+    List<MapEntry<String, int>> buildRankEntries(bool? isNight, {required bool byOperator}) {
+      final Map<String, int> totals = {};
+      for (final r in activeList) {
+        final nightShift = r.shift.toLowerCase() == 'night';
+        if (isNight != null && nightShift != isNight) continue;
+        final key = byOperator
+            ? (r.operatorName.trim().isEmpty ? 'Unknown Operator' : r.operatorName.trim())
+            : (r.machineNo.trim().isEmpty ? 'Unknown Machine' : r.machineNo.trim());
+        totals[key] = (totals[key] ?? 0) + r.totalStitch;
+      }
+      final list = totals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+      return list;
+    }
+
+    Widget buildRankCard(String title, IconData icon, Color tint, bool? isNight) {
+      final machineRanks = buildRankEntries(isNight, byOperator: false);
+      final operatorRanks = buildRankEntries(isNight, byOperator: true);
+
+      Widget buildSection(String subtitle, List<MapEntry<String, int>> items) {
+        if (items.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Text('No records', style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context))),
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(subtitle, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))),
+            const SizedBox(height: 6),
+            ...items.take(8).toList().asMap().entries.map((entry) {
+              final rank = entry.key + 1;
+              final item = entry.value;
+              final medalColor = rank == 1
+                  ? const Color(0xFFF59E0B)
+                  : rank == 2
+                      ? const Color(0xFF94A3B8)
+                      : rank == 3
+                          ? const Color(0xFFB45309)
+                          : AppTheme.textMuted(context);
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 5),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 22,
+                      height: 22,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: medalColor.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '#$rank',
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: medalColor),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        item.key,
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Text(
+                      '${fmtNum.format(item.value)} st',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: tint),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        );
+      }
+
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: tint.withValues(alpha: isDark ? 0.08 : 0.05),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: tint.withValues(alpha: 0.25)),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 16, color: tint),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              buildSection('MACHINES', machineRanks),
+              const Divider(height: 16),
+              buildSection('OPERATORS', operatorRanks),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(8.0),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 820;
+          final dayCard = buildRankCard('Day Wise Ranking', Icons.wb_sunny_rounded, Colors.amber.shade700, false);
+          final nightCard = buildRankCard('Night Wise Ranking', Icons.nightlight_round, Colors.indigo.shade400, true);
+          final combinedCard = buildRankCard('Day + Night Ranking', Icons.emoji_events_rounded, accent, null);
+
+          if (isWide) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: dayCard),
+                const SizedBox(width: 12),
+                Expanded(child: nightCard),
+                const SizedBox(width: 12),
+                Expanded(child: combinedCard),
+              ],
+            );
+          }
+          return ListView(
+            children: [
+              dayCard,
+              const SizedBox(height: 12),
+              nightCard,
+              const SizedBox(height: 12),
+              combinedCard,
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildFullWidthRecordsTable({
     required BuildContext context,
     required ProductionProvider provider,
@@ -675,16 +1403,33 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                 ),
               ),
 
-              // 9. Final Stitch (Sortable)
-              _buildSortableHeaderCell(
-                context: context,
-                label: 'Final\nStitch',
-                columnKey: 'finalStitch',
-                flex: 8,
-                alignRight: true,
-                provider: provider,
-                accent: accent,
-                isDark: isDark,
+              // 9. Note
+              Expanded(
+                flex: 9,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 4.0),
+                  child: Text(
+                    'Note',
+                    maxLines: 2,
+                    softWrap: true,
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, height: 1.15, color: AppTheme.textPrimary(context)),
+                  ),
+                ),
+              ),
+
+              // 10. HEAD
+              Expanded(
+                flex: 5,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 4.0),
+                  child: Text(
+                    'HEAD',
+                    maxLines: 2,
+                    softWrap: true,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, height: 1.15, color: AppTheme.textPrimary(context)),
+                  ),
+                ),
               ),
 
               // 10. Rate (₹) (Sortable)
@@ -745,15 +1490,19 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               );
               final accColor = acc != null ? AppTheme.parseColor(acc.colorHex) : accent;
 
-              Color? rowBg;
+              Color rowBg;
               if (isCurrent) {
                 rowBg = AppTheme.tableRowSelected(context);
               } else if (isChecked) {
                 rowBg = AppTheme.tableRowHover(context);
+              } else if (r.shift.toLowerCase() == 'night') {
+                rowBg = Colors.indigo.withValues(alpha: isDark ? 0.10 : 0.05);
+              } else {
+                rowBg = Colors.amber.withValues(alpha: isDark ? 0.05 : 0.04);
               }
 
               return Material(
-                color: rowBg ?? Colors.transparent,
+                color: rowBg,
                 child: InkWell(
                   onTap: () {
                     provider.selectEntryRecord(r);
@@ -892,11 +1641,28 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                           ),
                         ),
 
-                        // 9. Final Stitch
+                        // 9. Note
                         Expanded(
-                          flex: 8,
+                          flex: 9,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Text(
+                              r.notes.isEmpty ? '—' : r.notes,
+                              style: TextStyle(
+                                color: r.notes.isEmpty ? AppTheme.textMuted(context) : AppTheme.textSecondary(context),
+                                fontSize: 11.5,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+
+                        // 10. HEAD
+                        Expanded(
+                          flex: 5,
                           child: Text(
-                            NumberFormat('#,##,###').format(r.finalStitch.toInt()),
+                            '${r.heads}',
                             textAlign: TextAlign.right,
                             style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 12),
                             overflow: TextOverflow.ellipsis,
@@ -918,7 +1684,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                         Expanded(
                           flex: 11,
                           child: Text(
-                            NumberFormat('#,##,###.00').format(r.finalAmount),
+                            NumberFormat('#,##,##0.00').format(r.finalAmount),
                             textAlign: TextAlign.right,
                             style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context), fontSize: 12.5),
                             overflow: TextOverflow.ellipsis,
@@ -1034,6 +1800,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: _buildCalculationInspectorSidePanel(
+              ctx,
               r,
               provider,
               accent,
@@ -1116,6 +1883,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
 
   // Right-Side Calculation Details Inspector Panel / Dialog
   Widget _buildCalculationInspectorSidePanel(
+    BuildContext context,
     ProductionRecord r,
     ProductionProvider provider,
     Color accent,
@@ -1133,7 +1901,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
       width: isDialog ? double.infinity : 330,
       margin: isDialog ? EdgeInsets.zero : const EdgeInsets.only(left: 16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+        color: isDark ? AppTheme.darkCardBg : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppTheme.border(context)),
         boxShadow: [
@@ -1293,7 +2061,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                   stepTitle: 'Stitch Rate Calculation',
                   formula: 'Final Stitch × Rate ($currency) = Base Amount',
                   detail: '${NumberFormat('#,##,###').format(r.finalStitch.toInt())} × $currency${r.rate.toStringAsFixed(2)}',
-                  result: '$currency${NumberFormat('#,##,###.00').format(r.amount)}',
+                  result: '$currency${NumberFormat('#,##,##0.00').format(r.amount)}',
                   accentColor: AppTheme.purpleAccent,
                   context: context,
                 ),
@@ -1304,8 +2072,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                   stepNum: '3',
                   stepTitle: 'Machine Heads Multiplier',
                   formula: 'Base Amount × Machine Heads = Final Amount',
-                  detail: '$currency${NumberFormat('#,##,###.00').format(r.amount)} × ${r.heads} Heads',
-                  result: '$currency${NumberFormat('#,##,###.00').format(r.finalAmount)}',
+                  detail: '$currency${NumberFormat('#,##,##0.00').format(r.amount)} × ${r.heads} Heads',
+                  result: '$currency${NumberFormat('#,##,##0.00').format(r.finalAmount)}',
                   accentColor: AppTheme.successGreenDark,
                   context: context,
                 ),
@@ -1338,7 +2106,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '$currency${NumberFormat('#,##,###.00').format(r.finalAmount)}',
+                        '$currency${NumberFormat('#,##,##0.00').format(r.finalAmount)}',
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w900,

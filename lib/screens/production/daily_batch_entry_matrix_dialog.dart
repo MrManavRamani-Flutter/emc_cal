@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../../models/production_record.dart';
+import '../../models/settings_model.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 import '../../core/app_theme.dart';
@@ -21,6 +22,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
   DateTime _selectedDate = DateTime.now();
   String _selectedAccount = '250 Area';
   String _selectedShift = 'Day';
+  double _headMultiplier = 1.0; // 1.0 = All Head, 1.5 = 1.5 Head, 2.0 = 2 Head
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
@@ -45,6 +47,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
   final Map<String, TextEditingController> _frameControllers = {};
   final Map<String, TextEditingController> _threadBreakControllers = {};
   final Map<String, TextEditingController> _embTimeControllers = {};
+  final Map<String, TextEditingController> _noteControllers = {};
   final Map<String, String> _operatorSelections = {};
   final Map<String, bool> _breakdownFlags = {};
   final Map<String, FocusNode> _stitchFocusNodes = {};
@@ -66,6 +69,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
       _frameControllers[machine.machineNo] = TextEditingController();
       _threadBreakControllers[machine.machineNo] = TextEditingController();
       _embTimeControllers[machine.machineNo] = TextEditingController();
+      _noteControllers[machine.machineNo] = TextEditingController();
       _operatorSelections[machine.machineNo] = '';
       _breakdownFlags[machine.machineNo] = false;
       _stitchFocusNodes[machine.machineNo] = FocusNode();
@@ -95,6 +99,9 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
       c.dispose();
     }
     for (var c in _embTimeControllers.values) {
+      c.dispose();
+    }
+    for (var c in _noteControllers.values) {
       c.dispose();
     }
     for (var f in _stitchFocusNodes.values) {
@@ -194,13 +201,20 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
       final embTimeRaw = _embTimeControllers[machineNo]?.text.trim() ?? '';
       final embTime = RegExp(r'^\d{2}:\d{2}$').hasMatch(embTimeRaw) ? embTimeRaw : '00:00';
       final operatorName = _operatorSelections[machineNo] ?? '';
-      final effectiveNotes = isBreakdown ? 'Machine Breakdown / Idle (0 Stitch)' : '';
+      final typedNote = _noteControllers[machineNo]?.text.trim() ?? '';
+      final effectiveNotes = typedNote.isNotEmpty
+          ? typedNote
+          : (isBreakdown ? 'Machine Breakdown / Idle (0 Stitch)' : '');
 
       final calc = CalculationEngine.calculate(
         totalStitch: isBreakdown ? 0 : stitches,
         rate: rate,
         heads: heads,
         stitchDivider: provider.settings.stitchDivider,
+        formulaMode: provider.settings.stitchFormulaMode,
+        headMultiplier: provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst
+            ? _headMultiplier
+            : 1.0,
       );
 
       recordsToSave.add(
@@ -213,7 +227,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
           finalStitch: calc.finalStitch,
           rate: rate,
           amount: calc.amount,
-          heads: heads,
+          heads: calc.heads,
           finalAmount: calc.finalAmount,
           notes: effectiveNotes,
           accountName: _selectedAccount,
@@ -289,7 +303,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '⚡ Fast Daily Shift Batch Entry Matrix (M-01 to M-08)',
+                        'Fast Daily Shift Batch Entry Matrix (M-01 to M-08)',
                         style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                       ),
                       const SizedBox(height: 4),
@@ -457,6 +471,60 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                       ],
                     ),
                   ),
+                  if (provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst) ...[
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Head Mode', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 4),
+                          Container(
+                            height: 38,
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: AppTheme.cardBg(context),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: AppTheme.border(context)),
+                            ),
+                            child: Row(
+                              children: [
+                                for (final opt in const [
+                                  (1.0, 'All Head'),
+                                  (1.5, '1.5 Head'),
+                                  (2.0, '2 Head'),
+                                ])
+                                  Expanded(
+                                    child: InkWell(
+                                      onTap: () => setState(() => _headMultiplier = opt.$1),
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: Container(
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: _headMultiplier == opt.$1 ? accent : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          opt.$2,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: _headMultiplier == opt.$1 ? Colors.white : AppTheme.textMuted(context),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -471,17 +539,17 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
               ),
               child: const Row(
                 children: [
-                  Expanded(flex: 7, child: Text('Machine No', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 12, child: Text('Operator', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 6, child: Text('Frame', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 6, child: Text('T.Break', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 9, child: Text('Design #', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 8, child: Text('EMB Time', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 10, child: Text('Stitch *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 6, child: Text('Heads', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
+                  Expanded(flex: 6, child: Text('M#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
+                  Expanded(flex: 11, child: Text('Operator', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
+                  Expanded(flex: 5, child: Text('Frame', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
+                  Expanded(flex: 5, child: Text('T.Break', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
+                  Expanded(flex: 9, child: Text('Stitch *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
+                  Expanded(flex: 8, child: Text('D.No', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
+                  Expanded(flex: 7, child: Text('Time', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
+                  Expanded(flex: 9, child: Text('Note', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
+                  Expanded(flex: 5, child: Text('Head', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
                   Expanded(flex: 6, child: Text('Rate', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 4, child: Text('Brk', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5), textAlign: TextAlign.center)),
-                  Expanded(flex: 10, child: Text('Est. Amount', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5), textAlign: TextAlign.right)),
+                  Expanded(flex: 9, child: Text('Final Amt', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5), textAlign: TextAlign.right)),
                 ],
               ),
             ),
@@ -505,6 +573,10 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                     rate: rate,
                     heads: heads,
                     stitchDivider: provider.settings.stitchDivider,
+                    formulaMode: provider.settings.stitchFormulaMode,
+                    headMultiplier: provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst
+                        ? _headMultiplier
+                        : 1.0,
                   );
 
                   final ops = provider.operatorEmployees;
@@ -524,27 +596,27 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                       children: [
                         // Machine No ONLY
                         Expanded(
-                          flex: 7,
-                          child: Text(machineNo, style: TextStyle(fontWeight: FontWeight.bold, color: accent, fontSize: 13.5)),
+                          flex: 6,
+                          child: Text(machineNo, style: TextStyle(fontWeight: FontWeight.bold, color: accent, fontSize: 13)),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 5),
 
                         // Operator Name Dropdown
                         Expanded(
-                          flex: 12,
+                          flex: 11,
                           child: DropdownButtonFormField<String>(
                             isExpanded: true,
                             initialValue: ops.any((e) => e.name == currentOp) ? currentOp : '',
                             decoration: InputDecoration(
                               isDense: true,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                             ),
                             items: [
-                              const DropdownMenuItem(value: '', child: Text('— Operator —', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5))),
+                              const DropdownMenuItem(value: '', child: Text('— Operator —', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11))),
                               ...ops.map((emp) => DropdownMenuItem(
                                     value: emp.name,
-                                    child: Text(emp.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5)),
+                                    child: Text(emp.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
                                   )),
                             ],
                             onChanged: (val) {
@@ -552,89 +624,55 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                             },
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 5),
 
                         // Frame
                         Expanded(
-                          flex: 6,
+                          flex: 5,
                           child: TextFormField(
                             controller: _frameControllers[machineNo],
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(fontSize: 11.5),
                             decoration: InputDecoration(
                               isDense: true,
                               hintText: '2',
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 5),
 
                         // Thread Break
                         Expanded(
-                          flex: 6,
+                          flex: 5,
                           child: TextFormField(
                             controller: _threadBreakControllers[machineNo],
                             keyboardType: TextInputType.number,
                             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(fontSize: 11.5),
                             decoration: InputDecoration(
                               isDense: true,
                               hintText: '0',
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
-
-                        // Design No
-                        Expanded(
-                          flex: 9,
-                          child: TextFormField(
-                            controller: _designControllers[machineNo],
-                            style: const TextStyle(fontSize: 12),
-                            decoration: InputDecoration(
-                              isDense: true,
-                              hintText: _globalDesignController.text.isEmpty ? 'D-101' : _globalDesignController.text,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-
-                        // EMB Time (00:00)
-                        Expanded(
-                          flex: 8,
-                          child: TextFormField(
-                            controller: _embTimeControllers[machineNo],
-                            keyboardType: TextInputType.number,
-                            inputFormatters: [_BatchEmbTimeFormatter()],
-                            style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
-                            decoration: InputDecoration(
-                              isDense: true,
-                              hintText: '00:00',
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 5),
 
                         // Stitch Count (with Enter key jumping to next machine)
                         Expanded(
-                          flex: 10,
+                          flex: 9,
                           child: TextFormField(
                             controller: _stitchControllers[machineNo],
                             focusNode: _stitchFocusNodes[machineNo],
                             keyboardType: TextInputType.number,
                             enabled: !isBreakdown,
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(fontSize: 11.5),
                             decoration: InputDecoration(
                               isDense: true,
                               hintText: '15000',
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                             ),
                             onChanged: (_) => setState(() {}),
@@ -645,25 +683,75 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                             },
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 5),
+
+                        // Design No (D.No)
+                        Expanded(
+                          flex: 8,
+                          child: TextFormField(
+                            controller: _designControllers[machineNo],
+                            style: const TextStyle(fontSize: 11.5),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintText: _globalDesignController.text.isEmpty ? 'D-101' : _globalDesignController.text,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+
+                        // EMB Time (00:00)
+                        Expanded(
+                          flex: 7,
+                          child: TextFormField(
+                            controller: _embTimeControllers[machineNo],
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [_BatchEmbTimeFormatter()],
+                            style: const TextStyle(fontSize: 11.5, fontFamily: 'monospace'),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintText: '00:00',
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+
+                        // Note
+                        Expanded(
+                          flex: 9,
+                          child: TextFormField(
+                            controller: _noteControllers[machineNo],
+                            style: const TextStyle(fontSize: 11.5),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintText: 'Note...',
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
 
                         // Heads
                         Expanded(
-                          flex: 6,
+                          flex: 5,
                           child: TextFormField(
                             controller: _headsControllers[machineNo],
                             keyboardType: TextInputType.number,
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(fontSize: 11.5),
                             decoration: InputDecoration(
                               isDense: true,
                               hintText: machine.headCapacity.toString(),
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                             ),
                             onChanged: (_) => setState(() {}),
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 5),
 
                         // Rate
                         Expanded(
@@ -671,44 +759,23 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                           child: TextFormField(
                             controller: _rateControllers[machineNo],
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(fontSize: 11.5),
                             decoration: InputDecoration(
                               isDense: true,
                               hintText: _globalRateController.text.isEmpty
                                   ? provider.settings.defaultRate.toString()
                                   : _globalRateController.text,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                             ),
                             onChanged: (_) => setState(() {}),
                           ),
                         ),
-                        const SizedBox(width: 4),
-
-                        // Breakdown toggle
+                        // Final Amount
                         Expanded(
-                          flex: 4,
-                          child: Center(
-                            child: Checkbox(
-                              value: isBreakdown,
-                              activeColor: Colors.red,
-                              onChanged: (val) {
-                                setState(() {
-                                  _breakdownFlags[machineNo] = val ?? false;
-                                  if (_breakdownFlags[machineNo]!) {
-                                    _stitchControllers[machineNo]!.text = '0';
-                                  }
-                                });
-                              },
-                            ),
-                          ),
-                        ),
-
-                        // Est. Amount
-                        Expanded(
-                          flex: 10,
+                          flex: 9,
                           child: Text(
-                            '₹${NumberFormat('#,##,###.00').format(calc.finalAmount)}',
+                            '₹${NumberFormat('#,##,##0.00').format(calc.finalAmount)}',
                             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: isBreakdown ? Colors.red : AppTheme.textPrimary(context)),
                             textAlign: TextAlign.right,
                             overflow: TextOverflow.ellipsis,
@@ -729,7 +796,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Total Shift Stitches: ${NumberFormat('#,##,###').format(_totalStitches)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                    Text('Total Shift Value: ₹${NumberFormat('#,##,###.00').format(_totalAmount)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: accent)),
+                    Text('Total Shift Value: ₹${NumberFormat('#,##,##0.00').format(_totalAmount)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: accent)),
                   ],
                 ),
                 const Spacer(),

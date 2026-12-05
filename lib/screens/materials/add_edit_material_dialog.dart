@@ -22,7 +22,6 @@ import '../../widgets/app_svg_icon.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 import 'add_edit_material_product_dialog.dart';
 import 'add_edit_supplier_dialog.dart';
-import 'scanned_material_review_dialog.dart';
 
 /// Helper draft model representing an item row within a multi-item Challan
 class ChallanItemDraft {
@@ -34,6 +33,7 @@ class ChallanItemDraft {
   late TextEditingController qtyCtrl;
   late TextEditingController rateCtrl;
   MaterialProduct? selectedProduct;
+  bool isPerMeterRate;
   VoidCallback? onUpdate;
 
   ChallanItemDraft({
@@ -45,6 +45,7 @@ class ChallanItemDraft {
     double? qty,
     double? rate,
     String? notes,
+    this.isPerMeterRate = false,
     this.onUpdate,
   }) : category = category ?? 'Sequence' {
     productNameCtrl = TextEditingController(text: productName ?? '');
@@ -56,6 +57,7 @@ class ChallanItemDraft {
 
     qtyCtrl.addListener(_notify);
     rateCtrl.addListener(_notify);
+    mtrCtrl.addListener(_notify);
   }
 
   void _notify() {
@@ -66,11 +68,14 @@ class ChallanItemDraft {
   double get rate => double.tryParse(rateCtrl.text.trim()) ?? 0.0;
   double get mtr => double.tryParse(mtrCtrl.text.trim()) ?? 0.0;
   double get mm => double.tryParse(mmCtrl.text.trim()) ?? 0.0;
-  double get amount => qty * rate;
+  double get effectiveUnitRate =>
+      (isPerMeterRate && category == 'Sequence' && mtr > 0) ? (rate * mtr) : rate;
+  double get amount => qty * effectiveUnitRate;
 
   void dispose() {
     qtyCtrl.removeListener(_notify);
     rateCtrl.removeListener(_notify);
+    mtrCtrl.removeListener(_notify);
     productNameCtrl.dispose();
     itemTypeCtrl.dispose();
     mtrCtrl.dispose();
@@ -120,6 +125,11 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
   final List<String> _categories = ['Sequence', 'Beads', 'Thread'];
   final List<String> _units = ['piece', 'cd', 'firka', 'cone', 'packet', 'box', 'kg', 'meter', 'roll'];
   bool _isScanning = false;
+  double _scanProgress = 0.0;
+  String _scanStageLabel = '';
+  ParsedMaterialChallan? _lastScanResult;
+  String? _lastScanImageName;
+  bool _showRawOcrPreview = false;
 
   @override
   void initState() {
@@ -217,6 +227,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
     if (sp.defaultQty > 0) {
       draft.qtyCtrl.text = sp.defaultQty.toStringAsFixed(2);
     }
+    draft.isPerMeterRate = sp.category == 'Sequence' && sp.rate > 0 && sp.rate < 5.0;
   }
 
   void _quickAddSupplierProduct(SupplierProduct sp) {
@@ -345,7 +356,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
       return;
     }
 
-    // Desktop (macOS): pick image file directly
+    // Desktop (macOS & Windows): pick image file directly
     final result = await FilePicker.pickFiles(
       type: FileType.image,
       dialogTitle: 'Select Material Challan or Bill Image',
@@ -357,33 +368,72 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
   }
 
   Future<void> _scanImagePath(String imagePath) async {
-    setState(() => _isScanning = true);
+    final fileName = imagePath.split(RegExp(r'[/\\]')).last;
+    setState(() {
+      _isScanning = true;
+      _scanProgress = 0.15;
+      _scanStageLabel = 'Loading image & preparing offline OCR...';
+      _lastScanImageName = fileName;
+      _lastScanResult = null;
+      _showRawOcrPreview = false;
+    });
     try {
       final provider = context.read<ProductionProvider>();
-      final parsed = await MaterialOcrService.scanAndParse(
-        imagePath,
+
+      setState(() {
+        _scanProgress = 0.40;
+        _scanStageLabel = 'Recognizing printed text from challan image...';
+      });
+      final rawText = await MaterialOcrService.recognizeTextFromImage(imagePath);
+      if (!mounted) return;
+
+      setState(() {
+        _scanProgress = 0.72;
+        _scanStageLabel = 'Analyzing Shop / Supplier, Challan # & Date...';
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      if (!mounted) return;
+
+      setState(() {
+        _scanProgress = 0.88;
+        _scanStageLabel = 'Extracting Products & Data Items...';
+      });
+      final parsed = MaterialChallanParser.parse(
+        rawText,
         suppliers: provider.suppliers,
         masterProducts: provider.materialProducts,
       );
       if (!mounted) return;
-      setState(() => _isScanning = false);
 
-      final review = await showDialog<ScannedMaterialReviewResult>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => ScannedMaterialReviewDialog(
-          initialData: parsed,
-          suppliers: provider.suppliers,
-        ),
-      );
-      if (!mounted || review == null) return;
+      setState(() {
+        _scanProgress = 1.0;
+        _scanStageLabel = 'Populating Challan Form Fields...';
+        _lastScanResult = parsed;
+        _isScanning = false;
+      });
 
-      _applyVerifiedChallan(review.verifiedChallan);
-      if (review.action == ScannedMaterialAction.saveDirectly) {
-        await _submit();
+      // Directly populate all scanned header & item fields into the form (no blocking dialog)
+      _applyVerifiedChallan(parsed);
+      if (parsed.items.isEmpty) {
+        AppSnackBar.showWarning(
+          context,
+          title: 'Scan Complete',
+          message: 'Header filled${parsed.supplierName != null ? " (${parsed.supplierName})" : ""}, but no item rows detected. Please enter items below.',
+        );
+      } else {
+        AppSnackBar.showSuccess(
+          context,
+          title: 'Challan Scanned',
+          message: 'Filled ${parsed.items.length} items${parsed.supplierName != null ? " from ${parsed.supplierName}" : ""}. Review & click Save Purchase Challan!',
+        );
       }
     } catch (e) {
       if (!mounted) return;
+      setState(() {
+        _isScanning = false;
+        _scanProgress = 0.0;
+        _scanStageLabel = '';
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Could not scan image: $e'),
@@ -391,7 +441,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
         ),
       );
     } finally {
-      if (mounted) setState(() => _isScanning = false);
+      if (mounted && _isScanning) setState(() => _isScanning = false);
     }
   }
 
@@ -406,12 +456,13 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
       if (data.supplierName != null && data.supplierName!.isNotEmpty) {
         _supplierNameCtrl.text = data.supplierName!;
       }
-      if (data.items.isNotEmpty) {
+      final validRows = data.items.where((r) => r.productName.trim().isNotEmpty).toList();
+      if (validRows.isNotEmpty) {
         for (final it in _items) {
           it.dispose();
         }
         _items.clear();
-        for (final row in data.items) {
+        for (final row in validRows) {
           _items.add(ChallanItemDraft(
             category: row.category,
             productName: row.productName,
@@ -464,7 +515,27 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
     );
   }
 
+  bool _isItemCompletelyBlank(ChallanItemDraft it) {
+    return it.productNameCtrl.text.trim().isEmpty &&
+        it.qtyCtrl.text.trim().isEmpty &&
+        it.rateCtrl.text.trim().isEmpty;
+  }
+
+  void _pruneCompletelyBlankExtraItems() {
+    final hasNonBlank = _items.any((it) => !_isItemCompletelyBlank(it));
+    if (!hasNonBlank || _items.length <= 1) return;
+    setState(() {
+      for (int i = _items.length - 1; i >= 0; i--) {
+        if (_items.length > 1 && _isItemCompletelyBlank(_items[i])) {
+          _items[i].dispose();
+          _items.removeAt(i);
+        }
+      }
+    });
+  }
+
   Future<void> _submit() async {
+    _pruneCompletelyBlankExtraItems();
     if (!AppSnackBar.validateFormOrShowError(context, _formKey)) return;
 
     final challanNo = _challanNoCtrl.text.trim().isEmpty ? '-' : _challanNoCtrl.text.trim();
@@ -565,7 +636,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
         mtr: first.mtr,
         mm: first.mm,
         qty: first.qty,
-        rate: first.rate,
+        rate: first.effectiveUnitRate,
         amount: first.amount,
         usedQty: widget.initialItem!.usedQty,
         notes: '',
@@ -584,7 +655,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
             mtr: it.mtr,
             mm: it.mm,
             qty: it.qty,
-            rate: it.rate,
+            rate: it.effectiveUnitRate,
             amount: it.amount,
             notes: '',
           );
@@ -603,7 +674,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
           mtr: it.mtr,
           mm: it.mm,
           qty: it.qty,
-          rate: it.rate,
+          rate: it.effectiveUnitRate,
           amount: it.amount,
           notes: '',
         );
@@ -623,7 +694,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
             productId: it.selectedProduct?.id,
             productName: pName,
             category: it.category,
-            rate: it.rate,
+            rate: it.effectiveUnitRate,
             mtr: it.mtr,
             mm: it.mm,
             defaultQty: it.qty,
@@ -706,6 +777,10 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (_isScanning || _lastScanResult != null) ...[
+            _buildScanAnalysisCard(context, provider, accent, isDark),
+            const SizedBox(height: 16),
+          ],
           // Section 1: Challan Header Details (Date, Challan #, Supplier, Notes)
           _buildChallanHeaderCard(context, provider, accent, isDark),
           const SizedBox(height: 18),
@@ -1016,6 +1091,430 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildScanAnalysisCard(BuildContext context, ProductionProvider provider, Color accent, bool isDark) {
+    final borderColor = AppTheme.border(context);
+    final textPrimary = AppTheme.textPrimary(context);
+    final textMuted = AppTheme.textMuted(context);
+
+    if (_isScanning) {
+      final pct = (_scanProgress * 100).round();
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: accent.withValues(alpha: isDark ? 0.14 : 0.06),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: accent.withValues(alpha: 0.4)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2.2, color: accent),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Analyzing Challan Image${_lastScanImageName != null ? " ($_lastScanImageName)" : ""}...',
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: textPrimary),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '$pct%',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: _scanProgress,
+                minHeight: 7,
+                backgroundColor: borderColor,
+                valueColor: AlwaysStoppedAnimation<Color>(accent),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _scanStageLabel,
+              style: TextStyle(fontSize: 12, color: textMuted),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final parsed = _lastScanResult;
+    if (parsed == null) return const SizedBox.shrink();
+
+    final supplierText = _supplierNameCtrl.text.trim();
+    final challanText = _challanNoCtrl.text.trim();
+    final missingFields = <String>[];
+
+    int totalChecks = 3; // Supplier, Challan No, Date
+    int completedChecks = 0;
+
+    if (supplierText.isNotEmpty) {
+      completedChecks++;
+    } else {
+      missingFields.add('Shop / Supplier Name is missing');
+    }
+
+    if (challanText.isNotEmpty) {
+      completedChecks++;
+    } else {
+      missingFields.add('Challan / Bill No. is missing');
+    }
+
+    if (parsed.date != null) {
+      completedChecks++;
+    } else {
+      missingFields.add('Challan Date was not detected in image (using selected date)');
+    }
+
+    if (parsed.items.isEmpty && _items.every((it) => it.productNameCtrl.text.trim().isEmpty)) {
+      totalChecks += 1;
+      missingFields.add('No product / item rows detected — add items below');
+    } else {
+      for (int i = 0; i < _items.length; i++) {
+        final it = _items[i];
+        totalChecks += 3;
+        if (it.productNameCtrl.text.trim().isNotEmpty) {
+          completedChecks++;
+        } else {
+          missingFields.add('Item #${i + 1}: Product Name is missing');
+        }
+        final q = double.tryParse(it.qtyCtrl.text.trim()) ?? 0;
+        if (q > 0) {
+          completedChecks++;
+        } else {
+          missingFields.add('Item #${i + 1}: Quantity is missing');
+        }
+        final r = double.tryParse(it.rateCtrl.text.trim()) ?? 0;
+        if (r > 0) {
+          completedChecks++;
+        } else {
+          missingFields.add('Item #${i + 1}: Rate (₹) is missing');
+        }
+      }
+    }
+
+    final completionRatio = totalChecks > 0 ? (completedChecks / totalChecks).clamp(0.0, 1.0) : 0.0;
+    final completionPct = (completionRatio * 100).round();
+    final isComplete = missingFields.isEmpty;
+    final statusColor = isComplete ? AppTheme.successGreenDark : Colors.amber.shade700;
+
+    final uniqueProducts = _items
+        .map((e) => e.productNameCtrl.text.trim().toUpperCase())
+        .where((name) => name.isNotEmpty)
+        .toSet();
+    final masterProductNames = provider.materialProducts.map((p) => p.name.trim().toUpperCase()).toSet();
+    final matchedMasterCount = _items
+        .where((e) => masterProductNames.contains(e.productNameCtrl.text.trim().toUpperCase()))
+        .length;
+
+    final supplierStatus = supplierText.isEmpty
+        ? 'Missing'
+        : (parsed.matchedSupplier != null ? 'Matched Master Supplier' : 'New Supplier (not in master)');
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.cardBg(context),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: statusColor.withValues(alpha: 0.45)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  isComplete ? Icons.verified_rounded : Icons.analytics_outlined,
+                  size: 17,
+                  color: statusColor,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Challan Scan Analysis${_lastScanImageName != null ? " • $_lastScanImageName" : ""}',
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: textPrimary),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      '$completedChecks of $totalChecks fields verified ($completionPct% complete)',
+                      style: TextStyle(fontSize: 11.5, color: textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: statusColor.withValues(alpha: 0.35)),
+                ),
+                child: Text(
+                  isComplete ? '100% Complete' : '$completionPct% • ${missingFields.length} Missing',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: statusColor),
+                ),
+              ),
+              const SizedBox(width: 6),
+              TextButton(
+                onPressed: () => setState(() => _showRawOcrPreview = !_showRawOcrPreview),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  _showRawOcrPreview ? 'Hide OCR' : 'Raw OCR',
+                  style: TextStyle(fontSize: 11.5, color: accent, fontWeight: FontWeight.w600),
+                ),
+              ),
+              IconButton(
+                onPressed: () => setState(() {
+                  _lastScanResult = null;
+                  _lastScanImageName = null;
+                  _showRawOcrPreview = false;
+                }),
+                icon: Icon(Icons.close_rounded, size: 17, color: textMuted),
+                tooltip: 'Dismiss Scan Summary',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: completionRatio,
+              minHeight: 6,
+              backgroundColor: borderColor,
+              valueColor: AlwaysStoppedAnimation<Color>(statusColor),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Key Metrics Wrap (responsive, zero horizontal scroll)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final tileWidth = constraints.maxWidth >= 700
+                  ? (constraints.maxWidth - 30) / 4
+                  : (constraints.maxWidth - 10) / 2;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  _buildAnalysisMetricTile(
+                    width: tileWidth,
+                    label: 'Shop / Supplier',
+                    value: supplierText.isEmpty ? 'Not Detected' : supplierText,
+                    subtitle: supplierStatus,
+                    color: supplierText.isEmpty
+                        ? AppTheme.dangerRedDark
+                        : (parsed.matchedSupplier != null ? AppTheme.successGreenDark : Colors.amber.shade700),
+                  ),
+                  _buildAnalysisMetricTile(
+                    width: tileWidth,
+                    label: 'Products & Data Items',
+                    value: '${uniqueProducts.length} Products • ${_items.length} Items',
+                    subtitle: matchedMasterCount > 0
+                        ? '$matchedMasterCount matched Master'
+                        : '${parsed.items.length} extracted from OCR',
+                    color: _items.isEmpty ? Colors.amber.shade700 : accent,
+                  ),
+                  _buildAnalysisMetricTile(
+                    width: tileWidth,
+                    label: 'Challan # & Date',
+                    value: challanText.isEmpty ? 'Challan # Missing' : '#$challanText',
+                    subtitle: DateFormat('dd-MM-yyyy').format(_selectedDate),
+                    color: challanText.isEmpty ? AppTheme.dangerRedDark : AppTheme.successGreenDark,
+                  ),
+                  _buildAnalysisMetricTile(
+                    width: tileWidth,
+                    label: 'Detected Total',
+                    value: '₹${currencyFormatter.format(grandTotalBill)}',
+                    subtitle: parsed.totalAmount != null
+                        ? 'Bill Total: ₹${currencyFormatter.format(parsed.totalAmount!)}'
+                        : 'Calculated from items',
+                    color: AppTheme.successGreenDark,
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+
+          // Missing Fields / Readiness Box
+          if (missingFields.isNotEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.amber.withValues(alpha: isDark ? 0.12 : 0.10),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.amber.withValues(alpha: 0.45)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.warning_amber_rounded, size: 15, color: Colors.amber.shade700),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Missing / Needs Attention (${missingFields.length}):',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.amber.shade800),
+                        ),
+                      ),
+                      if (_items.length > 1 && _items.any(_isItemCompletelyBlank) && _items.any((it) => !_isItemCompletelyBlank(it)))
+                        TextButton.icon(
+                          onPressed: _pruneCompletelyBlankExtraItems,
+                          icon: const Icon(Icons.cleaning_services_rounded, size: 13),
+                          label: const Text('Remove Empty Rows', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.amber.shade800,
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  ...missingFields.map(
+                    (msg) => Padding(
+                      padding: const EdgeInsets.only(left: 21, top: 2),
+                      child: Text('• $msg', style: TextStyle(fontSize: 11.5, color: textPrimary)),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppTheme.successGreenDark.withValues(alpha: isDark ? 0.14 : 0.08),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppTheme.successGreenDark.withValues(alpha: 0.35)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.check_circle_outline_rounded, size: 16, color: AppTheme.successGreenDark),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'All shop, challan & item fields are complete — ready to save!',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textPrimary),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+          if (_showRawOcrPreview) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              constraints: const BoxConstraints(maxHeight: 150),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppTheme.surfaceSubtle(context),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: borderColor),
+              ),
+              child: SingleChildScrollView(
+                child: SelectableText(
+                  parsed.rawText.trim().isEmpty ? '(No raw text extracted)' : parsed.rawText.trim(),
+                  style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: textMuted),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAnalysisMetricTile({
+    required double width,
+    required String label,
+    required String value,
+    required String subtitle,
+    required Color color,
+  }) {
+    return Container(
+      width: width,
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceSubtle(context),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.border(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 3),
+          Text(
+            value,
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w500, color: color),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
     );
   }
 
@@ -1512,13 +2011,6 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                 AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Select from Master', gu: 'પ્રોડક્ટ પસંદ કરો', hi: 'मास्टर से चुनें'),
                                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                               ),
-                              InkWell(
-                                onTap: () => _openAddNewProductDialog(item.category),
-                                child: Text(
-                                  'New Master',
-                                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: catColor),
-                                ),
-                              ),
                             ],
                           ),
                           const SizedBox(height: 5),
@@ -1702,7 +2194,33 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Rate (₹) *', gu: 'દર (₹) *', hi: 'દર (₹) *'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Rate (₹) *', gu: 'દર (₹) *', hi: 'દર (₹) *'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                              if (item.category == 'Sequence')
+                                InkWell(
+                                  onTap: () => setState(() => item.isPerMeterRate = !item.isPerMeterRate),
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: item.isPerMeterRate ? catColor.withValues(alpha: 0.16) : AppTheme.surfaceSubtle(context),
+                                      borderRadius: BorderRadius.circular(4),
+                                      border: Border.all(color: item.isPerMeterRate ? catColor : AppTheme.border(context)),
+                                    ),
+                                    child: Text(
+                                      item.isPerMeterRate ? 'Per Mtr (×Mtr)' : 'Flat / Unit',
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: item.isPerMeterRate ? catColor : AppTheme.textMuted(context),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                           const SizedBox(height: 5),
                           TextFormField(
                             controller: item.rateCtrl,
@@ -1726,73 +2244,77 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                     ),
                     const SizedBox(width: 10),
 
-                    // Mtr (Optional)
-                    Expanded(
-                      flex: 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Mtr', gu: 'મીટર', hi: 'मीटर'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
-                          const SizedBox(height: 5),
-                          TextFormField(
-                            controller: item.mtrCtrl,
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: InputDecoration(
-                              hintText: 'Mtr',
-                              hintStyle: TextStyle(color: hintColor, fontSize: 11),
-                              prefixIcon: const Icon(Icons.straighten_rounded, size: 15),
-                              isDense: true,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-
-                    // MM (Fixed when selected from Master)
-                    Expanded(
-                      flex: 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Size (MM)', gu: 'સાઈઝ (MM)', hi: 'साइज (MM)'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
-                              if (item.selectedProduct != null)
-                                Icon(Icons.lock_rounded, size: 11, color: catColor),
-                            ],
-                          ),
-                          const SizedBox(height: 5),
-                          TextFormField(
-                            controller: item.mmCtrl,
-                            readOnly: item.selectedProduct != null,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: item.selectedProduct != null
-                                  ? AppTheme.textMuted(context)
-                                  : AppTheme.textPrimary(context),
-                            ),
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: InputDecoration(
-                              hintText: 'MM',
-                              hintStyle: TextStyle(color: hintColor, fontSize: 11),
-                              prefixIcon: Icon(
-                                item.selectedProduct != null ? Icons.lock_rounded : Icons.fit_screen_rounded,
-                                size: 15,
-                                color: item.selectedProduct != null ? catColor : null,
+                    // Mtr (Only for Sequence)
+                    if (item.category == 'Sequence') ...[
+                      Expanded(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Mtr', gu: 'મીટર', hi: 'मीटर'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                            const SizedBox(height: 5),
+                            TextFormField(
+                              controller: item.mtrCtrl,
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              decoration: InputDecoration(
+                                hintText: 'Mtr',
+                                hintStyle: TextStyle(color: hintColor, fontSize: 11),
+                                prefixIcon: const Icon(Icons.straighten_rounded, size: 15),
+                                isDense: true,
                               ),
-                              filled: item.selectedProduct != null,
-                              fillColor: item.selectedProduct != null ? AppTheme.surfaceSubtle(context) : null,
-                              isDense: true,
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
+                      const SizedBox(width: 10),
+                    ],
+
+                    // MM (For Sequence & Beads; hidden for Thread)
+                    if (item.category == 'Sequence' || item.category == 'Beads') ...[
+                      Expanded(
+                        flex: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Size (MM)', gu: 'સાઈઝ (MM)', hi: 'साइज (MM)'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                                if (item.selectedProduct != null)
+                                  Icon(Icons.lock_rounded, size: 11, color: catColor),
+                              ],
+                            ),
+                            const SizedBox(height: 5),
+                            TextFormField(
+                              controller: item.mmCtrl,
+                              readOnly: item.selectedProduct != null,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: item.selectedProduct != null
+                                    ? AppTheme.textMuted(context)
+                                    : AppTheme.textPrimary(context),
+                              ),
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              decoration: InputDecoration(
+                                hintText: 'MM',
+                                hintStyle: TextStyle(color: hintColor, fontSize: 11),
+                                prefixIcon: Icon(
+                                  item.selectedProduct != null ? Icons.lock_rounded : Icons.fit_screen_rounded,
+                                  size: 15,
+                                  color: item.selectedProduct != null ? catColor : null,
+                                ),
+                                filled: item.selectedProduct != null,
+                                fillColor: item.selectedProduct != null ? AppTheme.surfaceSubtle(context) : null,
+                                isDense: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
 
                     // Live Math Formula Calculation Card
                     Expanded(
@@ -1816,7 +2338,9 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                 const SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
-                                    '${item.qty > 0 ? qtyFormatter.format(item.qty) : "0"} × ₹${item.rate > 0 ? currencyFormatter.format(item.rate) : "0.00"} = ₹ ${currencyFormatter.format(item.amount)}',
+                                    (item.isPerMeterRate && item.category == 'Sequence' && item.mtr > 0)
+                                        ? '${item.qty > 0 ? qtyFormatter.format(item.qty) : "0"} × ${qtyFormatter.format(item.mtr)}m × ₹${item.rate > 0 ? currencyFormatter.format(item.rate) : "0.00"} = ₹ ${currencyFormatter.format(item.amount)}'
+                                        : '${item.qty > 0 ? qtyFormatter.format(item.qty) : "0"} × ₹${item.rate > 0 ? currencyFormatter.format(item.rate) : "0.00"} = ₹ ${currencyFormatter.format(item.amount)}',
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: FontWeight.w700,

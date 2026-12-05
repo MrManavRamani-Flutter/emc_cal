@@ -12,6 +12,7 @@ import '../../models/account_model.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
 import 'add_edit_record_dialog.dart';
+import '../../widgets/app_snack_bar.dart';
 import '../../widgets/widgets.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -158,15 +159,10 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             : (lang == 'hi'
                 ? '$count रिकॉर्ड्स $binName में चले गए। आप कभी भी वापस ला सकते हैं।'
                 : '$count record(s) moved to $binName. You can restore anytime.');
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(snackText),
-            action: SnackBarAction(
-              label: 'Open Bin',
-              textColor: Colors.amberAccent,
-              onPressed: () => provider.setActiveNavIndex(11),
-            ),
-          ),
+        AppSnackBar.showMovedToBin(
+          context,
+          message: snackText,
+          onOpenBin: () => provider.setActiveNavIndex(11),
         );
       }
     }
@@ -457,7 +453,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   ),
                   KpiMetricCard(
                     title: AppStrings.get('totalRevenue', lang),
-                    value: '$currency${NumberFormat('#,##,###.00').format(totalAmount)}',
+                    value: '$currency${NumberFormat('#,##,##0.00').format(totalAmount)}',
                     icon: Icons.currency_rupee_rounded,
                     color: AppTheme.successGreenDark,
                     isDark: isDark,
@@ -702,23 +698,23 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               final isWide = constraints.maxWidth > 900;
               final b1 = _buildBreakdownCard(
                 category: AppStrings.t(lang, en: 'Customer Jobwork Revenue', gu: 'ગ્રાહક જોબવર્ક આવક', hi: 'ग्राहक बिलिंग आय'),
-                primaryText: 'Billed: ₹${NumberFormat('#,##,###.00').format(provider.totalCustomerBilled)}',
-                secondaryText: 'Received: ₹${NumberFormat('#,##,###.00').format(provider.totalCustomerReceived)} • Due: ₹${NumberFormat('#,##,###.00').format(provider.totalCustomerDue)}',
+                primaryText: 'Billed: ₹${NumberFormat('#,##,##0.00').format(provider.totalCustomerBilled)}',
+                secondaryText: 'Received: ₹${NumberFormat('#,##,##0.00').format(provider.totalCustomerReceived)} • Due: ₹${NumberFormat('#,##,##0.00').format(provider.totalCustomerDue)}',
                 icon: Icons.storefront_rounded,
                 accentColor: const Color(0xFF3B82F6),
                 isDark: isDark,
               );
               final b2 = _buildBreakdownCard(
                 category: AppStrings.t(lang, en: 'Raw Material Purchases', gu: 'કાચો માલ ખરીદી', hi: 'कच्चा माल खरीद'),
-                primaryText: 'Total: ₹${NumberFormat('#,##,###.00').format(provider.totalMaterialPurchaseAmount)}',
-                secondaryText: 'Paid: ₹${NumberFormat('#,##,###.00').format(provider.totalMaterialPaidAmount)} • Payable: ₹${NumberFormat('#,##,###.00').format(provider.totalMaterialPendingAmount)}',
+                primaryText: 'Total: ₹${NumberFormat('#,##,##0.00').format(provider.totalMaterialPurchaseAmount)}',
+                secondaryText: 'Paid: ₹${NumberFormat('#,##,##0.00').format(provider.totalMaterialPaidAmount)} • Payable: ₹${NumberFormat('#,##,##0.00').format(provider.totalMaterialPendingAmount)}',
                 icon: Icons.inventory_2_rounded,
                 accentColor: const Color(0xFF0284C7),
                 isDark: isDark,
               );
               final b3 = _buildBreakdownCard(
                 category: AppStrings.t(lang, en: 'Factory Operating Expenses', gu: 'કારખાના સામાન્ય ખર્ચ', hi: 'कारखाना सामान्य खर्च'),
-                primaryText: 'Total: ₹${NumberFormat('#,##,###.00').format(provider.totalExpensesAmount)}',
+                primaryText: 'Total: ₹${NumberFormat('#,##,##0.00').format(provider.totalExpensesAmount)}',
                 secondaryText: '${provider.expenses.length} Records • Light, Rent, Tea, Spares',
                 icon: Icons.receipt_long_rounded,
                 accentColor: const Color(0xFFEF4444),
@@ -726,8 +722,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               );
               final b4 = _buildBreakdownCard(
                 category: AppStrings.t(lang, en: 'Worker Base Payroll & Advances', gu: 'કારીગર પગાર & ઉપાડ', hi: 'कारीगर वेतन एवं अग्रिम'),
-                primaryText: 'Monthly Payroll: ₹${NumberFormat('#,##,###.00').format(provider.totalMonthlyPayroll)}',
-                secondaryText: '${provider.employees.length} Workers • Pending Upad: ₹${NumberFormat('#,##,###.00').format(provider.totalPendingUpad)}',
+                primaryText: 'Monthly Payroll: ₹${NumberFormat('#,##,##0.00').format(provider.totalMonthlyPayroll)}',
+                secondaryText: '${provider.employees.length} Workers • Pending Upad: ₹${NumberFormat('#,##,##0.00').format(provider.totalPendingUpad)}',
                 icon: Icons.badge_rounded,
                 accentColor: const Color(0xFF8B5CF6),
                 isDark: isDark,
@@ -804,7 +800,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           ),
           const SizedBox(height: 8),
           Text(
-            '₹${NumberFormat('#,##,###.00').format(amount)}',
+            '₹${NumberFormat('#,##,##0.00').format(amount)}',
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,
@@ -1425,7 +1421,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                 children: [
                   _searchStatItem('Total Matches', '$totalFound batches', accent),
                   _searchStatItem('Total Stitches', NumberFormat('#,##,###').format(searchResults.fold<int>(0, (s, r) => s + r.totalStitch)), accent),
-                  _searchStatItem('Total Amount', '$currency${NumberFormat('#,##,###.00').format(searchResults.fold<double>(0.0, (s, r) => s + r.finalAmount))}', AppTheme.successGreenDark),
+                  _searchStatItem('Total Amount', '$currency${NumberFormat('#,##,##0.00').format(searchResults.fold<double>(0.0, (s, r) => s + r.finalAmount))}', AppTheme.successGreenDark),
                 ],
               ),
             ),
@@ -1673,7 +1669,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                             // Base Amount
                             DataCell(
                               Text(
-                                '₹${NumberFormat('#,##,###.00').format(r.amount)}',
+                                '₹${NumberFormat('#,##,##0.00').format(r.amount)}',
                                 style: const TextStyle(fontSize: 12),
                               ),
                             ),
@@ -1689,7 +1685,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                             // Final Amount
                             DataCell(
                               Text(
-                                '₹${NumberFormat('#,##,###.00').format(r.finalAmount)}',
+                                '₹${NumberFormat('#,##,##0.00').format(r.finalAmount)}',
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.bold,
@@ -1886,6 +1882,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           rate: newRate,
           heads: record.heads,
           stitchDivider: provider.settings.stitchDivider,
+          formulaMode: provider.settings.stitchFormulaMode,
         );
         provider.updateRecordDirect(
           record.copyWith(
@@ -1942,6 +1939,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           rate: record.rate,
           heads: newHeads,
           stitchDivider: provider.settings.stitchDivider,
+          formulaMode: provider.settings.stitchFormulaMode,
         );
         provider.updateRecordDirect(
           record.copyWith(
@@ -1984,15 +1982,10 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               : (lang == 'hi'
                   ? 'रिकॉर्ड "${record.designNo}" $binName में चला गया।'
                   : 'Record "${record.designNo}" moved to $binName.');
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(snackMsg),
-              action: SnackBarAction(
-                label: 'Open Bin',
-                textColor: Colors.amberAccent,
-                onPressed: () => provider.setActiveNavIndex(11),
-              ),
-            ),
+          AppSnackBar.showMovedToBin(
+            context,
+            message: snackMsg,
+            onOpenBin: () => provider.setActiveNavIndex(11),
           );
         }
       }
@@ -2279,8 +2272,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
       _selectedTrendAccount == 'All' ? null : _selectedTrendAccount,
     );
     final isPos = summary.isPositive;
-    final diffFormatted = NumberFormat('#,##,###.00').format(summary.diffAmount.abs());
-    final currentFormatted = NumberFormat('#,##,###.00').format(summary.currentAmount);
+    final diffFormatted = NumberFormat('#,##,##0.00').format(summary.diffAmount.abs());
+    final currentFormatted = NumberFormat('#,##,##0.00').format(summary.currentAmount);
 
     final double maxPt = summary.points.isNotEmpty
         ? summary.points.map((p) => p.finalAmount).reduce(max)
@@ -2648,7 +2641,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        '$currency${NumberFormat('#,##,###.00').format(maxPt)}',
+                        '$currency${NumberFormat('#,##,##0.00').format(maxPt)}',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                       ),
                     ],
@@ -2666,7 +2659,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        '$currency${NumberFormat('#,##,###.00').format(minPt)}',
+                        '$currency${NumberFormat('#,##,##0.00').format(minPt)}',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                       ),
                     ],
@@ -2697,7 +2690,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   ),
                   const Spacer(),
                   Text(
-                    'Revenue: $currency${NumberFormat('#,##,###.00').format(hoveredPoint.finalAmount)}  •  Stitches: ${NumberFormat('#,##,###').format(hoveredPoint.totalStitch)}  •  Trend: ',
+                    'Revenue: $currency${NumberFormat('#,##,##0.00').format(hoveredPoint.finalAmount)}  •  Stitches: ${NumberFormat('#,##,###').format(hoveredPoint.totalStitch)}  •  Trend: ',
                     style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
                   ),
                   Text(
@@ -2801,7 +2794,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   richMessage: TextSpan(
                     children: [
                       TextSpan(text: '${pt.label}\n', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white)),
-                      TextSpan(text: 'Amount: $currency${NumberFormat('#,##,###.00').format(pt.finalAmount)}\n'),
+                      TextSpan(text: 'Amount: $currency${NumberFormat('#,##,##0.00').format(pt.finalAmount)}\n'),
                       TextSpan(text: 'Stitches: ${NumberFormat('#,##,###').format(pt.totalStitch)}\n'),
                       TextSpan(text: 'Entries: ${pt.entryCount}\n'),
                       TextSpan(

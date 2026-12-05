@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../widgets/app_snack_bar.dart';
 import '../../core/localization/app_strings.dart';
 import '../../data/excel_exporter.dart';
 import '../../data/pdf_exporter.dart';
@@ -51,7 +52,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
   String? _activeCategory;
 
   // Local filter states for specialized master tabs
-  String _productMasterCategory = 'All';
   String _supplierMasterStatus = 'All';
   bool _sortIdAscending = true; // Default ID sort: Ascending (1, 2, 3...)
 
@@ -60,7 +60,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     'SEQUENCE',
     'BEADS',
     'THREAD',
-    'PRODUCTS MASTER',
     'SUPPLIERS MASTER',
   ];
 
@@ -74,8 +73,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         1: 'Sequence',
         2: 'Beads',
         3: 'Dhaga',
-        4: 'Products',
-        5: 'Suppliers',
+        4: 'Suppliers',
       };
       final provider = context.read<ProductionProvider>();
       final newCat = categoryMap[_tabController.index] ?? 'Challan';
@@ -124,22 +122,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
       _activeItem = item;
       _activeCategory = item.category;
       _currentView = MaterialScreenView.editMaterial;
-    });
-  }
-
-  void _openAddProduct([String? defaultCategory]) {
-    setState(() {
-      _activeProduct = null;
-      _activeCategory = defaultCategory ?? _currentTabCategory();
-      _currentView = MaterialScreenView.addProduct;
-    });
-  }
-
-  void _openEditProduct(MaterialProduct product) {
-    setState(() {
-      _activeProduct = product;
-      _activeCategory = product.category;
-      _currentView = MaterialScreenView.editProduct;
     });
   }
 
@@ -351,7 +333,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${AppStrings.t(lang, en: "Total Purchase Bill", gu: "કુલ ખરીદી બિલ", hi: "कुल खरीद बिल")}: ₹ ${NumberFormat("#,##,###.00").format(ch.totalAmount)}',
+                      '${AppStrings.t(lang, en: "Total Purchase Bill", gu: "કુલ ખરીદી બિલ", hi: "कुल खरीद बिल")}: ₹ ${NumberFormat("#,##,##0.00").format(ch.totalAmount)}',
                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
                     ),
                     const SizedBox(height: 4),
@@ -468,7 +450,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               const SizedBox(height: 4),
               Text('Supplier / Vendor: ${item.supplierName} • Challan #${item.challanNo}', style: const TextStyle(fontSize: 12)),
               const SizedBox(height: 4),
-              Text('Purchase Bill Amount: ₹ ${NumberFormat("#,##,###.00").format(item.amount)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+              Text('Purchase Bill Amount: ₹ ${NumberFormat("#,##,##0.00").format(item.amount)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -599,58 +581,10 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               }
               if (ctx.mounted) Navigator.of(ctx).pop();
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Supplier "${supplier.name}" moved to $binName.'),
-                    action: SnackBarAction(
-                      label: 'Open Bin',
-                      textColor: Colors.amberAccent,
-                      onPressed: () => prov.setActiveNavIndex(11),
-                    ),
-                  ),
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRedDark, foregroundColor: Colors.white),
-            child: const Text('Delete & Move to Bin'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _confirmDeleteProduct(MaterialProduct product) {
-    final prov = context.read<ProductionProvider>();
-    final lang = prov.settings.appLanguage;
-    final binName = AppStrings.get('recycleBin', lang);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: Text(lang == 'gu' ? 'પ્રોડક્ટને $binName માં મોકલો?' : (lang == 'hi' ? 'उत्पाद को $binName में भेजें?' : 'Move Product to $binName?')),
-        content: Text(lang == 'gu'
-            ? '"${product.name}" હટાવવું છે?\n\nતે સુરક્ષિત રીતે $binName માં જશે અને ગમે ત્યારે પાછું લાવી શકાય છે.'
-            : (lang == 'hi'
-                ? '"${product.name}" हटाना चाहते हैं?\n\nयह सुरक्षित रूप से $binName में जाएगा और कभी भी वापस लाया जा सकता है।'
-                : 'Remove "${product.name}"?\n\nIt will be moved to $binName and can be restored anytime.')),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(AppStrings.get('cancel', lang))),
-          ElevatedButton(
-            onPressed: () async {
-              if (product.id != null) {
-                await prov.deleteMaterialProduct(product.id!);
-              }
-              if (ctx.mounted) Navigator.of(ctx).pop();
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Product "${product.name}" moved to $binName.'),
-                    action: SnackBarAction(
-                      label: 'Open Bin',
-                      textColor: Colors.amberAccent,
-                      onPressed: () => prov.setActiveNavIndex(11),
-                    ),
-                  ),
+                AppSnackBar.showMovedToBin(
+                  context,
+                  message: 'Supplier "${supplier.name}" moved to $binName.',
+                  onOpenBin: () => prov.setActiveNavIndex(11),
                 );
               }
             },
@@ -685,15 +619,10 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               }
               if (ctx.mounted) Navigator.of(ctx).pop();
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Item "${item.productName}" moved to $binName.'),
-                    action: SnackBarAction(
-                      label: 'Open Bin',
-                      textColor: Colors.amberAccent,
-                      onPressed: () => prov.setActiveNavIndex(11),
-                    ),
-                  ),
+                AppSnackBar.showMovedToBin(
+                  context,
+                  message: 'Item "${item.productName}" moved to $binName.',
+                  onOpenBin: () => prov.setActiveNavIndex(11),
                 );
               }
             },
@@ -774,8 +703,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
             setState(() {
               _currentView = MaterialScreenView.list;
               _activeProduct = null;
-              _productMasterCategory = 'All'; // Ensure newly added product is visible
-              _tabController.animateTo(4); // Auto open Products Master Tab
+              _tabController.animateTo(4);
             });
           },
           onBack: () => setState(() {
@@ -793,7 +721,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               _currentView = MaterialScreenView.list;
               _activeSupplier = null;
               _supplierMasterStatus = 'All'; // Ensure newly added supplier is visible
-              _tabController.animateTo(5); // Auto open Suppliers Master Tab
+              _tabController.animateTo(4); // Auto open Suppliers Master Tab
             });
           },
           onBack: () => setState(() {
@@ -904,19 +832,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton.icon(
-                  onPressed: () => _openAddProduct(),
-                  icon: const Icon(Icons.inventory_2_outlined, size: 16),
-                  label: Text(AppStrings.t(lang, en: 'New Product Master', gu: 'પ્રોડક્ટ માસ્ટર', hi: 'उत्पाद मास्टर')),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.surfaceSubtle(context),
-                    foregroundColor: AppTheme.textPrimary(context),
-                    side: BorderSide(color: AppTheme.border(context)),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton.icon(
                   onPressed: () => _openAddEntry(),
                   icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
                   label: Text(AppStrings.t(lang,
@@ -954,7 +869,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
             const SizedBox(height: 14),
 
             // 4. KPI Summary Strip or Supplier Statement Banner
-            if (_tabController.index != 4 && _tabController.index != 5) ...[
+            if (_tabController.index != 4) ...[
               if (provider.materialSupplierFilter != 'All Suppliers') ...[
                 _buildSupplierStatementBanner(context, provider, accent),
                 const SizedBox(height: 14),
@@ -981,10 +896,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                   // Tab 3: Dhaga Records
                   _buildCategoryItemsTab(context, 'Dhaga', const Color(0xFF059669)),
 
-                  // Tab 4: Products Master
-                  _buildProductsMasterTab(context, productList, accent),
-
-                  // Tab 5: Suppliers Master
+                  // Tab 4: Suppliers Master (manage suppliers & their products)
                   _buildSuppliersMasterTab(context, provider.suppliers, accent),
                 ],
               ),
@@ -1021,8 +933,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         case 3:
           return const Color(0xFF059669);
         case 4:
-          return const Color(0xFFD97706);
-        case 5:
           return const Color(0xFF6366F1);
         default:
           return accent;
@@ -1049,8 +959,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
             1: 'Sequence',
             2: 'Beads',
             3: 'Dhaga',
-            4: 'Products',
-            5: 'Suppliers',
+            4: 'Suppliers',
           };
           final provider = context.read<ProductionProvider>();
           final newCat = categoryMap[index] ?? 'Challan';
@@ -1083,8 +992,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           _buildSegmentTabItem(1, Icons.auto_awesome_rounded, getTabColor(1), 'SEQUENCE', seqCount, activeIndex == 1, context),
           _buildSegmentTabItem(2, Icons.lens_blur_rounded, getTabColor(2), 'BEADS', beadsCount, activeIndex == 2, context),
           _buildSegmentTabItem(3, Icons.line_weight_rounded, getTabColor(3), AppStrings.t(lang, en: 'THREAD', gu: 'દોરા / ધાગા', hi: 'धागा'), dhagaCount, activeIndex == 3, context),
-          _buildSegmentTabItem(4, Icons.inventory_2_rounded, getTabColor(4), 'PRODUCTS MASTER', productsCount, activeIndex == 4, context),
-          _buildSegmentTabItem(5, Icons.storefront_rounded, getTabColor(5), 'SUPPLIERS MASTER', suppliersCount, activeIndex == 5, context),
+          _buildSegmentTabItem(4, Icons.storefront_rounded, getTabColor(4), 'SUPPLIERS MASTER', suppliersCount, activeIndex == 4, context),
         ],
       ),
     );
@@ -1175,9 +1083,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           provider.materialSupplierFilter != 'All Suppliers' ||
           provider.materialProductFilter != 'All Products';
     } else if (tabIndex == 4) {
-      // Products Master: Search, Category
-      hasActiveFilter = provider.materialSearchQuery.isNotEmpty || _productMasterCategory != 'All';
-    } else if (tabIndex == 5) {
       // Suppliers Master: Search, Status
       hasActiveFilter = provider.materialSearchQuery.isNotEmpty ||
           _supplierMasterStatus != 'All';
@@ -1321,36 +1226,8 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
             _buildCategorySpecificProductDropdown(context, provider, tabIndex),
           ],
 
-          // 5. Products Master Tab Filters (Category Filter: All, Sequence, Beads, Dhaga)
-          if (tabIndex == 4)
-            Container(
-              height: 38,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                color: AppTheme.surfaceSubtle(context),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppTheme.border(context)),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: _productMasterCategory,
-                  icon: const Icon(Icons.category_rounded, size: 16),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                  items: [
-                    DropdownMenuItem(value: 'All', child: Text(AppStrings.t(provider.settings.appLanguage, en: 'All Categories', gu: 'તમામ કેટેગરી', hi: 'सभी श्रेणियां'))),
-                    DropdownMenuItem(value: 'Sequence', child: Text(AppStrings.t(provider.settings.appLanguage, en: 'Sequence', gu: 'સીક્વન્સ', hi: 'सीक्वेंस'))),
-                    DropdownMenuItem(value: 'Beads', child: Text(AppStrings.t(provider.settings.appLanguage, en: 'Beads', gu: 'મોતી / બિલ્લી', hi: 'मोती / बीड्स'))),
-                    DropdownMenuItem(value: 'Dhaga', child: Text(AppStrings.t(provider.settings.appLanguage, en: 'Thread', gu: 'દોરા / ધાગા', hi: 'धागा'))),
-                  ],
-                  onChanged: (val) {
-                    if (val != null) setState(() => _productMasterCategory = val);
-                  },
-                ),
-              ),
-            ),
-
-          // 6. Suppliers Master Tab Filters (City & Active Status Filter)
-          if (tabIndex == 5) ...[
+          // 5. Suppliers Master Tab Filters (City & Active Status Filter)
+          if (tabIndex == 4) ...[
             // Status Filter Dropdown
             Container(
               height: 38,
@@ -1389,7 +1266,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 _searchCtrl.clear();
                 provider.resetMaterialFilters();
                 setState(() {
-                  _productMasterCategory = 'All';
                   _supplierMasterStatus = 'All';
                 });
               },
@@ -1604,14 +1480,14 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           // Bottom Row: 3 Financial Metrics Strip
           Row(
             children: [
-              _miniKpi(context, AppStrings.t(provider.settings.appLanguage, en: 'Total Purchases', gu: 'કુલ ખરીદી બિલ', hi: 'कुल खरीद बिल'), '₹ ${NumberFormat("#,##,###.00").format(totalPurchases)}', const Color(0xFF2563EB)),
+              _miniKpi(context, AppStrings.t(provider.settings.appLanguage, en: 'Total Purchases', gu: 'કુલ ખરીદી બિલ', hi: 'कुल खरीद बिल'), '₹ ${NumberFormat("#,##,##0.00").format(totalPurchases)}', const Color(0xFF2563EB)),
               const SizedBox(width: 12),
-              _miniKpi(context, AppStrings.t(provider.settings.appLanguage, en: 'Paid to Supplier', gu: 'સપ્લાયરને ચૂકવેલ', hi: 'सप्लायर को भुगतान'), '₹ ${NumberFormat("#,##,###.00").format(paidAmount)}', const Color(0xFF10B981)),
+              _miniKpi(context, AppStrings.t(provider.settings.appLanguage, en: 'Paid to Supplier', gu: 'સપ્લાયરને ચૂકવેલ', hi: 'सप्लायर को भुगतान'), '₹ ${NumberFormat("#,##,##0.00").format(paidAmount)}', const Color(0xFF10B981)),
               const SizedBox(width: 12),
               _miniKpi(
                 context,
                 AppStrings.t(provider.settings.appLanguage, en: 'Payable Balance Due', gu: 'સપ્લાયરને ચૂકવવાનું બાકી', hi: 'सप्लायर को देय बाकी'),
-                '₹ ${NumberFormat("#,##,###.00").format(pendingAmount)}',
+                '₹ ${NumberFormat("#,##,##0.00").format(pendingAmount)}',
                 pendingAmount > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981),
               ),
             ],
@@ -1637,28 +1513,28 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         _miniKpi(
           context,
           AppStrings.t(lang, en: 'Total Purchases', gu: 'કુલ ખરીદી બિલ', hi: 'कुल खरीद बिल'),
-          '₹ ${NumberFormat('#,##,###.00').format(totalAmount)}',
+          '₹ ${NumberFormat('#,##,##0.00').format(totalAmount)}',
           const Color(0xFF2563EB),
         ),
         const SizedBox(width: 10),
         _miniKpi(
           context,
           AppStrings.t(lang, en: 'Paid to Suppliers', gu: 'સપ્લાયરને ચૂકવેલ', hi: 'सप्लायर को भुगतान'),
-          '₹ ${NumberFormat('#,##,###.00').format(paidAmount)}',
+          '₹ ${NumberFormat('#,##,##0.00').format(paidAmount)}',
           const Color(0xFF10B981),
         ),
         const SizedBox(width: 10),
         _miniKpi(
           context,
           AppStrings.t(lang, en: 'Payable Balance Due', gu: 'સપ્લાયરને ચૂકવવાનું બાકી', hi: 'सप्लायर को देय बाकी'),
-          '₹ ${NumberFormat('#,##,###.00').format(pendingAmount)}',
+          '₹ ${NumberFormat('#,##,##0.00').format(pendingAmount)}',
           pendingAmount > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981),
         ),
         const SizedBox(width: 10),
         _miniKpi(
           context,
           AppStrings.t(lang, en: 'Inward Stock / Qty', gu: 'ખરીદી જથ્થો (આવક)', hi: 'खरीद मात्रा (आवक)'),
-          '${NumberFormat('#,##,###.00').format(totalQty)} units',
+          '${NumberFormat('#,##,##0.00').format(totalQty)} units',
           const Color(0xFFF59E0B),
         ),
         const SizedBox(width: 10),
@@ -1903,7 +1779,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                           Expanded(
                             flex: 11,
                             child: Text(
-                              NumberFormat('#,##,###.00').format(ch.totalQty),
+                              NumberFormat('#,##,##0.00').format(ch.totalQty),
                               style: const TextStyle(fontSize: 12),
                               textAlign: TextAlign.right,
                             ),
@@ -1912,7 +1788,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                           Expanded(
                             flex: 15,
                             child: Text(
-                              '₹ ${NumberFormat('#,##,###.00').format(ch.totalAmount)}',
+                              '₹ ${NumberFormat('#,##,##0.00').format(ch.totalAmount)}',
                               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: AppTheme.successGreenDark),
                               textAlign: TextAlign.right,
                             ),
@@ -2200,7 +2076,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                           Expanded(
                             flex: 11,
                             child: Text(
-                              '${NumberFormat("#,##,###.00").format(item.qty)} ${item.itemType}',
+                              '${NumberFormat("#,##,##0.00").format(item.qty)} ${item.itemType}',
                               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                               textAlign: TextAlign.right,
                             ),
@@ -2218,7 +2094,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                           Expanded(
                             flex: 13,
                             child: Text(
-                              '₹ ${NumberFormat("#,##,###.00").format(item.amount)}',
+                              '₹ ${NumberFormat("#,##,##0.00").format(item.amount)}',
                               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: AppTheme.successGreenDark),
                               textAlign: TextAlign.right,
                             ),
@@ -2325,222 +2201,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                         ],
                       ),
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // Tab 4: Products Master
-  Widget _buildProductsMasterTab(BuildContext context, List<MaterialProduct> products, Color accent) {
-    final provider = context.watch<ProductionProvider>();
-    final query = provider.materialSearchQuery.trim().toLowerCase();
-
-    final filtered = products.where((p) {
-      if (_productMasterCategory != 'All' && p.category.toLowerCase() != _productMasterCategory.toLowerCase()) {
-        return false;
-      }
-      if (query.isEmpty) return true;
-      return p.name.toLowerCase().contains(query) ||
-          p.category.toLowerCase().contains(query) ||
-          p.unit.toLowerCase().contains(query);
-    }).toList();
-
-    filtered.sort((a, b) {
-      final idA = a.id ?? 0;
-      final idB = b.id ?? 0;
-      return _sortIdAscending ? idA.compareTo(idB) : idB.compareTo(idA);
-    });
-
-    if (filtered.isEmpty) {
-      return _buildEmptyState(
-        icon: Icons.inventory_2_outlined,
-        title: 'No Products in Master',
-        subtitle: 'Click "New Product Master" to add products and define default prices.',
-        onAction: () => _openAddProduct(),
-      );
-    }
-
-    final isDark = AppTheme.isDark(context);
-    final headerBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
-    final headerStyle = TextStyle(
-      fontSize: 12,
-      fontWeight: FontWeight.bold,
-      color: AppTheme.textPrimary(context),
-    );
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.cardBg(context),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.border(context)),
-      ),
-      child: Column(
-        children: [
-          // Header
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: headerBg,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
-              border: Border(bottom: BorderSide(color: AppTheme.border(context))),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 8,
-                  child: InkWell(
-                    onTap: () => setState(() => _sortIdAscending = !_sortIdAscending),
-                    borderRadius: BorderRadius.circular(4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('#ID', style: headerStyle),
-                        const SizedBox(width: 3),
-                        Icon(
-                          _sortIdAscending ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
-                          size: 13,
-                          color: accent,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Expanded(flex: 28, child: Text(AppStrings.t(provider.settings.appLanguage, en: 'Product Name', gu: 'પ્રોડક્ટનું નામ', hi: 'उत्पाद का नाम'), style: headerStyle)),
-                Expanded(flex: 16, child: Text('Category', style: headerStyle)),
-                Expanded(flex: 14, child: Text('Default Rate (₹)', style: headerStyle, textAlign: TextAlign.right)),
-                Expanded(flex: 14, child: Text('Unit / Form', style: headerStyle, textAlign: TextAlign.center)),
-                Expanded(flex: 18, child: Text('Specs (MTR / MM)', style: headerStyle)),
-                Expanded(flex: 10, child: Text('Actions', style: headerStyle, textAlign: TextAlign.center)),
-              ],
-            ),
-          ),
-          // List
-          Expanded(
-            child: ListView.separated(
-              padding: EdgeInsets.zero,
-              itemCount: filtered.length,
-              separatorBuilder: (_, __) => Divider(
-                height: 1,
-                thickness: 1,
-                color: AppTheme.border(context).withValues(alpha: 0.5),
-              ),
-              itemBuilder: (context, index) {
-                final prod = filtered[index];
-                final lang = provider.settings.appLanguage;
-                final catColor = prod.category == 'Sequence'
-                    ? const Color(0xFF2563EB)
-                    : prod.category == 'Beads'
-                        ? const Color(0xFF7C3AED)
-                        : const Color(0xFF059669);
-
-                final specs = [
-                  if (prod.defaultMm > 0) '${prod.defaultMm.toStringAsFixed(0)}mm',
-                  if (prod.defaultMtr > 0) '${prod.defaultMtr.toStringAsFixed(0)}m',
-                  if (prod.notes.isNotEmpty) prod.notes,
-                ].join(' • ');
-
-                return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  child: Row(
-                    children: [
-                      // 1. ID
-                      Expanded(
-                        flex: 8,
-                        child: Text(
-                          '#${prod.id ?? "—"}',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            fontFamily: 'monospace',
-                            color: AppTheme.textMuted(context),
-                          ),
-                        ),
-                      ),
-                      // 2. Product Name
-                      Expanded(
-                        flex: 28,
-                        child: Row(
-                          children: [
-                            Icon(Icons.style_rounded, size: 15, color: catColor),
-                            const SizedBox(width: 8),
-                            Flexible(
-                              child: Text(
-                                prod.name.toUpperCase(),
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      // 3. Category
-                      Expanded(
-                        flex: 16,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(color: catColor.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(4)),
-                            child: Text(AppStrings.categoryName(prod.category, lang), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: catColor)),
-                          ),
-                        ),
-                      ),
-                      // 4. Default Rate
-                      Expanded(
-                        flex: 14,
-                        child: Text(
-                          '₹ ${prod.defaultRate.toStringAsFixed(2)}',
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.successGreenDark),
-                          textAlign: TextAlign.right,
-                        ),
-                      ),
-                      // 5. Unit / Form
-                      Expanded(
-                        flex: 14,
-                        child: Center(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(color: AppTheme.surfaceSubtle(context), borderRadius: BorderRadius.circular(4), border: Border.all(color: AppTheme.border(context))),
-                            child: Text(prod.unit, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                          ),
-                        ),
-                      ),
-                      // 6. Specs
-                      Expanded(
-                        flex: 18,
-                        child: Text(
-                          specs.isEmpty ? '—' : specs,
-                          style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      // 7. Actions
-                      Expanded(
-                        flex: 10,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.edit_outlined, size: 16),
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Edit Product',
-                              onPressed: () => _openEditProduct(prod),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline_rounded, size: 16, color: AppTheme.dangerRedDark),
-                              visualDensity: VisualDensity.compact,
-                              tooltip: 'Delete Product',
-                              onPressed: () => _confirmDeleteProduct(prod),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
                   ),
                 );
               },
@@ -2721,7 +2381,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '₹ ${NumberFormat("#,##,###.00").format(totalSpend)}',
+                              '₹ ${NumberFormat("#,##,##0.00").format(totalSpend)}',
                               style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppTheme.successGreenDark),
                             ),
                             Text(

@@ -106,9 +106,9 @@ class CalculationDetailsScreen extends StatelessWidget {
                     _calcStep(1, 'Total Stitch', '= ${NumberFormat('#,##,###').format(record.totalStitch)}'),
                     _calcStep(2, 'Final Stitch', '= ${NumberFormat('#,##,###').format(record.totalStitch)} ÷ 1,000 = ${NumberFormat('#,##,###').format(record.finalStitch.toInt())}'),
                     _calcStep(3, 'Rate', '= $currency${record.rate.toStringAsFixed(2)} (Selected)'),
-                    _calcStep(4, 'Amount', '= ${record.finalStitch.toInt()} × ${record.rate.toStringAsFixed(2)} = $currency${NumberFormat('#,##,###.00').format(record.amount)}'),
+                    _calcStep(4, 'Amount', '= ${record.finalStitch.toInt()} × ${record.rate.toStringAsFixed(2)} = $currency${NumberFormat('#,##,##0.00').format(record.amount)}'),
                     _calcStep(5, 'Heads', '= ${record.heads} (Selected)'),
-                    _calcStep(6, 'Final Amount', '= ${NumberFormat('#,##,###.00').format(record.amount)} × ${record.heads} = $currency${NumberFormat('#,##,###.00').format(record.finalAmount)}'),
+                    _calcStep(6, 'Final Amount', '= ${NumberFormat('#,##,##0.00').format(record.amount)} × ${record.heads} = $currency${NumberFormat('#,##,##0.00').format(record.finalAmount)}'),
 
                     const SizedBox(height: 24),
 
@@ -129,7 +129,7 @@ class CalculationDetailsScreen extends StatelessWidget {
                             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF166534)),
                           ),
                           Text(
-                            '$currency${NumberFormat('#,##,###.00').format(record.finalAmount)}',
+                            '$currency${NumberFormat('#,##,##0.00').format(record.finalAmount)}',
                             style: const TextStyle(
                               fontWeight: FontWeight.w900,
                               fontSize: 24,

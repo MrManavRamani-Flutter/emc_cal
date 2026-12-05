@@ -492,54 +492,58 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                 ),
                 const SizedBox(height: 16),
 
-                // Optional: Default MTR and MM
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Meter (MTR - Optional)', gu: 'મીટર (MTR - મરજિયાત)', hi: 'मीटर (MTR - वैकल्पिक)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
-                          const SizedBox(height: 6),
-                          TextFormField(
-                            controller: _mtrCtrl,
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: InputDecoration(
-                              hintText: 'Ex: 190.00 / 1000',
-                              hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
-                              suffixText: 'm',
-                              suffixStyle: TextStyle(color: AppTheme.textSecondary(context)),
-                              isDense: true,
-                            ),
+                // Optional: Default MTR (Sequence) and MM (Sequence & Beads)
+                if (_category == 'Sequence' || _category == 'Beads') ...[
+                  Row(
+                    children: [
+                      if (_category == 'Sequence') ...[
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Meter (MTR - Optional)', gu: 'મીટર (MTR - મરજિયાત)', hi: 'मीटर (MTR - वैकल्पिक)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                              const SizedBox(height: 6),
+                              TextFormField(
+                                controller: _mtrCtrl,
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                decoration: InputDecoration(
+                                  hintText: 'Ex: 190.00 / 1000',
+                                  hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
+                                  suffixText: 'm',
+                                  suffixStyle: TextStyle(color: AppTheme.textSecondary(context)),
+                                  isDense: true,
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Size (MM - Optional)', gu: 'સાઈઝ (MM - મરજિયાત)', hi: 'साइज (MM - वैकल्पिक)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
-                          const SizedBox(height: 6),
-                          TextFormField(
-                            controller: _mmCtrl,
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: InputDecoration(
-                              hintText: 'Ex: 5.00 / 3.00',
-                              hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
-                              suffixText: 'mm',
-                              suffixStyle: TextStyle(color: AppTheme.textSecondary(context)),
-                              isDense: true,
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Size (MM - Optional)', gu: 'સાઈઝ (MM - મરજિયાત)', hi: 'साइज (MM - वैकल्पिक)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                            const SizedBox(height: 6),
+                            TextFormField(
+                              controller: _mmCtrl,
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              decoration: InputDecoration(
+                                hintText: 'Ex: 5.00 / 3.00',
+                                hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
+                                suffixText: 'mm',
+                                suffixStyle: TextStyle(color: AppTheme.textSecondary(context)),
+                                isDense: true,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 18),
                 const Divider(height: 1),
                 const SizedBox(height: 14),

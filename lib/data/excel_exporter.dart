@@ -39,16 +39,17 @@ class ExcelExporter {
     final bool incOperator = selectedColumns?['Operator'] ?? true;
     final bool incFrame = selectedColumns?['Frame'] ?? true;
     final bool incThreadBreak = selectedColumns?['Thread Break'] ?? true;
+    final bool incTotalStitch = selectedColumns?['Total Stitch'] ?? true;
     final bool incDesign = selectedColumns?['Design No.'] ?? true;
     final bool incEmbTime = selectedColumns?['EMB Time'] ?? true;
-    final bool incTotalStitch = selectedColumns?['Total Stitch'] ?? true;
-    final bool incFinalStitch = selectedColumns?['Final Stitch'] ?? true;
-    final bool incRate = selectedColumns?['Rate'] ?? true;
-    final bool incAmount = selectedColumns?['Amount'] ?? true;
+    final bool incNote = selectedColumns?['Note'] ?? true;
+    final bool incFinalStitch = selectedColumns?['Final Stitch'] ?? false;
     final bool incHeads = selectedColumns?['Heads'] ?? true;
+    final bool incRate = selectedColumns?['Rate'] ?? true;
+    final bool incAmount = selectedColumns?['Amount'] ?? false;
     final bool incFinalAmount = selectedColumns?['Final Amount'] ?? true;
 
-    // Table Headers
+    // Table Headers (matching notebook Excel Format)
     final List<CellValue> headers = [];
     if (incNo) headers.add(TextCellValue('No.'));
     if (incDate) headers.add(TextCellValue('Date'));
@@ -58,13 +59,14 @@ class ExcelExporter {
     if (incOperator) headers.add(TextCellValue('Operator'));
     if (incFrame) headers.add(TextCellValue('Frame'));
     if (incThreadBreak) headers.add(TextCellValue('Thread Break'));
-    if (incDesign) headers.add(TextCellValue('Design No.'));
-    if (incEmbTime) headers.add(TextCellValue('EMB Time'));
-    if (incTotalStitch) headers.add(TextCellValue('Total Stitch'));
+    if (incTotalStitch) headers.add(TextCellValue('Stitch'));
+    if (incDesign) headers.add(TextCellValue('D.No'));
+    if (incEmbTime) headers.add(TextCellValue('Time'));
+    if (incNote) headers.add(TextCellValue('Note'));
     if (incFinalStitch) headers.add(TextCellValue('Final Stitch'));
+    if (incHeads) headers.add(TextCellValue('HEAD'));
     if (incRate) headers.add(TextCellValue('Rate ($currencySymbol)'));
     if (incAmount) headers.add(TextCellValue('Amount ($currencySymbol)'));
-    if (incHeads) headers.add(TextCellValue('Heads'));
     if (incFinalAmount) headers.add(TextCellValue('Final Amount ($currencySymbol)'));
 
     sheet.appendRow(headers);
@@ -91,13 +93,14 @@ class ExcelExporter {
       if (incOperator) rowCells.add(TextCellValue(r.operatorName));
       if (incFrame) rowCells.add(TextCellValue(r.frame));
       if (incThreadBreak) rowCells.add(IntCellValue(r.threadBreakingCount));
+      if (incTotalStitch) rowCells.add(IntCellValue(r.totalStitch));
       if (incDesign) rowCells.add(TextCellValue(r.designNo));
       if (incEmbTime) rowCells.add(TextCellValue(r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime));
-      if (incTotalStitch) rowCells.add(IntCellValue(r.totalStitch));
+      if (incNote) rowCells.add(TextCellValue(r.notes));
       if (incFinalStitch) rowCells.add(DoubleCellValue(double.parse(r.finalStitch.toStringAsFixed(2))));
+      if (incHeads) rowCells.add(IntCellValue(r.heads));
       if (incRate) rowCells.add(DoubleCellValue(double.parse(r.rate.toStringAsFixed(2))));
       if (incAmount) rowCells.add(DoubleCellValue(double.parse(r.amount.toStringAsFixed(2))));
-      if (incHeads) rowCells.add(IntCellValue(r.heads));
       if (incFinalAmount) rowCells.add(DoubleCellValue(double.parse(r.finalAmount.toStringAsFixed(2))));
 
       sheet.appendRow(rowCells);
@@ -116,13 +119,14 @@ class ExcelExporter {
     if (incOperator) totalRowCells.add(TextCellValue(''));
     if (incFrame) totalRowCells.add(TextCellValue(''));
     if (incThreadBreak) totalRowCells.add(IntCellValue(grandThreadBreak));
+    if (incTotalStitch) totalRowCells.add(IntCellValue(grandTotalStitch));
     if (incDesign) totalRowCells.add(TextCellValue(''));
     if (incEmbTime) totalRowCells.add(TextCellValue(''));
-    if (incTotalStitch) totalRowCells.add(IntCellValue(grandTotalStitch));
+    if (incNote) totalRowCells.add(TextCellValue(''));
     if (incFinalStitch) totalRowCells.add(TextCellValue(''));
+    if (incHeads) totalRowCells.add(TextCellValue(''));
     if (incRate) totalRowCells.add(TextCellValue(''));
     if (incAmount) totalRowCells.add(DoubleCellValue(double.parse(grandTotalAmount.toStringAsFixed(2))));
-    if (incHeads) totalRowCells.add(TextCellValue(''));
     if (incFinalAmount) totalRowCells.add(DoubleCellValue(double.parse(grandFinalAmount.toStringAsFixed(2))));
 
     sheet.appendRow(totalRowCells);
@@ -278,5 +282,201 @@ class ExcelExporter {
     final file = File(filePath);
     await file.writeAsBytes(bytes);
     return true;
+  }
+
+  /// Generates a Day vs Night side-by-side comparison Excel workbook (Sheet 1)
+  /// plus full itemized records (Sheet 2).
+  static List<int>? generateDayNightComparisonExcel({
+    required List<ProductionRecord> records,
+    String? title,
+    String? filterInfo,
+    String currencySymbol = '₹',
+  }) {
+    final excel = Excel.createExcel();
+    const compareSheetName = 'Day vs Night Compare';
+    excel.rename('Sheet1', compareSheetName);
+    final sheet = excel[compareSheetName];
+
+    sheet.appendRow([
+      TextCellValue(title ?? 'OM MAVTAR GROUP - Day vs Night Production Comparison'),
+    ]);
+    sheet.appendRow([
+      TextCellValue(filterInfo ?? 'Generated on ${DateFormat('dd-MMM-yyyy hh:mm a').format(DateTime.now())}'),
+    ]);
+    sheet.appendRow([]);
+
+    sheet.appendRow([
+      TextCellValue('Date'),
+      TextCellValue('Machine'),
+      TextCellValue('DAY Operator'),
+      TextCellValue('DAY Frame'),
+      TextCellValue('DAY TB'),
+      TextCellValue('DAY Stitch'),
+      TextCellValue('DAY D.No'),
+      TextCellValue('DAY Time'),
+      TextCellValue('DAY Note'),
+      TextCellValue('DAY Amt ($currencySymbol)'),
+      TextCellValue('NIGHT Operator'),
+      TextCellValue('NIGHT Frame'),
+      TextCellValue('NIGHT TB'),
+      TextCellValue('NIGHT Stitch'),
+      TextCellValue('NIGHT D.No'),
+      TextCellValue('NIGHT Time'),
+      TextCellValue('NIGHT Note'),
+      TextCellValue('NIGHT Amt ($currencySymbol)'),
+      TextCellValue('Combined Stitch'),
+      TextCellValue('Combined Amt ($currencySymbol)'),
+    ]);
+
+    // Group by (dateKey, machineNo)
+    final Map<String, List<ProductionRecord>> dayByKey = {};
+    final Map<String, List<ProductionRecord>> nightByKey = {};
+    final Set<String> allKeys = {};
+
+    for (final r in records) {
+      final dateStr = DateFormat('yyyy-MM-dd').format(r.date);
+      final key = '$dateStr|${r.machineNo}';
+      allKeys.add(key);
+      if (r.shift.toLowerCase() == 'night') {
+        nightByKey.putIfAbsent(key, () => []).add(r);
+      } else {
+        dayByKey.putIfAbsent(key, () => []).add(r);
+      }
+    }
+
+    final sortedKeys = allKeys.toList()
+      ..sort((a, b) {
+        final pa = a.split('|');
+        final pb = b.split('|');
+        final dateCmp = pb[0].compareTo(pa[0]); // Date desc
+        if (dateCmp != 0) return dateCmp;
+        return pa[1].compareTo(pb[1]); // Machine asc
+      });
+
+    int totalDayStitch = 0;
+    double totalDayAmt = 0.0;
+    int totalNightStitch = 0;
+    double totalNightAmt = 0.0;
+
+    for (final key in sortedKeys) {
+      final parts = key.split('|');
+      final dateFormatted = DateFormat('dd-MM-yyyy').format(DateTime.parse(parts[0]));
+      final machineNo = parts[1];
+
+      final dayList = dayByKey[key] ?? const [];
+      final nightList = nightByKey[key] ?? const [];
+
+      final dStitch = dayList.fold<int>(0, (s, r) => s + r.totalStitch);
+      final dAmt = dayList.fold<double>(0.0, (s, r) => s + r.finalAmount);
+      final dTb = dayList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+      final dOp = dayList.map((r) => r.operatorName).where((e) => e.isNotEmpty).toSet().join(', ');
+      final dFrame = dayList.map((r) => r.frame).where((e) => e.isNotEmpty).toSet().join(', ');
+      final dDesign = dayList.map((r) => r.designNo).where((e) => e.isNotEmpty).toSet().join(', ');
+      final dTime = dayList.map((r) => r.embDesignTime).where((e) => e.isNotEmpty && e != '00:00').join(', ');
+      final dNote = dayList.map((r) => r.notes).where((e) => e.isNotEmpty).join('; ');
+
+      final nStitch = nightList.fold<int>(0, (s, r) => s + r.totalStitch);
+      final nAmt = nightList.fold<double>(0.0, (s, r) => s + r.finalAmount);
+      final nTb = nightList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+      final nOp = nightList.map((r) => r.operatorName).where((e) => e.isNotEmpty).toSet().join(', ');
+      final nFrame = nightList.map((r) => r.frame).where((e) => e.isNotEmpty).toSet().join(', ');
+      final nDesign = nightList.map((r) => r.designNo).where((e) => e.isNotEmpty).toSet().join(', ');
+      final nTime = nightList.map((r) => r.embDesignTime).where((e) => e.isNotEmpty && e != '00:00').join(', ');
+      final nNote = nightList.map((r) => r.notes).where((e) => e.isNotEmpty).join('; ');
+
+      totalDayStitch += dStitch;
+      totalDayAmt += dAmt;
+      totalNightStitch += nStitch;
+      totalNightAmt += nAmt;
+
+      sheet.appendRow([
+        TextCellValue(dateFormatted),
+        TextCellValue(machineNo),
+        TextCellValue(dOp),
+        TextCellValue(dFrame),
+        IntCellValue(dTb),
+        IntCellValue(dStitch),
+        TextCellValue(dDesign),
+        TextCellValue(dTime),
+        TextCellValue(dNote),
+        DoubleCellValue(double.parse(dAmt.toStringAsFixed(2))),
+        TextCellValue(nOp),
+        TextCellValue(nFrame),
+        IntCellValue(nTb),
+        IntCellValue(nStitch),
+        TextCellValue(nDesign),
+        TextCellValue(nTime),
+        TextCellValue(nNote),
+        DoubleCellValue(double.parse(nAmt.toStringAsFixed(2))),
+        IntCellValue(dStitch + nStitch),
+        DoubleCellValue(double.parse((dAmt + nAmt).toStringAsFixed(2))),
+      ]);
+    }
+
+    sheet.appendRow([]);
+    sheet.appendRow([
+      TextCellValue('TOTAL'),
+      TextCellValue('${sortedKeys.length} Machine-Days'),
+      TextCellValue(''),
+      TextCellValue(''),
+      TextCellValue(''),
+      IntCellValue(totalDayStitch),
+      TextCellValue(''),
+      TextCellValue(''),
+      TextCellValue(''),
+      DoubleCellValue(double.parse(totalDayAmt.toStringAsFixed(2))),
+      TextCellValue(''),
+      TextCellValue(''),
+      TextCellValue(''),
+      IntCellValue(totalNightStitch),
+      TextCellValue(''),
+      TextCellValue(''),
+      TextCellValue(''),
+      DoubleCellValue(double.parse(totalNightAmt.toStringAsFixed(2))),
+      IntCellValue(totalDayStitch + totalNightStitch),
+      DoubleCellValue(double.parse((totalDayAmt + totalNightAmt).toStringAsFixed(2))),
+    ]);
+
+    // Sheet 2: All itemized records
+    final allSheet = excel['All Production Records'];
+    allSheet.appendRow([
+      TextCellValue('No.'),
+      TextCellValue('Date'),
+      TextCellValue('Category'),
+      TextCellValue('Shift'),
+      TextCellValue('Machine'),
+      TextCellValue('Operator'),
+      TextCellValue('Frame'),
+      TextCellValue('Thread Break'),
+      TextCellValue('Stitch'),
+      TextCellValue('D.No'),
+      TextCellValue('Time'),
+      TextCellValue('Note'),
+      TextCellValue('HEAD'),
+      TextCellValue('Rate ($currencySymbol)'),
+      TextCellValue('Final Amount ($currencySymbol)'),
+    ]);
+    for (int i = 0; i < records.length; i++) {
+      final r = records[i];
+      allSheet.appendRow([
+        IntCellValue(i + 1),
+        TextCellValue(r.formattedDate),
+        TextCellValue(r.accountName),
+        TextCellValue(r.shift),
+        TextCellValue(r.machineNo),
+        TextCellValue(r.operatorName),
+        TextCellValue(r.frame),
+        IntCellValue(r.threadBreakingCount),
+        IntCellValue(r.totalStitch),
+        TextCellValue(r.designNo),
+        TextCellValue(r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime),
+        TextCellValue(r.notes),
+        IntCellValue(r.heads),
+        DoubleCellValue(double.parse(r.rate.toStringAsFixed(2))),
+        DoubleCellValue(double.parse(r.finalAmount.toStringAsFixed(2))),
+      ]);
+    }
+
+    return excel.encode();
   }
 }

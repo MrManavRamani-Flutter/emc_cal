@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:emb_cal/core/app_theme.dart';
+import 'package:emb_cal/core/calculation_engine.dart';
 import 'package:emb_cal/models/material_item.dart';
+import 'package:emb_cal/models/settings_model.dart';
+import 'package:emb_cal/models/supplier.dart';
 import 'package:emb_cal/providers/production_provider.dart';
+import 'package:emb_cal/utils/material_challan_parser.dart';
 
 void main() {
   setUpAll(() {
@@ -232,6 +236,385 @@ void main() {
       expect(khushiItems, isNotEmpty);
       expect(khushiItems.any((m) => m.challanNo == '1086'), isTrue);
       expect(khushiItems.any((m) => m.productName.contains('L L CHIKKU')), isTrue);
+    });
+  });
+
+  group('4. Columnar Challan OCR Parser Tests', () {
+    test('Parses KHUSHI FASHION Challan 1460 columnar OCR with 4 items and ed->cd mapping', () {
+      const rawText = '''KHUSHI FASHION
+Ground Floor, Plot No. 45, Shop No. 6&7, Shubham Industries, Saniya
+Hemad Gam,
+Surat-395006
+M. 98253-28524 M. 82009-08405
+SALES CHALLAN
+M/s. : Om Mavtar Ceation
+Plot. 40 1th Floor
+Jay Ambey
+Surat
+9726589118
+Original
+Challan No. : 1460
+Date
+01/11/2026
+SrNo
+1
+2
+4
+Product
+STILGREY
+L L CHIKKU
+L L CHIKKU
+L L CHIKKU
+Item
+ed
+ed
+ed
+firka
+MTR
+100.00
+185.00
+150.00
+500.00
+MM
+5.00
+5.00
+5.00
+3.00
+Qty Rate
+30.00
+17.00
+90.00
+85.10
+30.00
+69.00
+46.00
+150.00
+Amt.
+510.00
+7659.00
+2070.00
+6900.00
+NO DYING GURANTEE.
+17139.00
+GST No.:
+Note :
+For, KHUSHI FASHION
+(Authorised Signatory)
+Receiver's Signature''';
+
+      final parsed = MaterialChallanParser.parse(
+        rawText,
+        suppliers: [Supplier(name: 'KHUSHI FASHION', phone: '9825328524')],
+      );
+
+      expect(parsed.challanNo, equals('1460'));
+      expect(parsed.date, equals(DateTime(2026, 11, 1)));
+      expect(parsed.supplierName, equals('KHUSHI FASHION'));
+      expect(parsed.items.length, equals(4));
+
+      expect(parsed.items[0].productName, equals('STILGREY'));
+      expect(parsed.items[0].itemType, equals('cd'));
+      expect(parsed.items[0].mtr, equals(100.0));
+      expect(parsed.items[0].mm, equals(5.0));
+      expect(parsed.items[0].qty, equals(30.0));
+      expect(parsed.items[0].rate, equals(17.0));
+
+      expect(parsed.items[1].productName, equals('L L CHIKKU'));
+      expect(parsed.items[1].itemType, equals('cd'));
+      expect(parsed.items[1].mtr, equals(185.0));
+      expect(parsed.items[1].mm, equals(5.0));
+      expect(parsed.items[1].qty, equals(90.0));
+      expect(parsed.items[1].rate, equals(85.10));
+
+      expect(parsed.items[2].productName, equals('L L CHIKKU'));
+      expect(parsed.items[2].itemType, equals('cd'));
+      expect(parsed.items[2].mtr, equals(150.0));
+      expect(parsed.items[2].mm, equals(5.0));
+      expect(parsed.items[2].qty, equals(30.0));
+      expect(parsed.items[2].rate, equals(69.0));
+
+      expect(parsed.items[3].productName, equals('L L CHIKKU'));
+      expect(parsed.items[3].itemType, equals('firka'));
+      expect(parsed.items[3].mtr, equals(500.0));
+      expect(parsed.items[3].mm, equals(3.0));
+      expect(parsed.items[3].qty, equals(46.0));
+      expect(parsed.items[3].rate, equals(150.0));
+    });
+
+    test('Parses TRIVA BEADS Challan 3719 columnar OCR with separate Qty and Rate columns', () {
+      const rawText = '''TRIVA BEADS
+SALES CHALLAN
+M/s : Om Mavtar Creation
+Challan No : 3719
+Date : 25/11/2026
+Product Name
+SILVER 3.8 MM #21
+SILVER 2.5 MM
+BAG
+10
+20
+Net Wt
+10.000
+20.000
+Rate
+280.00
+300.00
+Amt.
+2800.00
+6000.00''';
+
+      final parsed = MaterialChallanParser.parse(
+        rawText,
+        suppliers: [Supplier(name: 'TRIVA BEADS')],
+      );
+
+      expect(parsed.challanNo, equals('3719'));
+      expect(parsed.date, equals(DateTime(2026, 11, 25)));
+      expect(parsed.supplierName, equals('TRIVA BEADS'));
+      expect(parsed.items.length, equals(2));
+
+      expect(parsed.items[0].productName, equals('SILVER 3.8 MM #21'));
+      expect(parsed.items[0].itemType, equals('kg'));
+      expect(parsed.items[0].qty, equals(10.0));
+      expect(parsed.items[0].rate, equals(280.0));
+
+      expect(parsed.items[1].productName, equals('SILVER 2.5 MM'));
+      expect(parsed.items[1].itemType, equals('kg'));
+      expect(parsed.items[1].qty, equals(20.0));
+      expect(parsed.items[1].rate, equals(300.0));
+    });
+
+    test('Parses BHAGWATI JARI Challan 4068 without fake header rows and parses 4,50 rate', () {
+      const rawText = '''BHAGWATI JARI
+109, HARI OM IND. ESTATE, AANJANA FARM,
+RAJUBHAI-9737211542
+Challan
+M/s.
+: OM MAVTAR SANYA
+URVISHBHAI
+9726589118
+MO:-
+Sr
+Product Name
+SONO KALAR BOBIN
+joli polistar
+Shade No.
+Ch. No. : 4068
+Date : 01/11/2026
+Time : 14:26:42
+Qty
+1.300
+288.000
+Rate
+Amount
+4,50
+24
+8004e
+Terms & Condition :
+1. Goods Once Sold Will Not Be Accepred
+2. E&OE
+Reciever Sign
+289.300
+Total
+For, BHAGWATI JARI
+(Authorised Signatory)''';
+
+      final parsed = MaterialChallanParser.parse(
+        rawText,
+        suppliers: [Supplier(name: 'BHAGWATI JARI', phone: '9737211542')],
+      );
+
+      expect(parsed.challanNo, equals('4068'));
+      expect(parsed.date, equals(DateTime(2026, 11, 1)));
+      expect(parsed.supplierName, equals('BHAGWATI JARI'));
+      expect(parsed.matchedSupplier, isNotNull);
+      expect(parsed.items.length, equals(2));
+
+      expect(parsed.items[0].productName, equals('SONO KALAR BOBIN'));
+      expect(parsed.items[0].itemType, equals('cone'));
+      expect(parsed.items[0].qty, equals(1.3));
+      expect(parsed.items[0].rate, equals(4.5));
+
+      expect(parsed.items[1].productName, equals('JOLI POLISTAR'));
+      expect(parsed.items[1].itemType, equals('cone'));
+      expect(parsed.items[1].qty, equals(288.0));
+      expect(parsed.items[1].rate, equals(24.0));
+    });
+
+    test('Parses KHUSHI FASHION Challan 1475 with MM Qty Rate combined line', () {
+      const rawText = '''KHUSHI FASHION
+Original
+Challan No. :
+1475
+Date
+03/11/2026
+SALES CHALLAN
+SrNo
+Product
+2.5 BY 5 P7
+Item
+firka
+MTR
+250.00
+MM Qty Rate
+5.00 300.00 90.00
+Amt.
+27000.00''';
+
+      final parsed = MaterialChallanParser.parse(
+        rawText,
+        suppliers: [Supplier(name: 'KHUSHI FASHION')],
+      );
+
+      expect(parsed.challanNo, equals('1475'));
+      expect(parsed.items.length, equals(1));
+      expect(parsed.items[0].productName, equals('2.5 BY 5 P7'));
+      expect(parsed.items[0].itemType, equals('firka'));
+      expect(parsed.items[0].mtr, equals(250.0));
+      expect(parsed.items[0].mm, equals(5.0));
+      expect(parsed.items[0].qty, equals(300.0));
+      expect(parsed.items[0].rate, equals(90.0));
+    });
+
+    test('Parses KHUSHI FASHION Challan 1508 with B2.80 OCR typo fixed to 82.80', () {
+      const rawText = '''KHUSHI FASHION
+Challan No. : 1508
+Date
+05/11/2026
+Product
+L L CHIKKU
+L L CHIKKU
+GLASH SILVAR
+Item
+ed
+ed
+MTR
+180.00
+150.00
+100.00
+MM
+5.00
+5.00
+5.00
+Qty
+60.00
+30.00
+30.00
+Rate
+B2.80
+69.00
+57.00
+Amt.
+4968.00
+2070.00
+1710.00''';
+
+      final parsed = MaterialChallanParser.parse(
+        rawText,
+        suppliers: [Supplier(name: 'KHUSHI FASHION')],
+      );
+
+      expect(parsed.challanNo, equals('1508'));
+      expect(parsed.items.length, equals(3));
+      expect(parsed.items[0].rate, equals(82.80));
+      expect(parsed.items[1].rate, equals(69.0));
+      expect(parsed.items[2].rate, equals(57.0));
+    });
+
+    test('Parses SWETAYAN ENTERPRISE Tax Invoice 17408', () {
+      const rawText = '''Tax Invoice
+SWETAYAN ENTERPRISE
+Particulars
+HSN /
+SAC
+54026200
+S. Silk Emb. 12 Cones
+620 (12 cones)
+~
+S. Silk Emb. 12 Cones
+622LL (12 cones)
+54026200
+Invoice No
+• 17408
+Invoice Date : 06-11-2026
+Qty
+Unit
+30.00
+BOX
+Gst
+(%)
+5%
+Rate
+Disc
+(%)
+366.00 0.00
+10.00
+BOX
+5%
+366.00 0.0ął''';
+
+      final parsed = MaterialChallanParser.parse(
+        rawText,
+        suppliers: [Supplier(name: 'SWETAYAN ENTERPRISE')],
+      );
+
+      expect(parsed.challanNo, equals('17408'));
+      expect(parsed.date, equals(DateTime(2026, 11, 6)));
+      expect(parsed.supplierName, equals('SWETAYAN ENTERPRISE'));
+      expect(parsed.items.length, equals(2));
+      expect(parsed.items[0].itemType, equals('box'));
+      expect(parsed.items[0].qty, equals(30.0));
+      expect(parsed.items[0].rate, equals(366.0));
+      expect(parsed.items[1].itemType, equals('box'));
+      expect(parsed.items[1].qty, equals(10.0));
+      expect(parsed.items[1].rate, equals(366.0));
+    });
+  });
+
+  group('5. Stitch Formula Modes & Head Multipliers', () {
+    test('SettingsModel defaults to image formula (stitch_head_first)', () {
+      final settings = SettingsModel();
+      expect(settings.stitchFormulaMode, equals(SettingsModel.formulaImageHeadFirst));
+    });
+
+    test('CalculationEngine computes All Head, 1.5 Head, and 2 Head accurately', () {
+      final allHead = CalculationEngine.calculate(
+        totalStitch: 50000,
+        rate: 1.20,
+        heads: 24,
+        formulaMode: SettingsModel.formulaImageHeadFirst,
+        headMultiplier: 1.0,
+      );
+      expect(allHead.heads, equals(24));
+      expect(allHead.finalAmount, closeTo(1440.0, 0.001));
+
+      final head15 = CalculationEngine.calculate(
+        totalStitch: 50000,
+        rate: 1.20,
+        heads: 24,
+        formulaMode: SettingsModel.formulaImageHeadFirst,
+        headMultiplier: 1.5,
+      );
+      expect(head15.heads, equals(16));
+      expect(head15.finalAmount, closeTo(960.0, 0.001));
+
+      final head2 = CalculationEngine.calculate(
+        totalStitch: 50000,
+        rate: 1.20,
+        heads: 24,
+        formulaMode: SettingsModel.formulaImageHeadFirst,
+        headMultiplier: 2.0,
+      );
+      expect(head2.heads, equals(12));
+      expect(head2.finalAmount, closeTo(720.0, 0.001));
+
+      final classic = CalculationEngine.calculate(
+        totalStitch: 50000,
+        rate: 1.20,
+        heads: 24,
+        formulaMode: SettingsModel.formulaClassicDivideFirst,
+      );
+      expect(classic.finalAmount, closeTo(1440.0, 0.001));
     });
   });
 }

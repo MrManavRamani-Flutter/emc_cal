@@ -166,9 +166,20 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                     children: [
                       for (final preset in ['All Time', 'Today', '7 Days', '30 Days', 'This Month'])
                         ChoiceChip(
-                          label: Text(preset, style: const TextStyle(fontSize: 12)),
+                          label: Text(
+                            preset,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: _datePreset == preset ? accent : AppTheme.textPrimary(context),
+                            ),
+                          ),
                           selected: _datePreset == preset,
                           selectedColor: accent.withValues(alpha: 0.18),
+                          backgroundColor: AppTheme.cardBg(context),
+                          side: BorderSide(
+                            color: _datePreset == preset ? accent : AppTheme.border(context),
+                          ),
                           onSelected: (_) => setState(() => _datePreset = preset),
                         ),
                       OutlinedButton.icon(
@@ -206,6 +217,32 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                             },
                           ),
                         ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final confirm = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              title: const Text('Clean Junk & Load Sample Data?'),
+                              content: const Text(
+                                'This keeps all your Machines, Accounts, Suppliers, Products & Settings, and replaces transactional test data with clean sample Customers, Orders, Bills & Expenses.',
+                              ),
+                              actions: [
+                                TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+                                ElevatedButton(
+                                  onPressed: () => Navigator.of(ctx).pop(true),
+                                  child: const Text('Clean & Load'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (confirm == true && context.mounted) {
+                            await provider.resetToCleanDemoDataKeepMasters();
+                          }
+                        },
+                        icon: const Icon(Icons.cleaning_services_rounded, size: 15),
+                        label: const Text('Clean & Sample Data', style: TextStyle(fontSize: 12)),
                       ),
                     ],
                   ),
@@ -372,6 +409,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
   }) {
     return Container(
       width: width,
+      constraints: const BoxConstraints(minHeight: 118),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppTheme.cardBg(context),
