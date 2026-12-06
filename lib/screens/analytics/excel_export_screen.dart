@@ -98,6 +98,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
         title: '${provider.settings.companyName} - $_reportType',
         dateRangeInfo: 'Filtered by: $_selectedMachine • Range: ${DateFormat('dd-MM-yyyy').format(_fromDate)} to ${DateFormat('dd-MM-yyyy').format(_toDate)}',
         currencySymbol: provider.settings.currencySymbol,
+        lowStitchThreshold: provider.settings.lowProductionStitchThreshold,
         selectedColumns: {
           'No.': _incNo,
           'Date': _incDate,

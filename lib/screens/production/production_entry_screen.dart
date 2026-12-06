@@ -114,6 +114,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
         title: '${provider.settings.companyName} - Day vs Night Production',
         filterInfo: scopeLabel,
         currencySymbol: provider.settings.currencySymbol,
+        lowStitchThreshold: provider.settings.lowProductionStitchThreshold,
       );
       if (bytes == null) {
         if (mounted) {
@@ -1281,92 +1282,105 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   }) {
     final activeList = _resolveExportRecords(records, provider);
     final fmtNum = NumberFormat('#,##,##0');
+    final lowThreshold = provider.settings.lowProductionStitchThreshold;
 
-    List<MapEntry<String, int>> buildRankEntries(bool? isNight, {required bool byOperator}) {
-      final Map<String, int> totals = {};
-      for (final r in activeList) {
-        final nightShift = r.shift.toLowerCase() == 'night';
-        if (isNight != null && nightShift != isNight) continue;
-        final key = byOperator
-            ? (r.operatorName.trim().isEmpty ? 'Unknown Operator' : r.operatorName.trim())
-            : (r.machineNo.trim().isEmpty ? 'Unknown Machine' : r.machineNo.trim());
-        totals[key] = (totals[key] ?? 0) + r.totalStitch;
-      }
-      final list = totals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-      return list;
+    final Map<String, List<ProductionRecord>> byDept = {};
+    for (final r in activeList) {
+      final dept = r.accountName.trim().isEmpty ? 'General' : r.accountName.trim();
+      byDept.putIfAbsent(dept, () => []).add(r);
     }
+    final sortedDepts = byDept.keys.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
-    Widget buildRankCard(String title, IconData icon, Color tint, bool? isNight) {
-      final machineRanks = buildRankEntries(isNight, byOperator: false);
-      final operatorRanks = buildRankEntries(isNight, byOperator: true);
+    Widget buildDeptRanking(String dept, List<ProductionRecord> deptRecords) {
+      List<MapEntry<String, int>> buildRankEntries(bool? isNight, {required bool byOperator}) {
+        final Map<String, int> totals = {};
+        for (final r in deptRecords) {
+          final nightShift = r.shift.toLowerCase() == 'night';
+          if (isNight != null && nightShift != isNight) continue;
+          final key = byOperator
+              ? (r.operatorName.trim().isEmpty ? 'Unknown Operator' : r.operatorName.trim())
+              : (r.machineNo.trim().isEmpty ? 'Unknown Machine' : r.machineNo.trim());
+          totals[key] = (totals[key] ?? 0) + r.totalStitch;
+        }
+        final list = totals.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+        return list;
+      }
 
-      Widget buildSection(String subtitle, List<MapEntry<String, int>> items) {
-        if (items.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Text('No records', style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context))),
+      Widget buildRankCard(String title, IconData icon, Color tint, bool? isNight) {
+        final machineRanks = buildRankEntries(isNight, byOperator: false);
+        final operatorRanks = buildRankEntries(isNight, byOperator: true);
+
+        Widget buildSection(String subtitle, List<MapEntry<String, int>> items) {
+          if (items.isEmpty) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text('No records', style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context))),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(subtitle, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))),
+              const SizedBox(height: 6),
+              ...items.take(8).toList().asMap().entries.map((entry) {
+                final rank = entry.key + 1;
+                final item = entry.value;
+                final isLow = item.value < lowThreshold;
+                final medalColor = rank == 1
+                    ? const Color(0xFFF59E0B)
+                    : rank == 2
+                        ? const Color(0xFF94A3B8)
+                        : rank == 3
+                            ? const Color(0xFFB45309)
+                            : AppTheme.textMuted(context);
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 22,
+                        height: 22,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: medalColor.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          '#$rank',
+                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: medalColor),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          item.key,
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Text(
+                        '${fmtNum.format(item.value)} st',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: isLow ? AppTheme.dangerRed : tint,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
           );
         }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(subtitle, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))),
-            const SizedBox(height: 6),
-            ...items.take(8).toList().asMap().entries.map((entry) {
-              final rank = entry.key + 1;
-              final item = entry.value;
-              final medalColor = rank == 1
-                  ? const Color(0xFFF59E0B)
-                  : rank == 2
-                      ? const Color(0xFF94A3B8)
-                      : rank == 3
-                          ? const Color(0xFFB45309)
-                          : AppTheme.textMuted(context);
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 5),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 22,
-                      height: 22,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: medalColor.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        '#$rank',
-                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: medalColor),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        item.key,
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Text(
-                      '${fmtNum.format(item.value)} st',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: tint),
-                    ),
-                  ],
-                ),
-              );
-            }),
-          ],
-        );
-      }
 
-      return Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: tint.withValues(alpha: isDark ? 0.08 : 0.05),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: tint.withValues(alpha: 0.25)),
-        ),
-        child: SingleChildScrollView(
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: tint.withValues(alpha: isDark ? 0.08 : 0.05),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: tint.withValues(alpha: 0.25)),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1389,40 +1403,85 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               buildSection('OPERATORS', operatorRanks),
             ],
           ),
-        ),
+        );
+      }
+
+      final deptTotalSt = deptRecords.fold<int>(0, (s, r) => s + r.totalStitch);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: accent.withValues(alpha: 0.25)),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.folder_special_rounded, size: 15, color: accent),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Department: $dept',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: accent),
+                    ),
+                  ],
+                ),
+                Text(
+                  '${fmtNum.format(deptTotalSt)} st (${deptRecords.length} Batches)',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                ),
+              ],
+            ),
+          ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide = constraints.maxWidth >= 820;
+              final dayCard = buildRankCard('Day Wise Ranking', Icons.wb_sunny_rounded, Colors.amber.shade700, false);
+              final nightCard = buildRankCard('Night Wise Ranking', Icons.nightlight_round, Colors.indigo.shade400, true);
+              final combinedCard = buildRankCard('Day + Night Ranking', Icons.emoji_events_rounded, accent, null);
+
+              if (isWide) {
+                return IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(child: dayCard),
+                      const SizedBox(width: 12),
+                      Expanded(child: nightCard),
+                      const SizedBox(width: 12),
+                      Expanded(child: combinedCard),
+                    ],
+                  ),
+                );
+              }
+              return Column(
+                children: [
+                  dayCard,
+                  const SizedBox(height: 12),
+                  nightCard,
+                  const SizedBox(height: 12),
+                  combinedCard,
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 18),
+        ],
       );
     }
 
     return Padding(
       padding: const EdgeInsets.all(8.0),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isWide = constraints.maxWidth >= 820;
-          final dayCard = buildRankCard('Day Wise Ranking', Icons.wb_sunny_rounded, Colors.amber.shade700, false);
-          final nightCard = buildRankCard('Night Wise Ranking', Icons.nightlight_round, Colors.indigo.shade400, true);
-          final combinedCard = buildRankCard('Day + Night Ranking', Icons.emoji_events_rounded, accent, null);
-
-          if (isWide) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: dayCard),
-                const SizedBox(width: 12),
-                Expanded(child: nightCard),
-                const SizedBox(width: 12),
-                Expanded(child: combinedCard),
-              ],
-            );
-          }
-          return ListView(
-            children: [
-              dayCard,
-              const SizedBox(height: 12),
-              nightCard,
-              const SizedBox(height: 12),
-              combinedCard,
-            ],
-          );
+      child: ListView.builder(
+        itemCount: sortedDepts.length,
+        itemBuilder: (context, index) {
+          final dept = sortedDepts[index];
+          return buildDeptRanking(dept, byDept[dept]!);
         },
       ),
     );

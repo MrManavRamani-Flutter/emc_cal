@@ -5,12 +5,25 @@ import '../models/material_item.dart';
 import '../models/production_record.dart';
 
 class ExcelExporter {
+  static final CellStyle _redAlertCellStyle = CellStyle(
+    fontColorHex: ExcelColor.fromHexString('#DC2626'),
+    backgroundColorHex: ExcelColor.fromHexString('#FEE2E2'),
+    bold: true,
+  );
+
+  static final CellStyle _deptHeaderCellStyle = CellStyle(
+    fontColorHex: ExcelColor.fromHexString('#1E3A8A'),
+    backgroundColorHex: ExcelColor.fromHexString('#E0E7FF'),
+    bold: true,
+  );
+
   static List<int>? generateProductionExcel({
     required List<ProductionRecord> records,
     String? title,
     String? dateRangeInfo,
     String currencySymbol = '₹',
     Map<String, bool>? selectedColumns,
+    int lowStitchThreshold = 300000,
   }) {
     final excel = Excel.createExcel();
     const sheetName = 'Production Records';
@@ -76,34 +89,64 @@ class ExcelExporter {
     double grandTotalAmount = 0.0;
     double grandFinalAmount = 0.0;
 
-    // Data Rows
-    for (int i = 0; i < records.length; i++) {
-      final r = records[i];
-      grandTotalStitch += r.totalStitch;
-      grandThreadBreak += r.threadBreakingCount;
-      grandTotalAmount += r.amount;
-      grandFinalAmount += r.finalAmount;
+    // Group records by Department (accountName)
+    final Map<String, List<ProductionRecord>> byDept = {};
+    for (final r in records) {
+      final dept = r.accountName.trim().isEmpty ? 'General' : r.accountName.trim();
+      byDept.putIfAbsent(dept, () => []).add(r);
+    }
+    final sortedDepts = byDept.keys.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
-      final List<CellValue> rowCells = [];
-      if (incNo) rowCells.add(IntCellValue(i + 1));
-      if (incDate) rowCells.add(TextCellValue(r.formattedDate));
-      if (incCategory) rowCells.add(TextCellValue(r.accountName));
-      if (incShift) rowCells.add(TextCellValue(r.shift));
-      if (incMachine) rowCells.add(TextCellValue(r.machineNo));
-      if (incOperator) rowCells.add(TextCellValue(r.operatorName));
-      if (incFrame) rowCells.add(TextCellValue(r.frame));
-      if (incThreadBreak) rowCells.add(IntCellValue(r.threadBreakingCount));
-      if (incTotalStitch) rowCells.add(IntCellValue(r.totalStitch));
-      if (incDesign) rowCells.add(TextCellValue(r.designNo));
-      if (incEmbTime) rowCells.add(TextCellValue(r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime));
-      if (incNote) rowCells.add(TextCellValue(r.notes));
-      if (incFinalStitch) rowCells.add(DoubleCellValue(double.parse(r.finalStitch.toStringAsFixed(2))));
-      if (incHeads) rowCells.add(IntCellValue(r.heads));
-      if (incRate) rowCells.add(DoubleCellValue(double.parse(r.rate.toStringAsFixed(2))));
-      if (incAmount) rowCells.add(DoubleCellValue(double.parse(r.amount.toStringAsFixed(2))));
-      if (incFinalAmount) rowCells.add(DoubleCellValue(double.parse(r.finalAmount.toStringAsFixed(2))));
+    final int stitchColIndex = headers.indexWhere((h) => h is TextCellValue && h.value.toString() == 'Stitch');
 
-      sheet.appendRow(rowCells);
+    int serialNo = 0;
+    for (final dept in sortedDepts) {
+      final deptList = byDept[dept]!;
+      sheet.appendRow([TextCellValue('DEPARTMENT: $dept (${deptList.length} Records)')]);
+      sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: sheet.maxRows - 1)).cellStyle = _deptHeaderCellStyle;
+
+      int deptStitch = 0;
+      double deptFinalAmt = 0.0;
+
+      for (final r in deptList) {
+        serialNo++;
+        grandTotalStitch += r.totalStitch;
+        grandThreadBreak += r.threadBreakingCount;
+        grandTotalAmount += r.amount;
+        grandFinalAmount += r.finalAmount;
+        deptStitch += r.totalStitch;
+        deptFinalAmt += r.finalAmount;
+
+        final List<CellValue> rowCells = [];
+        if (incNo) rowCells.add(IntCellValue(serialNo));
+        if (incDate) rowCells.add(TextCellValue(r.formattedDate));
+        if (incCategory) rowCells.add(TextCellValue(r.accountName));
+        if (incShift) rowCells.add(TextCellValue(r.shift));
+        if (incMachine) rowCells.add(TextCellValue(r.machineNo));
+        if (incOperator) rowCells.add(TextCellValue(r.operatorName));
+        if (incFrame) rowCells.add(TextCellValue(r.frame));
+        if (incThreadBreak) rowCells.add(IntCellValue(r.threadBreakingCount));
+        if (incTotalStitch) rowCells.add(IntCellValue(r.totalStitch));
+        if (incDesign) rowCells.add(TextCellValue(r.designNo));
+        if (incEmbTime) rowCells.add(TextCellValue(r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime));
+        if (incNote) rowCells.add(TextCellValue(r.notes));
+        if (incFinalStitch) rowCells.add(DoubleCellValue(double.parse(r.finalStitch.toStringAsFixed(2))));
+        if (incHeads) rowCells.add(IntCellValue(r.heads));
+        if (incRate) rowCells.add(DoubleCellValue(double.parse(r.rate.toStringAsFixed(2))));
+        if (incAmount) rowCells.add(DoubleCellValue(double.parse(r.amount.toStringAsFixed(2))));
+        if (incFinalAmount) rowCells.add(DoubleCellValue(double.parse(r.finalAmount.toStringAsFixed(2))));
+
+        sheet.appendRow(rowCells);
+        if (incTotalStitch && stitchColIndex >= 0 && r.totalStitch < lowStitchThreshold) {
+          sheet.cell(CellIndex.indexByColumnRow(columnIndex: stitchColIndex, rowIndex: sheet.maxRows - 1)).cellStyle = _redAlertCellStyle;
+        }
+      }
+
+      sheet.appendRow([
+        TextCellValue('$dept Subtotal:'),
+        TextCellValue('${deptList.length} Records | Stitch: $deptStitch | Amount: $currencySymbol${deptFinalAmt.toStringAsFixed(2)}'),
+      ]);
+      sheet.appendRow([]);
     }
 
     // Blank row before totals
@@ -291,6 +334,7 @@ class ExcelExporter {
     String? title,
     String? filterInfo,
     String currencySymbol = '₹',
+    int lowStitchThreshold = 300000,
   }) {
     final excel = Excel.createExcel();
     const compareSheetName = 'Day vs Night Compare';
@@ -301,11 +345,12 @@ class ExcelExporter {
       TextCellValue(title ?? 'OM MAVTAR GROUP - Day vs Night Production Comparison'),
     ]);
     sheet.appendRow([
-      TextCellValue(filterInfo ?? 'Generated on ${DateFormat('dd-MMM-yyyy hh:mm a').format(DateTime.now())}'),
+      TextCellValue('${filterInfo ?? 'Generated on ${DateFormat('dd-MMM-yyyy hh:mm a').format(DateTime.now())}'} | Red Alert: < $lowStitchThreshold Stitches'),
     ]);
     sheet.appendRow([]);
 
     sheet.appendRow([
+      TextCellValue('Rank'),
       TextCellValue('Date'),
       TextCellValue('Machine'),
       TextCellValue('DAY Operator'),
@@ -328,15 +373,19 @@ class ExcelExporter {
       TextCellValue('Combined Amt ($currencySymbol)'),
     ]);
 
-    // Group by (dateKey, machineNo)
+    // Group by Department -> (dateKey, machineNo)
     final Map<String, List<ProductionRecord>> dayByKey = {};
     final Map<String, List<ProductionRecord>> nightByKey = {};
-    final Set<String> allKeys = {};
+    final Map<String, List<String>> keysByDept = {};
 
     for (final r in records) {
+      final dept = r.accountName.trim().isEmpty ? 'General' : r.accountName.trim();
       final dateStr = DateFormat('yyyy-MM-dd').format(r.date);
-      final key = '$dateStr|${r.machineNo}';
-      allKeys.add(key);
+      final key = '$dept|$dateStr|${r.machineNo}';
+      keysByDept.putIfAbsent(dept, () => []);
+      if (!keysByDept[dept]!.contains(key)) {
+        keysByDept[dept]!.add(key);
+      }
       if (r.shift.toLowerCase() == 'night') {
         nightByKey.putIfAbsent(key, () => []).add(r);
       } else {
@@ -344,79 +393,140 @@ class ExcelExporter {
       }
     }
 
-    final sortedKeys = allKeys.toList()
-      ..sort((a, b) {
-        final pa = a.split('|');
-        final pb = b.split('|');
-        final dateCmp = pb[0].compareTo(pa[0]); // Date desc
-        if (dateCmp != 0) return dateCmp;
-        return pa[1].compareTo(pb[1]); // Machine asc
-      });
+    int combinedStitchFor(String key) {
+      final d = (dayByKey[key] ?? const <ProductionRecord>[]).fold<int>(0, (s, r) => s + r.totalStitch);
+      final n = (nightByKey[key] ?? const <ProductionRecord>[]).fold<int>(0, (s, r) => s + r.totalStitch);
+      return d + n;
+    }
+
+    final sortedDepts = keysByDept.keys.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
     int totalDayStitch = 0;
     double totalDayAmt = 0.0;
     int totalNightStitch = 0;
     double totalNightAmt = 0.0;
+    int totalRows = 0;
 
-    for (final key in sortedKeys) {
-      final parts = key.split('|');
-      final dateFormatted = DateFormat('dd-MM-yyyy').format(DateTime.parse(parts[0]));
-      final machineNo = parts[1];
+    for (final dept in sortedDepts) {
+      final deptKeys = List<String>.from(keysByDept[dept]!)
+        ..sort((a, b) {
+          final stCmp = combinedStitchFor(b).compareTo(combinedStitchFor(a));
+          if (stCmp != 0) return stCmp;
+          final pa = a.split('|');
+          final pb = b.split('|');
+          final dateCmp = pb[1].compareTo(pa[1]);
+          if (dateCmp != 0) return dateCmp;
+          return pa[2].compareTo(pb[2]);
+        });
 
-      final dayList = dayByKey[key] ?? const [];
-      final nightList = nightByKey[key] ?? const [];
+      sheet.appendRow([TextCellValue('DEPARTMENT: $dept (${deptKeys.length} Rows)')]);
+      sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: sheet.maxRows - 1)).cellStyle = _deptHeaderCellStyle;
 
-      final dStitch = dayList.fold<int>(0, (s, r) => s + r.totalStitch);
-      final dAmt = dayList.fold<double>(0.0, (s, r) => s + r.finalAmount);
-      final dTb = dayList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
-      final dOp = dayList.map((r) => r.operatorName).where((e) => e.isNotEmpty).toSet().join(', ');
-      final dFrame = dayList.map((r) => r.frame).where((e) => e.isNotEmpty).toSet().join(', ');
-      final dDesign = dayList.map((r) => r.designNo).where((e) => e.isNotEmpty).toSet().join(', ');
-      final dTime = dayList.map((r) => r.embDesignTime).where((e) => e.isNotEmpty && e != '00:00').join(', ');
-      final dNote = dayList.map((r) => r.notes).where((e) => e.isNotEmpty).join('; ');
+      int deptDaySt = 0;
+      double deptDayAmt = 0.0;
+      int deptNightSt = 0;
+      double deptNightAmt = 0.0;
 
-      final nStitch = nightList.fold<int>(0, (s, r) => s + r.totalStitch);
-      final nAmt = nightList.fold<double>(0.0, (s, r) => s + r.finalAmount);
-      final nTb = nightList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
-      final nOp = nightList.map((r) => r.operatorName).where((e) => e.isNotEmpty).toSet().join(', ');
-      final nFrame = nightList.map((r) => r.frame).where((e) => e.isNotEmpty).toSet().join(', ');
-      final nDesign = nightList.map((r) => r.designNo).where((e) => e.isNotEmpty).toSet().join(', ');
-      final nTime = nightList.map((r) => r.embDesignTime).where((e) => e.isNotEmpty && e != '00:00').join(', ');
-      final nNote = nightList.map((r) => r.notes).where((e) => e.isNotEmpty).join('; ');
+      for (int i = 0; i < deptKeys.length; i++) {
+        final key = deptKeys[i];
+        totalRows++;
+        final parts = key.split('|');
+        final dateFormatted = DateFormat('dd-MM-yyyy').format(DateTime.parse(parts[1]));
+        final machineNo = parts[2];
 
-      totalDayStitch += dStitch;
-      totalDayAmt += dAmt;
-      totalNightStitch += nStitch;
-      totalNightAmt += nAmt;
+        final dayList = dayByKey[key] ?? const <ProductionRecord>[];
+        final nightList = nightByKey[key] ?? const <ProductionRecord>[];
+
+        final dStitch = dayList.fold<int>(0, (s, r) => s + r.totalStitch);
+        final dAmt = dayList.fold<double>(0.0, (s, r) => s + r.finalAmount);
+        final dTb = dayList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+        final dOp = dayList.map((r) => r.operatorName).where((e) => e.isNotEmpty).toSet().join(', ');
+        final dFrame = dayList.map((r) => r.frame).where((e) => e.isNotEmpty).toSet().join(', ');
+        final dDesign = dayList.map((r) => r.designNo).where((e) => e.isNotEmpty).toSet().join(', ');
+        final dTime = dayList.map((r) => r.embDesignTime).where((e) => e.isNotEmpty && e != '00:00').join(', ');
+        final dNote = dayList.map((r) => r.notes).where((e) => e.isNotEmpty).join('; ');
+
+        final nStitch = nightList.fold<int>(0, (s, r) => s + r.totalStitch);
+        final nAmt = nightList.fold<double>(0.0, (s, r) => s + r.finalAmount);
+        final nTb = nightList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+        final nOp = nightList.map((r) => r.operatorName).where((e) => e.isNotEmpty).toSet().join(', ');
+        final nFrame = nightList.map((r) => r.frame).where((e) => e.isNotEmpty).toSet().join(', ');
+        final nDesign = nightList.map((r) => r.designNo).where((e) => e.isNotEmpty).toSet().join(', ');
+        final nTime = nightList.map((r) => r.embDesignTime).where((e) => e.isNotEmpty && e != '00:00').join(', ');
+        final nNote = nightList.map((r) => r.notes).where((e) => e.isNotEmpty).join('; ');
+
+        deptDaySt += dStitch;
+        deptDayAmt += dAmt;
+        deptNightSt += nStitch;
+        deptNightAmt += nAmt;
+        totalDayStitch += dStitch;
+        totalDayAmt += dAmt;
+        totalNightStitch += nStitch;
+        totalNightAmt += nAmt;
+
+        sheet.appendRow([
+          TextCellValue('#${i + 1}'),
+          TextCellValue(dateFormatted),
+          TextCellValue(machineNo),
+          TextCellValue(dOp),
+          TextCellValue(dFrame),
+          IntCellValue(dTb),
+          IntCellValue(dStitch),
+          TextCellValue(dDesign),
+          TextCellValue(dTime),
+          TextCellValue(dNote),
+          DoubleCellValue(double.parse(dAmt.toStringAsFixed(2))),
+          TextCellValue(nOp),
+          TextCellValue(nFrame),
+          IntCellValue(nTb),
+          IntCellValue(nStitch),
+          TextCellValue(nDesign),
+          TextCellValue(nTime),
+          TextCellValue(nNote),
+          DoubleCellValue(double.parse(nAmt.toStringAsFixed(2))),
+          IntCellValue(dStitch + nStitch),
+          DoubleCellValue(double.parse((dAmt + nAmt).toStringAsFixed(2))),
+        ]);
+
+        final rowIdx = sheet.maxRows - 1;
+        if (dayList.isNotEmpty && dStitch < lowStitchThreshold) {
+          sheet.cell(CellIndex.indexByColumnRow(columnIndex: 6, rowIndex: rowIdx)).cellStyle = _redAlertCellStyle;
+        }
+        if (nightList.isNotEmpty && nStitch < lowStitchThreshold) {
+          sheet.cell(CellIndex.indexByColumnRow(columnIndex: 14, rowIndex: rowIdx)).cellStyle = _redAlertCellStyle;
+        }
+      }
 
       sheet.appendRow([
-        TextCellValue(dateFormatted),
-        TextCellValue(machineNo),
-        TextCellValue(dOp),
-        TextCellValue(dFrame),
-        IntCellValue(dTb),
-        IntCellValue(dStitch),
-        TextCellValue(dDesign),
-        TextCellValue(dTime),
-        TextCellValue(dNote),
-        DoubleCellValue(double.parse(dAmt.toStringAsFixed(2))),
-        TextCellValue(nOp),
-        TextCellValue(nFrame),
-        IntCellValue(nTb),
-        IntCellValue(nStitch),
-        TextCellValue(nDesign),
-        TextCellValue(nTime),
-        TextCellValue(nNote),
-        DoubleCellValue(double.parse(nAmt.toStringAsFixed(2))),
-        IntCellValue(dStitch + nStitch),
-        DoubleCellValue(double.parse((dAmt + nAmt).toStringAsFixed(2))),
+        TextCellValue('$dept SUBTOTAL'),
+        TextCellValue('${deptKeys.length} Rows'),
+        TextCellValue(''),
+        TextCellValue(''),
+        TextCellValue(''),
+        TextCellValue(''),
+        IntCellValue(deptDaySt),
+        TextCellValue(''),
+        TextCellValue(''),
+        TextCellValue(''),
+        DoubleCellValue(double.parse(deptDayAmt.toStringAsFixed(2))),
+        TextCellValue(''),
+        TextCellValue(''),
+        TextCellValue(''),
+        IntCellValue(deptNightSt),
+        TextCellValue(''),
+        TextCellValue(''),
+        TextCellValue(''),
+        DoubleCellValue(double.parse(deptNightAmt.toStringAsFixed(2))),
+        IntCellValue(deptDaySt + deptNightSt),
+        DoubleCellValue(double.parse((deptDayAmt + deptNightAmt).toStringAsFixed(2))),
       ]);
+      sheet.appendRow([]);
     }
 
-    sheet.appendRow([]);
     sheet.appendRow([
-      TextCellValue('TOTAL'),
-      TextCellValue('${sortedKeys.length} Machine-Days'),
+      TextCellValue('GRAND TOTAL'),
+      TextCellValue('$totalRows Machine-Days'),
+      TextCellValue(''),
       TextCellValue(''),
       TextCellValue(''),
       TextCellValue(''),
@@ -475,6 +585,9 @@ class ExcelExporter {
         DoubleCellValue(double.parse(r.rate.toStringAsFixed(2))),
         DoubleCellValue(double.parse(r.finalAmount.toStringAsFixed(2))),
       ]);
+      if (r.totalStitch < lowStitchThreshold) {
+        allSheet.cell(CellIndex.indexByColumnRow(columnIndex: 8, rowIndex: allSheet.maxRows - 1)).cellStyle = _redAlertCellStyle;
+      }
     }
 
     return excel.encode();
