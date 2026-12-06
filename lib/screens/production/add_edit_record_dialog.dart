@@ -77,10 +77,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     );
     _frameController = TextEditingController(text: rec?.frame ?? '');
     _threadBreakController = TextEditingController(
-      text: rec != null ? rec.threadBreakingCount.toString() : '0',
+      text: (rec != null && rec.threadBreakingCount > 0) ? rec.threadBreakingCount.toString() : '',
     );
     _embTimeController = TextEditingController(
-      text: (rec != null && rec.embDesignTime.isNotEmpty) ? rec.embDesignTime : '00:00',
+      text: (rec != null && rec.embDesignTime.isNotEmpty && rec.embDesignTime != '00:00') ? rec.embDesignTime : '',
     );
     _notesController = TextEditingController(text: rec?.notes ?? '');
     _selectedOperator = rec?.operatorName ?? '';
@@ -262,7 +262,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         _designController.clear();
         _stitchController.clear();
         _notesController.clear();
-        _threadBreakController.text = '0';
+        _threadBreakController.clear();
+        _embTimeController.clear();
         _isBreakdown = false;
         if (nextMachineObj != null) {
           _selectedMachine = nextMachineObj.machineNo;
@@ -971,7 +972,9 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         if (match != null) {
                                           setState(() {
                                             _rateController.text = CalculationEngine.formatRate(match.rate);
-                                            if (_embTimeController.text.trim() == '00:00' && match.embDesignTime.isNotEmpty && match.embDesignTime != '00:00') {
+                                            if ((_embTimeController.text.trim().isEmpty || _embTimeController.text.trim() == '00:00') &&
+                                                match.embDesignTime.isNotEmpty &&
+                                                match.embDesignTime != '00:00') {
                                               _embTimeController.text = match.embDesignTime;
                                             }
                                           });
@@ -1011,6 +1014,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       ),
                                       validator: (val) {
                                         final v = (val ?? '').trim();
+                                        if (v.isEmpty) return null;
                                         if (!RegExp(r'^\d{2}:\d{2}$').hasMatch(v)) return '00:00';
                                         final parts = v.split(':');
                                         if ((int.tryParse(parts[1]) ?? 99) > 59) return '00-59';
