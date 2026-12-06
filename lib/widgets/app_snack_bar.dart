@@ -204,6 +204,18 @@ class AppSnackBar {
     );
   }
 
+  static OverlayEntry? _activeEntry;
+
+  static void _dismissActive() {
+    final entry = _activeEntry;
+    _activeEntry = null;
+    if (entry != null) {
+      try {
+        entry.remove();
+      } catch (_) {}
+    }
+  }
+
   static void _showCustom({
     required BuildContext context,
     required String title,
@@ -215,25 +227,109 @@ class AppSnackBar {
     SnackBarAction? action,
     required Duration duration,
   }) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.clearSnackBars();
+    _dismissActive();
 
-    final snackBar = SnackBar(
-      elevation: 0,
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: Colors.transparent,
-      padding: EdgeInsets.zero,
-      margin: const EdgeInsets.only(bottom: 20, left: 24, right: 24),
-      duration: duration,
-      content: Container(
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) return;
+
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (ctx) => Positioned(
+        top: 18,
+        right: 24,
+        child: SafeArea(
+          child: Material(
+            color: Colors.transparent,
+            child: _TopToastBanner(
+              title: title,
+              message: message,
+              icon: icon,
+              bgColor: bgColor,
+              borderColor: borderColor,
+              iconColor: iconColor,
+              action: action,
+              duration: duration,
+              onDismiss: () {
+                if (_activeEntry == entry) {
+                  _dismissActive();
+                } else {
+                  try {
+                    entry.remove();
+                  } catch (_) {}
+                }
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+
+    _activeEntry = entry;
+    overlay.insert(entry);
+  }
+}
+
+class _TopToastBanner extends StatefulWidget {
+  final String title;
+  final String message;
+  final IconData icon;
+  final Color bgColor;
+  final Color borderColor;
+  final Color iconColor;
+  final SnackBarAction? action;
+  final Duration duration;
+  final VoidCallback onDismiss;
+
+  const _TopToastBanner({
+    required this.title,
+    required this.message,
+    required this.icon,
+    required this.bgColor,
+    required this.borderColor,
+    required this.iconColor,
+    this.action,
+    required this.duration,
+    required this.onDismiss,
+  });
+
+  @override
+  State<_TopToastBanner> createState() => _TopToastBannerState();
+}
+
+class _TopToastBannerState extends State<_TopToastBanner> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: widget.duration)
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          widget.onDismiss();
+        }
+      })
+      ..forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 280, maxWidth: 440),
+      child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: bgColor,
+          color: widget.bgColor,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: borderColor, width: 1.5),
+          border: Border.all(color: widget.borderColor, width: 1.5),
           boxShadow: [
             BoxShadow(
-              color: borderColor.withValues(alpha: 0.25),
+              color: widget.borderColor.withValues(alpha: 0.25),
               blurRadius: 14,
               offset: const Offset(0, 4),
             ),
@@ -245,27 +341,25 @@ class AppSnackBar {
           ],
         ),
         child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // Icon Badge
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: borderColor.withValues(alpha: 0.2),
+                color: widget.borderColor.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
-                border: Border.all(color: borderColor.withValues(alpha: 0.5), width: 1),
+                border: Border.all(color: widget.borderColor.withValues(alpha: 0.5), width: 1),
               ),
-              child: Icon(icon, color: iconColor, size: 20),
+              child: Icon(widget.icon, color: widget.iconColor, size: 20),
             ),
             const SizedBox(width: 14),
-
-            // Text Info
-            Expanded(
+            Flexible(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    title,
+                    widget.title,
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
@@ -275,7 +369,7 @@ class AppSnackBar {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    message,
+                    widget.message,
                     style: const TextStyle(
                       fontSize: 12,
                       color: Colors.white70,
@@ -285,34 +379,40 @@ class AppSnackBar {
                 ],
               ),
             ),
-
-            if (action != null) ...[
+            if (widget.action != null) ...[
               const SizedBox(width: 10),
               TextButton(
                 onPressed: () {
-                  messenger.clearSnackBars();
-                  action.onPressed();
+                  widget.onDismiss();
+                  widget.action!.onPressed();
                 },
                 style: TextButton.styleFrom(
-                  backgroundColor: borderColor.withValues(alpha: 0.25),
+                  backgroundColor: widget.borderColor.withValues(alpha: 0.25),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
-                    side: BorderSide(color: borderColor, width: 1),
+                    side: BorderSide(color: widget.borderColor, width: 1),
                   ),
                 ),
                 child: Text(
-                  action.label,
+                  widget.action!.label,
                   style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
                 ),
               ),
             ],
+            const SizedBox(width: 6),
+            InkWell(
+              onTap: widget.onDismiss,
+              borderRadius: BorderRadius.circular(6),
+              child: const Padding(
+                padding: EdgeInsets.all(4),
+                child: Icon(Icons.close_rounded, size: 15, color: Colors.white60),
+              ),
+            ),
           ],
         ),
       ),
     );
-
-    messenger.showSnackBar(snackBar);
   }
 }
