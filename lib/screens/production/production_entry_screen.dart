@@ -80,6 +80,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
         companyName: provider.settings.companyName,
         filterInfo: scopeLabel,
         includeRateAndAmount: includeRateAndAmount,
+        lowStitchThreshold: provider.settings.lowProductionStitchThreshold,
       );
       if (!mounted) return;
       if (savedPath != null) {
@@ -937,11 +938,12 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     required bool isDark,
   }) {
     final currency = provider.settings.currencySymbol;
+    final lowThreshold = provider.settings.lowProductionStitchThreshold;
     final activeList = _resolveExportRecords(records, provider);
 
     final Map<String, List<ProductionRecord>> dayByKey = {};
     final Map<String, List<ProductionRecord>> nightByKey = {};
-    final Set<String> allKeys = {};
+    final Map<String, List<String>> keysByDept = {};
 
     int totalDayStitch = 0;
     double totalDayAmt = 0.0;
@@ -949,9 +951,13 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     double totalNightAmt = 0.0;
 
     for (final r in activeList) {
+      final dept = r.accountName.trim().isEmpty ? 'General' : r.accountName.trim();
       final dateStr = DateFormat('yyyy-MM-dd').format(r.date);
-      final key = '$dateStr|${r.machineNo}';
-      allKeys.add(key);
+      final key = '$dept|$dateStr|${r.machineNo}';
+      keysByDept.putIfAbsent(dept, () => []);
+      if (!keysByDept[dept]!.contains(key)) {
+        keysByDept[dept]!.add(key);
+      }
       if (r.shift.toLowerCase() == 'night') {
         nightByKey.putIfAbsent(key, () => []).add(r);
         totalNightStitch += r.totalStitch;
@@ -963,14 +969,30 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
       }
     }
 
-    final sortedKeys = allKeys.toList()
-      ..sort((a, b) {
-        final pa = a.split('|');
-        final pb = b.split('|');
-        final dateCmp = pb[0].compareTo(pa[0]);
-        if (dateCmp != 0) return dateCmp;
-        return pa[1].compareTo(pb[1]);
-      });
+    int combinedStitchFor(String key) {
+      final d = (dayByKey[key] ?? const []).fold<int>(0, (s, r) => s + r.totalStitch);
+      final n = (nightByKey[key] ?? const []).fold<int>(0, (s, r) => s + r.totalStitch);
+      return d + n;
+    }
+
+    final sortedDepts = keysByDept.keys.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    final List<({bool isHeader, String dept, String key, int rank})> flatRows = [];
+    for (final dept in sortedDepts) {
+      final deptKeys = List<String>.from(keysByDept[dept]!)
+        ..sort((a, b) {
+          final stCmp = combinedStitchFor(b).compareTo(combinedStitchFor(a));
+          if (stCmp != 0) return stCmp;
+          final pa = a.split('|');
+          final pb = b.split('|');
+          final dateCmp = pb[1].compareTo(pa[1]);
+          if (dateCmp != 0) return dateCmp;
+          return pa[2].compareTo(pb[2]);
+        });
+      flatRows.add((isHeader: true, dept: dept, key: '', rank: 0));
+      for (int i = 0; i < deptKeys.length; i++) {
+        flatRows.add((isHeader: false, dept: dept, key: deptKeys[i], rank: i + 1));
+      }
+    }
 
     final fmtAmt = NumberFormat('#,##,##0.00');
     final fmtNum = NumberFormat('#,##,##0');
@@ -1059,25 +1081,71 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
           ),
         ),
 
-        // Rows
+        // Rows (Department-Separated & Stitch-Wise Ranked)
         Expanded(
           child: ListView.separated(
-            itemCount: sortedKeys.length,
+            itemCount: flatRows.length,
             separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context).withValues(alpha: 0.5)),
             itemBuilder: (context, idx) {
-              final parts = sortedKeys[idx].split('|');
-              final dateLabel = DateFormat('dd-MM-yy').format(DateTime.parse(parts[0]));
-              final machineNo = parts[1];
-              final dayList = dayByKey[sortedKeys[idx]] ?? const [];
-              final nightList = nightByKey[sortedKeys[idx]] ?? const [];
+              final item = flatRows[idx];
+              if (item.isHeader) {
+                final deptKeys = keysByDept[item.dept] ?? const [];
+                int deptDaySt = 0;
+                double deptDayAmt = 0;
+                int deptNightSt = 0;
+                double deptNightAmt = 0;
+                for (final k in deptKeys) {
+                  for (final r in (dayByKey[k] ?? const <ProductionRecord>[])) {
+                    deptDaySt += r.totalStitch;
+                    deptDayAmt += r.finalAmount;
+                  }
+                  for (final r in (nightByKey[k] ?? const <ProductionRecord>[])) {
+                    deptNightSt += r.totalStitch;
+                    deptNightAmt += r.finalAmount;
+                  }
+                }
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.folder_special_rounded, size: 15, color: accent),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Department: ${item.dept}',
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: accent),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        'DAY: ${fmtNum.format(deptDaySt)} st ($currency${fmtAmt.format(deptDayAmt)})  |  NIGHT: ${fmtNum.format(deptNightSt)} st ($currency${fmtAmt.format(deptNightAmt)})',
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              final parts = item.key.split('|');
+              final dateLabel = DateFormat('dd-MM-yy').format(DateTime.parse(parts[1]));
+              final machineNo = parts[2];
+              final dayList = dayByKey[item.key] ?? const [];
+              final nightList = nightByKey[item.key] ?? const [];
               final daySt = dayList.fold<int>(0, (s, r) => s + r.totalStitch);
               final nightSt = nightList.fold<int>(0, (s, r) => s + r.totalStitch);
               final diffSt = nightSt - daySt;
 
               Widget buildShiftSummary(List<ProductionRecord> list, Color badgeColor, {required bool isDay}) {
-                final bgTint = isDay
-                    ? Colors.amber.withValues(alpha: isDark ? 0.08 : 0.07)
-                    : Colors.indigo.withValues(alpha: isDark ? 0.14 : 0.07);
+                final st = list.fold<int>(0, (s, r) => s + r.totalStitch);
+                final isLowProd = list.isNotEmpty && st < lowThreshold;
+                final bgTint = isLowProd
+                    ? AppTheme.dangerRed.withValues(alpha: isDark ? 0.18 : 0.09)
+                    : (isDay
+                        ? Colors.amber.withValues(alpha: isDark ? 0.08 : 0.07)
+                        : Colors.indigo.withValues(alpha: isDark ? 0.14 : 0.07));
                 if (list.isEmpty) {
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -1088,7 +1156,6 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                     child: Text('— No Entry —', style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context))),
                   );
                 }
-                final st = list.fold<int>(0, (s, r) => s + r.totalStitch);
                 final amt = list.fold<double>(0.0, (s, r) => s + r.finalAmount);
                 final tb = list.fold<int>(0, (s, r) => s + r.threadBreakingCount);
                 final ops = list.map((r) => r.operatorName).where((e) => e.isNotEmpty).toSet().join(', ');
@@ -1101,6 +1168,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                   decoration: BoxDecoration(
                     color: bgTint,
                     borderRadius: BorderRadius.circular(8),
+                    border: isLowProd ? Border.all(color: AppTheme.dangerRed.withValues(alpha: 0.45)) : null,
                   ),
                   child: Wrap(
                     spacing: 8,
@@ -1112,12 +1180,19 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                       if (frames.isNotEmpty)
                         Text('Fr:$frames', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
                       Text('TB:$tb', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
-                      Text('${fmtNum.format(st)} st', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: badgeColor)),
+                      Text(
+                        '${fmtNum.format(st)} st',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: isLowProd ? AppTheme.dangerRed : badgeColor,
+                        ),
+                      ),
                       if (designs.isNotEmpty)
                         Text('D:$designs', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
                       if (times.isNotEmpty)
                         Text(times, style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppTheme.textMuted(context))),
-                      Text('$currency${fmtAmt.format(amt)}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
+                      Text('$currency${fmtAmt.format(amt)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
                     ],
                   ),
                 );
@@ -1138,7 +1213,27 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(machineNo, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: accent)),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: item.rank <= 3 ? accent.withValues(alpha: 0.15) : AppTheme.surfaceSubtle(context),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  '#${item.rank}',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: item.rank <= 3 ? accent : AppTheme.textMuted(context),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(machineNo, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: accent)),
+                            ],
+                          ),
                           Text(dateLabel, style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
                           const SizedBox(height: 3),
                           Row(
@@ -1748,13 +1843,21 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                           ),
                         ),
 
-                        // 6. Stitch
+                        // 6. Stitch (Red Alert when below threshold)
                         Expanded(
                           flex: 9,
                           child: Text(
                             NumberFormat('#,##,###').format(r.totalStitch),
                             textAlign: TextAlign.right,
-                            style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 12),
+                            style: TextStyle(
+                              color: r.totalStitch < provider.settings.lowProductionStitchThreshold
+                                  ? AppTheme.dangerRed
+                                  : AppTheme.textSecondary(context),
+                              fontWeight: r.totalStitch < provider.settings.lowProductionStitchThreshold
+                                  ? FontWeight.w800
+                                  : FontWeight.normal,
+                              fontSize: 12,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),

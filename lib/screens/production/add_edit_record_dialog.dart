@@ -34,12 +34,18 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
   late TextEditingController _threadBreakController;
   late TextEditingController _embTimeController;
   late TextEditingController _notesController;
+  late TextEditingController _operatorController;
 
+  final FocusNode _machineFocus = FocusNode();
+  final FocusNode _operatorFocus = FocusNode();
+  final FocusNode _frameFocus = FocusNode();
+  final FocusNode _threadBreakFocus = FocusNode();
   final FocusNode _stitchFocus = FocusNode();
   final FocusNode _designFocus = FocusNode();
-  final FocusNode _machineFocus = FocusNode();
-  final FocusNode _rateFocus = FocusNode();
+  final FocusNode _timeFocus = FocusNode();
+  final FocusNode _notesFocus = FocusNode();
   final FocusNode _headsFocus = FocusNode();
+  final FocusNode _rateFocus = FocusNode();
 
   String? _selectedMachine;
   late String _selectedAccount;
@@ -55,8 +61,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     final provider = context.read<ProductionProvider>();
     final now = DateTime.now();
 
-    // Default to current date for new entries (strip time)
-    _selectedDate = rec?.date ?? DateTime(now.year, now.month, now.day);
+    // Default to last entry date (or today) for new entries
+    _selectedDate = rec?.date ?? provider.lastEntryDate ?? DateTime(now.year, now.month, now.day);
 
     _designController = TextEditingController(text: rec?.designNo ?? '');
     _isBreakdown = (rec != null && rec.totalStitch == 0);
@@ -78,6 +84,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     );
     _notesController = TextEditingController(text: rec?.notes ?? '');
     _selectedOperator = rec?.operatorName ?? '';
+    _operatorController = TextEditingController(text: _selectedOperator);
 
     // Select Machine
     if (rec != null) {
@@ -88,19 +95,23 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
       _selectedMachine = 'M-01';
     }
 
-    // Select Account (Category / Khata)
+    // Select Account (Category / Khata) & Shift — preserve last entry defaults
     if (rec != null) {
       _selectedAccount = rec.accountName;
       _selectedShift = rec.shift;
-    } else if (widget.initialAccountName != null && widget.initialAccountName!.isNotEmpty) {
-      _selectedAccount = widget.initialAccountName!;
-      _selectedShift = 'Day';
-    } else if (provider.accounts.isNotEmpty) {
-      _selectedAccount = provider.accounts.first.name;
-      _selectedShift = 'Day';
     } else {
-      _selectedAccount = '250 Area';
-      _selectedShift = 'Day';
+      _selectedShift = provider.lastEntryShift ?? 'Day';
+      if (widget.initialAccountName != null &&
+          widget.initialAccountName!.isNotEmpty &&
+          widget.initialAccountName != 'All Accounts') {
+        _selectedAccount = widget.initialAccountName!;
+      } else if (provider.lastEntryAccountName != null && provider.lastEntryAccountName!.isNotEmpty) {
+        _selectedAccount = provider.lastEntryAccountName!;
+      } else if (provider.accounts.isNotEmpty) {
+        _selectedAccount = provider.accounts.first.name;
+      } else {
+        _selectedAccount = '250 Area';
+      }
     }
 
     _stitchController.addListener(() => setState(() {}));
@@ -118,12 +129,18 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     _threadBreakController.dispose();
     _embTimeController.dispose();
     _notesController.dispose();
+    _operatorController.dispose();
 
+    _machineFocus.dispose();
+    _operatorFocus.dispose();
+    _frameFocus.dispose();
+    _threadBreakFocus.dispose();
     _stitchFocus.dispose();
     _designFocus.dispose();
-    _machineFocus.dispose();
-    _rateFocus.dispose();
+    _timeFocus.dispose();
+    _notesFocus.dispose();
     _headsFocus.dispose();
+    _rateFocus.dispose();
     super.dispose();
   }
 
@@ -187,12 +204,19 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
       }
     }
 
+    final effectiveDesignNo = (_parsedStitch == 0 && _designController.text.trim().isEmpty)
+        ? 'OFF'
+        : _designController.text.trim();
+    final effectiveOperator = _operatorController.text.trim().isNotEmpty
+        ? _operatorController.text.trim()
+        : _selectedOperator;
+
     if (isEdit) {
       await provider.updateRecord(
         id: widget.existingRecord!.id!,
         date: entryDate,
         createdAt: widget.existingRecord!.createdAt,
-        designNo: _designController.text,
+        designNo: effectiveDesignNo,
         machineNo: _selectedMachine!,
         totalStitch: _parsedStitch,
         rate: _parsedRate,
@@ -200,7 +224,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         notes: effectiveNotes,
         accountName: _selectedAccount,
         shift: _selectedShift,
-        operatorName: _selectedOperator,
+        operatorName: effectiveOperator,
         frame: _frameController.text.trim(),
         threadBreakingCount: threadBreakCount,
         embDesignTime: embTime,
@@ -209,7 +233,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
       await provider.addRecord(
         date: entryDate,
         createdAt: DateTime.now(),
-        designNo: _designController.text,
+        designNo: effectiveDesignNo,
         machineNo: _selectedMachine!,
         totalStitch: _parsedStitch,
         rate: _parsedRate,
@@ -217,7 +241,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         notes: effectiveNotes,
         accountName: _selectedAccount,
         shift: _selectedShift,
-        operatorName: _selectedOperator,
+        operatorName: effectiveOperator,
         frame: _frameController.text.trim(),
         threadBreakingCount: threadBreakCount,
         embDesignTime: embTime,
@@ -235,6 +259,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
           : null;
 
       setState(() {
+        _designController.clear();
         _stitchController.clear();
         _notesController.clear();
         _threadBreakController.text = '0';
@@ -246,7 +271,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
       });
 
       final lang = provider.settings.appLanguage;
-      FocusScope.of(context).requestFocus(_stitchFocus);
+      FocusScope.of(context).requestFocus(_machineFocus);
 
       final nextLabel = nextMachineObj != null ? ' Next: ${nextMachineObj.machineNo}' : '';
       AppSnackBar.showSuccess(
@@ -329,11 +354,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         const SingleActivator(LogicalKeyboardKey.enter, shift: true): () {
           if (!isEdit) _submitForm(addNext: true);
         },
-        const SingleActivator(LogicalKeyboardKey.enter): () {
-          _submitForm();
-        },
-        const SingleActivator(LogicalKeyboardKey.numpadEnter): () {
-          _submitForm();
+        const SingleActivator(LogicalKeyboardKey.enter, control: true): () {
+          _submitForm(addNext: !isEdit);
         },
       },
       child: FocusScope(
@@ -645,10 +667,23 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                   children: [
                                     Text('M.No *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
                                     const SizedBox(height: 5),
-                                    DropdownButtonFormField<String>(
-                                      initialValue: provider.machines.any((m) => m.machineNo == _selectedMachine)
-                                          ? _selectedMachine
-                                          : (provider.machines.isNotEmpty ? provider.machines.first.machineNo : null),
+                                    Focus(
+                                      skipTraversal: true,
+                                      onKeyEvent: (node, event) {
+                                        if (event is KeyDownEvent &&
+                                            (event.logicalKey == LogicalKeyboardKey.enter ||
+                                                event.logicalKey == LogicalKeyboardKey.numpadEnter)) {
+                                          FocusScope.of(context).requestFocus(_operatorFocus);
+                                          return KeyEventResult.handled;
+                                        }
+                                        return KeyEventResult.ignored;
+                                      },
+                                      child: DropdownButtonFormField<String>(
+                                        focusNode: _machineFocus,
+                                        autofocus: !isEdit,
+                                        initialValue: provider.machines.any((m) => m.machineNo == _selectedMachine)
+                                            ? _selectedMachine
+                                            : (provider.machines.isNotEmpty ? provider.machines.first.machineNo : null),
                                       dropdownColor: AppTheme.cardBg(context),
                                       isExpanded: true,
                                       style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w600),
@@ -688,13 +723,14 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         }
                                       },
                                       validator: (val) => val == null ? 'Select' : null,
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
                               const SizedBox(width: 8),
 
-                              // 1. Operator Name
+                              // 1. Operator Name (Searchable Alphabet Filter)
                               Expanded(
                                 flex: 11,
                                 child: Column(
@@ -702,33 +738,85 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                   children: [
                                     Text('Operator', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
                                     const SizedBox(height: 5),
-                                    DropdownButtonFormField<String>(
-                                      initialValue: _selectedOperator,
-                                      dropdownColor: AppTheme.cardBg(context),
-                                      isExpanded: true,
-                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w600),
-                                      decoration: InputDecoration(
-                                        isDense: true,
-                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                                        filled: true,
-                                        fillColor: inputFill,
-                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
-                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
-                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
-                                      ),
-                                      items: () {
-                                        final ops = provider.operatorEmployees;
-                                        final items = <DropdownMenuItem<String>>[
-                                          DropdownMenuItem(value: '', child: Text('— Select —', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)))),
-                                          ...ops.map((emp) => DropdownMenuItem(value: emp.name, child: Text(emp.name, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context))))),
-                                        ];
-                                        if (_selectedOperator.isNotEmpty && !ops.any((e) => e.name == _selectedOperator)) {
-                                          items.add(DropdownMenuItem(value: _selectedOperator, child: Text(_selectedOperator, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)))));
-                                        }
-                                        return items;
-                                      }(),
-                                      onChanged: (val) {
-                                        if (val != null) setState(() => _selectedOperator = val);
+                                    RawAutocomplete<String>(
+                                      textEditingController: _operatorController,
+                                      focusNode: _operatorFocus,
+                                      optionsBuilder: (TextEditingValue textEditingValue) {
+                                        final allOps = <String>{
+                                          ...provider.operatorEmployees.map((e) => e.name),
+                                          if (_selectedOperator.isNotEmpty) _selectedOperator,
+                                        }.toList()..sort();
+                                        final q = textEditingValue.text.trim().toLowerCase();
+                                        if (q.isEmpty) return allOps;
+                                        return allOps.where((op) => op.toLowerCase().contains(q));
+                                      },
+                                      onSelected: (String selection) {
+                                        setState(() => _selectedOperator = selection);
+                                        FocusScope.of(context).requestFocus(_frameFocus);
+                                      },
+                                      fieldViewBuilder: (ctx, ctrl, focusNode, onFieldSubmitted) {
+                                        return TextFormField(
+                                          controller: ctrl,
+                                          focusNode: focusNode,
+                                          textInputAction: TextInputAction.next,
+                                          style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w600),
+                                          decoration: InputDecoration(
+                                            isDense: true,
+                                            hintText: 'Search Karigar...',
+                                            contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                            filled: true,
+                                            fillColor: inputFill,
+                                            suffixIcon: ctrl.text.isNotEmpty
+                                                ? InkWell(
+                                                    onTap: () {
+                                                      ctrl.clear();
+                                                      setState(() => _selectedOperator = '');
+                                                    },
+                                                    child: Icon(Icons.clear, size: 13, color: AppTheme.textMuted(context)),
+                                                  )
+                                                : Icon(Icons.arrow_drop_down, size: 16, color: AppTheme.textMuted(context)),
+                                            suffixIconConstraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                          ),
+                                          onChanged: (val) => _selectedOperator = val.trim(),
+                                          onFieldSubmitted: (_) {
+                                            onFieldSubmitted();
+                                            FocusScope.of(context).requestFocus(_frameFocus);
+                                          },
+                                        );
+                                      },
+                                      optionsViewBuilder: (ctx, onSelected, options) {
+                                        return Align(
+                                          alignment: Alignment.topLeft,
+                                          child: Material(
+                                            elevation: 6,
+                                            borderRadius: BorderRadius.circular(8),
+                                            color: AppTheme.cardBg(context),
+                                            child: ConstrainedBox(
+                                              constraints: const BoxConstraints(maxHeight: 200, maxWidth: 220),
+                                              child: ListView.builder(
+                                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                                shrinkWrap: true,
+                                                itemCount: options.length,
+                                                itemBuilder: (context, index) {
+                                                  final opt = options.elementAt(index);
+                                                  return InkWell(
+                                                    onTap: () => onSelected(opt),
+                                                    child: Padding(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                                      child: Text(
+                                                        opt,
+                                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                            ),
+                                          ),
+                                        );
                                       },
                                     ),
                                   ],
@@ -746,7 +834,9 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                     const SizedBox(height: 5),
                                     TextFormField(
                                       controller: _frameController,
+                                      focusNode: _frameFocus,
                                       textInputAction: TextInputAction.next,
+                                      onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_threadBreakFocus),
                                       style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
                                       decoration: InputDecoration(
                                         isDense: true,
@@ -774,7 +864,9 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                     const SizedBox(height: 5),
                                     TextFormField(
                                       controller: _threadBreakController,
+                                      focusNode: _threadBreakFocus,
                                       textInputAction: TextInputAction.next,
+                                      onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_stitchFocus),
                                       keyboardType: TextInputType.number,
                                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                                       style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
@@ -805,8 +897,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                     TextFormField(
                                       controller: _stitchController,
                                       focusNode: _stitchFocus,
-                                      autofocus: !isEdit,
                                       textInputAction: TextInputAction.next,
+                                      onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_designFocus),
                                       keyboardType: TextInputType.number,
                                       style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
                                       decoration: InputDecoration(
@@ -819,12 +911,13 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
                                         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
                                       ),
-                                      validator: (val) => ProductionProvider.validateTotalStitch(val, allowZero: _isBreakdown),
+                                      validator: (val) => ProductionProvider.validateTotalStitch(val, allowZero: true),
                                       onChanged: (val) {
                                         final clean = val.replaceAll(',', '').trim();
-                                        if (clean == '0' && !_isBreakdown) {
+                                        final parsed = int.tryParse(clean);
+                                        if (parsed == 0 && !_isBreakdown) {
                                           setState(() => _isBreakdown = true);
-                                        } else if (clean.isNotEmpty && clean != '0' && _isBreakdown) {
+                                        } else if (parsed != null && parsed > 0 && _isBreakdown) {
                                           setState(() => _isBreakdown = false);
                                         }
                                       },
@@ -846,6 +939,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       controller: _designController,
                                       focusNode: _designFocus,
                                       textInputAction: TextInputAction.next,
+                                      onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_timeFocus),
                                       textCapitalization: TextCapitalization.characters,
                                       style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
                                       decoration: InputDecoration(
@@ -858,7 +952,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
                                         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
                                       ),
-                                      validator: ProductionProvider.validateDesignNo,
+                                      validator: (val) => _parsedStitch == 0 ? null : ProductionProvider.validateDesignNo(val),
                                     ),
                                   ],
                                 ),
@@ -875,7 +969,9 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                     const SizedBox(height: 5),
                                     TextFormField(
                                       controller: _embTimeController,
+                                      focusNode: _timeFocus,
                                       textInputAction: TextInputAction.next,
+                                      onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_notesFocus),
                                       keyboardType: TextInputType.number,
                                       inputFormatters: [_EmbTimeInputFormatter()],
                                       style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold, fontFamily: 'monospace'),
@@ -912,7 +1008,9 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                     const SizedBox(height: 5),
                                     TextFormField(
                                       controller: _notesController,
+                                      focusNode: _notesFocus,
                                       textInputAction: TextInputAction.next,
+                                      onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_headsFocus),
                                       style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12),
                                       decoration: InputDecoration(
                                         isDense: true,
@@ -942,6 +1040,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       controller: _headsController,
                                       focusNode: _headsFocus,
                                       textInputAction: TextInputAction.next,
+                                      onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_rateFocus),
                                       keyboardType: TextInputType.number,
                                       style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
                                       decoration: InputDecoration(
@@ -1028,7 +1127,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
                                       ),
                                       validator: ProductionProvider.validateRate,
-                                      onFieldSubmitted: (_) => _submitForm(),
+                                      onFieldSubmitted: (_) => _submitForm(addNext: !isEdit),
                                     ),
                                   ],
                                 ),

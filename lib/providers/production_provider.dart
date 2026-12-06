@@ -31,6 +31,14 @@ class ProductionProvider extends ChangeNotifier {
   ProductionRecord? _entrySelectedRecord;
   final Set<int> _selectedIds = {};
 
+  // Last Entry Session Memory (Category, Date, Shift)
+  String? _lastEntryAccountName;
+  DateTime? _lastEntryDate;
+  String? _lastEntryShift;
+  String? get lastEntryAccountName => _lastEntryAccountName;
+  DateTime? get lastEntryDate => _lastEntryDate;
+  String? get lastEntryShift => _lastEntryShift;
+
   // Filtering & Search
   String _searchQuery = '';
   String _selectedMachineFilter = 'All Machines';
@@ -1073,6 +1081,9 @@ class ProductionProvider extends ChangeNotifier {
     _records.insert(0, savedRecord);
     _dashboardSelectedRecord = savedRecord;
     _entrySelectedRecord = savedRecord;
+    _lastEntryAccountName = accountName;
+    _lastEntryDate = DateTime(date.year, date.month, date.day);
+    _lastEntryShift = shift;
     notifyListeners();
   }
 

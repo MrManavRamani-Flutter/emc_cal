@@ -1880,13 +1880,14 @@ class PdfExporter {
     String? filterInfo,
     String currencyPrefix = 'Rs. ',
     bool includeRateAndAmount = true,
+    int lowStitchThreshold = 300000,
   }) async {
     final pdf = pw.Document();
     final comp = (companyName ?? 'OM MAVTAR GROUP').trim();
 
     final Map<String, List<ProductionRecord>> dayByKey = {};
     final Map<String, List<ProductionRecord>> nightByKey = {};
-    final Set<String> allKeys = {};
+    final Map<String, List<String>> keysByDept = {};
 
     int totalDayStitch = 0;
     double totalDayAmt = 0.0;
@@ -1894,9 +1895,13 @@ class PdfExporter {
     double totalNightAmt = 0.0;
 
     for (final r in records) {
+      final dept = r.accountName.trim().isEmpty ? 'General' : r.accountName.trim();
       final dateStr = DateFormat('yyyy-MM-dd').format(r.date);
-      final key = '$dateStr|${r.machineNo}';
-      allKeys.add(key);
+      final key = '$dept|$dateStr|${r.machineNo}';
+      keysByDept.putIfAbsent(dept, () => []);
+      if (!keysByDept[dept]!.contains(key)) {
+        keysByDept[dept]!.add(key);
+      }
       if (r.shift.toLowerCase() == 'night') {
         nightByKey.putIfAbsent(key, () => []).add(r);
         totalNightStitch += r.totalStitch;
@@ -1908,17 +1913,58 @@ class PdfExporter {
       }
     }
 
-    final sortedKeys = allKeys.toList()
-      ..sort((a, b) {
-        final pa = a.split('|');
-        final pb = b.split('|');
-        final dateCmp = pb[0].compareTo(pa[0]);
-        if (dateCmp != 0) return dateCmp;
-        return pa[1].compareTo(pb[1]);
-      });
+    int combinedStitchFor(String key) {
+      final d = (dayByKey[key] ?? const []).fold<int>(0, (s, r) => s + r.totalStitch);
+      final n = (nightByKey[key] ?? const []).fold<int>(0, (s, r) => s + r.totalStitch);
+      return d + n;
+    }
+
+    final sortedDepts = keysByDept.keys.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
     final fmtAmt = NumberFormat('#,##,##0.00');
     final fmtNum = NumberFormat('#,##,##0');
+
+    String joinVals(List<ProductionRecord> list, String Function(ProductionRecord) pick) =>
+        list.map(pick).where((s) => s.isNotEmpty).toSet().join(', ');
+
+    pw.Widget cell(String text, {bool bold = false, PdfColor? textColor, PdfColor? bgColor, pw.TextAlign align = pw.TextAlign.left}) {
+      return pw.Container(
+        color: bgColor,
+        padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3.5),
+        alignment: align == pw.TextAlign.right
+            ? pw.Alignment.centerRight
+            : (align == pw.TextAlign.center ? pw.Alignment.center : pw.Alignment.centerLeft),
+        child: pw.Text(
+          text,
+          textAlign: align,
+          style: pw.TextStyle(
+            fontSize: 7.2,
+            fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+            color: textColor ?? PdfColors.grey900,
+          ),
+        ),
+      );
+    }
+
+    final headers = <String>[
+      'Rank',
+      'Date',
+      'M#',
+      'DAY Op',
+      'Fr',
+      'TB',
+      'DAY Stitch',
+      'D.No',
+      'Time',
+      if (includeRateAndAmount) 'DAY Amt',
+      'NIGHT Op',
+      'Fr',
+      'TB',
+      'NIGHT Stitch',
+      'D.No',
+      'Time',
+      if (includeRateAndAmount) 'NIGHT Amt',
+    ];
 
     pdf.addPage(
       pw.MultiPage(
@@ -1938,8 +1984,8 @@ class PdfExporter {
                       style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
                     ),
                     pw.Text(
-                      'Day vs Night Production Comparison Register',
-                      style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800),
+                      'Day vs Night Production Comparison Register (Department-Wise & Stitch Ranked)',
+                      style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800),
                     ),
                   ],
                 ),
@@ -1951,8 +1997,8 @@ class PdfExporter {
                       style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
                     ),
                     pw.Text(
-                      'Generated: ${DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now())}',
-                      style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey600),
+                      'Red Alert: < ${fmtNum.format(lowStitchThreshold)} Stitches  |  Generated: ${DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now())}',
+                      style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
                     ),
                   ],
                 ),
@@ -1993,70 +2039,133 @@ class PdfExporter {
             pw.SizedBox(height: 8),
           ],
         ),
-        build: (ctx) => [
-          pw.TableHelper.fromTextArray(
-            border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
-            headerStyle: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
-            headerDecoration: const pw.BoxDecoration(color: PdfColors.indigo800),
-            cellStyle: const pw.TextStyle(fontSize: 7.5),
-            cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3.5),
-            headers: [
-              'Date',
-              'M#',
-              'DAY Op',
-              'Fr',
-              'TB',
-              'DAY Stitch',
-              'D.No',
-              'Time',
-              if (includeRateAndAmount) 'DAY Amt',
-              'NIGHT Op',
-              'Fr',
-              'TB',
-              'NIGHT Stitch',
-              'D.No',
-              'Time',
-              if (includeRateAndAmount) 'NIGHT Amt',
-            ],
-            data: sortedKeys.map((key) {
-              final parts = key.split('|');
-              final dateFormatted = DateFormat('dd-MM-yy').format(DateTime.parse(parts[0]));
-              final machineNo = parts[1];
-              final dayList = dayByKey[key] ?? const [];
-              final nightList = nightByKey[key] ?? const [];
+        build: (ctx) {
+          final widgets = <pw.Widget>[];
+          for (final dept in sortedDepts) {
+            final deptKeys = List<String>.from(keysByDept[dept]!)
+              ..sort((a, b) {
+                final stCmp = combinedStitchFor(b).compareTo(combinedStitchFor(a));
+                if (stCmp != 0) return stCmp;
+                final pa = a.split('|');
+                final pb = b.split('|');
+                final dateCmp = pb[1].compareTo(pa[1]);
+                if (dateCmp != 0) return dateCmp;
+                return pa[2].compareTo(pb[2]);
+              });
 
-              String joinVals(List<ProductionRecord> list, String Function(ProductionRecord) pick) =>
-                  list.map(pick).where((s) => s.isNotEmpty).toSet().join(', ');
+            int deptDaySt = 0;
+            double deptDayAmt = 0;
+            int deptNightSt = 0;
+            double deptNightAmt = 0;
+            for (final k in deptKeys) {
+              for (final r in (dayByKey[k] ?? const <ProductionRecord>[])) {
+                deptDaySt += r.totalStitch;
+                deptDayAmt += r.finalAmount;
+              }
+              for (final r in (nightByKey[k] ?? const <ProductionRecord>[])) {
+                deptNightSt += r.totalStitch;
+                deptNightAmt += r.finalAmount;
+              }
+            }
 
-              final dStitch = dayList.fold<int>(0, (s, r) => s + r.totalStitch);
-              final dAmt = dayList.fold<double>(0.0, (s, r) => s + r.finalAmount);
-              final dTb = dayList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+            widgets.add(
+              pw.Container(
+                margin: const pw.EdgeInsets.only(top: 6, bottom: 4),
+                padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: pw.BoxDecoration(
+                  color: PdfColors.indigo50,
+                  border: pw.Border.all(color: PdfColors.indigo200, width: 0.7),
+                  borderRadius: pw.BorderRadius.circular(3),
+                ),
+                child: pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text(
+                      'DEPARTMENT: $dept (${deptKeys.length} Rows)',
+                      style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
+                    ),
+                    pw.Text(
+                      includeRateAndAmount
+                          ? 'DAY: ${fmtNum.format(deptDaySt)} st ($currencyPrefix${fmtAmt.format(deptDayAmt)})  |  NIGHT: ${fmtNum.format(deptNightSt)} st ($currencyPrefix${fmtAmt.format(deptNightAmt)})'
+                          : 'DAY: ${fmtNum.format(deptDaySt)} st  |  NIGHT: ${fmtNum.format(deptNightSt)} st',
+                      style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800),
+                    ),
+                  ],
+                ),
+              ),
+            );
 
-              final nStitch = nightList.fold<int>(0, (s, r) => s + r.totalStitch);
-              final nAmt = nightList.fold<double>(0.0, (s, r) => s + r.finalAmount);
-              final nTb = nightList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+            widgets.add(
+              pw.Table(
+                border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+                children: [
+                  pw.TableRow(
+                    decoration: const pw.BoxDecoration(color: PdfColors.indigo800),
+                    children: headers
+                        .map((h) => cell(h, bold: true, textColor: PdfColors.white, align: pw.TextAlign.center))
+                        .toList(),
+                  ),
+                  for (int i = 0; i < deptKeys.length; i++)
+                    () {
+                      final key = deptKeys[i];
+                      final parts = key.split('|');
+                      final dateFormatted = DateFormat('dd-MM-yy').format(DateTime.parse(parts[1]));
+                      final machineNo = parts[2];
+                      final dayList = dayByKey[key] ?? const [];
+                      final nightList = nightByKey[key] ?? const [];
 
-              return [
-                dateFormatted,
-                machineNo,
-                dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.operatorName),
-                dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.frame),
-                dayList.isEmpty ? '-' : '$dTb',
-                dayList.isEmpty ? '-' : fmtNum.format(dStitch),
-                dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.designNo),
-                dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.embDesignTime == '00:00' ? '' : r.embDesignTime),
-                if (includeRateAndAmount) dayList.isEmpty ? '-' : fmtAmt.format(dAmt),
-                nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.operatorName),
-                nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.frame),
-                nightList.isEmpty ? '-' : '$nTb',
-                nightList.isEmpty ? '-' : fmtNum.format(nStitch),
-                nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.designNo),
-                nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.embDesignTime == '00:00' ? '' : r.embDesignTime),
-                if (includeRateAndAmount) nightList.isEmpty ? '-' : fmtAmt.format(nAmt),
-              ];
-            }).toList(),
-          ),
-        ],
+                      final dStitch = dayList.fold<int>(0, (s, r) => s + r.totalStitch);
+                      final dAmt = dayList.fold<double>(0.0, (s, r) => s + r.finalAmount);
+                      final dTb = dayList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+                      final dLow = dayList.isNotEmpty && dStitch < lowStitchThreshold;
+
+                      final nStitch = nightList.fold<int>(0, (s, r) => s + r.totalStitch);
+                      final nAmt = nightList.fold<double>(0.0, (s, r) => s + r.finalAmount);
+                      final nTb = nightList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+                      final nLow = nightList.isNotEmpty && nStitch < lowStitchThreshold;
+
+                      return pw.TableRow(
+                        children: [
+                          cell('#${i + 1}', bold: true, align: pw.TextAlign.center, textColor: PdfColors.indigo900),
+                          cell(dateFormatted),
+                          cell(machineNo, bold: true),
+                          cell(dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.operatorName)),
+                          cell(dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.frame)),
+                          cell(dayList.isEmpty ? '-' : '$dTb', align: pw.TextAlign.right),
+                          cell(
+                            dayList.isEmpty ? '-' : fmtNum.format(dStitch),
+                            bold: dLow,
+                            textColor: dLow ? PdfColors.red700 : PdfColors.grey900,
+                            bgColor: dLow ? PdfColors.red50 : null,
+                            align: pw.TextAlign.right,
+                          ),
+                          cell(dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.designNo)),
+                          cell(dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.embDesignTime == '00:00' ? '' : r.embDesignTime)),
+                          if (includeRateAndAmount)
+                            cell(dayList.isEmpty ? '-' : fmtAmt.format(dAmt), align: pw.TextAlign.right),
+                          cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.operatorName)),
+                          cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.frame)),
+                          cell(nightList.isEmpty ? '-' : '$nTb', align: pw.TextAlign.right),
+                          cell(
+                            nightList.isEmpty ? '-' : fmtNum.format(nStitch),
+                            bold: nLow,
+                            textColor: nLow ? PdfColors.red700 : PdfColors.grey900,
+                            bgColor: nLow ? PdfColors.red50 : null,
+                            align: pw.TextAlign.right,
+                          ),
+                          cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.designNo)),
+                          cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.embDesignTime == '00:00' ? '' : r.embDesignTime)),
+                          if (includeRateAndAmount)
+                            cell(nightList.isEmpty ? '-' : fmtAmt.format(nAmt), align: pw.TextAlign.right),
+                        ],
+                      );
+                    }(),
+                ],
+              ),
+            );
+          }
+          return widgets;
+        },
       ),
     );
 
@@ -2069,12 +2178,14 @@ class PdfExporter {
     String? companyName,
     String? filterInfo,
     bool includeRateAndAmount = true,
+    int lowStitchThreshold = 300000,
   }) async {
     final pdfBytes = await generateDayNightComparisonPdf(
       records: records,
       companyName: companyName,
       filterInfo: filterInfo,
       includeRateAndAmount: includeRateAndAmount,
+      lowStitchThreshold: lowStitchThreshold,
     );
     final suffix = includeRateAndAmount ? '' : '_OperatorCopy';
     final filename = 'Day_Night_Production${suffix}_${DateFormat("yyyyMMdd_HHmmss").format(DateTime.now())}.pdf';

@@ -42,6 +42,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late TextEditingController _companyPhoneCtrl;
   late TextEditingController _companyGstCtrl;
   late TextEditingController _pdfFooterCtrl;
+  late TextEditingController _lowStitchThresholdCtrl;
 
   // Calculation Sandbox Controllers
   final TextEditingController _testStitchCtrl = TextEditingController(text: '300000');
@@ -82,6 +83,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _companyPhoneCtrl = TextEditingController(text: settings.companyPhone);
     _companyGstCtrl = TextEditingController(text: settings.companyGst);
     _pdfFooterCtrl = TextEditingController(text: settings.pdfFooterNote);
+    _lowStitchThresholdCtrl = TextEditingController(text: settings.lowProductionStitchThreshold.toString());
 
     if (!['₹', 'Rs.', 'INR'].contains(_currencySymbol)) {
       _currencySymbol = '₹';
@@ -97,6 +99,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _companyPhoneCtrl.dispose();
     _companyGstCtrl.dispose();
     _pdfFooterCtrl.dispose();
+    _lowStitchThresholdCtrl.dispose();
     _testStitchCtrl.dispose();
     _testRateCtrl.dispose();
     _testHeadsCtrl.dispose();
@@ -122,6 +125,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       companyPhone: _companyPhoneCtrl.text.trim(),
       companyGst: _companyGstCtrl.text.trim(),
       pdfFooterNote: _pdfFooterCtrl.text.trim(),
+      lowProductionStitchThreshold: int.tryParse(_lowStitchThresholdCtrl.text.replaceAll(',', '').trim()) ?? 300000,
     );
     provider.saveSettings(updated);
 
@@ -2057,6 +2061,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onChanged: (val) {
                         if (val != null) setState(() => _autoRefreshSeconds = val);
                       },
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Low Production Stitch Alert Threshold
+                    Row(
+                      children: [
+                        const Icon(Icons.warning_amber_rounded, size: 15, color: Color(0xFFDC2626)),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            'Low Production Red Alert (Min Stitch)',
+                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    TextFormField(
+                      controller: _lowStitchThresholdCtrl,
+                      keyboardType: TextInputType.number,
+                      style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.bold),
+                      decoration: inputDecor().copyWith(
+                        hintText: '300000',
+                        helperText: 'Stitches below this limit highlight in Red in Software & PDF',
+                        helperStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                      ),
                     ),
                   ],
                 ),
