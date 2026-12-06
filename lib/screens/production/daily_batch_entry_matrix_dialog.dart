@@ -199,21 +199,27 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
       final rowKey = row.key;
       final isBreakdown = _breakdownFlags[rowKey] ?? false;
       final stitchText = _stitchControllers[rowKey]?.text.replaceAll(',', '').trim() ?? '';
-      final stitches = int.tryParse(stitchText) ?? 0;
+      final parsedStitch = int.tryParse(stitchText);
+      final isExplicitBandh = isBreakdown || (stitchText.isNotEmpty && parsedStitch == 0);
+      final stitches = parsedStitch ?? 0;
 
-      if (!isBreakdown && stitches <= 0) continue; // Skip unentered rows
+      if (!isExplicitBandh && stitches <= 0) continue; // Skip unentered rows
 
       String designNo = _designControllers[rowKey]?.text.trim() ?? '';
       if (designNo.isEmpty) {
         designNo = _globalDesignController.text.trim();
       }
       if (designNo.isEmpty) {
-        AppSnackBar.showError(
-          context,
-          title: 'Field is Empty',
-          message: 'Design # is empty for $machineNo (${row.shift}). Enter Design # or Default Design #.',
-        );
-        return;
+        if (isExplicitBandh) {
+          designNo = 'OFF';
+        } else {
+          AppSnackBar.showError(
+            context,
+            title: 'Field is Empty',
+            message: 'Design # is empty for $machineNo (${row.shift}). Enter Design # or Default Design #.',
+          );
+          return;
+        }
       }
 
       final fallbackRate = double.tryParse(_globalRateController.text) ?? provider.settings.defaultRate;
@@ -227,10 +233,10 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
       final typedNote = _noteControllers[rowKey]?.text.trim() ?? '';
       final effectiveNotes = typedNote.isNotEmpty
           ? typedNote
-          : (isBreakdown ? 'Machine Breakdown / Idle (0 Stitch)' : '');
+          : (isExplicitBandh ? 'Machine Breakdown / Idle (0 Stitch)' : '');
 
       final calc = CalculationEngine.calculate(
-        totalStitch: isBreakdown ? 0 : stitches,
+        totalStitch: isExplicitBandh ? 0 : stitches,
         rate: rate,
         heads: heads,
         stitchDivider: provider.settings.stitchDivider,
@@ -246,7 +252,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
           createdAt: nowCreated,
           designNo: designNo.toUpperCase(),
           machineNo: machineNo,
-          totalStitch: isBreakdown ? 0 : stitches,
+          totalStitch: isExplicitBandh ? 0 : stitches,
           finalStitch: calc.finalStitch,
           rate: rate,
           amount: calc.amount,
@@ -756,26 +762,34 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                             ),
                             const SizedBox(width: 5),
 
-                            // Operator Name Dropdown
+                            // Operator Name (Searchable Alphabet Filter)
                             Expanded(
                               flex: 11,
-                              child: DropdownButtonFormField<String>(
-                                isExpanded: true,
-                                initialValue: ops.any((e) => e.name == currentOp) ? currentOp : '',
-                                decoration: InputDecoration(
-                                  isDense: true,
-                                  contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
-                                ),
-                                items: [
-                                  const DropdownMenuItem(value: '', child: Text('— Operator —', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11))),
-                                  ...ops.map((emp) => DropdownMenuItem(
-                                        value: emp.name,
-                                        child: Text(emp.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
-                                      )),
-                                ],
-                                onChanged: (val) {
-                                  if (val != null) setState(() => _operatorSelections[rowKey] = val);
+                              child: Autocomplete<String>(
+                                key: ValueKey('op_${rowKey}_$currentOp'),
+                                initialValue: TextEditingValue(text: currentOp),
+                                optionsBuilder: (TextEditingValue val) {
+                                  final names = ops.map((e) => e.name).toList()..sort();
+                                  final q = val.text.trim().toLowerCase();
+                                  if (q.isEmpty) return names;
+                                  return names.where((n) => n.toLowerCase().contains(q));
+                                },
+                                onSelected: (String val) {
+                                  setState(() => _operatorSelections[rowKey] = val);
+                                },
+                                fieldViewBuilder: (ctx, ctrl, focusNode, onFieldSubmitted) {
+                                  return TextFormField(
+                                    controller: ctrl,
+                                    focusNode: focusNode,
+                                    style: const TextStyle(fontSize: 11),
+                                    decoration: InputDecoration(
+                                      isDense: true,
+                                      hintText: 'Karigar...',
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+                                    ),
+                                    onChanged: (val) => _operatorSelections[rowKey] = val.trim(),
+                                  );
                                 },
                               ),
                             ),

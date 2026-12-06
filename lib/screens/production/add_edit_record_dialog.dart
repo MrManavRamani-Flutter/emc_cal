@@ -267,6 +267,16 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         if (nextMachineObj != null) {
           _selectedMachine = nextMachineObj.machineNo;
           _headsController.text = nextMachineObj.headCapacity.toString();
+          final prevOpRec = provider.allRecords.where((r) =>
+              r.machineNo == nextMachineObj.machineNo &&
+              r.shift.toLowerCase() == _selectedShift.toLowerCase() &&
+              r.operatorName.trim().isNotEmpty).firstOrNull;
+          final nextOp = prevOpRec?.operatorName.trim() ?? '';
+          _selectedOperator = nextOp;
+          _operatorController.text = nextOp;
+        } else {
+          _selectedOperator = '';
+          _operatorController.clear();
         }
       });
 
@@ -953,6 +963,20 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
                                       ),
                                       validator: (val) => _parsedStitch == 0 ? null : ProductionProvider.validateDesignNo(val),
+                                      onChanged: (val) {
+                                        if (isEdit) return;
+                                        final q = val.trim().toUpperCase();
+                                        if (q.isEmpty) return;
+                                        final match = provider.allRecords.where((r) => r.designNo.trim().toUpperCase() == q).firstOrNull;
+                                        if (match != null) {
+                                          setState(() {
+                                            _rateController.text = CalculationEngine.formatRate(match.rate);
+                                            if (_embTimeController.text.trim() == '00:00' && match.embDesignTime.isNotEmpty && match.embDesignTime != '00:00') {
+                                              _embTimeController.text = match.embDesignTime;
+                                            }
+                                          });
+                                        }
+                                      },
                                     ),
                                   ],
                                 ),

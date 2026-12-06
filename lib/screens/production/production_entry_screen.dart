@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -26,6 +27,7 @@ class ProductionEntryScreen extends StatefulWidget {
 class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   DateTime? _filterDate;
+  bool _isMonthFilter = false;
   int _viewMode = 0; // 0: Table, 1: Day vs Night, 2: Ranking
   String _filterMachine = 'All Machines';
   String _filterOperator = 'All Operators';
@@ -141,6 +143,55 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     }
   }
 
+  Future<void> _copyWhatsAppSummary(
+    List<ProductionRecord> filteredRecords,
+    ProductionProvider provider,
+  ) async {
+    final target = _resolveExportRecords(filteredRecords, provider);
+    if (target.isEmpty) {
+      AppSnackBar.showWarning(context, title: 'No Records', message: 'No production records to summarize.');
+      return;
+    }
+    final fmtNum = NumberFormat('#,##,##0', 'en_IN');
+    final fmtAmt = NumberFormat('#,##,##0.00', 'en_IN');
+    final cur = provider.settings.currencySymbol;
+    final byDept = <String, List<ProductionRecord>>{};
+    for (final r in target) {
+      final dept = r.accountName.trim().isEmpty ? 'General' : r.accountName.trim();
+      byDept.putIfAbsent(dept, () => []).add(r);
+    }
+    final buf = StringBuffer();
+    buf.writeln('*${provider.settings.companyName} — Production Summary*');
+    if (_filterDate != null) {
+      buf.writeln('Date: ${DateFormat('dd-MM-yyyy').format(_filterDate!)}');
+    } else if (_isMonthFilter) {
+      buf.writeln('Period: ${DateFormat('MMMM yyyy').format(DateTime.now())}');
+    }
+    buf.writeln('');
+    int grandSt = 0;
+    double grandAmt = 0;
+    for (final dept in byDept.keys.toList()..sort()) {
+      final list = byDept[dept]!;
+      final daySt = list.where((r) => r.shift.toLowerCase() != 'night').fold<int>(0, (s, r) => s + r.totalStitch);
+      final nightSt = list.where((r) => r.shift.toLowerCase() == 'night').fold<int>(0, (s, r) => s + r.totalStitch);
+      final deptAmt = list.fold<double>(0.0, (s, r) => s + r.finalAmount);
+      grandSt += daySt + nightSt;
+      grandAmt += deptAmt;
+      buf.writeln('*$dept* (${list.length} Batches)');
+      buf.writeln('  Day: ${fmtNum.format(daySt)} st | Night: ${fmtNum.format(nightSt)} st');
+      buf.writeln('  Total: ${fmtNum.format(daySt + nightSt)} st | $cur${fmtAmt.format(deptAmt)}');
+    }
+    buf.writeln('');
+    buf.writeln('*GRAND TOTAL:* ${fmtNum.format(grandSt)} st | $cur${fmtAmt.format(grandAmt)}');
+    await Clipboard.setData(ClipboardData(text: buf.toString()));
+    if (!mounted) return;
+    AppSnackBar.showSuccess(
+      context,
+      title: 'Summary Copied',
+      message: 'WhatsApp-ready summary (${target.length} records) copied to clipboard!',
+    );
+  }
+
   void _openEditDialog() {
     final provider = context.read<ProductionProvider>();
     ProductionRecord? target;
@@ -225,7 +276,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
       lastDate: DateTime(2050),
     );
     if (picked != null) {
-      setState(() => _filterDate = picked);
+      setState(() {
+        _filterDate = picked;
+        _isMonthFilter = false;
+      });
       if (mounted) {
         context.read<ProductionProvider>().setDateRange(picked, picked);
       }
@@ -255,8 +309,17 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
             return true;
           }).toList()
         : provider.filteredRecords;
-    final records = hasLocalFilter ? baseFiltered : provider.paginatedRecords;
     final totalFiltered = baseFiltered.length;
+    final List<ProductionRecord> records;
+    if (!hasLocalFilter) {
+      records = provider.paginatedRecords;
+    } else if (provider.rowsPerPage <= 0) {
+      records = baseFiltered;
+    } else {
+      final start = ((provider.currentPage - 1) * provider.rowsPerPage).clamp(0, totalFiltered);
+      final end = (start + provider.rowsPerPage).clamp(start, totalFiltered);
+      records = baseFiltered.sublist(start, end);
+    }
     final allSelected = records.isNotEmpty && records.every((r) => provider.selectedIds.contains(r.id));
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
     final isDark = provider.settings.isDarkMode;
@@ -461,21 +524,24 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                         Text(
                                           _filterDate != null
                                               ? DateFormat('dd-MM-yyyy').format(_filterDate!)
-                                              : 'All Dates',
+                                              : (_isMonthFilter ? 'This Month' : 'All Dates'),
                                           style: TextStyle(
                                             fontWeight: FontWeight.bold,
                                             fontSize: 13,
-                                            color: _filterDate != null ? AppTheme.textPrimary(context) : AppTheme.textMuted(context),
+                                            color: (_filterDate != null || _isMonthFilter) ? AppTheme.textPrimary(context) : AppTheme.textMuted(context),
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  if (_filterDate != null) ...[
+                                  if (_filterDate != null || _isMonthFilter) ...[
                                     const SizedBox(width: 6),
                                     InkWell(
                                       onTap: () {
-                                        setState(() => _filterDate = null);
+                                        setState(() {
+                                          _filterDate = null;
+                                          _isMonthFilter = false;
+                                        });
                                         context.read<ProductionProvider>().setDateRange(null, null);
                                       },
                                       child: Padding(
@@ -495,32 +561,52 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                               ('Yesterday', 1),
                               ('This Month', 30),
                             ])
-                              ActionChip(
-                                label: Text(
-                                  preset.$1,
-                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
-                                ),
-                                visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(horizontal: 6),
-                                backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-                                side: BorderSide(color: AppTheme.border(context)),
-                                onPressed: () {
-                                  final now = DateTime.now();
-                                  final today = DateTime(now.year, now.month, now.day);
-                                  if (preset.$2 == 0) {
-                                    setState(() => _filterDate = today);
-                                    provider.setDateRange(today, today);
-                                  } else if (preset.$2 == 1) {
-                                    final yest = today.subtract(const Duration(days: 1));
-                                    setState(() => _filterDate = yest);
-                                    provider.setDateRange(yest, yest);
-                                  } else {
-                                    final monthStart = DateTime(now.year, now.month, 1);
-                                    setState(() => _filterDate = null);
-                                    provider.setDateRange(monthStart, today);
-                                  }
-                                },
-                              ),
+                              Builder(builder: (context) {
+                                final now = DateTime.now();
+                                final today = DateTime(now.year, now.month, now.day);
+                                final yest = today.subtract(const Duration(days: 1));
+                                final isActive = (preset.$2 == 0 && _filterDate == today) ||
+                                    (preset.$2 == 1 && _filterDate == yest) ||
+                                    (preset.$2 == 30 && _isMonthFilter);
+                                return ActionChip(
+                                  label: Text(
+                                    preset.$1,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: isActive ? accent : AppTheme.textPrimary(context),
+                                    ),
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  backgroundColor: isActive
+                                      ? accent.withValues(alpha: 0.14)
+                                      : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
+                                  side: BorderSide(color: isActive ? accent : AppTheme.border(context)),
+                                  onPressed: () {
+                                    if (preset.$2 == 0) {
+                                      setState(() {
+                                        _filterDate = today;
+                                        _isMonthFilter = false;
+                                      });
+                                      provider.setDateRange(today, today);
+                                    } else if (preset.$2 == 1) {
+                                      setState(() {
+                                        _filterDate = yest;
+                                        _isMonthFilter = false;
+                                      });
+                                      provider.setDateRange(yest, yest);
+                                    } else {
+                                      final monthStart = DateTime(now.year, now.month, 1);
+                                      setState(() {
+                                        _filterDate = null;
+                                        _isMonthFilter = true;
+                                      });
+                                      provider.setDateRange(monthStart, today);
+                                    }
+                                  },
+                                );
+                              }),
                             const SizedBox(width: 8),
 
                             // Machine Filter
@@ -707,6 +793,22 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               ),
                             ),
+                            const SizedBox(width: 6),
+
+                            // Copy WhatsApp Summary Text (1-Click Offline)
+                            OutlinedButton.icon(
+                              onPressed: () => _copyWhatsAppSummary(baseFiltered, provider),
+                              icon: Icon(Icons.copy_rounded, size: 15, color: accent),
+                              label: Text(
+                                'Summary',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                                side: BorderSide(color: accent.withValues(alpha: 0.45)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                            ),
                           ],
                           ),
                         ),
@@ -746,6 +848,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                               _searchCtrl.clear();
                                               setState(() {
                                                 _filterDate = null;
+                                                _isMonthFilter = false;
                                                 _filterMachine = 'All Machines';
                                                 _filterOperator = 'All Operators';
                                               });
