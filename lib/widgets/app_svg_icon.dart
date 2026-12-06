@@ -48,26 +48,26 @@ class AppSvgIcon extends StatelessWidget {
     );
   }
 
-  /// Production Entry (Stitch needle, cloth & thread)
+  /// Production Entry (Daily Production Checklist / Register)
   static Widget production({double size = 20, Color? color}) {
     return AppSvgIcon(
       size: size,
       color: color,
       semanticLabel: 'Production Entry',
       svgData: '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm1 7V3.5L18.5 7H15zM8 12h8v2H8v-2zm0 4h8v2H8v-2zm-1-7h4v2H7V9z"/>
+        <path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm-1.41 14L7 13.41l1.41-1.41 2.18 2.17 5.0-5.0L17 10.59 10.59 17z"/>
       </svg>''',
     );
   }
 
-  /// Employees & Upad (Factory workers & team)
+  /// Employees & Upad (Factory Karigar / Worker ID Badge)
   static Widget employees({double size = 20, Color? color}) {
     return AppSvgIcon(
       size: size,
       color: color,
       semanticLabel: 'Employees',
       svgData: '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+        <path d="M20 7h-5V4c0-1.1-.9-2-2-2h-2c-1.1 0-2 .9-2 2v3H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zm-9-3h2v5h-2V4zM9 12c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm4 7H5v-.8c0-1.33 2.67-2 4-2s4 .67 4 2V19zm6-2.5h-4V15h4v1.5zm0-3h-4V12h4v1.5z"/>
       </svg>''',
     );
   }
@@ -84,14 +84,14 @@ class AppSvgIcon extends StatelessWidget {
     );
   }
 
-  /// Customers & Parties (Customer directory, party orders & bills)
+  /// Customers & Parties (Storefront / Party Business)
   static Widget customers({double size = 20, Color? color}) {
     return AppSvgIcon(
       size: size,
       color: color,
       semanticLabel: 'Customers',
       svgData: '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+        <path d="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z"/>
       </svg>''',
     );
   }
@@ -144,14 +144,14 @@ class AppSvgIcon extends StatelessWidget {
     );
   }
 
-  /// Machines (Industrial multi-head embroidery machine)
+  /// Machines (Industrial multi-head embroidery / factory machine)
   static Widget machines({double size = 20, Color? color}) {
     return AppSvgIcon(
       size: size,
       color: color,
       semanticLabel: 'Machines',
       svgData: '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2zm-2 9c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/>
+        <path d="M22 22H2v-2h20v2zM19.93 8.21l-3.6 1.68L14 7.7V6.3l2.33-2.19 3.6 1.68c.38.18.82.01 1-.36.18-.38.01-.82-.36-1l-3.92-1.83c-.38-.18-.83-.1-1.13.19L13.78 4.5h-3.56L8.48 2.79c-.3-.29-.75-.37-1.13-.19L3.43 4.43c-.38.18-.54.62-.36 1 .18.38.62.54 1 .36l3.6-1.68L10 6.3v1.4L7.67 9.89 4.07 8.21c-.38-.18-.82-.01-1 .36-.18.38-.01.82.36 1l3.92 1.83c.38.18.83.1 1.13-.19L10.22 9.5h3.56l1.74 1.71c.3.29.75.37 1.13.19l3.92-1.83c.38-.18.54-.62.36-1-.18-.37-.62-.54-1-.36zM12 11c-2.21 0-4 1.79-4 4v3h8v-3c0-2.21-1.79-4-4-4zm0 5c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>
       </svg>''',
     );
   }

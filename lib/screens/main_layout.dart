@@ -394,7 +394,7 @@ class _MainLayoutState extends State<MainLayout> {
                     context: context,
                     index: 16,
                     label: 'Profit & Loss',
-                    icon: (color) => Icon(Icons.account_balance_wallet_rounded, size: 20, color: color),
+                    icon: (color) => Icon(Icons.trending_up_rounded, size: 20, color: color),
                     currentIndex: provider.activeNavIndex,
                     accentColor: accent,
                     isDark: isDark,
