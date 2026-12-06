@@ -177,7 +177,14 @@ class AppTheme {
             if (states.contains(WidgetState.selected)) return accent;
             return null;
           }),
-          todayForegroundColor: WidgetStateProperty.all(accent),
+          todayForegroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) return Colors.white;
+            return accent;
+          }),
+          todayBackgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.selected)) return accent;
+            return null;
+          }),
           todayBorder: BorderSide(color: accent, width: 1.5),
           yearForegroundColor: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) return Colors.white;
@@ -304,7 +311,14 @@ class AppTheme {
           if (states.contains(WidgetState.selected)) return accent;
           return null;
         }),
-        todayForegroundColor: WidgetStateProperty.all(accent),
+        todayForegroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return Colors.white;
+          return accent;
+        }),
+        todayBackgroundColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) return accent;
+          return null;
+        }),
         todayBorder: BorderSide(color: accent, width: 1.5),
         yearForegroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return Colors.white;
