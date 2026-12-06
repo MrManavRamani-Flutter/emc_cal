@@ -121,7 +121,6 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         .where((u) => u.employeeId == employee.id && !u.isSettled)
         .toList();
 
-    final messenger = ScaffoldMessenger.of(context);
     await showDialog(
       context: context,
       barrierDismissible: false,
@@ -133,16 +132,13 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             await provider.settleEmployeeUpads(employee.id!);
             if (mounted) {
               final lang = provider.settings.appLanguage;
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text(
-                    AppStrings.t(lang,
-                        en: 'Salary settled for ${employee.name} and new month started!',
-                        gu: '${employee.name} નો પગાર હિસાબ સેટલ થયો અને નવો મહિનો શરૂ થયો!',
-                        hi: '${employee.name} का वेतन तय हुआ और नया महीना शुरू हुआ!'),
-                  ),
-                  backgroundColor: const Color(0xFF059669),
-                ),
+              AppSnackBar.showSuccess(
+                this.context,
+                title: AppStrings.t(lang, en: 'Salary Settled', gu: 'પગાર સેટલ થયો', hi: 'वेतन तय हुआ'),
+                message: AppStrings.t(lang,
+                    en: 'Salary settled for ${employee.name} and new month started!',
+                    gu: '${employee.name} નો પગાર હિસાબ સેટલ થયો અને નવો મહિનો શરૂ થયો!',
+                    hi: '${employee.name} का वेतन तय हुआ और नया महीना शुरू हुआ!'),
               );
             }
           }
@@ -153,21 +149,16 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
 
   void _sendUpadWhatsApp(EmployeeUpadModel upad) async {
     final provider = context.read<ProductionProvider>();
-    final messenger = ScaffoldMessenger.of(context);
     final lang = provider.settings.appLanguage;
 
     final empList = provider.employees.where((e) => e.id == upad.employeeId).toList();
     if (empList.isEmpty) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            AppStrings.t(lang,
-                en: 'Employee not found',
-                gu: 'કર્મચારી મળી શક્યા નથી',
-                hi: 'कर्मचारी नहीं मिला'),
-          ),
-          backgroundColor: const Color(0xFFDC2626),
-        ),
+      AppSnackBar.showError(
+        context,
+        message: AppStrings.t(lang,
+            en: 'Employee not found',
+            gu: 'કર્મચારી મળી શક્યા નથી',
+            hi: 'कर्मचारी नहीं मिला'),
       );
       return;
     }

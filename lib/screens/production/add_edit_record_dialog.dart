@@ -1195,6 +1195,41 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                               ),
                             ],
                           ),
+                          Builder(
+                            builder: (context) {
+                              if (_parsedStitch <= 0 || _selectedMachine == null) return const SizedBox.shrink();
+                              final hist = provider.allRecords
+                                  .where((r) => r.machineNo == _selectedMachine && r.totalStitch > 0)
+                                  .take(30)
+                                  .toList();
+                              if (hist.length < 2) return const SizedBox.shrink();
+                              final avg = hist.fold<int>(0, (s, r) => s + r.totalStitch) / hist.length;
+                              final isHigh = _parsedStitch > avg * 2.2;
+                              final isLow = _parsedStitch < avg * 0.2;
+                              if (!isHigh && !isLow) return const SizedBox.shrink();
+                              return Container(
+                                margin: const EdgeInsets.only(top: 10),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: Colors.amber.withValues(alpha: isDark ? 0.16 : 0.12),
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: Colors.amber.shade600.withValues(alpha: 0.5)),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.warning_amber_rounded, size: 15, color: Colors.amber.shade700),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        'Unusual stitch (${NumberFormat('#,##,##0').format(_parsedStitch)}) vs $_selectedMachine avg (${NumberFormat('#,##,##0').format(avg.round())}) — please verify for extra/missing zero.',
+                                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: isDark ? Colors.amber.shade300 : Colors.amber.shade900),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
                         ],
                       ),
                     ),

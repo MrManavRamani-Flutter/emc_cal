@@ -310,13 +310,17 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
           }).toList()
         : provider.filteredRecords;
     final totalFiltered = baseFiltered.length;
+    final int effectiveTotalPages = (provider.rowsPerPage <= 0 || totalFiltered == 0)
+        ? 1
+        : ((totalFiltered + provider.rowsPerPage - 1) ~/ provider.rowsPerPage);
+    final int effectiveCurrentPage = provider.currentPage.clamp(1, effectiveTotalPages);
     final List<ProductionRecord> records;
     if (!hasLocalFilter) {
       records = provider.paginatedRecords;
     } else if (provider.rowsPerPage <= 0) {
       records = baseFiltered;
     } else {
-      final start = ((provider.currentPage - 1) * provider.rowsPerPage).clamp(0, totalFiltered);
+      final start = ((effectiveCurrentPage - 1) * provider.rowsPerPage).clamp(0, totalFiltered);
       final end = (start + provider.rowsPerPage).clamp(start, totalFiltered);
       records = baseFiltered.sublist(start, end);
     }
@@ -626,7 +630,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                   items: machineOptions.map((m) => DropdownMenuItem(value: m, child: Text(m))).toList(),
                                   onChanged: (val) {
-                                    if (val != null) setState(() => _filterMachine = val);
+                                    if (val != null) {
+                                      setState(() => _filterMachine = val);
+                                      provider.setPage(1);
+                                    }
                                   },
                                 ),
                               ),
@@ -649,7 +656,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                   items: operatorOptions.map((op) => DropdownMenuItem(value: op, child: Text(op))).toList(),
                                   onChanged: (val) {
-                                    if (val != null) setState(() => _filterOperator = val);
+                                    if (val != null) {
+                                      setState(() => _filterOperator = val);
+                                      provider.setPage(1);
+                                    }
                                   },
                                 ),
                               ),
@@ -943,7 +953,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
 
                         Divider(height: 1, color: AppTheme.border(context)),
 
-                        // Footer with Strict Range-Safe Pagination
+                        // Footer with Strict Range-Safe Pagination (Table View only)
+                        if (_viewMode == 0)
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
                           child: Row(
@@ -954,7 +965,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                     ? 'Showing 0 to 0 of 0 records'
                                     : (provider.rowsPerPage <= 0
                                         ? 'Showing 1 to $totalFiltered of $totalFiltered records'
-                                        : 'Showing ${(provider.currentPage - 1) * provider.rowsPerPage + 1} to ${((provider.currentPage - 1) * provider.rowsPerPage + records.length).clamp(1, totalFiltered)} of $totalFiltered records'),
+                                        : 'Showing ${(effectiveCurrentPage - 1) * provider.rowsPerPage + 1} to ${((effectiveCurrentPage - 1) * provider.rowsPerPage + records.length).clamp(1, totalFiltered)} of $totalFiltered records'),
                                 style: const TextStyle(fontSize: 12, color: AppTheme.slateMedium),
                               ),
                               Row(
@@ -984,14 +995,14 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                   // Prev
                                   IconButton(
                                     icon: const Icon(Icons.chevron_left_rounded, size: 20),
-                                    onPressed: (provider.rowsPerPage > 0 && provider.currentPage > 1)
-                                        ? () => provider.setPage(provider.currentPage - 1)
+                                    onPressed: (provider.rowsPerPage > 0 && effectiveCurrentPage > 1)
+                                        ? () => provider.setPage(effectiveCurrentPage - 1)
                                         : null,
                                   ),
                                   // Page numbers
-                                  ...List.generate(provider.rowsPerPage <= 0 ? 1 : provider.totalPages, (i) {
+                                  ...List.generate(provider.rowsPerPage <= 0 ? 1 : effectiveTotalPages, (i) {
                                     final p = i + 1;
-                                    final isCur = p == (provider.rowsPerPage <= 0 ? 1 : provider.currentPage);
+                                    final isCur = p == (provider.rowsPerPage <= 0 ? 1 : effectiveCurrentPage);
                                     return InkWell(
                                       onTap: () => provider.setPage(p),
                                       child: Container(
@@ -1015,8 +1026,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                   // Next
                                   IconButton(
                                     icon: const Icon(Icons.chevron_right_rounded, size: 20),
-                                    onPressed: (provider.rowsPerPage > 0 && provider.currentPage < provider.totalPages)
-                                        ? () => provider.setPage(provider.currentPage + 1)
+                                    onPressed: (provider.rowsPerPage > 0 && effectiveCurrentPage < effectiveTotalPages)
+                                        ? () => provider.setPage(effectiveCurrentPage + 1)
                                         : null,
                                   ),
                                 ],

@@ -139,18 +139,15 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                           hi: 'भूमिका "$newName" पहले से मौजूद है!'));
                   return;
                 }
-                final messenger = ScaffoldMessenger.of(context);
                 await provider.updateEmployeeRole(currentRole, newName);
                 if (ctx.mounted) Navigator.of(ctx).pop();
                 if (mounted) {
-                  messenger.showSnackBar(
-                    SnackBar(
-                      content: Text(AppStrings.t(lang,
-                          en: 'Role "$currentUpper" renamed to "$newName"!',
-                          gu: 'રોલ "$currentUpper" બદલીને "$newName" કરવામાં આવ્યો!',
-                          hi: 'भूमिका "$currentUpper" बदलकर "$newName" की गई!')),
-                      backgroundColor: const Color(0xFF059669),
-                    ),
+                  AppSnackBar.showSuccess(
+                    context,
+                    message: AppStrings.t(lang,
+                        en: 'Role "$currentUpper" renamed to "$newName"!',
+                        gu: 'રોલ "$currentUpper" બદલીને "$newName" કરવામાં આવ્યો!',
+                        hi: 'भूमिका "$currentUpper" बदलकर "$newName" की गई!'),
                   );
                 }
               }

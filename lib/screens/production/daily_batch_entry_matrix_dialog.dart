@@ -781,6 +781,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                   return TextFormField(
                                     controller: ctrl,
                                     focusNode: focusNode,
+                                    textInputAction: TextInputAction.next,
                                     style: const TextStyle(fontSize: 11),
                                     decoration: InputDecoration(
                                       isDense: true,
@@ -789,6 +790,10 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                     ),
                                     onChanged: (val) => _operatorSelections[rowKey] = val.trim(),
+                                    onFieldSubmitted: (_) {
+                                      onFieldSubmitted();
+                                      FocusScope.of(context).nextFocus();
+                                    },
                                   );
                                 },
                               ),
@@ -800,6 +805,8 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                               flex: 5,
                               child: TextFormField(
                                 controller: _frameControllers[rowKey],
+                                textInputAction: TextInputAction.next,
+                                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                                 style: const TextStyle(fontSize: 11.5),
                                 decoration: InputDecoration(
                                   isDense: true,
@@ -816,6 +823,8 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                               flex: 5,
                               child: TextFormField(
                                 controller: _threadBreakControllers[rowKey],
+                                textInputAction: TextInputAction.next,
+                                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                                 keyboardType: TextInputType.number,
                                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                                 style: const TextStyle(fontSize: 11.5),
@@ -859,6 +868,8 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                               flex: 8,
                               child: TextFormField(
                                 controller: _designControllers[rowKey],
+                                textInputAction: TextInputAction.next,
+                                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                                 style: const TextStyle(fontSize: 11.5),
                                 decoration: InputDecoration(
                                   isDense: true,
@@ -875,6 +886,8 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                               flex: 7,
                               child: TextFormField(
                                 controller: _embTimeControllers[rowKey],
+                                textInputAction: TextInputAction.next,
+                                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                                 keyboardType: TextInputType.number,
                                 inputFormatters: [_BatchEmbTimeFormatter()],
                                 style: const TextStyle(fontSize: 11.5, fontFamily: 'monospace'),
@@ -893,6 +906,8 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                               flex: 9,
                               child: TextFormField(
                                 controller: _noteControllers[rowKey],
+                                textInputAction: TextInputAction.next,
+                                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                                 style: const TextStyle(fontSize: 11.5),
                                 decoration: InputDecoration(
                                   isDense: true,
@@ -909,6 +924,8 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                               flex: 5,
                               child: TextFormField(
                                 controller: _headsControllers[rowKey],
+                                textInputAction: TextInputAction.next,
+                                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                                 keyboardType: TextInputType.number,
                                 style: const TextStyle(fontSize: 11.5),
                                 decoration: InputDecoration(
@@ -927,6 +944,8 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                               flex: 6,
                               child: TextFormField(
                                 controller: _rateControllers[rowKey],
+                                textInputAction: TextInputAction.next,
+                                onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                 style: const TextStyle(fontSize: 11.5),
                                 decoration: InputDecoration(
