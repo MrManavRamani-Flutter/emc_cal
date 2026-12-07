@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/app_version.dart';
 import '../../core/calculation_engine.dart';
 import '../../core/localization/app_strings.dart';
 import '../../core/whatsapp_service.dart';
@@ -49,6 +50,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final TextEditingController _testRateCtrl = TextEditingController(text: '1.25');
   final TextEditingController _testHeadsCtrl = TextEditingController(text: '12');
   double _testHeadMultiplier = 1.0; // 1.0 = All Head, 1.5 = 1.5 Head, 2.0 = 2 Head
+  final TextEditingController _logSearchCtrl = TextEditingController();
+  String _logActionFilter = 'All';
 
   String _dateFormat = 'Indian (DD-MM-YYYY)';
   String _numberFormat = 'Indian (1,00,000)';
@@ -103,6 +106,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _testStitchCtrl.dispose();
     _testRateCtrl.dispose();
     _testHeadsCtrl.dispose();
+    _logSearchCtrl.dispose();
     super.dispose();
   }
 
@@ -419,6 +423,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _tabItem(AppStrings.get('calculationGuide', _appLanguage), 2, accent),
                   _tabItem(AppStrings.get('dbBackupRestore', _appLanguage), 3, accent),
                   _tabItem(AppStrings.get('recycleBin', _appLanguage), 4, accent),
+                  _tabItem('Activity Log & Version Notes', 5, accent),
                 ],
               ),
             ),
@@ -429,8 +434,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: _buildBody(context, provider, settings, accent, isDark),
             ),
 
-            // Save Settings Button (hidden on Backup & Recycle Bin tabs since they have their own action buttons)
-            if (_activeSettingsTab != 3 && _activeSettingsTab != 4) ...[
+            // Save Settings Button (hidden on Backup, Recycle Bin, and Activity Log tabs)
+            if (_activeSettingsTab != 3 && _activeSettingsTab != 4 && _activeSettingsTab != 5) ...[
               const SizedBox(height: 16),
               Align(
                 alignment: Alignment.centerRight,
@@ -469,9 +474,273 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return const BackupRestoreScreen(isEmbedded: true);
       case 4:
         return const RecycleBinScreen();
+      case 5:
+        return _buildActivityAndReleaseNotesTab(context, provider, accent, isDark);
       default:
         return _buildGeneralTab(context, settings, accent, isDark);
     }
+  }
+
+  Widget _buildActivityAndReleaseNotesTab(
+    BuildContext context,
+    ProductionProvider provider,
+    Color accent,
+    bool isDark,
+  ) {
+    final q = _logSearchCtrl.text.trim().toLowerCase();
+    final logs = provider.activityLogs.where((log) {
+      if (_logActionFilter != 'All' && log.action != _logActionFilter) return false;
+      if (q.isNotEmpty) {
+        return log.title.toLowerCase().contains(q) ||
+            log.details.toLowerCase().contains(q) ||
+            log.module.toLowerCase().contains(q) ||
+            log.action.toLowerCase().contains(q);
+      }
+      return true;
+    }).toList();
+
+    Color actionColor(String action) {
+      switch (action) {
+        case 'ADD':
+          return const Color(0xFF059669);
+        case 'UPDATE':
+          return const Color(0xFF2563EB);
+        case 'DELETE':
+          return const Color(0xFFDC2626);
+        case 'RESTORE':
+          return const Color(0xFF7C3AED);
+        case 'SETTINGS':
+          return const Color(0xFFD97706);
+        default:
+          return accent;
+      }
+    }
+
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 1. Offline User Activity & Audit Log
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Activity & Audit Log (${logs.length})',
+                    style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                  ),
+                  Text(
+                    'Automatic offline record of every Add, Update, Delete, Restore, and Settings change with exact timestamp',
+                    style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                  ),
+                ],
+              ),
+              if (provider.activityLogs.isNotEmpty)
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    await provider.clearActivityLogs();
+                    if (context.mounted) {
+                      AppSnackBar.showInfo(context, message: 'Activity logs cleared.');
+                    }
+                  },
+                  icon: const Icon(Icons.delete_sweep_rounded, size: 16, color: Color(0xFFDC2626)),
+                  label: const Text('Clear Logs', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold, fontSize: 12)),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: const Color(0xFFDC2626).withValues(alpha: 0.45)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final act in const ['All', 'ADD', 'UPDATE', 'DELETE', 'RESTORE', 'SETTINGS'])
+                ChoiceChip(
+                  label: Text(act, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                  selected: _logActionFilter == act,
+                  selectedColor: accent.withValues(alpha: 0.16),
+                  onSelected: (_) => setState(() => _logActionFilter = act),
+                ),
+              SizedBox(
+                width: 240,
+                height: 36,
+                child: TextField(
+                  controller: _logSearchCtrl,
+                  onChanged: (_) => setState(() {}),
+                  style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: 'Search logs...',
+                    prefixIcon: Icon(Icons.search, size: 15, color: AppTheme.textMuted(context)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+
+          Container(
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppTheme.border(context)),
+            ),
+            child: logs.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Center(
+                      child: Text(
+                        'No activity logs recorded yet. Add, update, or delete any record to see its timestamped log here.',
+                        style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted(context)),
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: logs.length.clamp(0, 100),
+                    separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context).withValues(alpha: 0.5)),
+                    itemBuilder: (context, idx) {
+                      final log = logs[idx];
+                      final c = actionColor(log.action);
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: c.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: c.withValues(alpha: 0.4)),
+                              ),
+                              child: Text(
+                                log.action,
+                                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: c),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(
+                                        log.module,
+                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          log.title,
+                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (log.details.isNotEmpty) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      log.details,
+                                      style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              log.formattedTimestamp,
+                              style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppTheme.textMuted(context)),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          const SizedBox(height: 28),
+
+          // 2. Version History & Fixed Issues (Release Notes)
+          Text(
+            'Software Version History & Fixed Issues (${AppVersion.display})',
+            style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Complete offline changelog of every version update and resolved issue in OM MAVTAR GROUP',
+            style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+          ),
+          const SizedBox(height: 12),
+
+          for (final rel in AppVersion.releaseHistory)
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppTheme.border(context)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          rel.version,
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: accent),
+                        ),
+                      ),
+                      Text(
+                        'Released: ${rel.date}',
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  for (final item in rel.highlights)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.check_circle_outline_rounded, size: 14, color: AppTheme.successGreenDark),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              item,
+                              style: TextStyle(fontSize: 12, color: AppTheme.textSecondary(context), height: 1.3),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Widget _tabItem(String title, int index, Color accent) {
@@ -2008,7 +2277,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('1.0.0 (Release Desktop)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: primaryTextColor)),
+                              Text(AppVersion.desktopLabel, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: primaryTextColor)),
                               Icon(Icons.lock_outline_rounded, size: 14, color: AppTheme.textMuted(context)),
                             ],
                           ),

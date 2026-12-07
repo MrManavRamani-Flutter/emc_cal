@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import '../core/calculation_engine.dart';
 import '../core/localization/app_strings.dart';
 import '../data/database_helper.dart';
+import '../models/activity_log_model.dart';
 import '../models/models.dart';
 export '../models/trend_summary.dart';
 export '../models/account_summary.dart';
@@ -21,7 +22,10 @@ class ProductionProvider extends ChangeNotifier {
   List<AccountModel> _accounts = [];
   List<DeletedRecordItem> _deletedRecords = [];
   List<DeletedRecordItem> _archivedRecords = [];
+  List<ActivityLogModel> _activityLogs = [];
   SettingsModel _settings = SettingsModel();
+
+  List<ActivityLogModel> get activityLogs => _activityLogs;
 
   bool _isLoading = true;
   String? _errorMessage;
@@ -464,6 +468,11 @@ class ProductionProvider extends ChangeNotifier {
       _customerPayments = await _db.getCustomerPayments();
       _deletedRecords = await _db.getDeletedRecords();
       _archivedRecords = [];
+      try {
+        _activityLogs = await _db.getActivityLogs();
+      } catch (_) {
+        _activityLogs = [];
+      }
       _settings = await _db.getSettings();
 
       _dashboardSelectedRecord = null;
@@ -1085,6 +1094,50 @@ class ProductionProvider extends ChangeNotifier {
     _lastEntryDate = DateTime(date.year, date.month, date.day);
     _lastEntryShift = shift;
     notifyListeners();
+    await logActivity(
+      action: 'ADD',
+      module: 'Production',
+      title: '$machineNo ($shift) • $accountName',
+      details: 'Date: ${DateFormat('dd-MM-yyyy').format(date)} | D.No: ${record.designNo} | Stitch: $totalStitch | Amt: ${calc.finalAmount.toStringAsFixed(2)}',
+    );
+  }
+
+  Future<void> logActivity({
+    required String action,
+    required String module,
+    required String title,
+    String details = '',
+  }) async {
+    try {
+      final entry = ActivityLogModel(
+        timestamp: DateTime.now(),
+        action: action,
+        module: module,
+        title: title,
+        details: details,
+      );
+      final id = await _db.insertActivityLog(entry);
+      _activityLogs.insert(0, ActivityLogModel(
+        id: id,
+        timestamp: entry.timestamp,
+        action: entry.action,
+        module: entry.module,
+        title: entry.title,
+        details: entry.details,
+      ));
+      if (_activityLogs.length > 500) {
+        _activityLogs = _activityLogs.sublist(0, 500);
+      }
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> clearActivityLogs() async {
+    try {
+      await _db.clearActivityLogs();
+      _activityLogs.clear();
+      notifyListeners();
+    } catch (_) {}
   }
 
   Future<void> addBatchRecords(List<ProductionRecord> records) async {
@@ -1097,6 +1150,12 @@ class ProductionProvider extends ChangeNotifier {
       _entrySelectedRecord = _records.isNotEmpty ? _records.first : null;
     }
     notifyListeners();
+    await logActivity(
+      action: 'ADD',
+      module: 'Batch Matrix',
+      title: 'Added ${records.length} Batch Entries',
+      details: '${records.first.accountName} • Date: ${DateFormat('dd-MM-yyyy').format(records.first.date)}',
+    );
   }
 
   Future<void> updateRecord({
@@ -1158,6 +1217,12 @@ class ProductionProvider extends ChangeNotifier {
       }
       notifyListeners();
     }
+    await logActivity(
+      action: 'UPDATE',
+      module: 'Production',
+      title: 'Updated #PR-$id ($machineNo • $shift)',
+      details: 'Date: ${DateFormat('dd-MM-yyyy').format(date)} | D.No: ${record.designNo} | Stitch: $totalStitch | Amt: ${calc.finalAmount.toStringAsFixed(2)}',
+    );
   }
 
   Future<void> updateRecordDirect(ProductionRecord record) async {
@@ -1216,6 +1281,15 @@ class ProductionProvider extends ChangeNotifier {
     }
     _deletedRecords = await _db.getDeletedRecords();
     notifyListeners();
+    if (toDelete.isNotEmpty) {
+      final rec = toDelete.first;
+      await logActivity(
+        action: 'DELETE',
+        module: 'Production',
+        title: 'Deleted ${rec.machineNo} (${rec.shift}) • ${rec.designNo}',
+        details: 'Moved #PR-$id to Recycle Bin | Date: ${DateFormat('dd-MM-yyyy').format(rec.date)} | Stitch: ${rec.totalStitch}',
+      );
+    }
   }
 
   Future<void> deleteSelectedRecords() async {
@@ -1321,6 +1395,12 @@ class ProductionProvider extends ChangeNotifier {
     _settings = newSettings;
     await _db.saveSettings(newSettings);
     notifyListeners();
+    await logActivity(
+      action: 'SETTINGS',
+      module: 'Settings',
+      title: 'Updated Software Settings',
+      details: 'Min Red Stitch: ${newSettings.lowProductionStitchThreshold} | Lang: ${newSettings.appLanguage}',
+    );
   }
 
   Future<void> updateSettings(SettingsModel newSettings) => saveSettings(newSettings);
@@ -1711,9 +1791,16 @@ class ProductionProvider extends ChangeNotifier {
   }
 
   Future<bool> restoreDeletedRecord(int deletedRecordId) async {
+    final target = _deletedRecords.where((d) => d.id == deletedRecordId).firstOrNull;
     final success = await _db.restoreDeletedRecord(deletedRecordId);
     if (success) {
       await init();
+      await logActivity(
+        action: 'RESTORE',
+        module: 'Recycle Bin',
+        title: 'Restored ${target?.recordTitle ?? 'Record #$deletedRecordId'}',
+        details: target?.recordSubtitle ?? '',
+      );
     }
     return success;
   }
@@ -1722,6 +1809,11 @@ class ProductionProvider extends ChangeNotifier {
     final count = await _db.restoreAllDeletedRecords();
     if (count > 0) {
       await init();
+      await logActivity(
+        action: 'RESTORE',
+        module: 'Recycle Bin',
+        title: 'Restored All ($count items)',
+      );
     }
     return count;
   }
@@ -1832,11 +1924,22 @@ class ProductionProvider extends ChangeNotifier {
   Future<void> addEmployee(EmployeeModel employee) async {
     await _db.insertEmployee(employee);
     await loadEmployees();
+    await logActivity(
+      action: 'ADD',
+      module: 'Employee',
+      title: 'Added Employee: ${employee.name} (${employee.role})',
+      details: 'Salary: ₹${employee.monthlySalary.toStringAsFixed(0)}',
+    );
   }
 
   Future<void> updateEmployee(EmployeeModel employee) async {
     await _db.updateEmployee(employee);
     await loadEmployees();
+    await logActivity(
+      action: 'UPDATE',
+      module: 'Employee',
+      title: 'Updated Employee: ${employee.name} (${employee.role})',
+    );
   }
 
   Future<void> deleteEmployee(int id) async {
@@ -1856,6 +1959,13 @@ class ProductionProvider extends ChangeNotifier {
     _deletedRecords = await _db.getDeletedRecords();
     await loadEmployees();
     await loadEmployeeUpads();
+    if (toDelete.isNotEmpty) {
+      await logActivity(
+        action: 'DELETE',
+        module: 'Employee',
+        title: 'Deleted Employee: ${toDelete.first.name}',
+      );
+    }
   }
 
   Future<void> addEmployeeUpad(EmployeeUpadModel upad) async {
@@ -2156,6 +2266,12 @@ class ProductionProvider extends ChangeNotifier {
     final saved = expense.copyWith(id: id);
     _expenses.insert(0, saved);
     notifyListeners();
+    await logActivity(
+      action: 'ADD',
+      module: 'Expense',
+      title: 'Added Expense: ${expense.category}',
+      details: '₹${expense.amount.toStringAsFixed(2)} | ${expense.paidTo}',
+    );
   }
 
   Future<void> updateExpense(ExpenseModel expense) async {
@@ -2165,6 +2281,12 @@ class ProductionProvider extends ChangeNotifier {
       _expenses[index] = expense;
       notifyListeners();
     }
+    await logActivity(
+      action: 'UPDATE',
+      module: 'Expense',
+      title: 'Updated Expense: ${expense.category}',
+      details: '₹${expense.amount.toStringAsFixed(2)}',
+    );
   }
 
   Future<void> deleteExpense(int id) async {
@@ -2220,6 +2342,12 @@ class ProductionProvider extends ChangeNotifier {
     _customers.add(saved);
     _customers.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     notifyListeners();
+    await logActivity(
+      action: 'ADD',
+      module: 'Customer',
+      title: 'Added Customer: ${customer.name}',
+      details: '${customer.phone} ${customer.city}'.trim(),
+    );
   }
 
   Future<void> updateCustomer(CustomerModel customer) async {
@@ -2229,6 +2357,11 @@ class ProductionProvider extends ChangeNotifier {
       _customers[index] = customer;
       notifyListeners();
     }
+    await logActivity(
+      action: 'UPDATE',
+      module: 'Customer',
+      title: 'Updated Customer: ${customer.name}',
+    );
   }
 
   Future<void> deleteCustomer(int id) async {

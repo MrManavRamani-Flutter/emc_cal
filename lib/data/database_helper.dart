@@ -5,7 +5,9 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../core/app_version.dart';
 import '../models/account_model.dart';
+import '../models/activity_log_model.dart';
 import '../models/bank_account_model.dart';
 import '../models/customer_bill_model.dart';
 import '../models/customer_model.dart';
@@ -910,6 +912,20 @@ class DatabaseHelper {
       ''');
     } catch (_) {}
 
+    // 28. Ensure activity_logs table exists for offline user audit trail
+    try {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS activity_logs (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          timestamp TEXT NOT NULL,
+          action TEXT NOT NULL,
+          module TEXT NOT NULL,
+          title TEXT NOT NULL,
+          details TEXT DEFAULT ''
+        )
+      ''');
+    } catch (_) {}
+
     // 26. Ensure customer_payments table exists
     try {
       await db.execute('''
@@ -1158,7 +1174,7 @@ class DatabaseHelper {
 
     final data = {
       'app': 'OM MAVTAR GROUP',
-      'version': '1.0.1',
+      'version': AppVersion.version,
       'exported_at': DateTime.now().toIso8601String(),
       'backup_timestamp': DateTime.now().toIso8601String(),
       'accounts': accounts.map((a) => a.toMap()).toList(),
@@ -3650,5 +3666,26 @@ class DatabaseHelper {
       }
       return await txn.delete('customer_payments', where: 'id = ?', whereArgs: [id]);
     });
+  }
+
+  // --- Activity & Audit Log Operations ---
+  Future<int> insertActivityLog(ActivityLogModel log) async {
+    final db = await database;
+    return await db.insert('activity_logs', log.toMap());
+  }
+
+  Future<List<ActivityLogModel>> getActivityLogs({int limit = 500}) async {
+    final db = await database;
+    final maps = await db.query(
+      'activity_logs',
+      orderBy: 'id DESC',
+      limit: limit,
+    );
+    return maps.map((m) => ActivityLogModel.fromMap(m)).toList();
+  }
+
+  Future<int> clearActivityLogs() async {
+    final db = await database;
+    return await db.delete('activity_logs');
   }
 }

@@ -1,0 +1,64 @@
+/// Centralized application version, build number, and release notes.
+class AppVersion {
+  AppVersion._();
+
+  static const String version = '1.2.0';
+  static const String buildNumber = '10';
+  static const String display = 'v$version (Build $buildNumber)';
+  static const String desktopLabel = '$version • Build $buildNumber (Release Desktop)';
+
+  static const List<ReleaseNoteItem> releaseHistory = [
+    ReleaseNoteItem(
+      version: 'v1.2.0 (Build 10)',
+      date: '07-12-2026',
+      highlights: [
+        'Full-page scroll with dynamic table height across Production, Materials, Customer Detail, Supplier Detail, Challan Details, and Recycle Bin (sidebar stays fixed).',
+        'Top-right floating AppSnackBar toast so bottom totals and Save buttons are never covered.',
+        'Fixed DatePicker today selected date visibility (white text on accent circle).',
+        'Distinct, role-matched sidebar icons for Profit & Loss, Machines, Production, Employees, and Customers.',
+        'Removed pre-filled 0 / 00:00 defaults in T.Break and Time fields.',
+        'Added complete Offline Activity & Audit Log (Add / Update / Delete / Restore with exact timestamp) and Version Release Notes in Settings.',
+      ],
+    ),
+    ReleaseNoteItem(
+      version: 'v1.1.0 (Build 6)',
+      date: '06-12-2026',
+      highlights: [
+        'Entry Form: Machine Bandh (0 stitch) save, Enter-to-next-field navigation, final Enter auto-opens next entry, searchable Karigar autocomplete, Design No. memory auto-fill, Typo Anomaly alert, and session Category/Date/Shift memory.',
+        'Batch Matrix: Load Prev Day, Copy Day -> Night, 0-stitch bandh save, searchable Karigar, and Enter navigation.',
+        'Department-wise separation (400 Area, 250 Area, Beads) & stitch-wise Rank (#1, #2...) in Day vs Night UI, Ranking tab, PDF, and Excel.',
+        'Customizable Low Production Red Alert threshold (default 3,00,000) in Settings -> General, highlighted in Software, PDF, and Excel.',
+        'Fixed local-filter pagination clamp, This Month active chip/label, and added 1-click WhatsApp Summary copy.',
+      ],
+    ),
+    ReleaseNoteItem(
+      version: 'v1.0.1 (Build 2)',
+      date: '05-12-2026',
+      highlights: [
+        'Converted Add/Edit/Manage dialogs to full-screen pages with Escape/Back shortcuts.',
+        'Added Duplicate (Date, Category, Machine, Shift) guard and Date-grouped Day-top / Night-bottom sorting.',
+        'Added Silent Auto Daily Local JSON Backup (30-day rotation) and Quick Date Filter Chips.',
+      ],
+    ),
+    ReleaseNoteItem(
+      version: 'v1.0.0 (Build 1)',
+      date: '01-12-2026',
+      highlights: [
+        'Initial offline desktop release for OM MAVTAR GROUP Embroidery Production, Employees/Upad, Customers, Materials, Expenses, Profit & Loss, PDF/Excel exports, and Recycle Bin.',
+      ],
+    ),
+  ];
+}
+
+class ReleaseNoteItem {
+  final String version;
+  final String date;
+  final List<String> highlights;
+
+  const ReleaseNoteItem({
+    required this.version,
+    required this.date,
+    required this.highlights,
+  });
+}
+

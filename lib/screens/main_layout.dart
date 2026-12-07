@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
+import '../core/app_version.dart';
 import '../core/localization/app_strings.dart';
 import '../providers/production_provider.dart';
 import 'masters/accounts_screen.dart';
@@ -569,7 +570,7 @@ class _MainLayoutState extends State<MainLayout> {
                         ),
                       ),
                       Text(
-                        'v1.0.1 • ${AppStrings.get('offlineMode', provider.settings.appLanguage)}',
+                        '${AppVersion.display} • ${AppStrings.get('offlineMode', provider.settings.appLanguage)}',
                         style: TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
@@ -585,7 +586,7 @@ class _MainLayoutState extends State<MainLayout> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Tooltip(
-                message: 'v1.0.1 • Offline Mode (100% Local DB)',
+                message: '${AppVersion.display} • Offline Mode (100% Local DB)',
                 child: Container(
                   width: 10,
                   height: 10,
