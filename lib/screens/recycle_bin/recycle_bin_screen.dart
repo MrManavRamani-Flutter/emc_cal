@@ -69,9 +69,10 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
 
     return Scaffold(
       backgroundColor: isDark ? AppTheme.darkScaffoldBg : AppTheme.slateBackground,
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Top Header
@@ -90,12 +91,14 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
             _buildFilterBar(context, isDark, accent, currentList, lang),
             const SizedBox(height: 14),
 
-            // Content List / Empty State
-            Expanded(
-              child: filtered.isEmpty
-                  ? _buildEmptyState(context, isDark, query.isNotEmpty || _selectedTypeFilter != 'All', lang)
-                  : _buildRecordsList(context, provider, isDark, accent, filtered, lang),
-            ),
+            // Content List / Empty State (Dynamic height with full-page scroll)
+            if (filtered.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 40),
+                child: _buildEmptyState(context, isDark, query.isNotEmpty || _selectedTypeFilter != 'All', lang),
+              )
+            else
+              _buildRecordsList(context, provider, isDark, accent, filtered, lang),
           ],
         ),
       ),
@@ -610,6 +613,8 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
         border: Border.all(color: AppTheme.border(context)),
       ),
       child: ListView.separated(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.all(12),
         itemCount: list.length,
         separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context)),

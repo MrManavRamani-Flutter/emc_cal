@@ -504,9 +504,10 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
   ) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(22.0),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 1. Top Header Bar
@@ -518,45 +519,38 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
             const SizedBox(height: 18),
 
             // 3. Calculation Workspace (Table on Left, Step-by-Step Math on Right)
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final isWide = constraints.maxWidth >= 960;
-                  if (isWide) {
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Left: Itemized Calculation Ledger Table
-                        Expanded(
-                          flex: 7,
-                          child: _buildCalculationTableCard(context, liveItems, totalAmount, totalQty, accent, isDark),
-                        ),
-                        const SizedBox(width: 18),
-                        // Right: Step-by-Step Calculation Breakdown Panel
-                        Expanded(
-                          flex: 3,
-                          child: SingleChildScrollView(
-                            physics: const BouncingScrollPhysics(),
-                            child: _buildStepByStepMathPanel(context, liveItems, totalAmount, totalQty, accent, isDark),
-                          ),
-                        ),
-                      ],
-                    );
-                  } else {
-                    return SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildStepByStepMathPanel(context, liveItems, totalAmount, totalQty, accent, isDark),
-                          const SizedBox(height: 18),
-                          _buildCalculationTableCard(context, liveItems, totalAmount, totalQty, accent, isDark),
-                        ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth >= 960;
+                if (isWide) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Left: Itemized Calculation Ledger Table
+                      Expanded(
+                        flex: 7,
+                        child: _buildCalculationTableCard(context, liveItems, totalAmount, totalQty, accent, isDark),
                       ),
-                    );
-                  }
-                },
-              ),
+                      const SizedBox(width: 18),
+                      // Right: Step-by-Step Calculation Breakdown Panel
+                      Expanded(
+                        flex: 3,
+                        child: _buildStepByStepMathPanel(context, liveItems, totalAmount, totalQty, accent, isDark),
+                      ),
+                    ],
+                  );
+                } else {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildStepByStepMathPanel(context, liveItems, totalAmount, totalQty, accent, isDark),
+                      const SizedBox(height: 18),
+                      _buildCalculationTableCard(context, liveItems, totalAmount, totalQty, accent, isDark),
+                    ],
+                  );
+                }
+              },
             ),
           ],
         ),
@@ -1171,18 +1165,20 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
             ),
           ),
 
-          // Main Data Table Body (Fixed width, vertical scroll only)
-          Expanded(
-            child: sortedItems.isEmpty
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32.0),
-                      child: Text('No items on this challan', style: TextStyle(color: AppTheme.textMuted(context))),
-                    ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                    itemCount: sortedItems.length,
+          // Main Data Table Body (Dynamic Height with full-page scroll)
+          if (sortedItems.isEmpty)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32.0),
+                child: Text('No items on this challan', style: TextStyle(color: AppTheme.textMuted(context))),
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              itemCount: sortedItems.length,
                     separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context).withValues(alpha: 0.5)),
                     itemBuilder: (ctx, idx) {
                       final item = sortedItems[idx];
@@ -1400,7 +1396,6 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       );
                     },
                   ),
-          ),
 
           // Table Bottom Summary Footer Bar
           const Divider(height: 1),

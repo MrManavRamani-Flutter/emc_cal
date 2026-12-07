@@ -733,9 +733,10 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(22.0),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 1. Top Screen Header & Primary Actions
@@ -839,28 +840,14 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               ],
             ],
 
-            // 5. Tab Views Area
-            Expanded(
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  // Tab 0: Challan Register
-                  _buildChallanRegisterTab(context, challanList, accent),
-
-                  // Tab 1: Sequence Records
-                  _buildCategoryItemsTab(context, 'Sequence', const Color(0xFF2563EB)),
-
-                  // Tab 2: Beads Records
-                  _buildCategoryItemsTab(context, 'Beads', const Color(0xFF7C3AED)),
-
-                  // Tab 3: Dhaga Records
-                  _buildCategoryItemsTab(context, 'Dhaga', const Color(0xFF059669)),
-
-                  // Tab 4: Suppliers Master (manage suppliers & their products)
-                  _buildSuppliersMasterTab(context, provider.suppliers, accent),
-                ],
-              ),
-            ),
+            // 5. Tab Views Area (Dynamic height with full-page scroll)
+            switch (_tabController.index) {
+              0 => _buildChallanRegisterTab(context, challanList, accent),
+              1 => _buildCategoryItemsTab(context, 'Sequence', const Color(0xFF2563EB)),
+              2 => _buildCategoryItemsTab(context, 'Beads', const Color(0xFF7C3AED)),
+              3 => _buildCategoryItemsTab(context, 'Dhaga', const Color(0xFF059669)),
+              _ => _buildSuppliersMasterTab(context, provider.suppliers, accent),
+            },
           ],
         ),
       ),
@@ -1609,11 +1596,12 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
             ),
           ),
 
-          // 2. Vertical Scrollable List
-          Expanded(
-            child: ListView.separated(
-              padding: EdgeInsets.zero,
-              itemCount: sortedChallans.length,
+          // 2. Dynamic Height List
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: sortedChallans.length,
               separatorBuilder: (_, __) => Divider(
                 height: 1,
                 thickness: 1,
@@ -1849,7 +1837,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 );
               },
             ),
-          ),
         ],
       ),
     );
@@ -1934,11 +1921,12 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
             ),
           ),
 
-          // 2. Vertical Scrollable List
-          Expanded(
-            child: ListView.separated(
-              padding: EdgeInsets.zero,
-              itemCount: sortedItems.length,
+          // 2. Dynamic Height List
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: sortedItems.length,
               separatorBuilder: (_, __) => Divider(
                 height: 1,
                 thickness: 1,
@@ -2165,7 +2153,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 );
               },
             ),
-          ),
         ],
       ),
     );
@@ -2252,11 +2239,12 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               ],
             ),
           ),
-          // List
-          Expanded(
-            child: ListView.separated(
-              padding: EdgeInsets.zero,
-              itemCount: filtered.length,
+          // List (Dynamic Height)
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: filtered.length,
               separatorBuilder: (_, __) => Divider(
                 height: 1,
                 thickness: 1,
@@ -2433,7 +2421,6 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 );
               },
             ),
-          ),
         ],
       ),
     );

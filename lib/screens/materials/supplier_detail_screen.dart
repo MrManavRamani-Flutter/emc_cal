@@ -100,9 +100,10 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
       child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // 1. Header Bar
@@ -231,6 +232,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                   ),
                   child: TabBar(
                     controller: _tabController,
+                    onTap: (_) => setState(() {}),
                     indicatorSize: TabBarIndicatorSize.tab,
                     indicator: BoxDecoration(
                       color: AppTheme.primaryBlue,
@@ -246,16 +248,10 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                 ),
                 const SizedBox(height: 12),
 
-                // 4. Tab Content
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      _buildCatalogTab(context, isDark, supp, catalog, items),
-                      _buildPurchasesTab(isDark, items),
-                    ],
-                  ),
-                ),
+                // 4. Tab Content (Dynamic height with full-page scroll)
+                _tabController.index == 0
+                    ? _buildCatalogTab(context, isDark, supp, catalog, items)
+                    : _buildPurchasesTab(isDark, items),
               ],
             ),
           ),
@@ -336,6 +332,8 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
     }
 
     return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       itemCount: catalog.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, idx) {
@@ -444,6 +442,8 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
     }
 
     return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       itemCount: items.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, idx) {

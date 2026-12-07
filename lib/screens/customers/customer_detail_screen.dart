@@ -809,9 +809,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
       child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // 1. Polished Party Header Card
@@ -1021,6 +1022,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                   ),
                   child: TabBar(
                     controller: _tabController,
+                    onTap: (_) => setState(() {}),
                     indicatorSize: TabBarIndicatorSize.tab,
                     indicator: BoxDecoration(
                       color: const Color(0xFF6366F1),
@@ -1037,17 +1039,12 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                 ),
                 const SizedBox(height: 12),
 
-                // 5. Tab Content
-                Expanded(
-                  child: TabBarView(
-                    controller: _tabController,
-                    children: [
-                      _buildOrdersTab(isDark, filteredOrders, orders.length, completedOrders.length, pendingOrders.length),
-                      _buildBillsTab(isDark, bills),
-                      _buildPaymentsTab(isDark, payments, bills),
-                    ],
-                  ),
-                ),
+                // 5. Tab Content (Dynamic height with full-page scroll)
+                switch (_tabController.index) {
+                  0 => _buildOrdersTab(isDark, filteredOrders, orders.length, completedOrders.length, pendingOrders.length),
+                  1 => _buildBillsTab(isDark, bills),
+                  _ => _buildPaymentsTab(isDark, payments, bills),
+                },
               ],
             ),
           ),
@@ -1162,9 +1159,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
           ],
         ),
         const SizedBox(height: 10),
-        Expanded(
-          child: filteredOrders.isEmpty
-              ? Center(
+        if (filteredOrders.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
+            child: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -1179,10 +1177,14 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                       ),
                     ],
                   ),
-                )
-              : ListView.separated(
-                  itemCount: filteredOrders.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+            ),
+          )
+        else
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: filteredOrders.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, idx) {
                     final o = filteredOrders[idx];
                     final statusColor = o.isCompleted
@@ -1343,7 +1345,6 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                     );
                   },
                 ),
-        ),
       ],
     );
   }
@@ -1366,6 +1367,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
       );
     }
     return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       itemCount: bills.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, idx) {
@@ -1431,6 +1434,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
       return const Center(child: Text('No payment receipts recorded for this party.'));
     }
     return ListView.separated(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
       itemCount: payments.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, idx) {
