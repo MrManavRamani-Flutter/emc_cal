@@ -332,17 +332,17 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
         (provider.selectedIds.isEmpty && provider.entrySelectedRecord != null);
     final bool hasSelection = provider.selectedIds.isNotEmpty || provider.entrySelectedRecord != null;
 
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Top Category Overview Cards (Dynamically reflects Beads, 250 Area, 400 Area, etc.)
           _buildCategoryOverviewCards(context, provider, accent, isDark),
 
-          // Main Body: Records Table (Full Screen Width, Zero Horizontal Scroll)
-          Expanded(
-            child: Container(
+          // Main Body: Records Table (Full Screen Width, Dynamic Height with Full-Page Scroll)
+          Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: AppTheme.cardBg(context),
@@ -350,7 +350,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                 border: Border.all(color: AppTheme.border(context)),
               ),
               child: Column(
-                      children: [
+                mainAxisSize: MainAxisSize.min,
+                children: [
                         // Top Toolbar: + Add Record | Edit | Delete | Khata Filter | Search | Date | View | PDF | Excel
                         SizedBox(
                           width: double.infinity,
@@ -824,10 +825,11 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                         ),
                         const SizedBox(height: 16),
 
-                        // Production Grid Table
-                        Expanded(
-                          child: records.isEmpty
-                              ? Center(
+                        // Production Grid Table (Dynamic Height — grows with data)
+                        if (records.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 40),
+                            child: Center(
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
@@ -877,33 +879,34 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                       ),
                                     ],
                                   ),
-                                )
-                              : _viewMode == 1
-                                  ? _buildDayNightCompareView(
-                                      context: context,
-                                      records: baseFiltered,
-                                      provider: provider,
-                                      accent: accent,
-                                      isDark: isDark,
-                                    )
-                                  : _viewMode == 2
-                                      ? _buildProductionRankingView(
-                                          context: context,
-                                          records: baseFiltered,
-                                          provider: provider,
-                                          accent: accent,
-                                          isDark: isDark,
-                                        )
-                                      : _buildFullWidthRecordsTable(
-                                  context: context,
-                                  provider: provider,
-                                  records: records,
-                                  accent: accent,
-                                  isDark: isDark,
-                                  currency: currency,
-                                  allSelected: allSelected,
-                                ),
-                        ),
+                            ),
+                          )
+                        else if (_viewMode == 1)
+                          _buildDayNightCompareView(
+                            context: context,
+                            records: baseFiltered,
+                            provider: provider,
+                            accent: accent,
+                            isDark: isDark,
+                          )
+                        else if (_viewMode == 2)
+                          _buildProductionRankingView(
+                            context: context,
+                            records: baseFiltered,
+                            provider: provider,
+                            accent: accent,
+                            isDark: isDark,
+                          )
+                        else
+                          _buildFullWidthRecordsTable(
+                            context: context,
+                            provider: provider,
+                            records: records,
+                            accent: accent,
+                            isDark: isDark,
+                            currency: currency,
+                            allSelected: allSelected,
+                          ),
 
                         // Sticky Filtered Totals Strip
                         if (baseFiltered.isNotEmpty)
@@ -1038,7 +1041,6 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                       ],
                     ),
                   ),
-          ),
         ],
       ),
     );
@@ -1197,10 +1199,11 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
         ),
 
         // Rows (Department-Separated & Stitch-Wise Ranked)
-        Expanded(
-          child: ListView.separated(
-            itemCount: flatRows.length,
-            separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context).withValues(alpha: 0.5)),
+        ListView.separated(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: flatRows.length,
+          separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context).withValues(alpha: 0.5)),
             itemBuilder: (context, idx) {
               final item = flatRows[idx];
               if (item.isHeader) {
@@ -1382,7 +1385,6 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               );
             },
           ),
-        ),
       ],
     );
   }
@@ -1592,6 +1594,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     return Padding(
       padding: const EdgeInsets.all(8.0),
       child: ListView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
         itemCount: sortedDepts.length,
         itemBuilder: (context, index) {
           final dept = sortedDepts[index];
@@ -1817,9 +1821,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
         ),
 
         // Table Rows (Grouped by Date & Machine: Day top, Night bottom)
-        Expanded(
-          child: Builder(
-            builder: (context) {
+        Builder(
+          builder: (context) {
               final displayRecords = List<ProductionRecord>.from(records);
               if (provider.sortColumn == 'date') {
                 displayRecords.sort((a, b) {
@@ -1851,6 +1854,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               }
 
               return ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
                 itemCount: displayRecords.length,
                 separatorBuilder: (context, index) {
                   final curr = displayRecords[index];
@@ -2206,7 +2211,6 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
           );
             },
           ),
-        ),
       ],
     );
   }
