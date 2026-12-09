@@ -29,6 +29,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
   late String _selectedGender;
   late DateTime _selectedDate;
   late bool _isActive;
+  late List<String> _allowedAccounts;
 
   @override
   void initState() {
@@ -46,6 +47,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
     _selectedGender = emp?.gender ?? 'Male';
     _selectedDate = emp?.joiningDate ?? DateTime.now();
     _isActive = emp?.isActive ?? true;
+    _allowedAccounts = List<String>.from(emp?.allowedAccounts ?? const []);
   }
 
   @override
@@ -94,6 +96,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
       monthlySalary: salary,
       isActive: _isActive,
       notes: '',
+      allowedAccounts: _allowedAccounts,
     );
 
     Navigator.of(context).pop(emp);
@@ -552,6 +555,117 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                         ],
                       ),
                       const SizedBox(height: 16),
+
+                      // Khata / Department Access Checkboxes (for Operators / Karigars / Masters)
+                      if (_selectedRole.contains('OPERATOR') ||
+                          _selectedRole.contains('KARIGAR') ||
+                          _selectedRole.contains('MASTER'))
+                        Builder(
+                          builder: (context) {
+                            final accounts = context.watch<ProductionProvider>().accounts;
+                            if (accounts.isEmpty) return const SizedBox.shrink();
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 16),
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: fieldBorder),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        AppStrings.t(
+                                          lang,
+                                          en: 'Khata / Machine Access (Optional)',
+                                          gu: 'ખાતા / મશીન પસંદગી (વૈકલ્પિક)',
+                                          hi: 'खाता / मशीन एक्सेस (वैकल्पिक)',
+                                        ),
+                                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: labelColor),
+                                      ),
+                                      Text(
+                                        _allowedAccounts.isEmpty ? 'All Khatas Allowed' : '${_allowedAccounts.length} Selected',
+                                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: const Color(0xFF4F46E5)),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Select which Khata production entries this operator can work on (leave unchecked for All Khatas).',
+                                    style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    spacing: 12,
+                                    runSpacing: 8,
+                                    children: accounts.map((acc) {
+                                      final isChecked = _allowedAccounts.any((a) => a.toLowerCase() == acc.name.toLowerCase());
+                                      return InkWell(
+                                        onTap: () {
+                                          setState(() {
+                                            if (isChecked) {
+                                              _allowedAccounts.removeWhere((a) => a.toLowerCase() == acc.name.toLowerCase());
+                                            } else {
+                                              _allowedAccounts.add(acc.name);
+                                            }
+                                          });
+                                        },
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                          decoration: BoxDecoration(
+                                            color: isChecked
+                                                ? const Color(0xFF4F46E5).withValues(alpha: 0.14)
+                                                : (isDark ? AppTheme.darkCardBg : Colors.white),
+                                            borderRadius: BorderRadius.circular(8),
+                                            border: Border.all(
+                                              color: isChecked ? const Color(0xFF4F46E5) : fieldBorder,
+                                            ),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              SizedBox(
+                                                width: 18,
+                                                height: 18,
+                                                child: Checkbox(
+                                                  value: isChecked,
+                                                  activeColor: const Color(0xFF4F46E5),
+                                                  onChanged: (val) {
+                                                    setState(() {
+                                                      if (val == true && !isChecked) {
+                                                        _allowedAccounts.add(acc.name);
+                                                      } else if (val == false) {
+                                                        _allowedAccounts.removeWhere((a) => a.toLowerCase() == acc.name.toLowerCase());
+                                                      }
+                                                    });
+                                                  },
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                acc.name,
+                                                style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  fontWeight: isChecked ? FontWeight.w700 : FontWeight.w500,
+                                                  color: labelColor,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    }).toList(),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
 
                       // Status Switch
                       Container(

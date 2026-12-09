@@ -65,17 +65,17 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
     for (final machine in provider.machines) {
       for (final shift in const ['Day', 'Night']) {
         final key = '${machine.machineNo}|$shift';
-        _designControllers[key] = TextEditingController();
-        _stitchControllers[key] = TextEditingController();
-        _rateControllers[key] = TextEditingController();
-        _headsControllers[key] = TextEditingController();
-        _frameControllers[key] = TextEditingController();
-        _threadBreakControllers[key] = TextEditingController();
-        _embTimeControllers[key] = TextEditingController();
-        _noteControllers[key] = TextEditingController();
-        _operatorSelections[key] = '';
-        _breakdownFlags[key] = false;
-        _stitchFocusNodes[key] = FocusNode();
+        _designControllers.putIfAbsent(key, () => TextEditingController());
+        _stitchControllers.putIfAbsent(key, () => TextEditingController());
+        _rateControllers.putIfAbsent(key, () => TextEditingController());
+        _headsControllers.putIfAbsent(key, () => TextEditingController());
+        _frameControllers.putIfAbsent(key, () => TextEditingController());
+        _threadBreakControllers.putIfAbsent(key, () => TextEditingController());
+        _embTimeControllers.putIfAbsent(key, () => TextEditingController());
+        _noteControllers.putIfAbsent(key, () => TextEditingController());
+        _operatorSelections.putIfAbsent(key, () => machine.defaultOperator);
+        _breakdownFlags.putIfAbsent(key, () => false);
+        _stitchFocusNodes.putIfAbsent(key, () => FocusNode());
       }
     }
   }
@@ -144,7 +144,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
   int get _totalStitches {
     final provider = context.read<ProductionProvider>();
     int sum = 0;
-    for (final row in _visibleRows(provider.machines)) {
+    for (final row in _visibleRows(provider.getMachinesForAccount(_selectedAccount))) {
       if (_breakdownFlags[row.key] == true) continue;
       final text = _stitchControllers[row.key]?.text.replaceAll(',', '').trim() ?? '';
       sum += int.tryParse(text) ?? 0;
@@ -156,7 +156,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
     final provider = context.read<ProductionProvider>();
     final fallbackRate = double.tryParse(_globalRateController.text) ?? provider.settings.defaultRate;
     double sum = 0;
-    for (final row in _visibleRows(provider.machines)) {
+    for (final row in _visibleRows(provider.getMachinesForAccount(_selectedAccount))) {
       if (_breakdownFlags[row.key] == true) continue;
       final text = _stitchControllers[row.key]?.text.replaceAll(',', '').trim() ?? '';
       final stitches = int.tryParse(text) ?? 0;
@@ -179,7 +179,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
 
   Future<void> _saveBatch() async {
     final provider = context.read<ProductionProvider>();
-    final machines = provider.machines;
+    final machines = provider.getMachinesForAccount(_selectedAccount);
     if (machines.isEmpty) {
       AppSnackBar.showError(context, title: 'No Machines', message: 'Please add machines first.');
       return;
@@ -322,7 +322,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
     final provider = context.watch<ProductionProvider>();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = Theme.of(context).colorScheme.primary;
-    final machines = provider.machines;
+    final machines = provider.getMachinesForAccount(_selectedAccount);
 
     return KeyboardDialogShortcuts(
       onCancel: () => Navigator.of(context).pop(),
@@ -445,7 +445,19 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                           ),
                           items: provider.accounts.map((a) => DropdownMenuItem(value: a.name, child: Text(a.name, overflow: TextOverflow.ellipsis))).toList(),
                           onChanged: (val) {
-                            if (val != null) setState(() => _selectedAccount = val);
+                            if (val != null) {
+                              setState(() {
+                                _selectedAccount = val;
+                                for (final m in provider.getMachinesForAccount(val)) {
+                                  for (final s in const ['Day', 'Night']) {
+                                    final k = '${m.machineNo}|$s';
+                                    if (m.defaultOperator.isNotEmpty) {
+                                      _operatorSelections[k] = m.defaultOperator;
+                                    }
+                                  }
+                                }
+                              });
+                            }
                           },
                         ),
                       ],
@@ -719,7 +731,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                             : 1.0,
                       );
 
-                      final ops = provider.operatorEmployees;
+                      final ops = provider.operatorsForAccount(_selectedAccount);
                       final currentOp = _operatorSelections[rowKey] ?? '';
                       final rowBg = isBreakdown
                           ? Colors.red.withValues(alpha: 0.05)

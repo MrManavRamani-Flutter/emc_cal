@@ -161,6 +161,21 @@ class ProductionProvider extends ChangeNotifier {
     return active;
   }
 
+  /// Active operators filtered by allowed Khata/Account (empty = allowed in all)
+  List<EmployeeModel> operatorsForAccount(String accountName) {
+    return operatorEmployees.where((e) => e.isAllowedInAccount(accountName)).toList();
+  }
+
+  /// Machines filtered for a specific Khata/Account (shows Khata-specific + shared machines;
+  /// if Khata-specific machines exist for [accountName], prioritizes them)
+  List<MachineModel> getMachinesForAccount(String accountName) {
+    final target = accountName.trim().toLowerCase();
+    if (target.isEmpty || target == 'all accounts') return _machines;
+    final specific = _machines.where((m) => m.accountName.trim().toLowerCase() == target).toList();
+    if (specific.isNotEmpty) return specific;
+    return _machines.where((m) => m.accountName.trim().isEmpty).toList();
+  }
+
   /// Active employees sorted with Managers first (for Paid By / Handled By dropdowns)
   List<EmployeeModel> get managerEmployees {
     final active = _employees.where((e) => e.isActive).toList();
@@ -474,6 +489,11 @@ class ProductionProvider extends ChangeNotifier {
         _activityLogs = [];
       }
       _settings = await _db.getSettings();
+
+      // Auto-provision 8 Khata-wise machines per account if user has default 8 shared machines + 3+ Khatas
+      if (_accounts.length >= 3 && _machines.length == 8 && _machines.every((m) => m.accountName.trim().isEmpty)) {
+        await seedKhataMachinesForAllAccounts(replaceLegacyShared: true, silent: true);
+      }
 
       _dashboardSelectedRecord = null;
       _entrySelectedRecord = null;
@@ -1323,8 +1343,82 @@ class ProductionProvider extends ChangeNotifier {
   Future<void> addMachine(MachineModel machine) async {
     final id = await _db.insertMachine(machine);
     _machines.add(machine.copyWith(id: id));
-    _machines.sort((a, b) => a.machineNo.compareTo(b.machineNo));
+    _machines.sort((a, b) {
+      final accCmp = a.accountName.toLowerCase().compareTo(b.accountName.toLowerCase());
+      if (accCmp != 0) return accCmp;
+      return a.machineNo.compareTo(b.machineNo);
+    });
     notifyListeners();
+    await logActivity(
+      action: 'ADD',
+      module: 'Master',
+      title: 'Added Machine ${machine.machineNo} (${machine.accountName.isEmpty ? 'All Khatas' : machine.accountName})',
+      details: 'Heads: ${machine.headCapacity}${machine.defaultOperator.isNotEmpty ? ' | Op: ${machine.defaultOperator}' : ''}',
+    );
+  }
+
+  Future<int> seedKhataMachinesForAllAccounts({
+    bool replaceLegacyShared = false,
+    bool silent = false,
+  }) async {
+    int created = 0;
+    final baseTemplates = _machines.where((m) => m.accountName.trim().isEmpty).toList();
+    final templateList = baseTemplates.isNotEmpty
+        ? baseTemplates
+        : List.generate(8, (i) {
+            final no = 'M-${(i + 1).toString().padLeft(2, '0')}';
+            return MachineModel(machineNo: no, name: '$no (12 Head)', headCapacity: 12);
+          });
+
+    for (final acc in _accounts) {
+      for (final tmpl in templateList) {
+        final exists = _machines.any(
+          (m) =>
+              m.machineNo.toUpperCase() == tmpl.machineNo.toUpperCase() &&
+              m.accountName.trim().toLowerCase() == acc.name.trim().toLowerCase(),
+        );
+        if (!exists) {
+          final newM = MachineModel(
+            machineNo: tmpl.machineNo,
+            name: tmpl.name,
+            headCapacity: tmpl.headCapacity,
+            isActive: tmpl.isActive,
+            notes: tmpl.notes,
+            accountName: acc.name,
+            defaultOperator: tmpl.defaultOperator,
+          );
+          final id = await _db.insertMachine(newM);
+          _machines.add(newM.copyWith(id: id));
+          created++;
+        }
+      }
+    }
+
+    if (replaceLegacyShared && baseTemplates.isNotEmpty && created > 0) {
+      for (final oldM in baseTemplates) {
+        if (oldM.id != null) {
+          await _db.deleteMachine(oldM.id!);
+          _machines.removeWhere((m) => m.id == oldM.id);
+        }
+      }
+    }
+
+    _machines.sort((a, b) {
+      final accCmp = a.accountName.toLowerCase().compareTo(b.accountName.toLowerCase());
+      if (accCmp != 0) return accCmp;
+      return a.machineNo.compareTo(b.machineNo);
+    });
+    if (!silent) {
+      notifyListeners();
+      if (created > 0) {
+        await logActivity(
+          action: 'ADD',
+          module: 'Master',
+          title: 'Generated $created Khata-Wise Machines (M-01..M-08)',
+        );
+      }
+    }
+    return created;
   }
 
   Future<void> updateMachine(MachineModel machine) async {

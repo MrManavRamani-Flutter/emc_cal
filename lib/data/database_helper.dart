@@ -88,11 +88,14 @@ class DatabaseHelper {
         await db.execute('''
           CREATE TABLE machines (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            machine_no TEXT NOT NULL UNIQUE,
+            machine_no TEXT NOT NULL,
             name TEXT NOT NULL,
             head_capacity INTEGER NOT NULL,
             is_active INTEGER NOT NULL DEFAULT 1,
-            notes TEXT
+            notes TEXT,
+            account_name TEXT DEFAULT '',
+            default_operator TEXT DEFAULT '',
+            UNIQUE(machine_no, account_name)
           )
         ''');
 
@@ -681,6 +684,47 @@ class DatabaseHelper {
     try {
       await db.execute("ALTER TABLE employees ADD COLUMN gender TEXT DEFAULT 'Male'");
     } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE employees ADD COLUMN allowed_accounts TEXT DEFAULT ''");
+    } catch (_) {}
+
+    // Migrate machines table safely to support Khata-wise machines (account_name, default_operator, UNIQUE(machine_no, account_name))
+    try {
+      await db.execute("ALTER TABLE machines ADD COLUMN account_name TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE machines ADD COLUMN default_operator TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      final tblInfo = await db.rawQuery("SELECT sql FROM sqlite_master WHERE type='table' AND name='machines'");
+      if (tblInfo.isNotEmpty) {
+        final createSql = (tblInfo.first['sql'] as String? ?? '').toUpperCase();
+        if (createSql.contains('MACHINE_NO TEXT NOT NULL UNIQUE') && !createSql.contains('UNIQUE(MACHINE_NO, ACCOUNT_NAME)')) {
+          await db.transaction((txn) async {
+            await txn.execute('ALTER TABLE machines RENAME TO machines_legacy_mig');
+            await txn.execute('''
+              CREATE TABLE machines (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                machine_no TEXT NOT NULL,
+                name TEXT NOT NULL,
+                head_capacity INTEGER NOT NULL,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                notes TEXT,
+                account_name TEXT DEFAULT '',
+                default_operator TEXT DEFAULT '',
+                UNIQUE(machine_no, account_name)
+              )
+            ''');
+            await txn.execute('''
+              INSERT INTO machines (id, machine_no, name, head_capacity, is_active, notes, account_name, default_operator)
+              SELECT id, machine_no, name, head_capacity, is_active, COALESCE(notes, ''), COALESCE(account_name, ''), COALESCE(default_operator, '')
+              FROM machines_legacy_mig
+            ''');
+            await txn.execute('DROP TABLE machines_legacy_mig');
+          });
+        }
+      }
+    } catch (_) {}
 
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN sender_phone TEXT DEFAULT ''");
@@ -1204,14 +1248,14 @@ class DatabaseHelper {
 
   static const _validColumns = {
     'accounts': {'id', 'name', 'area', 'display_order', 'color_hex', 'is_active', 'notes'},
-    'machines': {'id', 'machine_no', 'name', 'head_capacity', 'is_active', 'notes'},
+    'machines': {'id', 'machine_no', 'name', 'head_capacity', 'is_active', 'notes', 'account_name', 'default_operator'},
     'production_records': {'id', 'date', 'created_at', 'design_no', 'machine_no', 'total_stitch', 'final_stitch', 'rate', 'amount', 'heads', 'final_amount', 'notes', 'account_name', 'shift', 'operator_name', 'frame', 'thread_breaking_count', 'emb_design_time'},
     'material_items': {'id', 'challan_no', 'supplier_name', 'date', 'category', 'product_name', 'item_type', 'mtr', 'mm', 'qty', 'rate', 'amount', 'used_qty', 'notes', 'paid_amount', 'payment_status', 'payment_date'},
     'material_products': {'id', 'name', 'category', 'default_rate', 'unit', 'default_mtr', 'default_mm', 'notes', 'is_active'},
     'suppliers': {'id', 'name', 'phone', 'city', 'gst_no', 'notes', 'is_active', 'created_at'},
     'supplier_products': {'id', 'supplier_name', 'product_id', 'product_name', 'category', 'rate', 'mtr', 'mm', 'default_qty', 'unit', 'notes', 'is_active', 'created_at'},
     'deleted_records': {'id', 'record_type', 'record_title', 'record_subtitle', 'original_id', 'original_data', 'deleted_at', 'is_archived'},
-    'employees': {'id', 'name', 'role', 'gender', 'phone', 'joining_date', 'monthly_salary', 'is_active', 'notes'},
+    'employees': {'id', 'name', 'role', 'gender', 'phone', 'joining_date', 'monthly_salary', 'is_active', 'notes', 'allowed_accounts'},
     'employee_upads': {'id', 'employee_id', 'employee_name', 'amount', 'date', 'notes', 'is_settled'},
     'whatsapp_logs': {'id', 'employee_id', 'employee_name', 'recipient_phone', 'sender_phone', 'message', 'message_type', 'amount', 'created_at', 'status'},
     'expenses': {'id', 'date', 'category', 'amount', 'payment_mode', 'paid_to', 'notes', 'created_at'},
@@ -1679,9 +1723,16 @@ class DatabaseHelper {
             final heads = row['head_capacity'] as int? ?? 12;
             row['head_capacity'] = heads <= 0 ? 12 : heads;
             row.putIfAbsent('is_active', () => 1);
+            row.putIfAbsent('account_name', () => '');
+            row.putIfAbsent('default_operator', () => '');
+            final acctName = (row['account_name'] as String? ?? '').trim();
 
             if (effectiveMerge) {
-              final existing = await txn.query('machines', where: 'machine_no = ?', whereArgs: [machineNo]);
+              final existing = await txn.query(
+                'machines',
+                where: "machine_no = ? AND COALESCE(account_name, '') = ?",
+                whereArgs: [machineNo, acctName],
+              );
               if (existing.isNotEmpty) {
                 final existingId = existing.first['id'];
                 final updateMap = Map<String, dynamic>.from(row)..remove('id');

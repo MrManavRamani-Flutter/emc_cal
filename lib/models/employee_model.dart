@@ -8,6 +8,7 @@ class EmployeeModel {
   final double monthlySalary;
   final bool isActive;
   final String notes;
+  final List<String> allowedAccounts; // Empty = allowed in ALL Khatas
 
   EmployeeModel({
     this.id,
@@ -19,8 +20,18 @@ class EmployeeModel {
     required this.monthlySalary,
     this.isActive = true,
     this.notes = '',
+    this.allowedAccounts = const [],
   })  : role = role.trim().toUpperCase(),
         joiningDate = joiningDate ?? DateTime.now();
+
+  /// Returns true if this employee can operate in [accountName].
+  /// Empty [allowedAccounts] means unrestricted (all Khatas) for legacy compatibility.
+  bool isAllowedInAccount(String accountName) {
+    if (allowedAccounts.isEmpty) return true;
+    final target = accountName.trim().toLowerCase();
+    if (target.isEmpty || target == 'all accounts') return true;
+    return allowedAccounts.any((a) => a.trim().toLowerCase() == target);
+  }
 
   EmployeeModel copyWith({
     int? id,
@@ -32,6 +43,7 @@ class EmployeeModel {
     double? monthlySalary,
     bool? isActive,
     String? notes,
+    List<String>? allowedAccounts,
   }) {
     return EmployeeModel(
       id: id ?? this.id,
@@ -43,6 +55,7 @@ class EmployeeModel {
       monthlySalary: monthlySalary ?? this.monthlySalary,
       isActive: isActive ?? this.isActive,
       notes: notes ?? this.notes,
+      allowedAccounts: allowedAccounts ?? this.allowedAccounts,
     );
   }
 
@@ -57,6 +70,7 @@ class EmployeeModel {
       'monthly_salary': monthlySalary,
       'is_active': isActive ? 1 : 0,
       'notes': notes.trim(),
+      'allowed_accounts': allowedAccounts.map((e) => e.trim()).where((e) => e.isNotEmpty).join(','),
     };
   }
 
@@ -69,6 +83,14 @@ class EmployeeModel {
       parsedDate = DateTime.now();
     }
 
+    List<String> parsedAccounts = const [];
+    final rawAcc = map['allowed_accounts'];
+    if (rawAcc is String && rawAcc.trim().isNotEmpty) {
+      parsedAccounts = rawAcc.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    } else if (rawAcc is List) {
+      parsedAccounts = rawAcc.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+    }
+
     return EmployeeModel(
       id: map['id'] as int?,
       name: map['name'] as String? ?? '',
@@ -79,6 +101,7 @@ class EmployeeModel {
       monthlySalary: (map['monthly_salary'] as num?)?.toDouble() ?? 0.0,
       isActive: (map['is_active'] as int? ?? 1) == 1,
       notes: map['notes'] as String? ?? '',
+      allowedAccounts: parsedAccounts,
     );
   }
 }

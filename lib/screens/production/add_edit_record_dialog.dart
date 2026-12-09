@@ -86,15 +86,6 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     _selectedOperator = rec?.operatorName ?? '';
     _operatorController = TextEditingController(text: _selectedOperator);
 
-    // Select Machine
-    if (rec != null) {
-      _selectedMachine = rec.machineNo;
-    } else if (provider.machines.isNotEmpty) {
-      _selectedMachine = provider.machines.first.machineNo;
-    } else {
-      _selectedMachine = 'M-01';
-    }
-
     // Select Account (Category / Khata) & Shift — preserve last entry defaults
     if (rec != null) {
       _selectedAccount = rec.accountName;
@@ -111,6 +102,24 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         _selectedAccount = provider.accounts.first.name;
       } else {
         _selectedAccount = '250 Area';
+      }
+    }
+
+    // Select Machine (filtered for Khata, with Default Operator auto-fill if set)
+    if (rec != null) {
+      _selectedMachine = rec.machineNo;
+    } else {
+      final khataMachines = provider.getMachinesForAccount(_selectedAccount);
+      if (khataMachines.isNotEmpty) {
+        final firstM = khataMachines.first;
+        _selectedMachine = firstM.machineNo;
+        _headsController.text = firstM.headCapacity.toString();
+        if (firstM.defaultOperator.isNotEmpty) {
+          _selectedOperator = firstM.defaultOperator;
+          _operatorController.text = firstM.defaultOperator;
+        }
+      } else {
+        _selectedMachine = 'M-01';
       }
     }
 
@@ -252,7 +261,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
 
     if (addNext && !isEdit) {
       final currentMachine = _selectedMachine!;
-      final machinesList = provider.machines;
+      final machinesList = provider.getMachinesForAccount(_selectedAccount);
       final currIdx = machinesList.indexWhere((m) => m.machineNo == currentMachine);
       final nextMachineObj = (currIdx != -1 && currIdx + 1 < machinesList.length)
           ? machinesList[currIdx + 1]
@@ -268,11 +277,14 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         if (nextMachineObj != null) {
           _selectedMachine = nextMachineObj.machineNo;
           _headsController.text = nextMachineObj.headCapacity.toString();
-          final prevOpRec = provider.allRecords.where((r) =>
-              r.machineNo == nextMachineObj.machineNo &&
-              r.shift.toLowerCase() == _selectedShift.toLowerCase() &&
-              r.operatorName.trim().isNotEmpty).firstOrNull;
-          final nextOp = prevOpRec?.operatorName.trim() ?? '';
+          String nextOp = nextMachineObj.defaultOperator.trim();
+          if (nextOp.isEmpty) {
+            final prevOpRec = provider.allRecords.where((r) =>
+                r.machineNo == nextMachineObj.machineNo &&
+                r.shift.toLowerCase() == _selectedShift.toLowerCase() &&
+                r.operatorName.trim().isNotEmpty).firstOrNull;
+            nextOp = prevOpRec?.operatorName.trim() ?? '';
+          }
           _selectedOperator = nextOp;
           _operatorController.text = nextOp;
         } else {
@@ -520,7 +532,23 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                     return list;
                                   }(),
                                   onChanged: (val) {
-                                    if (val != null) setState(() => _selectedAccount = val);
+                                    if (val != null) {
+                                      setState(() {
+                                        _selectedAccount = val;
+                                        if (!isEdit) {
+                                          final khataMachines = provider.getMachinesForAccount(val);
+                                          if (khataMachines.isNotEmpty) {
+                                            final matched = khataMachines.where((m) => m.machineNo == _selectedMachine).firstOrNull ?? khataMachines.first;
+                                            _selectedMachine = matched.machineNo;
+                                            _headsController.text = matched.headCapacity.toString();
+                                            if (matched.defaultOperator.isNotEmpty) {
+                                              _selectedOperator = matched.defaultOperator;
+                                              _operatorController.text = matched.defaultOperator;
+                                            }
+                                          }
+                                        }
+                                      });
+                                    }
                                   },
                                 ),
                               ],
@@ -689,51 +717,64 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         }
                                         return KeyEventResult.ignored;
                                       },
-                                      child: DropdownButtonFormField<String>(
-                                        focusNode: _machineFocus,
-                                        autofocus: !isEdit,
-                                        initialValue: provider.machines.any((m) => m.machineNo == _selectedMachine)
-                                            ? _selectedMachine
-                                            : (provider.machines.isNotEmpty ? provider.machines.first.machineNo : null),
-                                      dropdownColor: AppTheme.cardBg(context),
-                                      isExpanded: true,
-                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w600),
-                                      decoration: InputDecoration(
-                                        isDense: true,
-                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                                        filled: true,
-                                        fillColor: inputFill,
-                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
-                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
-                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
-                                      ),
-                                      items: () {
-                                        final list = provider.machines.map((m) {
-                                          return DropdownMenuItem(
-                                            value: m.machineNo,
-                                            child: Text(m.machineNo, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.textPrimary(context))),
+                                      child: Builder(
+                                        builder: (context) {
+                                          final khataMachines = provider.getMachinesForAccount(_selectedAccount);
+                                          return DropdownButtonFormField<String>(
+                                            focusNode: _machineFocus,
+                                            autofocus: !isEdit,
+                                            initialValue: khataMachines.any((m) => m.machineNo == _selectedMachine)
+                                                ? _selectedMachine
+                                                : (khataMachines.isNotEmpty ? khataMachines.first.machineNo : null),
+                                            dropdownColor: AppTheme.cardBg(context),
+                                            isExpanded: true,
+                                            style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w600),
+                                            decoration: InputDecoration(
+                                              isDense: true,
+                                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                              filled: true,
+                                              fillColor: inputFill,
+                                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                            ),
+                                            items: () {
+                                              final seen = <String>{};
+                                              final list = <DropdownMenuItem<String>>[];
+                                              for (final m in khataMachines) {
+                                                if (seen.add(m.machineNo)) {
+                                                  list.add(DropdownMenuItem(
+                                                    value: m.machineNo,
+                                                    child: Text(m.machineNo, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.textPrimary(context))),
+                                                  ));
+                                                }
+                                              }
+                                              if (_selectedMachine != null && !seen.contains(_selectedMachine)) {
+                                                list.add(DropdownMenuItem(
+                                                  value: _selectedMachine,
+                                                  child: Text(_selectedMachine!, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.dangerRed)),
+                                                ));
+                                              }
+                                              return list;
+                                            }(),
+                                            onChanged: (val) {
+                                              if (val != null) {
+                                                setState(() => _selectedMachine = val);
+                                                if (!isEdit) {
+                                                  final matched = khataMachines.where((m) => m.machineNo == val).firstOrNull;
+                                                  if (matched != null) {
+                                                    _headsController.text = matched.headCapacity.toString();
+                                                    if (matched.defaultOperator.isNotEmpty) {
+                                                      _selectedOperator = matched.defaultOperator;
+                                                      _operatorController.text = matched.defaultOperator;
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            validator: (val) => val == null ? 'Select' : null,
                                           );
-                                        }).toList();
-                                        if (_selectedMachine != null && !provider.machines.any((m) => m.machineNo == _selectedMachine)) {
-                                          list.add(DropdownMenuItem(
-                                            value: _selectedMachine,
-                                            child: Text(_selectedMachine!, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.dangerRed)),
-                                          ));
-                                        }
-                                        return list;
-                                      }(),
-                                      onChanged: (val) {
-                                        if (val != null) {
-                                          setState(() => _selectedMachine = val);
-                                          if (!isEdit) {
-                                            final matched = provider.machines.where((m) => m.machineNo == val).firstOrNull;
-                                            if (matched != null) {
-                                              _headsController.text = matched.headCapacity.toString();
-                                            }
-                                          }
-                                        }
-                                      },
-                                      validator: (val) => val == null ? 'Select' : null,
+                                        },
                                       ),
                                     ),
                                   ],
@@ -754,7 +795,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       focusNode: _operatorFocus,
                                       optionsBuilder: (TextEditingValue textEditingValue) {
                                         final allOps = <String>{
-                                          ...provider.operatorEmployees.map((e) => e.name),
+                                          ...provider.operatorsForAccount(_selectedAccount).map((e) => e.name),
                                           if (_selectedOperator.isNotEmpty) _selectedOperator,
                                         }.toList()..sort();
                                         final q = textEditingValue.text.trim().toLowerCase();

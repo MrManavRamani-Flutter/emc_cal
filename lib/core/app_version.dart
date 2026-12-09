@@ -2,12 +2,22 @@
 class AppVersion {
   AppVersion._();
 
-  static const String version = '1.2.0';
-  static const String buildNumber = '10';
+  static const String version = '1.2.1';
+  static const String buildNumber = '11';
   static const String display = 'v$version (Build $buildNumber)';
   static const String desktopLabel = '$version • Build $buildNumber (Release Desktop)';
 
   static const List<ReleaseNoteItem> releaseHistory = [
+    ReleaseNoteItem(
+      version: 'v1.2.1 (Build 11)',
+      date: '09-12-2026',
+      highlights: [
+        'Employee Khata Access Checkboxes: Operators/Karigars/Masters can be assigned to specific Khatas (or All Khatas by default for legacy compatibility), filtering operator lists in Production Entry and Batch Matrix.',
+        'Khata-Wise Machine Master: Machines now support optional Khata/Department and optional Default Operator assignment, with UNIQUE(machine_no, account_name) SQLite migration and automatic M-01..M-08 setup across all 3 Khatas.',
+        'Production & Batch Matrix auto-filter machines & operators by selected Khata and auto-fill Default Operator when assigned.',
+        '100% backward-compatible SQLite migration, JSON backup/export, and old-backup restore/merge.',
+      ],
+    ),
     ReleaseNoteItem(
       version: 'v1.2.0 (Build 10)',
       date: '07-12-2026',

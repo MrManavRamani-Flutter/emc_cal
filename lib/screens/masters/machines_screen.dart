@@ -19,6 +19,7 @@ class MachinesScreen extends StatefulWidget {
 class _MachinesScreenState extends State<MachinesScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   String _searchFilter = '';
+  String _selectedAccountFilter = 'All Khatas';
   int _sortColumnIndex = 1;
   bool _sortAscending = true;
 
@@ -36,6 +37,8 @@ class _MachinesScreenState extends State<MachinesScreen> {
       text: machine != null ? machine.headCapacity.toString() : '12',
     );
     bool isActive = machine?.isActive ?? true;
+    String selectedAccount = machine?.accountName ?? (_selectedAccountFilter != 'All Khatas' ? _selectedAccountFilter : '');
+    String selectedOperator = machine?.defaultOperator ?? '';
 
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -47,10 +50,14 @@ class _MachinesScreenState extends State<MachinesScreen> {
             final machineNo = noCtrl.text.trim().toUpperCase();
             final heads = int.tryParse(headsCtrl.text.trim()) ?? 12;
             final duplicate = provider.machines.any(
-              (m) => m.machineNo.toUpperCase() == machineNo && m.id != machine?.id,
+              (m) =>
+                  m.machineNo.toUpperCase() == machineNo &&
+                  m.accountName.trim().toLowerCase() == selectedAccount.trim().toLowerCase() &&
+                  m.id != machine?.id,
             );
             if (duplicate) {
-              AppSnackBar.showError(ctx, message: 'Machine No. "$machineNo" already exists!');
+              final scope = selectedAccount.isEmpty ? 'All Khatas' : selectedAccount;
+              AppSnackBar.showError(ctx, message: 'Machine No. "$machineNo" already exists in $scope!');
               return;
             }
             try {
@@ -60,6 +67,8 @@ class _MachinesScreenState extends State<MachinesScreen> {
                   name: nameCtrl.text.trim(),
                   headCapacity: heads,
                   isActive: isActive,
+                  accountName: selectedAccount,
+                  defaultOperator: selectedOperator,
                 ));
               } else {
                 await provider.updateMachine(machine.copyWith(
@@ -67,6 +76,8 @@ class _MachinesScreenState extends State<MachinesScreen> {
                   name: nameCtrl.text.trim(),
                   headCapacity: heads,
                   isActive: isActive,
+                  accountName: selectedAccount,
+                  defaultOperator: selectedOperator,
                 ));
               }
               if (ctx.mounted) Navigator.pop(ctx);
@@ -148,6 +159,65 @@ class _MachinesScreenState extends State<MachinesScreen> {
                       validator: ProductionProvider.validateHeads,
                     ),
                     const SizedBox(height: 14),
+                    Builder(
+                      builder: (bCtx) {
+                        final prov = bCtx.watch<ProductionProvider>();
+                        final accNames = <String>{
+                          '',
+                          ...prov.accounts.map((a) => a.name),
+                          if (selectedAccount.isNotEmpty) selectedAccount,
+                        }.toList();
+                        final ops = (selectedAccount.isEmpty
+                                ? prov.operatorEmployees
+                                : prov.operatorsForAccount(selectedAccount))
+                            .map((e) => e.name)
+                            .toList();
+                        final opOptions = <String>{
+                          '',
+                          ...ops,
+                          if (selectedOperator.isNotEmpty) selectedOperator,
+                        }.toList();
+
+                        return Column(
+                          children: [
+                            DropdownButtonFormField<String>(
+                              isExpanded: true,
+                              initialValue: accNames.contains(selectedAccount) ? selectedAccount : '',
+                              decoration: const InputDecoration(
+                                labelText: 'Khata / Department (Optional)',
+                              ),
+                              items: accNames
+                                  .map((a) => DropdownMenuItem(
+                                        value: a,
+                                        child: Text(a.isEmpty ? 'All Khatas (Shared)' : a),
+                                      ))
+                                  .toList(),
+                              onChanged: (val) {
+                                if (val != null) setDialogState(() => selectedAccount = val);
+                              },
+                            ),
+                            const SizedBox(height: 14),
+                            DropdownButtonFormField<String>(
+                              isExpanded: true,
+                              initialValue: opOptions.contains(selectedOperator) ? selectedOperator : '',
+                              decoration: const InputDecoration(
+                                labelText: 'Default Operator / Karigar (Optional)',
+                              ),
+                              items: opOptions
+                                  .map((op) => DropdownMenuItem(
+                                        value: op,
+                                        child: Text(op.isEmpty ? '— Optional (None) —' : op),
+                                      ))
+                                  .toList(),
+                              onChanged: (val) {
+                                if (val != null) setDialogState(() => selectedOperator = val);
+                              },
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 14),
                     AppSwitchCard(
                       titleText: 'Active Status',
                       subtitleText: 'Enable or disable this machine in production entries',
@@ -199,9 +269,16 @@ class _MachinesScreenState extends State<MachinesScreen> {
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
 
     final machines = provider.machines.where((m) {
+      if (_selectedAccountFilter != 'All Khatas') {
+        if (m.accountName.trim().toLowerCase() != _selectedAccountFilter.trim().toLowerCase()) {
+          return false;
+        }
+      }
       if (_searchFilter.isEmpty) return true;
       return m.machineNo.toLowerCase().contains(_searchFilter) ||
-          m.name.toLowerCase().contains(_searchFilter);
+          m.name.toLowerCase().contains(_searchFilter) ||
+          m.accountName.toLowerCase().contains(_searchFilter) ||
+          m.defaultOperator.toLowerCase().contains(_searchFilter);
     }).toList();
 
     machines.sort((a, b) {
@@ -246,10 +323,59 @@ class _MachinesScreenState extends State<MachinesScreen> {
             Row(
               children: [
                 Text(
-                  'Machines',
+                  'Machines (${machines.length})',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                 ),
                 const Spacer(),
+                Container(
+                  height: 40,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                    border: Border.all(color: AppTheme.border(context)),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: <String>{
+                        'All Khatas',
+                        ...provider.accounts.map((a) => a.name),
+                      }.contains(_selectedAccountFilter)
+                          ? _selectedAccountFilter
+                          : 'All Khatas',
+                      dropdownColor: AppTheme.cardBg(context),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                      items: [
+                        const DropdownMenuItem(value: 'All Khatas', child: Text('All Khatas')),
+                        ...provider.accounts.map((a) => DropdownMenuItem(value: a.name, child: Text(a.name))),
+                      ],
+                      onChanged: (val) {
+                        if (val != null) setState(() => _selectedAccountFilter = val);
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final added = await provider.seedKhataMachinesForAllAccounts();
+                    if (context.mounted) {
+                      AppSnackBar.showSuccess(
+                        context,
+                        message: added > 0
+                            ? 'Created $added Khata-wise machines (M-01..M-08)!'
+                            : 'All Khatas already have M-01..M-08 machines.',
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.auto_awesome_motion_rounded, size: 16),
+                  label: const Text('Setup M-01..08'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+                const SizedBox(width: 10),
                 SizedBox(
                   width: 240,
                   height: 40,
@@ -345,6 +471,12 @@ class _MachinesScreenState extends State<MachinesScreen> {
                                   }),
                                 ),
                                 DataColumn(
+                                  label: Text('Khata / Dept', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                ),
+                                DataColumn(
+                                  label: Text('Default Operator', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                ),
+                                DataColumn(
                                   numeric: true,
                                   label: Text('Total Heads', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
                                   onSort: (idx, asc) => setState(() {
@@ -368,6 +500,14 @@ class _MachinesScreenState extends State<MachinesScreen> {
                                 DataCell(Text('${idx + 1}', style: TextStyle(color: AppTheme.textSecondary(context)))),
                                 DataCell(Text(m.machineNo, style: TextStyle(fontWeight: FontWeight.bold, color: accent))),
                                 DataCell(Text(m.name, style: TextStyle(fontWeight: FontWeight.w500, color: AppTheme.textPrimary(context)))),
+                                DataCell(Text(
+                                  m.accountName.isEmpty ? 'All Khatas' : m.accountName,
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accent),
+                                )),
+                                DataCell(Text(
+                                  m.defaultOperator.isEmpty ? '—' : m.defaultOperator,
+                                  style: TextStyle(color: m.defaultOperator.isEmpty ? AppTheme.textMuted(context) : AppTheme.textPrimary(context)),
+                                )),
                                 DataCell(Text('${m.headCapacity}', style: TextStyle(color: AppTheme.textPrimary(context)))),
                                 DataCell(
                                   Container(

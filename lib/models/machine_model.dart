@@ -5,6 +5,8 @@ class MachineModel {
   final int headCapacity;
   final bool isActive;
   final String notes;
+  final String accountName; // Optional Khata/Department ('400 Area', '250 Area', 'Beads', or '' for All)
+  final String defaultOperator; // Optional default operator assigned to this machine
 
   MachineModel({
     this.id,
@@ -13,6 +15,8 @@ class MachineModel {
     required this.headCapacity,
     this.isActive = true,
     this.notes = '',
+    this.accountName = '',
+    this.defaultOperator = '',
   });
 
   MachineModel copyWith({
@@ -22,6 +26,8 @@ class MachineModel {
     int? headCapacity,
     bool? isActive,
     String? notes,
+    String? accountName,
+    String? defaultOperator,
   }) {
     return MachineModel(
       id: id ?? this.id,
@@ -30,6 +36,8 @@ class MachineModel {
       headCapacity: headCapacity ?? this.headCapacity,
       isActive: isActive ?? this.isActive,
       notes: notes ?? this.notes,
+      accountName: accountName ?? this.accountName,
+      defaultOperator: defaultOperator ?? this.defaultOperator,
     );
   }
 
@@ -41,6 +49,8 @@ class MachineModel {
       'head_capacity': headCapacity,
       'is_active': isActive ? 1 : 0,
       'notes': notes,
+      'account_name': accountName,
+      'default_operator': defaultOperator,
     };
   }
 
@@ -52,6 +62,8 @@ class MachineModel {
       headCapacity: (map['head_capacity'] as num?)?.toInt() ?? 12,
       isActive: (map['is_active'] as int? ?? 1) == 1,
       notes: map['notes'] as String? ?? '',
+      accountName: (map['account_name'] as String? ?? '').trim(),
+      defaultOperator: (map['default_operator'] as String? ?? '').trim(),
     );
   }
 }
