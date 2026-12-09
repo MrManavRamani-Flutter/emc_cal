@@ -22,6 +22,7 @@ import 'production/production_entry_screen.dart';
 import 'masters/rates_heads_screen.dart';
 import 'recycle_bin/recycle_bin_screen.dart';
 import 'settings/settings_screen.dart';
+import '../widgets/app_snack_bar.dart';
 import '../widgets/app_svg_icon.dart';
 import '../widgets/embroidery_machine_art.dart';
 
@@ -120,11 +121,18 @@ class _MainLayoutState extends State<MainLayout> {
 
   // Top Header Bar
   Widget _buildTopHeader(BuildContext context, ProductionProvider provider) {
-    final todayStr = DateFormat('dd MMM yyyy').format(DateTime.now());
+    final now = DateTime.now();
+    final todayStr = DateFormat('dd MMM yyyy').format(now);
+    final activeMachines = provider.machines.where((m) => m.isActive).length;
     final totalMachines = provider.machines.length;
-    final operatorName = provider.settings.operatorName;
+    final machineLabel = activeMachines == totalMachines ? '$activeMachines' : '$activeMachines / $totalMachines';
+    final operatorName = provider.settings.operatorName.trim().isEmpty ? 'Single User' : provider.settings.operatorName.trim();
     final isDark = provider.settings.isDarkMode;
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
+
+    final todayRecords = provider.allRecords.where((r) => r.date.year == now.year && r.date.month == now.month && r.date.day == now.day).toList();
+    final todayStitches = todayRecords.fold<int>(0, (s, r) => s + r.totalStitch);
+    final todayAmount = todayRecords.fold<double>(0.0, (s, r) => s + r.finalAmount);
 
     return Container(
       height: 72,
@@ -224,7 +232,7 @@ class _MainLayoutState extends State<MainLayout> {
 
               const SizedBox(width: 12),
 
-              // Right Header Widgets with Custom SVG Icons
+              // Right Header Widgets with Interactive Actions
               if (isWide) ...[
                 _headerChip(
                   context: context,
@@ -232,16 +240,20 @@ class _MainLayoutState extends State<MainLayout> {
                   title: AppStrings.get('today', provider.settings.appLanguage),
                   subtitle: todayStr,
                   iconColor: accent,
+                  tooltip: 'Today: ${todayRecords.length} batches • ${NumberFormat('#,##,##0').format(todayStitches)} st • Click for Today Summary',
+                  onTap: () => _showTodaySummaryDialog(context, provider, todayStr, todayRecords.length, todayStitches, todayAmount),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 10),
                 _headerChip(
                   context: context,
                   icon: AppSvgIcon.machines(size: 16, color: AppTheme.purpleAccent),
                   title: AppStrings.get('activeMachines', provider.settings.appLanguage),
-                  subtitle: '$totalMachines',
+                  subtitle: machineLabel,
                   iconColor: AppTheme.purpleAccent,
+                  tooltip: 'Click to open Machines Master ($activeMachines active of $totalMachines)',
+                  onTap: () => provider.setActiveNavIndex(2),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 10),
               ],
 
               if (isMedium) ...[
@@ -251,6 +263,8 @@ class _MainLayoutState extends State<MainLayout> {
                   title: AppStrings.get('operator', provider.settings.appLanguage),
                   subtitle: operatorName,
                   iconColor: AppTheme.successGreenDark,
+                  tooltip: 'Click to switch active user / operator',
+                  onTap: () => _showSwitchOperatorDialog(context, provider),
                 ),
                 const SizedBox(width: 12),
               ],
@@ -289,37 +303,215 @@ class _MainLayoutState extends State<MainLayout> {
     required String title,
     required String subtitle,
     required Color iconColor,
+    String? tooltip,
+    VoidCallback? onTap,
   }) {
     final isDark = AppTheme.isDark(context);
 
-    return Row(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(7.5),
-          decoration: BoxDecoration(
-            color: iconColor.withValues(alpha: isDark ? 0.2 : 0.1),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: icon,
-        ),
-        const SizedBox(width: 9),
-        Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: TextStyle(fontSize: 10, color: AppTheme.textMuted(context))),
-            Text(
-              subtitle,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.textPrimary(context),
-              ),
+    final content = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E293B).withValues(alpha: 0.55) : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.border(context)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(6.5),
+            decoration: BoxDecoration(
+              color: iconColor.withValues(alpha: isDark ? 0.2 : 0.1),
+              borderRadius: BorderRadius.circular(8),
             ),
+            child: icon,
+          ),
+          const SizedBox(width: 9),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: TextStyle(fontSize: 10, color: AppTheme.textMuted(context))),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.textPrimary(context),
+                    ),
+                  ),
+                  if (onTap != null) ...[
+                    const SizedBox(width: 4),
+                    Icon(Icons.open_in_new_rounded, size: 11, color: AppTheme.textMuted(context)),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    if (onTap == null) return content;
+    return Tooltip(
+      message: tooltip ?? title,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: content,
+      ),
+    );
+  }
+
+  Future<void> _showTodaySummaryDialog(
+    BuildContext context,
+    ProductionProvider provider,
+    String todayStr,
+    int batchCount,
+    int totalStitches,
+    double totalAmount,
+  ) async {
+    final now = DateTime.now();
+    final todayExpenses = provider.expenses
+        .where((e) => e.date.year == now.year && e.date.month == now.month && e.date.day == now.day)
+        .fold<double>(0.0, (s, e) => s + e.amount);
+    final currency = provider.settings.currencySymbol;
+    final fmtAmt = NumberFormat('#,##,##0.00');
+    final fmtNum = NumberFormat('#,##,##0');
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        title: Row(
+          children: [
+            const Icon(Icons.today_rounded, color: Color(0xFF3B82F6)),
+            const SizedBox(width: 8),
+            Text("Today's Snapshot — $todayStr", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           ],
         ),
-      ],
+        content: SizedBox(
+          width: 380,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _snapshotRow('Production Batches', '$batchCount'),
+              _snapshotRow('Total Stitches', '${fmtNum.format(totalStitches)} st'),
+              _snapshotRow('Production Value', '$currency${fmtAmt.format(totalAmount)}', valueColor: const Color(0xFF10B981)),
+              _snapshotRow('Today Expenses', '$currency${fmtAmt.format(todayExpenses)}', valueColor: const Color(0xFFF59E0B)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Close')),
+          OutlinedButton.icon(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              provider.setActiveNavIndex(16);
+            },
+            icon: const Icon(Icons.trending_up_rounded, size: 16),
+            label: const Text('Profit & Loss'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              provider.setActiveNavIndex(1);
+            },
+            icon: const Icon(Icons.precision_manufacturing_outlined, size: 16),
+            label: const Text('Open Production'),
+          ),
+        ],
+      ),
     );
+  }
+
+  Widget _snapshotRow(String label, String value, {Color? valueColor}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+          Text(value, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: valueColor)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showSwitchOperatorDialog(BuildContext context, ProductionProvider provider) async {
+    final ctrl = TextEditingController(text: provider.settings.operatorName);
+    final staffNames = <String>{
+      'Single User',
+      ...provider.employees.where((e) => e.isActive).map((e) => e.name),
+    }.toList();
+
+    final savedName = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        title: const Row(
+          children: [
+            Icon(Icons.person_outline_rounded, color: Color(0xFF10B981)),
+            SizedBox(width: 8),
+            Text('Switch Active User / Operator', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: SizedBox(
+          width: 400,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: ctrl,
+                decoration: const InputDecoration(
+                  labelText: 'Active User / Operator Name',
+                  hintText: 'e.g. Manav, Admin, Rajubhai',
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text('Quick Select:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: staffNames.take(12).map((name) {
+                  return ActionChip(
+                    label: Text(name, style: const TextStyle(fontSize: 11.5)),
+                    onPressed: () => ctrl.text = name,
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+          OutlinedButton(
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              provider.setActiveNavIndex(12);
+            },
+            child: const Text('Manage Employees'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
+            child: const Text('Apply'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+
+    if (savedName != null && savedName.isNotEmpty) {
+      await provider.saveSettings(provider.settings.copyWith(operatorName: savedName));
+      if (context.mounted) {
+        AppSnackBar.showSuccess(context, message: 'Active operator switched to $savedName');
+      }
+    }
   }
 
   // Left Sidebar
