@@ -2,12 +2,22 @@
 class AppVersion {
   AppVersion._();
 
-  static const String version = '1.2.1';
-  static const String buildNumber = '11';
+  static const String version = '1.2.2';
+  static const String buildNumber = '12';
   static const String display = 'v$version (Build $buildNumber)';
   static const String desktopLabel = '$version • Build $buildNumber (Release Desktop)';
 
   static const List<ReleaseNoteItem> releaseHistory = [
+    ReleaseNoteItem(
+      version: 'v1.2.2 (Build 12)',
+      date: '09-12-2026',
+      highlights: [
+        'Separate Khata-wise Machine Tables: Machines screen now displays dedicated tables per Khata (250 Area, 400 Area, Beads) with full-page scroll and section-level Add buttons.',
+        'Employee Khata-wise Machine Assignment: When selecting Khata(s) for an Operator/Karigar, machines for those Khatas appear automatically so multiple operators can be assigned to the same machine from one place.',
+        'Prioritized & Non-Blocking Data Entry: Production Entry & Batch Matrix list machine-assigned operators first while keeping all Khata operators selectable so data entry never blocks.',
+        'Added ISSUES_AND_REGRESSION_GUARD.md & automated regression_guard_test.dart to ensure solved issues never return.',
+      ],
+    ),
     ReleaseNoteItem(
       version: 'v1.2.1 (Build 11)',
       date: '09-12-2026',
