@@ -61,7 +61,7 @@ jobs:
         run: flutter analyze --no-fatal-infos
 
       - name: Run Automated Test Suite
-        run: flutter test
+        run: flutter test -j 1
 
       - name: Build Windows Release
         run: flutter build windows --release --build-name=${{ steps.meta.outputs.version }} --build-number=${{ steps.meta.outputs.build_number }}

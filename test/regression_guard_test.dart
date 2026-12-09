@@ -6,6 +6,8 @@ import 'package:emb_cal/models/employee_model.dart';
 import 'package:emb_cal/models/machine_model.dart';
 import 'package:emb_cal/models/production_record.dart';
 import 'package:emb_cal/models/settings_model.dart';
+import 'package:emb_cal/providers/production_provider.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Regression guard suite locking down solved bugs so they cannot silently return.
 void main() {
@@ -243,6 +245,42 @@ void main() {
       final excelDn = ExcelExporter.generateDayNightComparisonExcel(records: [restoredMeter, restoredPcs]);
       expect(excelDn, isNotNull);
       expect(excelDn, isNotEmpty);
+    });
+
+    test('Guard 7: Show All (rowsPerPage=-1) preserves all filtered rows & latestRecordForDesign returns latest design rate', () async {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+      final provider = ProductionProvider();
+      await provider.init();
+
+      // Add 7 records across 2 designs
+      for (int i = 1; i <= 7; i++) {
+        await provider.addRecord(
+          date: DateTime(2026, 12, i),
+          designNo: i == 7 ? 'D012' : 'D099',
+          machineNo: 'M-01',
+          totalStitch: 320000,
+          rate: i == 7 ? 0.75 : 1.10,
+          heads: 12,
+          accountName: '400 Area',
+        );
+      }
+
+      // Select Show All (-1) + filter by Khata 400 Area & Search D099
+      provider.setRowsPerPage(-1);
+      expect(provider.rowsPerPage, -1);
+      expect(provider.totalPages, 1);
+
+      provider.setSelectedAccountFilter('400 Area');
+      provider.setSearchQuery('D099');
+      expect(provider.paginatedRecords.length, 6);
+      expect(provider.paginatedRecords.every((r) => r.designNo == 'D099'), isTrue);
+
+      provider.clearFilters();
+      final d012Match = provider.latestRecordForDesign('d012', accountName: '400 Area');
+      expect(d012Match, isNotNull);
+      expect(d012Match!.rate, 0.75);
+      expect(provider.latestRecordForDesign('OFF'), isNull);
     });
   });
 }

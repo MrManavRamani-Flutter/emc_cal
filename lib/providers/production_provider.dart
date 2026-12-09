@@ -707,9 +707,60 @@ class ProductionProvider extends ChangeNotifier {
   }
 
   void setRowsPerPage(int count) {
-    _rowsPerPage = count.clamp(5, 100);
+    _rowsPerPage = count <= 0 ? -1 : count.clamp(5, 500);
     _currentPage = 1;
     notifyListeners();
+  }
+
+  /// Finds the most recent production record for [designNo] (with rate > 0),
+  /// prioritizing the same [accountName] if provided, and ignoring placeholder codes.
+  ProductionRecord? latestRecordForDesign(String designNo, {String? accountName}) {
+    final q = designNo.trim().toUpperCase();
+    if (q.isEmpty || q == 'OFF' || q == 'BANDH' || q == 'MTR' || q == 'PCS') {
+      return null;
+    }
+    final matches = _records
+        .where((r) => r.designNo.trim().toUpperCase() == q && r.rate > 0)
+        .toList();
+    if (matches.isEmpty) return null;
+
+    matches.sort((a, b) {
+      final dCmp = b.date.compareTo(a.date);
+      if (dCmp != 0) return dCmp;
+      return (b.id ?? 0).compareTo(a.id ?? 0);
+    });
+
+    if (accountName != null && accountName.trim().isNotEmpty && accountName != 'All Accounts') {
+      final accNorm = accountName.trim().toLowerCase();
+      final sameAcc = matches.where((r) => r.accountName.trim().toLowerCase() == accNorm).firstOrNull;
+      if (sameAcc != null) return sameAcc;
+    }
+    return matches.first;
+  }
+
+  /// Returns distinct previously entered Design Nos (with latest record) for autocomplete.
+  List<ProductionRecord> designSuggestions({String? accountName}) {
+    final Map<String, ProductionRecord> bestByDesign = {};
+    final sorted = List<ProductionRecord>.from(_records)
+      ..sort((a, b) {
+        final dCmp = b.date.compareTo(a.date);
+        if (dCmp != 0) return dCmp;
+        return (b.id ?? 0).compareTo(a.id ?? 0);
+      });
+    final accNorm = (accountName ?? '').trim().toLowerCase();
+    for (final r in sorted) {
+      final key = r.designNo.trim().toUpperCase();
+      if (key.isEmpty || key == 'OFF' || key == 'BANDH' || key == 'MTR' || key == 'PCS') continue;
+      if (!bestByDesign.containsKey(key)) {
+        bestByDesign[key] = r;
+      } else if (accNorm.isNotEmpty &&
+          bestByDesign[key]!.accountName.trim().toLowerCase() != accNorm &&
+          r.accountName.trim().toLowerCase() == accNorm &&
+          r.rate > 0) {
+        bestByDesign[key] = r;
+      }
+    }
+    return bestByDesign.values.toList();
   }
 
   // Filtered Records List
@@ -1628,6 +1679,7 @@ class ProductionProvider extends ChangeNotifier {
   /// Silently writes one daily JSON backup to AppDocuments/OM_MAVTAR_Backups
   /// and keeps the latest 30 daily backups.
   Future<void> _runAutoDailyBackup() async {
+    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
     if (_records.isEmpty && _materials.isEmpty) return;
     try {
       final docsDir = await getApplicationDocumentsDirectory();

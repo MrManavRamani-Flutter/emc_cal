@@ -1070,11 +1070,15 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppTheme.border(context)),
       ),
-      child: Wrap(
-        spacing: 12,
-        runSpacing: 10,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Expanded(
+            child: Wrap(
+              spacing: 12,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
           // 1. Search Field (Always present, customized hint per tab)
           ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 260, maxWidth: 360),
@@ -1201,9 +1205,12 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               ),
             ),
           ],
-
-          // 7. Reset Filters Pill Button (Visible when filters are active on current tab)
-          if (hasActiveFilter)
+            ],
+          ),
+          ),
+          // 7. Reset Filters Button (Fixed Top-Right when filters are active on current tab)
+          if (hasActiveFilter) ...[
+            const SizedBox(width: 10),
             ActionChip(
               avatar: const Icon(Icons.filter_alt_off_rounded, size: 15, color: Colors.white),
               label: Text(AppStrings.t(provider.settings.appLanguage, en: 'Reset Filters', gu: 'ફિલ્ટર ક્લીયર', hi: 'फ़िल्टर साफ़ करें'), style: const TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.bold)),
@@ -1217,6 +1224,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 });
               },
             ),
+          ],
         ],
       ),
     );

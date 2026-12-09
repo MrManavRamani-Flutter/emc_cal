@@ -412,6 +412,29 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                         backgroundColor: isDark ? const Color(0xFF78350F).withValues(alpha: 0.4) : const Color(0xFFFFFBEB),
                       ),
                     ),
+                    // Clear Filters Button (Fixed Top-Right when any filter active)
+                    if (provider.selectedEmployeeRoleFilter != 'ALL ROLES' ||
+                        provider.employeeSearchQuery.trim().isNotEmpty ||
+                        provider.employeeActiveOnlyFilter)
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          _searchController.clear();
+                          provider.setEmployeeSearchQuery('');
+                          provider.setEmployeeRoleFilter('ALL ROLES');
+                          provider.setEmployeeActiveOnlyFilter(false);
+                        },
+                        icon: const Icon(Icons.filter_alt_off_rounded, size: 15, color: Color(0xFFDC2626)),
+                        label: Text(
+                          AppStrings.t(lang, en: 'Clear Filters', gu: 'ફિલ્ટર સાફ કરો', hi: 'फ़िल्टर साफ़ करें'),
+                          style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFDC2626), fontSize: 12.5),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                          side: const BorderSide(color: Color(0xFFFCA5A5)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          backgroundColor: isDark ? const Color(0xFF450A0A).withValues(alpha: 0.4) : const Color(0xFFFEF2F2),
+                        ),
+                      ),
                     // Add Employee Button
                     ElevatedButton.icon(
                       onPressed: () => _openAddEmployeeDialog(),

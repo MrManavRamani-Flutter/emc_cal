@@ -445,7 +445,27 @@ class _MachinesScreenState extends State<MachinesScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 14),
+                if (_selectedAccountFilter != 'All Khatas' || _searchFilter.isNotEmpty) ...[
+                  const SizedBox(width: 10),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      _searchCtrl.clear();
+                      setState(() {
+                        _selectedAccountFilter = 'All Khatas';
+                        _searchFilter = '';
+                      });
+                    },
+                    icon: const Icon(Icons.filter_alt_off_rounded, size: 15, color: AppTheme.dangerRedDark),
+                    label: const Text('Clear Filters', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.dangerRedDark)),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                      side: const BorderSide(color: Color(0xFFFCA5A5)),
+                      backgroundColor: isDark ? const Color(0xFF450A0A).withValues(alpha: 0.4) : const Color(0xFFFEF2F2),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 10),
                 ElevatedButton.icon(
                   onPressed: () => _openAddEditMachineDialog(),
                   icon: const Icon(Icons.add, size: 16),

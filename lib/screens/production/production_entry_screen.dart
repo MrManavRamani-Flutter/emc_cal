@@ -352,10 +352,22 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                        // Top Toolbar: + Add Record | Edit | Delete | Khata Filter | Search | Date | View | PDF | Excel
-                        SizedBox(
-                          width: double.infinity,
-                          child: Wrap(
+                        // Top Toolbar: + Add Record | Edit | Delete | Khata Filter | Search | Date | View | PDF | Excel + Fixed Top-Right Clear Filters
+                        Builder(
+                          builder: (context) {
+                            final hasAnyFilter = provider.selectedAccountFilter != 'All Accounts' ||
+                                provider.selectedShiftFilter != 'All' ||
+                                provider.searchQuery.isNotEmpty ||
+                                provider.fromDate != null ||
+                                _filterDate != null ||
+                                _isMonthFilter ||
+                                activeMachine != 'All Machines' ||
+                                activeOperator != 'All Operators';
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Wrap(
                             spacing: 8,
                             runSpacing: 8,
                             crossAxisAlignment: WrapCrossAlignment.center,
@@ -821,7 +833,37 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                               ),
                             ),
                           ],
-                          ),
+                                  ),
+                                ),
+                                if (hasAnyFilter) ...[
+                                  const SizedBox(width: 8),
+                                  OutlinedButton.icon(
+                                    onPressed: () {
+                                      _searchCtrl.clear();
+                                      setState(() {
+                                        _filterDate = null;
+                                        _isMonthFilter = false;
+                                        _filterMachine = 'All Machines';
+                                        _filterOperator = 'All Operators';
+                                      });
+                                      provider.clearFilters();
+                                    },
+                                    icon: const Icon(Icons.filter_alt_off_rounded, size: 15, color: AppTheme.dangerRedDark),
+                                    label: const Text(
+                                      'Clear Filters',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.dangerRedDark),
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                                      side: const BorderSide(color: Color(0xFFFCA5A5)),
+                                      backgroundColor: isDark ? const Color(0xFF450A0A).withValues(alpha: 0.4) : const Color(0xFFFEF2F2),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            );
+                          },
                         ),
                         const SizedBox(height: 16),
 

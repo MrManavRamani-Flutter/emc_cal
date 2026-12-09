@@ -58,6 +58,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
   String _selectedOperator = '';
   bool _isBreakdown = false;
   late String _calculationMethod;
+  String? _autoRateHint;
 
   @override
   void initState() {
@@ -309,6 +310,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         _meterController.clear();
         _piecesController.clear();
         _isBreakdown = false;
+        _autoRateHint = null;
         if (nextMachineObj != null) {
           _selectedMachine = nextMachineObj.machineNo;
           _headsController.text = nextMachineObj.headCapacity.toString();
@@ -1101,7 +1103,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                               ),
                               const SizedBox(width: 8),
 
-                              // 5. D.No *
+                              // 5. D.No * (with previous Design No -> Auto-fill Rate & Searchable Dropdown)
                               Expanded(
                                 flex: 8,
                                 child: Column(
@@ -1109,39 +1111,108 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                   children: [
                                     Text('D.No *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
                                     const SizedBox(height: 5),
-                                    TextFormField(
-                                      controller: _designController,
+                                    RawAutocomplete<String>(
+                                      textEditingController: _designController,
                                       focusNode: _designFocus,
-                                      textInputAction: TextInputAction.next,
-                                      onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_timeFocus),
-                                      textCapitalization: TextCapitalization.characters,
-                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
-                                      decoration: InputDecoration(
-                                        isDense: true,
-                                        hintText: 'D012',
-                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                                        filled: true,
-                                        fillColor: inputFill,
-                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
-                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
-                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
-                                      ),
-                                      validator: (val) => _parsedStitch == 0 ? null : ProductionProvider.validateDesignNo(val),
-                                      onChanged: (val) {
-                                        if (isEdit) return;
-                                        final q = val.trim().toUpperCase();
-                                        if (q.isEmpty) return;
-                                        final match = provider.allRecords.where((r) => r.designNo.trim().toUpperCase() == q).firstOrNull;
-                                        if (match != null) {
-                                          setState(() {
-                                            _rateController.text = CalculationEngine.formatRate(match.rate);
-                                            if ((_embTimeController.text.trim().isEmpty || _embTimeController.text.trim() == '00:00') &&
-                                                match.embDesignTime.isNotEmpty &&
-                                                match.embDesignTime != '00:00') {
-                                              _embTimeController.text = match.embDesignTime;
-                                            }
-                                          });
+                                      optionsBuilder: (TextEditingValue textEditingValue) {
+                                        final suggestions = provider.designSuggestions(accountName: _selectedAccount);
+                                        final q = textEditingValue.text.trim().toLowerCase();
+                                        final items = suggestions.map((r) => r.designNo.trim()).toList();
+                                        if (q.isEmpty) return items.take(15);
+                                        return items.where((d) => d.toLowerCase().contains(q)).take(15);
+                                      },
+                                      onSelected: (String selection) {
+                                        if (!isEdit) {
+                                          final match = provider.latestRecordForDesign(selection, accountName: _selectedAccount);
+                                          if (match != null) {
+                                            setState(() {
+                                              _rateController.text = CalculationEngine.formatRate(match.rate);
+                                              _autoRateHint = 'Auto: $currency${CalculationEngine.formatRate(match.rate)}';
+                                              if ((_embTimeController.text.trim().isEmpty || _embTimeController.text.trim() == '00:00') &&
+                                                  match.embDesignTime.isNotEmpty &&
+                                                  match.embDesignTime != '00:00') {
+                                                _embTimeController.text = match.embDesignTime;
+                                              }
+                                            });
+                                          }
                                         }
+                                        FocusScope.of(context).requestFocus(_timeFocus);
+                                      },
+                                      fieldViewBuilder: (ctx, ctrl, focusNode, onFieldSubmitted) {
+                                        return TextFormField(
+                                          controller: ctrl,
+                                          focusNode: focusNode,
+                                          textInputAction: TextInputAction.next,
+                                          onFieldSubmitted: (_) {
+                                            onFieldSubmitted();
+                                            FocusScope.of(context).requestFocus(_timeFocus);
+                                          },
+                                          textCapitalization: TextCapitalization.characters,
+                                          style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                          decoration: InputDecoration(
+                                            isDense: true,
+                                            hintText: 'D012',
+                                            contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                            filled: true,
+                                            fillColor: inputFill,
+                                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                          ),
+                                          validator: (val) => _parsedStitch == 0 ? null : ProductionProvider.validateDesignNo(val),
+                                          onChanged: (val) {
+                                            if (isEdit) return;
+                                            final match = provider.latestRecordForDesign(val, accountName: _selectedAccount);
+                                            if (match != null) {
+                                              setState(() {
+                                                _rateController.text = CalculationEngine.formatRate(match.rate);
+                                                _autoRateHint = 'Auto: $currency${CalculationEngine.formatRate(match.rate)}';
+                                                if ((_embTimeController.text.trim().isEmpty || _embTimeController.text.trim() == '00:00') &&
+                                                    match.embDesignTime.isNotEmpty &&
+                                                    match.embDesignTime != '00:00') {
+                                                  _embTimeController.text = match.embDesignTime;
+                                                }
+                                              });
+                                            } else if (_autoRateHint != null) {
+                                              setState(() => _autoRateHint = null);
+                                            }
+                                          },
+                                        );
+                                      },
+                                      optionsViewBuilder: (ctx, onSelected, options) {
+                                        return Align(
+                                          alignment: Alignment.topLeft,
+                                          child: Material(
+                                            elevation: 6,
+                                            borderRadius: BorderRadius.circular(8),
+                                            color: AppTheme.cardBg(context),
+                                            child: ConstrainedBox(
+                                              constraints: const BoxConstraints(maxHeight: 220, maxWidth: 230),
+                                              child: ListView.separated(
+                                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                                shrinkWrap: true,
+                                                itemCount: options.length,
+                                                separatorBuilder: (_, __) => Divider(height: 1, color: borderColor.withValues(alpha: 0.4)),
+                                                itemBuilder: (context, index) {
+                                                  final opt = options.elementAt(index);
+                                                  final rec = provider.latestRecordForDesign(opt, accountName: _selectedAccount);
+                                                  return ListTile(
+                                                    dense: true,
+                                                    visualDensity: VisualDensity.compact,
+                                                    title: Text(opt, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                                                    trailing: rec != null
+                                                        ? Text(
+                                                            '$currency${CalculationEngine.formatRate(rec.rate)}',
+                                                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.successGreenDark),
+                                                          )
+                                                        : null,
+                                                    onTap: () => onSelected(opt),
+                                                  );
+                                                },
+                                              ),
+                                            ),
+                                          ),
+                                        );
                                       },
                                     ),
                                   ],
@@ -1403,7 +1474,15 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Rate ($currency) *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    Row(
+                                      children: [
+                                        Text('Rate ($currency) *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                        if (_autoRateHint != null) ...[
+                                          const SizedBox(width: 4),
+                                          const Icon(Icons.auto_awesome, size: 11, color: AppTheme.successGreenDark),
+                                        ],
+                                      ],
+                                    ),
                                     const SizedBox(height: 5),
                                     TextFormField(
                                       controller: _rateController,

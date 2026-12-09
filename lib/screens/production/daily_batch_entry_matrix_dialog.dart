@@ -122,10 +122,25 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
     super.dispose();
   }
 
+  void _applyDesignMemoryForRow(String rowKey, String val) {
+    final provider = context.read<ProductionProvider>();
+    final match = provider.latestRecordForDesign(val, accountName: _selectedAccount);
+    if (match != null) {
+      _rateControllers[rowKey]?.text = CalculationEngine.formatRate(match.rate);
+      if ((_embTimeControllers[rowKey]?.text.trim().isEmpty ?? true) &&
+          match.embDesignTime.isNotEmpty &&
+          match.embDesignTime != '00:00') {
+        _embTimeControllers[rowKey]?.text = match.embDesignTime;
+      }
+      setState(() {});
+    }
+  }
+
   void _applyGlobalDesign(String val) {
     for (var machineNo in _designControllers.keys) {
       if (_designControllers[machineNo]!.text.isEmpty) {
         _designControllers[machineNo]!.text = val;
+        _applyDesignMemoryForRow(machineNo, val);
       }
     }
   }
@@ -884,12 +899,13 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                             ),
                             const SizedBox(width: 5),
 
-                            // Design No (D.No)
+                            // Design No (D.No — auto-fills previous Design Rate)
                             Expanded(
                               flex: 8,
                               child: TextFormField(
                                 controller: _designControllers[rowKey],
                                 textInputAction: TextInputAction.next,
+                                onChanged: (val) => _applyDesignMemoryForRow(rowKey, val),
                                 onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                                 style: const TextStyle(fontSize: 11.5),
                                 decoration: InputDecoration(
