@@ -1,4 +1,5 @@
 import '../models/calculation_result.dart';
+import '../models/production_record.dart';
 import '../models/settings_model.dart';
 export '../models/calculation_result.dart';
 
@@ -35,10 +36,23 @@ class CalculationEngine {
     double stitchDivider = defaultStitchDivider,
     String formulaMode = SettingsModel.formulaImageHeadFirst,
     double headMultiplier = 1.0,
+    String calculationMethod = ProductionRecord.methodStitch,
   }) {
     final safeDivider = stitchDivider <= 0 ? defaultStitchDivider : stitchDivider;
     final safeHeadDivisor = headMultiplier <= 0 ? 1.0 : headMultiplier;
     final effectiveHeads = heads / safeHeadDivisor;
+
+    if (calculationMethod == ProductionRecord.methodRateHead) {
+      final finalAmount = rate * effectiveHeads;
+      return CalculationResult(
+        totalStitch: totalStitch,
+        finalStitch: totalStitch > 0 ? totalStitch / safeDivider : 0.0,
+        rate: rate,
+        amount: rate,
+        heads: effectiveHeads.round(),
+        finalAmount: finalAmount,
+      );
+    }
 
     if (formulaMode == SettingsModel.formulaImageHeadFirst) {
       final totalHeadStitches = totalStitch * effectiveHeads;

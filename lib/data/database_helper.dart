@@ -130,7 +130,8 @@ class DatabaseHelper {
             operator_name TEXT DEFAULT '',
             frame TEXT DEFAULT '',
             thread_breaking_count INTEGER NOT NULL DEFAULT 0,
-            emb_design_time TEXT DEFAULT '00:00'
+            emb_design_time TEXT DEFAULT '00:00',
+            calculation_method TEXT NOT NULL DEFAULT 'stitch'
           )
         ''');
 
@@ -772,6 +773,9 @@ class DatabaseHelper {
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN stitch_formula_mode TEXT DEFAULT 'stitch_head_first'");
     } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE production_records ADD COLUMN calculation_method TEXT NOT NULL DEFAULT 'stitch'");
+    } catch (_) {}
 
     try {
       await db.execute('''
@@ -1256,7 +1260,7 @@ class DatabaseHelper {
   static const _validColumns = {
     'accounts': {'id', 'name', 'area', 'display_order', 'color_hex', 'is_active', 'notes'},
     'machines': {'id', 'machine_no', 'name', 'head_capacity', 'is_active', 'notes', 'account_name', 'default_operator'},
-    'production_records': {'id', 'date', 'created_at', 'design_no', 'machine_no', 'total_stitch', 'final_stitch', 'rate', 'amount', 'heads', 'final_amount', 'notes', 'account_name', 'shift', 'operator_name', 'frame', 'thread_breaking_count', 'emb_design_time'},
+    'production_records': {'id', 'date', 'created_at', 'design_no', 'machine_no', 'total_stitch', 'final_stitch', 'rate', 'amount', 'heads', 'final_amount', 'notes', 'account_name', 'shift', 'operator_name', 'frame', 'thread_breaking_count', 'emb_design_time', 'calculation_method'},
     'material_items': {'id', 'challan_no', 'supplier_name', 'date', 'category', 'product_name', 'item_type', 'mtr', 'mm', 'qty', 'rate', 'amount', 'used_qty', 'notes', 'paid_amount', 'payment_status', 'payment_date'},
     'material_products': {'id', 'name', 'category', 'default_rate', 'unit', 'default_mtr', 'default_mm', 'notes', 'is_active'},
     'suppliers': {'id', 'name', 'phone', 'city', 'gst_no', 'notes', 'is_active', 'created_at'},

@@ -1,6 +1,9 @@
 import 'package:intl/intl.dart';
 
 class ProductionRecord {
+  static const String methodStitch = 'stitch';
+  static const String methodRateHead = 'rate_head';
+
   final int? id;
   final DateTime date;
   final DateTime? createdAt;
@@ -19,6 +22,9 @@ class ProductionRecord {
   final String frame;
   final int threadBreakingCount;
   final String embDesignTime; // Fixed HH:MM format, e.g. '02:30'
+  final String calculationMethod; // 'stitch' or 'rate_head'
+
+  bool get isRateHeadMethod => calculationMethod == methodRateHead;
 
   ProductionRecord({
     this.id,
@@ -39,7 +45,8 @@ class ProductionRecord {
     this.frame = '',
     this.threadBreakingCount = 0,
     this.embDesignTime = '00:00',
-  });
+    String calculationMethod = methodStitch,
+  }) : calculationMethod = calculationMethod == methodRateHead ? methodRateHead : methodStitch;
 
   ProductionRecord copyWith({
     int? id,
@@ -60,6 +67,7 @@ class ProductionRecord {
     String? frame,
     int? threadBreakingCount,
     String? embDesignTime,
+    String? calculationMethod,
   }) {
     return ProductionRecord(
       id: id ?? this.id,
@@ -80,6 +88,7 @@ class ProductionRecord {
       frame: frame ?? this.frame,
       threadBreakingCount: threadBreakingCount ?? this.threadBreakingCount,
       embDesignTime: embDesignTime ?? this.embDesignTime,
+      calculationMethod: calculationMethod ?? this.calculationMethod,
     );
   }
 
@@ -107,6 +116,7 @@ class ProductionRecord {
       'frame': frame,
       'thread_breaking_count': threadBreakingCount,
       'emb_design_time': embDesignTime,
+      'calculation_method': calculationMethod,
     };
   }
 
@@ -158,6 +168,9 @@ class ProductionRecord {
       embDesignTime: (map['emb_design_time'] as String?)?.isNotEmpty == true
           ? map['emb_design_time'] as String
           : '00:00',
+      calculationMethod: (map['calculation_method'] as String?) == methodRateHead
+          ? methodRateHead
+          : methodStitch,
     );
   }
 }

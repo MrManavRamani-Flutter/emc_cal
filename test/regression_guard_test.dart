@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:emb_cal/core/calculation_engine.dart';
 import 'package:emb_cal/data/pdf_exporter.dart';
 import 'package:emb_cal/models/employee_model.dart';
 import 'package:emb_cal/models/machine_model.dart';
@@ -151,6 +152,42 @@ void main() {
         payableEntries: const [MapEntry('BHAGWATI JARI', 34516.0)],
       );
       expect(pnlBytes, isNotEmpty);
+    });
+
+    test('Guard 6: Rate x Head calculation method ignores stitch, computes Rate * Heads, and round-trips cleanly', () {
+      final res = CalculationEngine.calculate(
+        totalStitch: 0,
+        rate: 150.0,
+        heads: 12,
+        calculationMethod: ProductionRecord.methodRateHead,
+      );
+      expect(res.finalAmount, 1800.0);
+      expect(res.amount, 150.0);
+
+      final rec = ProductionRecord(
+        date: DateTime(2026, 12, 9),
+        designNo: 'HXR',
+        machineNo: 'M-01',
+        totalStitch: 0,
+        finalStitch: 0,
+        rate: 150.0,
+        amount: 150.0,
+        heads: 12,
+        finalAmount: 1800.0,
+        calculationMethod: ProductionRecord.methodRateHead,
+      );
+      final map = rec.toMap();
+      expect(map['calculation_method'], 'rate_head');
+
+      final restored = ProductionRecord.fromMap(map);
+      expect(restored.isRateHeadMethod, isTrue);
+      expect(restored.finalAmount, 1800.0);
+
+      // Legacy map without calculation_method defaults to stitch
+      final legacyMap = Map<String, dynamic>.from(map)..remove('calculation_method');
+      final legacyRec = ProductionRecord.fromMap(legacyMap);
+      expect(legacyRec.isRateHeadMethod, isFalse);
+      expect(legacyRec.calculationMethod, ProductionRecord.methodStitch);
     });
   });
 }

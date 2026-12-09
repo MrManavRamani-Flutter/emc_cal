@@ -53,6 +53,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
   double _headMultiplier = 1.0; // 1.0 = All Head, 1.5 = 1.5 Head, 2.0 = 2 Head
   String _selectedOperator = '';
   bool _isBreakdown = false;
+  late String _calculationMethod;
 
   @override
   void initState() {
@@ -65,7 +66,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     _selectedDate = rec?.date ?? provider.lastEntryDate ?? DateTime(now.year, now.month, now.day);
 
     _designController = TextEditingController(text: rec?.designNo ?? '');
-    _isBreakdown = (rec != null && rec.totalStitch == 0);
+    _calculationMethod = rec?.calculationMethod ?? ProductionRecord.methodStitch;
+    _isBreakdown = (rec != null && rec.totalStitch == 0 && !rec.isRateHeadMethod);
     _stitchController = TextEditingController(
       text: rec != null ? rec.totalStitch.toString() : '',
     );
@@ -173,7 +175,9 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     final typedNote = _notesController.text.trim();
     final effectiveNotes = typedNote.isNotEmpty
         ? typedNote
-        : (_parsedStitch == 0 ? 'Machine Breakdown / Idle (0 Stitch)' : '');
+        : (_calculationMethod == ProductionRecord.methodStitch && _parsedStitch == 0
+            ? 'Machine Breakdown / Idle (0 Stitch)'
+            : '');
 
     final threadBreakCount = int.tryParse(_threadBreakController.text.trim()) ?? 0;
     final embTime = _embTimeController.text.trim().isEmpty ? '00:00' : _embTimeController.text.trim();
@@ -214,8 +218,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
       }
     }
 
-    final effectiveDesignNo = (_parsedStitch == 0 && _designController.text.trim().isEmpty)
-        ? 'OFF'
+    final effectiveDesignNo = (_designController.text.trim().isEmpty)
+        ? (_calculationMethod == ProductionRecord.methodRateHead ? 'HXR' : (_parsedStitch == 0 ? 'OFF' : ''))
         : _designController.text.trim();
     final effectiveOperator = _operatorController.text.trim().isNotEmpty
         ? _operatorController.text.trim()
@@ -238,6 +242,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         frame: _frameController.text.trim(),
         threadBreakingCount: threadBreakCount,
         embDesignTime: embTime,
+        calculationMethod: _calculationMethod,
       );
     } else {
       await provider.addRecord(
@@ -255,6 +260,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         frame: _frameController.text.trim(),
         threadBreakingCount: threadBreakCount,
         embDesignTime: embTime,
+        calculationMethod: _calculationMethod,
       );
     }
 
@@ -373,6 +379,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
       headMultiplier: provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst
           ? _headMultiplier
           : 1.0,
+      calculationMethod: _calculationMethod,
     );
 
     return CallbackShortcuts(
@@ -691,13 +698,63 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                'Production Entry (Excel Row Format)',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
+                              Row(
+                                children: [
+                                  Text(
+                                    'Production Entry (Excel Row Format)',
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: BoxDecoration(
+                                      color: isDark ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        for (final m in [
+                                          (id: ProductionRecord.methodStitch, label: 'Stitch Calc'),
+                                          (id: ProductionRecord.methodRateHead, label: 'Rate × Head'),
+                                        ])
+                                          InkWell(
+                                            onTap: () => setState(() => _calculationMethod = m.id),
+                                            borderRadius: BorderRadius.circular(6),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                              decoration: BoxDecoration(
+                                                color: _calculationMethod == m.id
+                                                    ? (m.id == ProductionRecord.methodRateHead ? const Color(0xFF7C3AED) : accent)
+                                                    : Colors.transparent,
+                                                borderRadius: BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                m.label,
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: _calculationMethod == m.id ? Colors.white : AppTheme.textSecondary(context),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ),
                               Text(
-                                'Final Stitch: ${calc.finalStitch > 0 ? NumberFormat('#,##,##0.##').format(calc.finalStitch) : '0'}',
-                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
+                                _calculationMethod == ProductionRecord.methodRateHead
+                                    ? 'Mode: Rate × Head (${calc.heads} × ${CalculationEngine.formatRate(_parsedRate)})'
+                                    : 'Final Stitch: ${calc.finalStitch > 0 ? NumberFormat('#,##,##0.##').format(calc.finalStitch) : '0'}',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: _calculationMethod == ProductionRecord.methodRateHead
+                                      ? const Color(0xFF7C3AED)
+                                      : AppTheme.textMuted(context),
+                                ),
                               ),
                             ],
                           ),
@@ -952,7 +1009,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Stitch *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    Text(
+                                      _calculationMethod == ProductionRecord.methodRateHead ? 'Stitch (Opt)' : 'Stitch *',
+                                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context)),
+                                    ),
                                     const SizedBox(height: 5),
                                     TextFormField(
                                       controller: _stitchController,
@@ -963,7 +1023,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
                                       decoration: InputDecoration(
                                         isDense: true,
-                                        hintText: '3,00,000',
+                                        hintText: _calculationMethod == ProductionRecord.methodRateHead ? 'Optional' : '3,00,000',
                                         contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                                         filled: true,
                                         fillColor: inputFill,
@@ -971,7 +1031,13 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
                                         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
                                       ),
-                                      validator: (val) => ProductionProvider.validateTotalStitch(val, allowZero: true),
+                                      validator: (val) {
+                                        if (_calculationMethod == ProductionRecord.methodRateHead) {
+                                          if (val == null || val.trim().isEmpty) return null;
+                                          return ProductionProvider.validateTotalStitch(val, allowZero: true);
+                                        }
+                                        return ProductionProvider.validateTotalStitch(val, allowZero: true);
+                                      },
                                       onChanged: (val) {
                                         final clean = val.replaceAll(',', '').trim();
                                         final parsed = int.tryParse(clean);
@@ -1220,9 +1286,11 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                     Text('Final Amount', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
                                     const SizedBox(height: 5),
                                     Tooltip(
-                                      message: provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst
-                                          ? 'Formula: (Stitch × Head) ÷ 1000 × Stitch Rate'
-                                          : 'Formula: (Total Stitch ÷ 1000) × Rate × Heads',
+                                      message: _calculationMethod == ProductionRecord.methodRateHead
+                                          ? 'Formula: Rate × Effective Head (No Stitch)'
+                                          : (provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst
+                                              ? 'Formula: (Stitch × Head) ÷ 1000 × Stitch Rate'
+                                              : 'Formula: (Total Stitch ÷ 1000) × Rate × Heads'),
                                       child: Container(
                                         height: 38,
                                         padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -1250,7 +1318,9 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                           ),
                           Builder(
                             builder: (context) {
-                              if (_parsedStitch <= 0 || _selectedMachine == null) return const SizedBox.shrink();
+                              if (_calculationMethod == ProductionRecord.methodRateHead || _parsedStitch <= 0 || _selectedMachine == null) {
+                                return const SizedBox.shrink();
+                              }
                               final hist = provider.allRecords
                                   .where((r) => r.machineNo == _selectedMachine && r.totalStitch > 0)
                                   .take(30)

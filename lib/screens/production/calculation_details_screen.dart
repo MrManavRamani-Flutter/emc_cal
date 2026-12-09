@@ -97,18 +97,46 @@ class CalculationDetailsScreen extends StatelessWidget {
                     const SizedBox(height: 24),
 
                     // Step by Step Calculation
-                    const Text(
-                      'Step by Step Calculation',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppTheme.darkNavy),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Step by Step Calculation',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppTheme.darkNavy),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: record.isRateHeadMethod
+                                ? const Color(0xFF7C3AED).withValues(alpha: 0.12)
+                                : const Color(0xFF3B82F6).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            record.isRateHeadMethod ? 'Method: Rate × Head' : 'Method: Stitch Calculation',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                              color: record.isRateHeadMethod ? const Color(0xFF6D28D9) : const Color(0xFF1D4ED8),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 14),
 
-                    _calcStep(1, 'Total Stitch', '= ${NumberFormat('#,##,###').format(record.totalStitch)}'),
-                    _calcStep(2, 'Final Stitch', '= ${NumberFormat('#,##,###').format(record.totalStitch)} ÷ 1,000 = ${NumberFormat('#,##,###').format(record.finalStitch.toInt())}'),
-                    _calcStep(3, 'Rate', '= $currency${record.rate.toStringAsFixed(2)} (Selected)'),
-                    _calcStep(4, 'Amount', '= ${record.finalStitch.toInt()} × ${record.rate.toStringAsFixed(2)} = $currency${NumberFormat('#,##,##0.00').format(record.amount)}'),
-                    _calcStep(5, 'Heads', '= ${record.heads} (Selected)'),
-                    _calcStep(6, 'Final Amount', '= ${NumberFormat('#,##,##0.00').format(record.amount)} × ${record.heads} = $currency${NumberFormat('#,##,##0.00').format(record.finalAmount)}'),
+                    if (record.isRateHeadMethod) ...[
+                      _calcStep(1, 'Heads', '= ${record.heads} Heads'),
+                      _calcStep(2, 'Rate per Head', '= $currency${record.rate.toStringAsFixed(2)}'),
+                      _calcStep(3, 'Final Amount', '= ${record.rate.toStringAsFixed(2)} × ${record.heads} = $currency${NumberFormat('#,##,##0.00').format(record.finalAmount)}'),
+                    ] else ...[
+                      _calcStep(1, 'Total Stitch', '= ${NumberFormat('#,##,###').format(record.totalStitch)}'),
+                      _calcStep(2, 'Final Stitch', '= ${NumberFormat('#,##,###').format(record.totalStitch)} ÷ 1,000 = ${NumberFormat('#,##,###').format(record.finalStitch.toInt())}'),
+                      _calcStep(3, 'Rate', '= $currency${record.rate.toStringAsFixed(2)} (Selected)'),
+                      _calcStep(4, 'Amount', '= ${record.finalStitch.toInt()} × ${record.rate.toStringAsFixed(2)} = $currency${NumberFormat('#,##,##0.00').format(record.amount)}'),
+                      _calcStep(5, 'Heads', '= ${record.heads} (Selected)'),
+                      _calcStep(6, 'Final Amount', '= ${NumberFormat('#,##,##0.00').format(record.amount)} × ${record.heads} = $currency${NumberFormat('#,##,##0.00').format(record.finalAmount)}'),
+                    ],
 
                     const SizedBox(height: 24),
 

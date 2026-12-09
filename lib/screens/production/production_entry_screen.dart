@@ -1279,7 +1279,9 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
 
               Widget buildShiftSummary(List<ProductionRecord> list, Color badgeColor, {required bool isDay}) {
                 final st = list.fold<int>(0, (s, r) => s + r.totalStitch);
-                final isLowProd = list.isNotEmpty && st < lowThreshold;
+                final hasStitchEntry = list.any((r) => !r.isRateHeadMethod);
+                final hasRateHeadEntry = list.any((r) => r.isRateHeadMethod);
+                final isLowProd = hasStitchEntry && list.isNotEmpty && st < lowThreshold;
                 final bgTint = isLowProd
                     ? AppTheme.dangerRed.withValues(alpha: isDark ? 0.18 : 0.09)
                     : (isDay
@@ -1336,6 +1338,15 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             Text('D:$designs', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
                           if (times.isNotEmpty)
                             Text(times, style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppTheme.textMuted(context))),
+                          if (hasRateHeadEntry)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF7C3AED).withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: const Text('H×R', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF7C3AED))),
+                            ),
                           Text('$currency${fmtAmt.format(amt)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
                         ],
                       ),
@@ -2063,23 +2074,44 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                           ),
                         ),
 
-                        // 6. Stitch (Red Alert when below threshold)
+                        // 6. Stitch (Red Alert when below threshold; shows Rate×Head badge for H×R entries)
                         Expanded(
                           flex: 9,
-                          child: Text(
-                            NumberFormat('#,##,###').format(r.totalStitch),
-                            textAlign: TextAlign.right,
-                            style: TextStyle(
-                              color: r.totalStitch < provider.settings.lowProductionStitchThreshold
-                                  ? AppTheme.dangerRed
-                                  : AppTheme.textSecondary(context),
-                              fontWeight: r.totalStitch < provider.settings.lowProductionStitchThreshold
-                                  ? FontWeight.w800
-                                  : FontWeight.normal,
-                              fontSize: 12,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          child: r.isRateHeadMethod
+                              ? Align(
+                                  alignment: Alignment.centerRight,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF7C3AED).withValues(alpha: isDark ? 0.22 : 0.12),
+                                      borderRadius: BorderRadius.circular(5),
+                                      border: Border.all(color: const Color(0xFF7C3AED).withValues(alpha: 0.4)),
+                                    ),
+                                    child: Text(
+                                      r.totalStitch > 0 ? 'H×R • ${NumberFormat('#,##,###').format(r.totalStitch)}' : 'Rate × Head',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9),
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                              : Text(
+                                  NumberFormat('#,##,###').format(r.totalStitch),
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    color: r.totalStitch < provider.settings.lowProductionStitchThreshold
+                                        ? AppTheme.dangerRed
+                                        : AppTheme.textSecondary(context),
+                                    fontWeight: r.totalStitch < provider.settings.lowProductionStitchThreshold
+                                        ? FontWeight.w800
+                                        : FontWeight.normal,
+                                    fontSize: 12,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                         ),
 
                         // 7. Design No.
@@ -2148,11 +2180,42 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                         // 11. Final Amount (₹)
                         Expanded(
                           flex: 11,
-                          child: Text(
-                            NumberFormat('#,##,##0.00').format(r.finalAmount),
-                            textAlign: TextAlign.right,
-                            style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context), fontSize: 12.5),
-                            overflow: TextOverflow.ellipsis,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              if (r.isRateHeadMethod) ...[
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF7C3AED).withValues(alpha: isDark ? 0.22 : 0.12),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    'H×R',
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w800,
+                                      color: isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                              ],
+                              Flexible(
+                                child: Text(
+                                  NumberFormat('#,##,##0.00').format(r.finalAmount),
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: r.isRateHeadMethod
+                                        ? (isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9))
+                                        : AppTheme.textPrimary(context),
+                                    fontSize: 12.5,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
 

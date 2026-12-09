@@ -1154,6 +1154,7 @@ class ProductionProvider extends ChangeNotifier {
     String frame = '',
     int threadBreakingCount = 0,
     String embDesignTime = '00:00',
+    String calculationMethod = ProductionRecord.methodStitch,
   }) async {
     final calc = CalculationEngine.calculate(
       totalStitch: totalStitch,
@@ -1161,6 +1162,7 @@ class ProductionProvider extends ChangeNotifier {
       heads: heads,
       stitchDivider: _settings.stitchDivider,
       formulaMode: _settings.stitchFormulaMode,
+      calculationMethod: calculationMethod,
     );
 
     final record = ProductionRecord(
@@ -1181,6 +1183,7 @@ class ProductionProvider extends ChangeNotifier {
       frame: frame.trim(),
       threadBreakingCount: threadBreakingCount,
       embDesignTime: embDesignTime.trim().isEmpty ? '00:00' : embDesignTime.trim(),
+      calculationMethod: calculationMethod,
     );
 
     final id = await _db.insertRecord(record);
@@ -1272,6 +1275,7 @@ class ProductionProvider extends ChangeNotifier {
     String frame = '',
     int threadBreakingCount = 0,
     String embDesignTime = '00:00',
+    String calculationMethod = ProductionRecord.methodStitch,
   }) async {
     final existing = _records.where((r) => r.id == id).firstOrNull;
     final calc = CalculationEngine.calculate(
@@ -1280,6 +1284,7 @@ class ProductionProvider extends ChangeNotifier {
       heads: heads,
       stitchDivider: _settings.stitchDivider,
       formulaMode: _settings.stitchFormulaMode,
+      calculationMethod: calculationMethod,
     );
 
     final record = ProductionRecord(
@@ -1301,6 +1306,7 @@ class ProductionProvider extends ChangeNotifier {
       frame: frame.trim(),
       threadBreakingCount: threadBreakingCount,
       embDesignTime: embDesignTime.trim().isEmpty ? '00:00' : embDesignTime.trim(),
+      calculationMethod: calculationMethod,
     );
 
     await _db.updateRecord(record);
@@ -1332,6 +1338,7 @@ class ProductionProvider extends ChangeNotifier {
       heads: record.heads,
       stitchDivider: _settings.stitchDivider,
       formulaMode: _settings.stitchFormulaMode,
+      calculationMethod: record.calculationMethod,
     );
 
     final updated = record.copyWith(
