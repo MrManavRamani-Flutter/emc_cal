@@ -19,6 +19,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
   String _datePreset = 'All Time';
   DateTimeRange? _customRange;
   String _selectedAccount = 'All Accounts';
+  bool _avoidDoubleCountIncome = true;
 
   DateTimeRange? _effectiveRange() {
     final now = DateTime.now();
@@ -103,7 +104,10 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
     final upadList = provider.employeeUpads.where((u) => _inRange(u.date, range)).toList();
     final staffUpadTotal = upadList.fold<double>(0.0, (s, u) => s + u.amount);
 
-    final totalIncome = productionIncome + customerBilled;
+    final isDeptFiltered = _selectedAccount != 'All Accounts';
+    final totalIncome = _avoidDoubleCountIncome && productionIncome > 0 && customerBilled > 0
+        ? (productionIncome > customerBilled ? productionIncome : customerBilled)
+        : (productionIncome + customerBilled);
     final totalExpense = generalExpenses + materialPurchases + staffUpadTotal;
     final netProfitLoss = totalIncome - totalExpense;
     final isProfit = netProfitLoss >= 0;
@@ -256,6 +260,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                               departmentBreakdown: deptBreakdown,
                               receivableEntries: receivableEntries,
                               payableEntries: payableEntries,
+                              avoidDoubleCountIncome: _avoidDoubleCountIncome,
                             );
                             if (context.mounted && path != null) {
                               AppSnackBar.showSuccess(context, message: 'Profit & Loss PDF saved: $path');
@@ -307,7 +312,29 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
               );
             },
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
+          if (isDeptFiltered)
+            Container(
+              margin: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: accent.withValues(alpha: 0.35)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.info_outline_rounded, size: 16, color: accent),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Department Filter Active ($_selectedAccount): Production Value & Department breakdown show $_selectedAccount only. Customer Bills, General Expenses, Material Purchases & Staff Upad are Factory-wide.',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppTheme.textPrimary(context)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
           // Primary 5 Number Cards (Responsive Grid)
           LayoutBuilder(
@@ -334,7 +361,9 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                     width: itemW,
                     title: 'TOTAL INCOME',
                     amount: '$currency${fmt.format(totalIncome)}',
-                    subtitle: 'Prod: $currency${fmt.format(productionIncome)} | Bills: $currency${fmt.format(customerBilled)}',
+                    subtitle: _avoidDoubleCountIncome && productionIncome > 0 && customerBilled > 0
+                        ? 'Smart (Max of Prod/Bills) • Prod: $currency${fmt.format(productionIncome)}'
+                        : 'Prod: $currency${fmt.format(productionIncome)} | Bills: $currency${fmt.format(customerBilled)}',
                     color: const Color(0xFF3B82F6),
                     icon: Icons.south_west_rounded,
                     isDark: isDark,
@@ -393,20 +422,48 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                       'Income vs Expense Visualization & Breakdown',
                       style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                     ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: (netCashFlow >= 0 ? const Color(0xFF10B981) : const Color(0xFFEF4444)).withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        'Net Cash Flow: ${netCashFlow >= 0 ? '+' : '-'}$currency${fmt.format(netCashFlow.abs())}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: netCashFlow >= 0 ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        InkWell(
+                          onTap: () => setState(() => _avoidDoubleCountIncome = !_avoidDoubleCountIncome),
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: (_avoidDoubleCountIncome ? const Color(0xFF3B82F6) : const Color(0xFF64748B)).withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: (_avoidDoubleCountIncome ? const Color(0xFF3B82F6) : const Color(0xFF64748B)).withValues(alpha: 0.35),
+                              ),
+                            ),
+                            child: Text(
+                              _avoidDoubleCountIncome ? 'Income: Smart (No Double-Count)' : 'Income: Sum (Prod + Bills)',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: _avoidDoubleCountIncome ? const Color(0xFF3B82F6) : AppTheme.textSecondary(context),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: (netCashFlow >= 0 ? const Color(0xFF10B981) : const Color(0xFFEF4444)).withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Text(
+                            'Net Cash Flow: ${netCashFlow >= 0 ? '+' : '-'}$currency${fmt.format(netCashFlow.abs())}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: netCashFlow >= 0 ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

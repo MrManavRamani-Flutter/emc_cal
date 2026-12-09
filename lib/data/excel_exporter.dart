@@ -399,6 +399,11 @@ class ExcelExporter {
       return d + n;
     }
 
+    int extractMachineNum(String m) {
+      final match = RegExp(r'\d+').firstMatch(m);
+      return match != null ? (int.tryParse(match.group(0)!) ?? 9999) : 9999;
+    }
+
     final sortedDepts = keysByDept.keys.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
     int totalDayStitch = 0;
@@ -408,7 +413,7 @@ class ExcelExporter {
     int totalRows = 0;
 
     for (final dept in sortedDepts) {
-      final deptKeys = List<String>.from(keysByDept[dept]!)
+      final rankedKeys = List<String>.from(keysByDept[dept]!)
         ..sort((a, b) {
           final stCmp = combinedStitchFor(b).compareTo(combinedStitchFor(a));
           if (stCmp != 0) return stCmp;
@@ -416,6 +421,20 @@ class ExcelExporter {
           final pb = b.split('|');
           final dateCmp = pb[1].compareTo(pa[1]);
           if (dateCmp != 0) return dateCmp;
+          return extractMachineNum(pa[2]).compareTo(extractMachineNum(pb[2]));
+        });
+      final rankByKey = <String, int>{
+        for (int r = 0; r < rankedKeys.length; r++) rankedKeys[r]: r + 1,
+      };
+
+      final deptKeys = List<String>.from(keysByDept[dept]!)
+        ..sort((a, b) {
+          final pa = a.split('|');
+          final pb = b.split('|');
+          final dateCmp = pb[1].compareTo(pa[1]);
+          if (dateCmp != 0) return dateCmp;
+          final mNumCmp = extractMachineNum(pa[2]).compareTo(extractMachineNum(pb[2]));
+          if (mNumCmp != 0) return mNumCmp;
           return pa[2].compareTo(pb[2]);
         });
 
@@ -464,8 +483,10 @@ class ExcelExporter {
         totalNightStitch += nStitch;
         totalNightAmt += nAmt;
 
+        final rank = rankByKey[key] ?? (i + 1);
+        final isTopHalf = rank <= (deptKeys.length / 2).ceil();
         sheet.appendRow([
-          TextCellValue('#${i + 1}'),
+          TextCellValue(rank == 1 ? '👑 #1' : '#$rank'),
           TextCellValue(dateFormatted),
           TextCellValue(machineNo),
           TextCellValue(dOp),
@@ -489,6 +510,13 @@ class ExcelExporter {
         ]);
 
         final rowIdx = sheet.maxRows - 1;
+        sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: rowIdx)).cellStyle = isTopHalf
+            ? CellStyle(
+                backgroundColorHex: ExcelColor.fromHexString('#DCFCE7'),
+                fontColorHex: ExcelColor.fromHexString('#166534'),
+                bold: true,
+              )
+            : _redAlertCellStyle;
         if (dayList.isNotEmpty && dStitch < lowStitchThreshold) {
           sheet.cell(CellIndex.indexByColumnRow(columnIndex: 6, rowIndex: rowIdx)).cellStyle = _redAlertCellStyle;
         }

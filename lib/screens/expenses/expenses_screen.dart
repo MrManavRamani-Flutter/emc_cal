@@ -567,18 +567,10 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     if (confirm == true && exp.id != null) {
       await provider.deleteExpense(exp.id!);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Expense "${exp.title}" deleted.'),
-            backgroundColor: const Color(0xFF334155),
-            action: SnackBarAction(
-              label: 'Undo',
-              textColor: const Color(0xFF60A5FA),
-              onPressed: () async {
-                await provider.addExpense(exp);
-              },
-            ),
-          ),
+        AppSnackBar.showMovedToBin(
+          context,
+          message: 'Expense "${exp.title}" moved to Recycle Bin.',
+          onOpenBin: () => provider.setActiveNavIndex(11),
         );
       }
     }

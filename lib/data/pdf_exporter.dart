@@ -2316,13 +2316,16 @@ class PdfExporter {
     required List<Map<String, dynamic>> departmentBreakdown,
     required List<MapEntry<String, double>> receivableEntries,
     required List<MapEntry<String, double>> payableEntries,
+    bool avoidDoubleCountIncome = true,
   }) async {
     final pdf = pw.Document();
     final comp = (companyName.trim().isNotEmpty) ? companyName.trim() : 'OM MAVTAR GROUP';
     final fmtAmt = NumberFormat('#,##,##0.00');
     final fmtNum = NumberFormat('#,##,##0');
 
-    final totalIncome = productionIncome + customerBilled;
+    final totalIncome = avoidDoubleCountIncome && productionIncome > 0 && customerBilled > 0
+        ? (productionIncome > customerBilled ? productionIncome : customerBilled)
+        : (productionIncome + customerBilled);
     final totalExpense = generalExpenses + materialPurchases + staffUpadTotal;
     final netProfit = totalIncome - totalExpense;
     final isProfit = netProfit >= 0;
@@ -2636,6 +2639,7 @@ class PdfExporter {
     required List<Map<String, dynamic>> departmentBreakdown,
     required List<MapEntry<String, double>> receivableEntries,
     required List<MapEntry<String, double>> payableEntries,
+    bool avoidDoubleCountIncome = true,
   }) async {
     final pdfBytes = await generateFinancialSummaryPdf(
       companyName: companyName,
@@ -2653,6 +2657,7 @@ class PdfExporter {
       departmentBreakdown: departmentBreakdown,
       receivableEntries: receivableEntries,
       payableEntries: payableEntries,
+      avoidDoubleCountIncome: avoidDoubleCountIncome,
     );
     final filename = 'Profit_Loss_Summary_${DateFormat("yyyyMMdd_HHmmss").format(DateTime.now())}.pdf';
     return await _fallbackSaveAndOpenPdf(

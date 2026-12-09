@@ -1092,10 +1092,15 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
       return d + n;
     }
 
+    int extractMachineNum(String m) {
+      final match = RegExp(r'\d+').firstMatch(m);
+      return match != null ? (int.tryParse(match.group(0)!) ?? 9999) : 9999;
+    }
+
     final sortedDepts = keysByDept.keys.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-    final List<({bool isHeader, String dept, String key, int rank})> flatRows = [];
+    final List<({bool isHeader, String dept, String key, int rank, int deptTotal})> flatRows = [];
     for (final dept in sortedDepts) {
-      final deptKeys = List<String>.from(keysByDept[dept]!)
+      final rankedKeys = List<String>.from(keysByDept[dept]!)
         ..sort((a, b) {
           final stCmp = combinedStitchFor(b).compareTo(combinedStitchFor(a));
           if (stCmp != 0) return stCmp;
@@ -1103,11 +1108,27 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
           final pb = b.split('|');
           final dateCmp = pb[1].compareTo(pa[1]);
           if (dateCmp != 0) return dateCmp;
+          return extractMachineNum(pa[2]).compareTo(extractMachineNum(pb[2]));
+        });
+      final rankByKey = <String, int>{
+        for (int i = 0; i < rankedKeys.length; i++) rankedKeys[i]: i + 1,
+      };
+
+      final deptKeys = List<String>.from(keysByDept[dept]!)
+        ..sort((a, b) {
+          final pa = a.split('|');
+          final pb = b.split('|');
+          final dateCmp = pb[1].compareTo(pa[1]);
+          if (dateCmp != 0) return dateCmp;
+          final mNumCmp = extractMachineNum(pa[2]).compareTo(extractMachineNum(pb[2]));
+          if (mNumCmp != 0) return mNumCmp;
           return pa[2].compareTo(pb[2]);
         });
-      flatRows.add((isHeader: true, dept: dept, key: '', rank: 0));
+
+      flatRows.add((isHeader: true, dept: dept, key: '', rank: 0, deptTotal: deptKeys.length));
       for (int i = 0; i < deptKeys.length; i++) {
-        flatRows.add((isHeader: false, dept: dept, key: deptKeys[i], rank: i + 1));
+        final k = deptKeys[i];
+        flatRows.add((isHeader: false, dept: dept, key: k, rank: rankByKey[k] ?? (i + 1), deptTotal: deptKeys.length));
       }
     }
 
@@ -1280,6 +1301,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                 final frames = list.map((r) => r.frame).where((e) => e.isNotEmpty).toSet().join(', ');
                 final designs = list.map((r) => r.designNo).where((e) => e.isNotEmpty).toSet().join(', ');
                 final times = list.map((r) => r.embDesignTime).where((e) => e.isNotEmpty && e != '00:00').join(', ');
+                final notesText = list.map((r) => r.notes.trim()).where((e) => e.isNotEmpty).toSet().join(' | ');
 
                 return Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -1288,29 +1310,42 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                     borderRadius: BorderRadius.circular(8),
                     border: isLowProd ? Border.all(color: AppTheme.dangerRed.withValues(alpha: 0.45)) : null,
                   ),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 3,
-                    crossAxisAlignment: WrapCrossAlignment.center,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (ops.isNotEmpty)
-                        Text(ops, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context))),
-                      if (frames.isNotEmpty)
-                        Text('Fr:$frames', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
-                      Text('TB:$tb', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
-                      Text(
-                        '${fmtNum.format(st)} st',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
-                          color: isLowProd ? AppTheme.dangerRed : badgeColor,
-                        ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 3,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (ops.isNotEmpty)
+                            Text(ops, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context))),
+                          if (frames.isNotEmpty)
+                            Text('Fr:$frames', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
+                          Text('TB:$tb', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
+                          Text(
+                            '${fmtNum.format(st)} st',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                              color: isLowProd ? AppTheme.dangerRed : badgeColor,
+                            ),
+                          ),
+                          if (designs.isNotEmpty)
+                            Text('D:$designs', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
+                          if (times.isNotEmpty)
+                            Text(times, style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppTheme.textMuted(context))),
+                          Text('$currency${fmtAmt.format(amt)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
+                        ],
                       ),
-                      if (designs.isNotEmpty)
-                        Text('D:$designs', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
-                      if (times.isNotEmpty)
-                        Text(times, style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppTheme.textMuted(context))),
-                      Text('$currency${fmtAmt.format(amt)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
+                      if (notesText.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Note: $notesText',
+                          style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context), fontStyle: FontStyle.italic),
+                        ),
+                      ],
                     ],
                   ),
                 );
@@ -1333,20 +1368,27 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                         children: [
                           Row(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: item.rank <= 3 ? accent.withValues(alpha: 0.15) : AppTheme.surfaceSubtle(context),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  '#${item.rank}',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: item.rank <= 3 ? accent : AppTheme.textMuted(context),
-                                  ),
-                                ),
+                              Builder(
+                                builder: (_) {
+                                  final isTopHalf = item.rank <= (item.deptTotal / 2).ceil();
+                                  final rankColor = isTopHalf ? AppTheme.successGreenDark : AppTheme.dangerRed;
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: rankColor.withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(4),
+                                      border: Border.all(color: rankColor.withValues(alpha: 0.4)),
+                                    ),
+                                    child: Text(
+                                      item.rank == 1 ? '👑 #1' : '#${item.rank}',
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: rankColor,
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
                               const SizedBox(width: 6),
                               Text(machineNo, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: accent)),

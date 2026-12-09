@@ -76,7 +76,20 @@
 
 ---
 
-## 3. Mandatory Pre-Release Verification Gate
+## 3. Audit Findings — All Resolved (`v1.2.2+12`)
+
+1. **[Resolved] Profit & Loss Category Filter Scope (`lib/screens/finance/financial_summary_screen.dart`)**: Added clear Department Filter banner clarifying that Production Value & Department breakdown filter by selected Khata while Bills, Expenses, Materials, and Upad are Factory-wide.
+2. **[Resolved] Profit & Loss `totalIncome` Double-Count Risk (`lib/screens/finance/financial_summary_screen.dart`, `lib/data/pdf_exporter.dart`)**: Added Smart Income mode (`_avoidDoubleCountIncome = true` by default) to prevent double-counting when both Production Value and Customer Bills exist, with 1-tap toggle to Sum mode and matching PDF export.
+3. **[Resolved] In-App Day vs Night Tab Parity (`lib/screens/production/production_entry_screen.dart`)**: Updated Day vs Night UI to sort Machine-wise (`Date desc -> Machine No asc`), color top 50% ranks Green and bottom 50% Red, show `👑 #1`, and display full wrapping Notes.
+4. **[Resolved] Day/Night Excel Export Parity (`lib/data/excel_exporter.dart`)**: Updated Day vs Night Excel sheet to sort Machine-wise, show `👑 #1`, and apply Green/Red rank cell styling for top/bottom 50%.
+5. **[Resolved] Employee Khata & Machine Badges (`lib/screens/employees/employees_screen.dart`)**: Added `_buildAssignmentBadges` showing assigned Khatas and machines directly in both Employees table and card views.
+6. **[Resolved] Remaining Bottom `ScaffoldMessenger` SnackBars (`lib/screens/expenses/expenses_screen.dart`, `lib/screens/employees/employees_screen.dart`)**: Migrated both delete confirmations to top-right floating `AppSnackBar.showMovedToBin(...)`.
+7. **[Resolved] Hardcoded Light `DatePicker` Theme (`lib/screens/employees/add_edit_employee_dialog.dart`)**: Updated `_pickDate()` to respect Dark Mode (`ColorScheme.dark(...)` vs `ColorScheme.light(...)`).
+8. **[Verified Clean] Remaining `DataTable` Scroll Review (`dashboard_screen.dart`, `analytics_screen.dart`, `employee_khata_statement_dialog.dart`)**: Confirmed all three use dynamic-height `DataTable` layouts without fixed-height inner scroll clipping.
+
+---
+
+## 4. Mandatory Pre-Release Verification Gate
 
 Before any commit or Desktop `.app` release, run:
 ```bash

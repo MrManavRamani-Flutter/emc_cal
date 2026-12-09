@@ -292,26 +292,13 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       final provider = context.read<ProductionProvider>();
       await provider.deleteEmployee(employee.id!);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppStrings.t(lang,
-                  en: 'Employee "${employee.name}" moved to Recycle Bin.',
-                  gu: 'કર્મચારી "${employee.name}" રિસાયકલ બિનમાં ખસેડાયા.',
-                  hi: 'कर्मचारी "${employee.name}" रीसायकल बिन में भेजा गया।'),
-            ),
-            backgroundColor: const Color(0xFF334155),
-            action: SnackBarAction(
-              label: AppStrings.t(lang, en: 'Undo', gu: 'પાછું લાવો', hi: 'वापस लें'),
-              textColor: const Color(0xFF60A5FA),
-              onPressed: () async {
-                final bin = provider.deletedRecords.where((d) => d.recordType == 'employee').toList();
-                if (bin.isNotEmpty) {
-                  await provider.restoreDeletedRecord(bin.first.id!);
-                }
-              },
-            ),
-          ),
+        AppSnackBar.showMovedToBin(
+          context,
+          message: AppStrings.t(lang,
+              en: 'Employee "${employee.name}" moved to Recycle Bin.',
+              gu: 'કર્મચારી "${employee.name}" રિસાયકલ બિનમાં ખસેડાયા.',
+              hi: 'कर्मचारी "${employee.name}" रीसायकल बिन में भेजा गया।'),
+          onOpenBin: () => provider.setActiveNavIndex(11),
         );
       }
     }
@@ -1130,15 +1117,25 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                             ),
                             const SizedBox(width: 8),
                             Expanded(
-                              child: Text(
-                                emp.name,
-                                maxLines: 2,
-                                softWrap: true,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12.5,
-                                  color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
-                                ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    emp.name,
+                                    maxLines: 2,
+                                    softWrap: true,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12.5,
+                                      color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                                    ),
+                                  ),
+                                  if (emp.allowedAccounts.isNotEmpty || emp.assignedMachines.isNotEmpty) ...[
+                                    const SizedBox(height: 3),
+                                    _buildAssignmentBadges(emp, isDark),
+                                  ],
+                                ],
                               ),
                             ),
                           ],
@@ -1980,6 +1977,10 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                       ],
                     ),
                     const SizedBox(height: 3),
+                    if (emp.allowedAccounts.isNotEmpty || emp.assignedMachines.isNotEmpty) ...[
+                      _buildAssignmentBadges(emp, isDark),
+                      const SizedBox(height: 4),
+                    ],
                     Wrap(
                       spacing: 12,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -2237,5 +2238,55 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         ],
       ),
     );
+  }
+
+  Widget _buildAssignmentBadges(EmployeeModel emp, bool isDark) {
+    final badges = <Widget>[];
+    for (final acc in emp.allowedAccounts) {
+      final prefix = '${acc.trim().toLowerCase()}::';
+      final accMachines = emp.assignedMachines
+          .where((m) => m.trim().toLowerCase().startsWith(prefix))
+          .map((m) => m.split('::').last.trim())
+          .toList();
+      final label = accMachines.isEmpty ? acc : '$acc: ${accMachines.join(', ')}';
+      badges.add(
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0EA5E9).withValues(alpha: isDark ? 0.18 : 0.10),
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: const Color(0xFF0EA5E9).withValues(alpha: 0.35)),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w600,
+              color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+            ),
+          ),
+        ),
+      );
+    }
+    if (emp.allowedAccounts.isEmpty && emp.assignedMachines.isNotEmpty) {
+      badges.add(
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0EA5E9).withValues(alpha: isDark ? 0.18 : 0.10),
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            emp.assignedMachines.join(', '),
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w600,
+              color: isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7),
+            ),
+          ),
+        ),
+      );
+    }
+    return Wrap(spacing: 4, runSpacing: 3, children: badges);
   }
 }
