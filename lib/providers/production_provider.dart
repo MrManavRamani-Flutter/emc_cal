@@ -166,6 +166,84 @@ class ProductionProvider extends ChangeNotifier {
     return operatorEmployees.where((e) => e.isAllowedInAccount(accountName)).toList();
   }
 
+  /// Active operators explicitly assigned to [machineNo] in [accountName].
+  List<EmployeeModel> assignedOperatorsForMachine(String accountName, String machineNo) {
+    final targetNo = machineNo.trim().toLowerCase();
+    final targetAcc = accountName.trim().toLowerCase();
+    final machineObj = _machines.cast<MachineModel?>().firstWhere(
+      (m) => m != null && m.machineNo.trim().toLowerCase() == targetNo && (targetAcc.isEmpty || m.accountName.trim().toLowerCase() == targetAcc),
+      orElse: () => null,
+    );
+    final defaultOp = machineObj?.defaultOperator.trim().toLowerCase() ?? '';
+
+    return operatorsForAccount(accountName).where((e) {
+      if (e.isExplicitlyAssignedToMachine(accountName, machineNo)) return true;
+      if (defaultOp.isNotEmpty && e.name.trim().toLowerCase() == defaultOp) return true;
+      return false;
+    }).toList();
+  }
+
+  /// Operators for [machineNo] in [accountName], prioritized so explicitly assigned
+  /// operators appear first, followed by unrestricted Khata operators, then other
+  /// Khata operators (never blocks data entry if a backup operator runs the machine).
+  List<EmployeeModel> operatorsForMachine(String accountName, String machineNo) {
+    final khataOps = operatorsForAccount(accountName);
+    if (machineNo.trim().isEmpty) return khataOps;
+
+    final targetNo = machineNo.trim().toLowerCase();
+    final targetAcc = accountName.trim().toLowerCase();
+    final machineObj = _machines.cast<MachineModel?>().firstWhere(
+      (m) => m != null && m.machineNo.trim().toLowerCase() == targetNo && (targetAcc.isEmpty || m.accountName.trim().toLowerCase() == targetAcc),
+      orElse: () => null,
+    );
+    final defaultOp = machineObj?.defaultOperator.trim().toLowerCase() ?? '';
+
+    int tierFor(EmployeeModel e) {
+      if (e.isExplicitlyAssignedToMachine(accountName, machineNo) ||
+          (defaultOp.isNotEmpty && e.name.trim().toLowerCase() == defaultOp)) {
+        return 0;
+      }
+      if (e.assignedMachines.isEmpty) return 1;
+      return 2;
+    }
+
+    final sorted = List<EmployeeModel>.from(khataOps);
+    sorted.sort((a, b) {
+      final ta = tierFor(a);
+      final tb = tierFor(b);
+      if (ta != tb) return ta.compareTo(tb);
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    return sorted;
+  }
+
+  /// Returns all operator names assigned to [machineNo] in [accountName] (for display).
+  List<String> operatorNamesForMachine(String accountName, String machineNo, {String fallbackDefault = ''}) {
+    final names = <String>[];
+    final seen = <String>{};
+    void addName(String raw) {
+      final t = raw.trim();
+      if (t.isNotEmpty && seen.add(t.toLowerCase())) {
+        names.add(t);
+      }
+    }
+
+    addName(fallbackDefault);
+    for (final op in assignedOperatorsForMachine(accountName, machineNo)) {
+      addName(op.name);
+    }
+    return names;
+  }
+
+  /// Returns a single auto-fill operator name if [machineNo] has a defaultOperator
+  /// or exactly 1 explicitly assigned operator; otherwise null.
+  String? singleAutoOperatorForMachine(String accountName, String machineNo, {String fallbackDefault = ''}) {
+    if (fallbackDefault.trim().isNotEmpty) return fallbackDefault.trim();
+    final assigned = assignedOperatorsForMachine(accountName, machineNo);
+    if (assigned.length == 1) return assigned.first.name;
+    return null;
+  }
+
   /// Machines filtered for a specific Khata/Account (shows Khata-specific + shared machines;
   /// if Khata-specific machines exist for [accountName], prioritizes them)
   List<MachineModel> getMachinesForAccount(String accountName) {

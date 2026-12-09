@@ -600,7 +600,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
                                     label: Text('Khata / Dept', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
                                   ),
                                   DataColumn(
-                                    label: Text('Default Operator', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                    label: Text('Assigned Operators', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
                                   ),
                                   DataColumn(
                                     numeric: true,
@@ -630,9 +630,22 @@ class _MachinesScreenState extends State<MachinesScreen> {
                                         m.accountName.isEmpty ? 'All Khatas' : m.accountName,
                                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accent),
                                       )),
-                                      DataCell(Text(
-                                        m.defaultOperator.isEmpty ? '—' : m.defaultOperator,
-                                        style: TextStyle(color: m.defaultOperator.isEmpty ? AppTheme.textMuted(context) : AppTheme.textPrimary(context)),
+                                      DataCell(Builder(
+                                        builder: (_) {
+                                          final ops = provider.operatorNamesForMachine(
+                                            m.accountName,
+                                            m.machineNo,
+                                            fallbackDefault: m.defaultOperator,
+                                          );
+                                          if (ops.isEmpty) {
+                                            return Text('—', style: TextStyle(color: AppTheme.textMuted(context)));
+                                          }
+                                          return Text(
+                                            ops.join(', '),
+                                            style: TextStyle(color: AppTheme.textPrimary(context), fontWeight: FontWeight.w500),
+                                            overflow: TextOverflow.ellipsis,
+                                          );
+                                        },
                                       )),
                                       DataCell(Text('${m.headCapacity}', style: TextStyle(color: AppTheme.textPrimary(context)))),
                                       DataCell(

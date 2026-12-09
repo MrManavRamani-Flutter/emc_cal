@@ -256,7 +256,9 @@ class DatabaseHelper {
             joining_date TEXT NOT NULL,
             monthly_salary REAL NOT NULL DEFAULT 0.0,
             is_active INTEGER NOT NULL DEFAULT 1,
-            notes TEXT DEFAULT ''
+            notes TEXT DEFAULT '',
+            allowed_accounts TEXT DEFAULT '',
+            assigned_machines TEXT DEFAULT ''
           )
         ''');
 
@@ -676,7 +678,9 @@ class DatabaseHelper {
           joining_date TEXT NOT NULL,
           monthly_salary REAL NOT NULL DEFAULT 0.0,
           is_active INTEGER NOT NULL DEFAULT 1,
-          notes TEXT DEFAULT ''
+          notes TEXT DEFAULT '',
+          allowed_accounts TEXT DEFAULT '',
+          assigned_machines TEXT DEFAULT ''
         )
       ''');
     } catch (_) {}
@@ -686,6 +690,9 @@ class DatabaseHelper {
     } catch (_) {}
     try {
       await db.execute("ALTER TABLE employees ADD COLUMN allowed_accounts TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE employees ADD COLUMN assigned_machines TEXT DEFAULT ''");
     } catch (_) {}
 
     // Migrate machines table safely to support Khata-wise machines (account_name, default_operator, UNIQUE(machine_no, account_name))
@@ -1255,7 +1262,7 @@ class DatabaseHelper {
     'suppliers': {'id', 'name', 'phone', 'city', 'gst_no', 'notes', 'is_active', 'created_at'},
     'supplier_products': {'id', 'supplier_name', 'product_id', 'product_name', 'category', 'rate', 'mtr', 'mm', 'default_qty', 'unit', 'notes', 'is_active', 'created_at'},
     'deleted_records': {'id', 'record_type', 'record_title', 'record_subtitle', 'original_id', 'original_data', 'deleted_at', 'is_archived'},
-    'employees': {'id', 'name', 'role', 'gender', 'phone', 'joining_date', 'monthly_salary', 'is_active', 'notes', 'allowed_accounts'},
+    'employees': {'id', 'name', 'role', 'gender', 'phone', 'joining_date', 'monthly_salary', 'is_active', 'notes', 'allowed_accounts', 'assigned_machines'},
     'employee_upads': {'id', 'employee_id', 'employee_name', 'amount', 'date', 'notes', 'is_settled'},
     'whatsapp_logs': {'id', 'employee_id', 'employee_name', 'recipient_phone', 'sender_phone', 'message', 'message_type', 'amount', 'created_at', 'status'},
     'expenses': {'id', 'date', 'category', 'amount', 'payment_mode', 'paid_to', 'notes', 'created_at'},

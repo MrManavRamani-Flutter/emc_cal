@@ -9,6 +9,7 @@ class EmployeeModel {
   final bool isActive;
   final String notes;
   final List<String> allowedAccounts; // Empty = allowed in ALL Khatas
+  final List<String> assignedMachines; // Empty = all machines in allowed Khatas; entries formatted as 'Khata::M-01'
 
   EmployeeModel({
     this.id,
@@ -21,8 +22,16 @@ class EmployeeModel {
     this.isActive = true,
     this.notes = '',
     this.allowedAccounts = const [],
+    this.assignedMachines = const [],
   })  : role = role.trim().toUpperCase(),
         joiningDate = joiningDate ?? DateTime.now();
+
+  /// Canonical key for a machine in a specific Khata.
+  static String machineKey(String accountName, String machineNo) {
+    final acc = accountName.trim();
+    final mno = machineNo.trim();
+    return acc.isEmpty ? mno : '$acc::$mno';
+  }
 
   /// Returns true if this employee can operate in [accountName].
   /// Empty [allowedAccounts] means unrestricted (all Khatas) for legacy compatibility.
@@ -31,6 +40,25 @@ class EmployeeModel {
     final target = accountName.trim().toLowerCase();
     if (target.isEmpty || target == 'all accounts') return true;
     return allowedAccounts.any((a) => a.trim().toLowerCase() == target);
+  }
+
+  /// Returns true if this employee is explicitly assigned to [machineNo] in [accountName].
+  bool isExplicitlyAssignedToMachine(String accountName, String machineNo) {
+    if (assignedMachines.isEmpty) return false;
+    final fullKey = machineKey(accountName, machineNo).toLowerCase();
+    final bareNo = machineNo.trim().toLowerCase();
+    return assignedMachines.any((entry) {
+      final norm = entry.trim().toLowerCase();
+      return norm == fullKey || (accountName.trim().isEmpty && norm == bareNo) || norm == bareNo;
+    });
+  }
+
+  /// Returns true if this employee can operate [machineNo] in [accountName].
+  /// Empty [assignedMachines] means unrestricted across allowed Khatas.
+  bool isAssignedToMachine(String accountName, String machineNo) {
+    if (!isAllowedInAccount(accountName)) return false;
+    if (assignedMachines.isEmpty) return true;
+    return isExplicitlyAssignedToMachine(accountName, machineNo);
   }
 
   EmployeeModel copyWith({
@@ -44,6 +72,7 @@ class EmployeeModel {
     bool? isActive,
     String? notes,
     List<String>? allowedAccounts,
+    List<String>? assignedMachines,
   }) {
     return EmployeeModel(
       id: id ?? this.id,
@@ -56,6 +85,7 @@ class EmployeeModel {
       isActive: isActive ?? this.isActive,
       notes: notes ?? this.notes,
       allowedAccounts: allowedAccounts ?? this.allowedAccounts,
+      assignedMachines: assignedMachines ?? this.assignedMachines,
     );
   }
 
@@ -71,6 +101,7 @@ class EmployeeModel {
       'is_active': isActive ? 1 : 0,
       'notes': notes.trim(),
       'allowed_accounts': allowedAccounts.map((e) => e.trim()).where((e) => e.isNotEmpty).join(','),
+      'assigned_machines': assignedMachines.map((e) => e.trim()).where((e) => e.isNotEmpty).join(','),
     };
   }
 
@@ -91,6 +122,14 @@ class EmployeeModel {
       parsedAccounts = rawAcc.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
     }
 
+    List<String> parsedMachines = const [];
+    final rawMachines = map['assigned_machines'];
+    if (rawMachines is String && rawMachines.trim().isNotEmpty) {
+      parsedMachines = rawMachines.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    } else if (rawMachines is List) {
+      parsedMachines = rawMachines.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+    }
+
     return EmployeeModel(
       id: map['id'] as int?,
       name: map['name'] as String? ?? '',
@@ -102,6 +141,7 @@ class EmployeeModel {
       isActive: (map['is_active'] as int? ?? 1) == 1,
       notes: map['notes'] as String? ?? '',
       allowedAccounts: parsedAccounts,
+      assignedMachines: parsedMachines,
     );
   }
 }

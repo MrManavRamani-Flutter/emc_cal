@@ -73,7 +73,15 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
         _threadBreakControllers.putIfAbsent(key, () => TextEditingController());
         _embTimeControllers.putIfAbsent(key, () => TextEditingController());
         _noteControllers.putIfAbsent(key, () => TextEditingController());
-        _operatorSelections.putIfAbsent(key, () => machine.defaultOperator);
+        _operatorSelections.putIfAbsent(
+          key,
+          () => provider.singleAutoOperatorForMachine(
+                machine.accountName.isNotEmpty ? machine.accountName : _selectedAccount,
+                machine.machineNo,
+                fallbackDefault: machine.defaultOperator,
+              ) ??
+              '',
+        );
         _breakdownFlags.putIfAbsent(key, () => false);
         _stitchFocusNodes.putIfAbsent(key, () => FocusNode());
       }
@@ -449,10 +457,11 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                               setState(() {
                                 _selectedAccount = val;
                                 for (final m in provider.getMachinesForAccount(val)) {
+                                  final autoOp = provider.singleAutoOperatorForMachine(val, m.machineNo, fallbackDefault: m.defaultOperator);
                                   for (final s in const ['Day', 'Night']) {
                                     final k = '${m.machineNo}|$s';
-                                    if (m.defaultOperator.isNotEmpty) {
-                                      _operatorSelections[k] = m.defaultOperator;
+                                    if (autoOp != null && autoOp.isNotEmpty) {
+                                      _operatorSelections[k] = autoOp;
                                     }
                                   }
                                 }
@@ -731,7 +740,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                             : 1.0,
                       );
 
-                      final ops = provider.operatorsForAccount(_selectedAccount);
+                      final ops = provider.operatorsForMachine(_selectedAccount, machineNo);
                       final currentOp = _operatorSelections[rowKey] ?? '';
                       final rowBg = isBreakdown
                           ? Colors.red.withValues(alpha: 0.05)

@@ -114,9 +114,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         final firstM = khataMachines.first;
         _selectedMachine = firstM.machineNo;
         _headsController.text = firstM.headCapacity.toString();
-        if (firstM.defaultOperator.isNotEmpty) {
-          _selectedOperator = firstM.defaultOperator;
-          _operatorController.text = firstM.defaultOperator;
+        final autoOp = provider.singleAutoOperatorForMachine(_selectedAccount, firstM.machineNo, fallbackDefault: firstM.defaultOperator);
+        if (autoOp != null && autoOp.isNotEmpty) {
+          _selectedOperator = autoOp;
+          _operatorController.text = autoOp;
         }
       } else {
         _selectedMachine = 'M-01';
@@ -277,7 +278,12 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         if (nextMachineObj != null) {
           _selectedMachine = nextMachineObj.machineNo;
           _headsController.text = nextMachineObj.headCapacity.toString();
-          String nextOp = nextMachineObj.defaultOperator.trim();
+          String nextOp = provider.singleAutoOperatorForMachine(
+                _selectedAccount,
+                nextMachineObj.machineNo,
+                fallbackDefault: nextMachineObj.defaultOperator,
+              ) ??
+              '';
           if (nextOp.isEmpty) {
             final prevOpRec = provider.allRecords.where((r) =>
                 r.machineNo == nextMachineObj.machineNo &&
@@ -541,9 +547,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                             final matched = khataMachines.where((m) => m.machineNo == _selectedMachine).firstOrNull ?? khataMachines.first;
                                             _selectedMachine = matched.machineNo;
                                             _headsController.text = matched.headCapacity.toString();
-                                            if (matched.defaultOperator.isNotEmpty) {
-                                              _selectedOperator = matched.defaultOperator;
-                                              _operatorController.text = matched.defaultOperator;
+                                            final autoOp = provider.singleAutoOperatorForMachine(val, matched.machineNo, fallbackDefault: matched.defaultOperator);
+                                            if (autoOp != null && autoOp.isNotEmpty) {
+                                              _selectedOperator = autoOp;
+                                              _operatorController.text = autoOp;
                                             }
                                           }
                                         }
@@ -764,9 +771,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                                   final matched = khataMachines.where((m) => m.machineNo == val).firstOrNull;
                                                   if (matched != null) {
                                                     _headsController.text = matched.headCapacity.toString();
-                                                    if (matched.defaultOperator.isNotEmpty) {
-                                                      _selectedOperator = matched.defaultOperator;
-                                                      _operatorController.text = matched.defaultOperator;
+                                                    final autoOp = provider.singleAutoOperatorForMachine(_selectedAccount, matched.machineNo, fallbackDefault: matched.defaultOperator);
+                                                    if (autoOp != null && autoOp.isNotEmpty) {
+                                                      _selectedOperator = autoOp;
+                                                      _operatorController.text = autoOp;
                                                     }
                                                   }
                                                 }
@@ -795,9 +803,9 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       focusNode: _operatorFocus,
                                       optionsBuilder: (TextEditingValue textEditingValue) {
                                         final allOps = <String>{
-                                          ...provider.operatorsForAccount(_selectedAccount).map((e) => e.name),
+                                          ...provider.operatorsForMachine(_selectedAccount, _selectedMachine ?? '').map((e) => e.name),
                                           if (_selectedOperator.isNotEmpty) _selectedOperator,
-                                        }.toList()..sort();
+                                        }.toList();
                                         final q = textEditingValue.text.trim().toLowerCase();
                                         if (q.isEmpty) return allOps;
                                         return allOps.where((op) => op.toLowerCase().contains(q));

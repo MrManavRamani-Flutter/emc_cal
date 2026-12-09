@@ -30,6 +30,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
   late DateTime _selectedDate;
   late bool _isActive;
   late List<String> _allowedAccounts;
+  late List<String> _assignedMachines;
 
   @override
   void initState() {
@@ -48,6 +49,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
     _selectedDate = emp?.joiningDate ?? DateTime.now();
     _isActive = emp?.isActive ?? true;
     _allowedAccounts = List<String>.from(emp?.allowedAccounts ?? const []);
+    _assignedMachines = List<String>.from(emp?.assignedMachines ?? const []);
   }
 
   @override
@@ -97,6 +99,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
       isActive: _isActive,
       notes: '',
       allowedAccounts: _allowedAccounts,
+      assignedMachines: _assignedMachines,
     );
 
     Navigator.of(context).pop(emp);
@@ -562,8 +565,28 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                           _selectedRole.contains('MASTER'))
                         Builder(
                           builder: (context) {
-                            final accounts = context.watch<ProductionProvider>().accounts;
+                            final prodProvider = context.watch<ProductionProvider>();
+                            final accounts = prodProvider.accounts;
                             if (accounts.isEmpty) return const SizedBox.shrink();
+
+                            final selectedKhatas = accounts
+                                .where((acc) => _allowedAccounts.any((a) => a.toLowerCase() == acc.name.toLowerCase()))
+                                .toList();
+
+                            void toggleKhata(String accName, bool select) {
+                              setState(() {
+                                if (select) {
+                                  if (!_allowedAccounts.any((a) => a.toLowerCase() == accName.toLowerCase())) {
+                                    _allowedAccounts.add(accName);
+                                  }
+                                } else {
+                                  _allowedAccounts.removeWhere((a) => a.toLowerCase() == accName.toLowerCase());
+                                  final prefix = '${accName.trim().toLowerCase()}::';
+                                  _assignedMachines.removeWhere((m) => m.trim().toLowerCase().startsWith(prefix));
+                                }
+                              });
+                            }
+
                             return Container(
                               margin: const EdgeInsets.only(bottom: 16),
                               padding: const EdgeInsets.all(14),
@@ -589,7 +612,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                       ),
                                       Text(
                                         _allowedAccounts.isEmpty ? 'All Khatas Allowed' : '${_allowedAccounts.length} Selected',
-                                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: const Color(0xFF4F46E5)),
+                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF4F46E5)),
                                       ),
                                     ],
                                   ),
@@ -605,15 +628,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                     children: accounts.map((acc) {
                                       final isChecked = _allowedAccounts.any((a) => a.toLowerCase() == acc.name.toLowerCase());
                                       return InkWell(
-                                        onTap: () {
-                                          setState(() {
-                                            if (isChecked) {
-                                              _allowedAccounts.removeWhere((a) => a.toLowerCase() == acc.name.toLowerCase());
-                                            } else {
-                                              _allowedAccounts.add(acc.name);
-                                            }
-                                          });
-                                        },
+                                        onTap: () => toggleKhata(acc.name, !isChecked),
                                         borderRadius: BorderRadius.circular(8),
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -635,15 +650,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                                 child: Checkbox(
                                                   value: isChecked,
                                                   activeColor: const Color(0xFF4F46E5),
-                                                  onChanged: (val) {
-                                                    setState(() {
-                                                      if (val == true && !isChecked) {
-                                                        _allowedAccounts.add(acc.name);
-                                                      } else if (val == false) {
-                                                        _allowedAccounts.removeWhere((a) => a.toLowerCase() == acc.name.toLowerCase());
-                                                      }
-                                                    });
-                                                  },
+                                                  onChanged: (val) => toggleKhata(acc.name, val == true),
                                                 ),
                                               ),
                                               const SizedBox(width: 8),
@@ -661,6 +668,203 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                       );
                                     }).toList(),
                                   ),
+                                  if (selectedKhatas.isNotEmpty) ...[
+                                    const SizedBox(height: 14),
+                                    Divider(height: 1, color: fieldBorder),
+                                    const SizedBox(height: 12),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          AppStrings.t(
+                                            lang,
+                                            en: 'Assigned Machines (Optional)',
+                                            gu: 'ફાળવેલ મશીનો (વૈકલ્પિક)',
+                                            hi: 'मशीन चयन (वैकल्पिक)',
+                                          ),
+                                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: labelColor),
+                                        ),
+                                        Text(
+                                          _assignedMachines.isEmpty
+                                              ? 'All Machines in Selected Khatas'
+                                              : '${_assignedMachines.length} Machine(s) Selected',
+                                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0EA5E9)),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Select which machines this operator will run. Multiple operators can share the same machine. Leave unchecked to allow all machines in the Khata.',
+                                      style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    ...selectedKhatas.map((acc) {
+                                      final khataMachines = prodProvider.machines
+                                          .where((m) => m.isActive && m.accountName.trim().toLowerCase() == acc.name.trim().toLowerCase())
+                                          .toList()
+                                        ..sort((a, b) => a.machineNo.compareTo(b.machineNo));
+                                      final khataKeys = khataMachines
+                                          .map((m) => EmployeeModel.machineKey(acc.name, m.machineNo))
+                                          .toList();
+                                      final selectedInKhata = khataKeys
+                                          .where((k) => _assignedMachines.any((e) => e.toLowerCase() == k.toLowerCase()))
+                                          .length;
+                                      final allSelected = khataMachines.isNotEmpty && selectedInKhata == khataMachines.length;
+
+                                      return Container(
+                                        margin: const EdgeInsets.only(bottom: 10),
+                                        padding: const EdgeInsets.all(10),
+                                        decoration: BoxDecoration(
+                                          color: isDark ? AppTheme.darkCardBg : Colors.white,
+                                          borderRadius: BorderRadius.circular(10),
+                                          border: Border.all(color: fieldBorder),
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                const Icon(Icons.precision_manufacturing_outlined, size: 15, color: Color(0xFF4F46E5)),
+                                                const SizedBox(width: 6),
+                                                Text(
+                                                  '${acc.name} Machines (${khataMachines.length})',
+                                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: labelColor),
+                                                ),
+                                                const Spacer(),
+                                                if (khataMachines.isNotEmpty)
+                                                  TextButton(
+                                                    onPressed: () {
+                                                      setState(() {
+                                                        final prefix = '${acc.name.trim().toLowerCase()}::';
+                                                        _assignedMachines.removeWhere((e) => e.toLowerCase().startsWith(prefix));
+                                                        if (!allSelected) {
+                                                          _assignedMachines.addAll(khataKeys);
+                                                        }
+                                                      });
+                                                    },
+                                                    style: TextButton.styleFrom(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                                      minimumSize: Size.zero,
+                                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                                    ),
+                                                    child: Text(
+                                                      allSelected ? 'Clear' : 'Select All',
+                                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 8),
+                                            if (khataMachines.isEmpty)
+                                              Text(
+                                                'No active machines registered under ${acc.name}.',
+                                                style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                                              )
+                                            else
+                                              Wrap(
+                                                spacing: 8,
+                                                runSpacing: 8,
+                                                children: khataMachines.map((m) {
+                                                  final mKey = EmployeeModel.machineKey(acc.name, m.machineNo);
+                                                  final isMachChecked = _assignedMachines.any((e) => e.toLowerCase() == mKey.toLowerCase());
+                                                  final currentEmpId = widget.employee?.id;
+                                                  final otherOpsCount = prodProvider.employees
+                                                      .where((e) =>
+                                                          e.isActive &&
+                                                          e.id != currentEmpId &&
+                                                          e.isExplicitlyAssignedToMachine(acc.name, m.machineNo))
+                                                      .length;
+
+                                                  return InkWell(
+                                                    onTap: () {
+                                                      setState(() {
+                                                        if (isMachChecked) {
+                                                          _assignedMachines.removeWhere((e) => e.toLowerCase() == mKey.toLowerCase());
+                                                        } else {
+                                                          _assignedMachines.add(mKey);
+                                                        }
+                                                      });
+                                                    },
+                                                    borderRadius: BorderRadius.circular(8),
+                                                    child: Container(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                                                      decoration: BoxDecoration(
+                                                        color: isMachChecked
+                                                            ? const Color(0xFF0EA5E9).withValues(alpha: 0.14)
+                                                            : (isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC)),
+                                                        borderRadius: BorderRadius.circular(8),
+                                                        border: Border.all(
+                                                          color: isMachChecked ? const Color(0xFF0EA5E9) : fieldBorder,
+                                                        ),
+                                                      ),
+                                                      child: Row(
+                                                        mainAxisSize: MainAxisSize.min,
+                                                        children: [
+                                                          SizedBox(
+                                                            width: 16,
+                                                            height: 16,
+                                                            child: Checkbox(
+                                                              value: isMachChecked,
+                                                              activeColor: const Color(0xFF0EA5E9),
+                                                              onChanged: (val) {
+                                                                setState(() {
+                                                                  if (val == true && !isMachChecked) {
+                                                                    _assignedMachines.add(mKey);
+                                                                  } else if (val == false) {
+                                                                    _assignedMachines.removeWhere((e) => e.toLowerCase() == mKey.toLowerCase());
+                                                                  }
+                                                                });
+                                                              },
+                                                            ),
+                                                          ),
+                                                          const SizedBox(width: 6),
+                                                          Text(
+                                                            m.machineNo,
+                                                            style: TextStyle(
+                                                              fontSize: 12,
+                                                              fontWeight: isMachChecked ? FontWeight.w700 : FontWeight.w600,
+                                                              color: labelColor,
+                                                            ),
+                                                          ),
+                                                          if (m.headCapacity > 0) ...[
+                                                            const SizedBox(width: 4),
+                                                            Text(
+                                                              '(${m.headCapacity}H)',
+                                                              style: TextStyle(
+                                                                fontSize: 10.5,
+                                                                color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                                                              ),
+                                                            ),
+                                                          ],
+                                                          if (otherOpsCount > 0) ...[
+                                                            const SizedBox(width: 5),
+                                                            Container(
+                                                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                                              decoration: BoxDecoration(
+                                                                color: const Color(0xFF4F46E5).withValues(alpha: 0.14),
+                                                                borderRadius: BorderRadius.circular(6),
+                                                              ),
+                                                              child: Text(
+                                                                '+$otherOpsCount',
+                                                                style: const TextStyle(
+                                                                  fontSize: 10,
+                                                                  fontWeight: FontWeight.w600,
+                                                                  color: Color(0xFF4F46E5),
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  );
+                                                }).toList(),
+                                              ),
+                                          ],
+                                        ),
+                                      );
+                                    }),
+                                  ],
                                 ],
                               ),
                             );
