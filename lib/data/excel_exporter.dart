@@ -76,6 +76,9 @@ class ExcelExporter {
     if (incDesign) headers.add(TextCellValue('D.No'));
     if (incEmbTime) headers.add(TextCellValue('Time'));
     if (incNote) headers.add(TextCellValue('Note'));
+    headers.add(TextCellValue('Method'));
+    headers.add(TextCellValue('Meter'));
+    headers.add(TextCellValue('Pieces'));
     if (incFinalStitch) headers.add(TextCellValue('Final Stitch'));
     if (incHeads) headers.add(TextCellValue('HEAD'));
     if (incRate) headers.add(TextCellValue('Rate ($currencySymbol)'));
@@ -130,6 +133,9 @@ class ExcelExporter {
         if (incDesign) rowCells.add(TextCellValue(r.designNo));
         if (incEmbTime) rowCells.add(TextCellValue(r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime));
         if (incNote) rowCells.add(TextCellValue(r.notes));
+        rowCells.add(TextCellValue(r.isRateMeterMethod ? 'Rate x Meter' : (r.isRatePiecesMethod ? 'Rate x Pieces' : 'Stitch')));
+        rowCells.add(TextCellValue(r.meter > 0 ? (r.meter == r.meter.roundToDouble() ? r.meter.toStringAsFixed(0) : r.meter.toStringAsFixed(2)) : '-'));
+        rowCells.add(TextCellValue(r.pieces > 0 ? '${r.pieces}' : '-'));
         if (incFinalStitch) rowCells.add(DoubleCellValue(double.parse(r.finalStitch.toStringAsFixed(2))));
         if (incHeads) rowCells.add(IntCellValue(r.heads));
         if (incRate) rowCells.add(DoubleCellValue(double.parse(r.rate.toStringAsFixed(2))));
@@ -137,7 +143,7 @@ class ExcelExporter {
         if (incFinalAmount) rowCells.add(DoubleCellValue(double.parse(r.finalAmount.toStringAsFixed(2))));
 
         sheet.appendRow(rowCells);
-        if (incTotalStitch && stitchColIndex >= 0 && r.totalStitch < lowStitchThreshold) {
+        if (incTotalStitch && stitchColIndex >= 0 && !r.isCustomCalcMethod && r.totalStitch < lowStitchThreshold) {
           sheet.cell(CellIndex.indexByColumnRow(columnIndex: stitchColIndex, rowIndex: sheet.maxRows - 1)).cellStyle = _redAlertCellStyle;
         }
       }
@@ -166,6 +172,9 @@ class ExcelExporter {
     if (incDesign) totalRowCells.add(TextCellValue(''));
     if (incEmbTime) totalRowCells.add(TextCellValue(''));
     if (incNote) totalRowCells.add(TextCellValue(''));
+    totalRowCells.add(TextCellValue(''));
+    totalRowCells.add(TextCellValue(''));
+    totalRowCells.add(TextCellValue(''));
     if (incFinalStitch) totalRowCells.add(TextCellValue(''));
     if (incHeads) totalRowCells.add(TextCellValue(''));
     if (incRate) totalRowCells.add(TextCellValue(''));
@@ -359,6 +368,8 @@ class ExcelExporter {
       TextCellValue('DAY Stitch'),
       TextCellValue('DAY D.No'),
       TextCellValue('DAY Time'),
+      TextCellValue('DAY Mtr'),
+      TextCellValue('DAY Pcs'),
       TextCellValue('DAY Note'),
       TextCellValue('DAY Amt ($currencySymbol)'),
       TextCellValue('NIGHT Operator'),
@@ -367,6 +378,8 @@ class ExcelExporter {
       TextCellValue('NIGHT Stitch'),
       TextCellValue('NIGHT D.No'),
       TextCellValue('NIGHT Time'),
+      TextCellValue('NIGHT Mtr'),
+      TextCellValue('NIGHT Pcs'),
       TextCellValue('NIGHT Note'),
       TextCellValue('NIGHT Amt ($currencySymbol)'),
       TextCellValue('Combined Stitch'),
@@ -463,7 +476,11 @@ class ExcelExporter {
         final dFrame = dayList.map((r) => r.frame).where((e) => e.isNotEmpty).toSet().join(', ');
         final dDesign = dayList.map((r) => r.designNo).where((e) => e.isNotEmpty).toSet().join(', ');
         final dTime = dayList.map((r) => r.embDesignTime).where((e) => e.isNotEmpty && e != '00:00').join(', ');
+        final dMtr = dayList.fold<double>(0.0, (s, r) => s + r.meter);
+        final dPcs = dayList.fold<int>(0, (s, r) => s + r.pieces);
         final dNote = dayList.map((r) => r.notes).where((e) => e.isNotEmpty).join('; ');
+        final dHasCustom = dayList.any((r) => r.isCustomCalcMethod);
+        final dHasStitch = dayList.any((r) => !r.isCustomCalcMethod);
 
         final nStitch = nightList.fold<int>(0, (s, r) => s + r.totalStitch);
         final nAmt = nightList.fold<double>(0.0, (s, r) => s + r.finalAmount);
@@ -472,7 +489,11 @@ class ExcelExporter {
         final nFrame = nightList.map((r) => r.frame).where((e) => e.isNotEmpty).toSet().join(', ');
         final nDesign = nightList.map((r) => r.designNo).where((e) => e.isNotEmpty).toSet().join(', ');
         final nTime = nightList.map((r) => r.embDesignTime).where((e) => e.isNotEmpty && e != '00:00').join(', ');
+        final nMtr = nightList.fold<double>(0.0, (s, r) => s + r.meter);
+        final nPcs = nightList.fold<int>(0, (s, r) => s + r.pieces);
         final nNote = nightList.map((r) => r.notes).where((e) => e.isNotEmpty).join('; ');
+        final nHasCustom = nightList.any((r) => r.isCustomCalcMethod);
+        final nHasStitch = nightList.any((r) => !r.isCustomCalcMethod);
 
         deptDaySt += dStitch;
         deptDayAmt += dAmt;
@@ -495,6 +516,8 @@ class ExcelExporter {
           IntCellValue(dStitch),
           TextCellValue(dDesign),
           TextCellValue(dTime),
+          TextCellValue(dMtr > 0 ? (dMtr == dMtr.roundToDouble() ? dMtr.toStringAsFixed(0) : dMtr.toStringAsFixed(2)) : '-'),
+          TextCellValue(dPcs > 0 ? '$dPcs' : '-'),
           TextCellValue(dNote),
           DoubleCellValue(double.parse(dAmt.toStringAsFixed(2))),
           TextCellValue(nOp),
@@ -503,6 +526,8 @@ class ExcelExporter {
           IntCellValue(nStitch),
           TextCellValue(nDesign),
           TextCellValue(nTime),
+          TextCellValue(nMtr > 0 ? (nMtr == nMtr.roundToDouble() ? nMtr.toStringAsFixed(0) : nMtr.toStringAsFixed(2)) : '-'),
+          TextCellValue(nPcs > 0 ? '$nPcs' : '-'),
           TextCellValue(nNote),
           DoubleCellValue(double.parse(nAmt.toStringAsFixed(2))),
           IntCellValue(dStitch + nStitch),
@@ -517,8 +542,25 @@ class ExcelExporter {
                 bold: true,
               )
             : _redAlertCellStyle;
-        if (dayList.isNotEmpty && dStitch < lowStitchThreshold) {
+        if (dHasStitch && dStitch < lowStitchThreshold) {
           sheet.cell(CellIndex.indexByColumnRow(columnIndex: 6, rowIndex: rowIdx)).cellStyle = _redAlertCellStyle;
+        }
+        if (nHasStitch && nStitch < lowStitchThreshold) {
+          sheet.cell(CellIndex.indexByColumnRow(columnIndex: 16, rowIndex: rowIdx)).cellStyle = _redAlertCellStyle;
+        }
+        if (dHasCustom) {
+          sheet.cell(CellIndex.indexByColumnRow(columnIndex: 12, rowIndex: rowIdx)).cellStyle = CellStyle(
+            backgroundColorHex: ExcelColor.fromHexString('#EDE9FE'),
+            fontColorHex: ExcelColor.fromHexString('#5B21B6'),
+            bold: true,
+          );
+        }
+        if (nHasCustom) {
+          sheet.cell(CellIndex.indexByColumnRow(columnIndex: 22, rowIndex: rowIdx)).cellStyle = CellStyle(
+            backgroundColorHex: ExcelColor.fromHexString('#EDE9FE'),
+            fontColorHex: ExcelColor.fromHexString('#5B21B6'),
+            bold: true,
+          );
         }
         if (nightList.isNotEmpty && nStitch < lowStitchThreshold) {
           sheet.cell(CellIndex.indexByColumnRow(columnIndex: 14, rowIndex: rowIdx)).cellStyle = _redAlertCellStyle;

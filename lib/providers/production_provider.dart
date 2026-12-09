@@ -1155,6 +1155,8 @@ class ProductionProvider extends ChangeNotifier {
     int threadBreakingCount = 0,
     String embDesignTime = '00:00',
     String calculationMethod = ProductionRecord.methodStitch,
+    double meter = 0.0,
+    int pieces = 0,
   }) async {
     final calc = CalculationEngine.calculate(
       totalStitch: totalStitch,
@@ -1163,6 +1165,8 @@ class ProductionProvider extends ChangeNotifier {
       stitchDivider: _settings.stitchDivider,
       formulaMode: _settings.stitchFormulaMode,
       calculationMethod: calculationMethod,
+      meter: meter,
+      pieces: pieces,
     );
 
     final record = ProductionRecord(
@@ -1184,6 +1188,8 @@ class ProductionProvider extends ChangeNotifier {
       threadBreakingCount: threadBreakingCount,
       embDesignTime: embDesignTime.trim().isEmpty ? '00:00' : embDesignTime.trim(),
       calculationMethod: calculationMethod,
+      meter: meter,
+      pieces: pieces,
     );
 
     final id = await _db.insertRecord(record);
@@ -1276,6 +1282,8 @@ class ProductionProvider extends ChangeNotifier {
     int threadBreakingCount = 0,
     String embDesignTime = '00:00',
     String calculationMethod = ProductionRecord.methodStitch,
+    double meter = 0.0,
+    int pieces = 0,
   }) async {
     final existing = _records.where((r) => r.id == id).firstOrNull;
     final calc = CalculationEngine.calculate(
@@ -1285,6 +1293,8 @@ class ProductionProvider extends ChangeNotifier {
       stitchDivider: _settings.stitchDivider,
       formulaMode: _settings.stitchFormulaMode,
       calculationMethod: calculationMethod,
+      meter: meter,
+      pieces: pieces,
     );
 
     final record = ProductionRecord(
@@ -1307,6 +1317,8 @@ class ProductionProvider extends ChangeNotifier {
       threadBreakingCount: threadBreakingCount,
       embDesignTime: embDesignTime.trim().isEmpty ? '00:00' : embDesignTime.trim(),
       calculationMethod: calculationMethod,
+      meter: meter,
+      pieces: pieces,
     );
 
     await _db.updateRecord(record);
@@ -1339,6 +1351,8 @@ class ProductionProvider extends ChangeNotifier {
       stitchDivider: _settings.stitchDivider,
       formulaMode: _settings.stitchFormulaMode,
       calculationMethod: record.calculationMethod,
+      meter: record.meter,
+      pieces: record.pieces,
     );
 
     final updated = record.copyWith(

@@ -35,6 +35,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
   late TextEditingController _embTimeController;
   late TextEditingController _notesController;
   late TextEditingController _operatorController;
+  late TextEditingController _meterController;
+  late TextEditingController _piecesController;
 
   final FocusNode _machineFocus = FocusNode();
   final FocusNode _operatorFocus = FocusNode();
@@ -44,6 +46,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
   final FocusNode _designFocus = FocusNode();
   final FocusNode _timeFocus = FocusNode();
   final FocusNode _notesFocus = FocusNode();
+  final FocusNode _meterFocus = FocusNode();
+  final FocusNode _piecesFocus = FocusNode();
   final FocusNode _headsFocus = FocusNode();
   final FocusNode _rateFocus = FocusNode();
 
@@ -67,9 +71,17 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
 
     _designController = TextEditingController(text: rec?.designNo ?? '');
     _calculationMethod = rec?.calculationMethod ?? ProductionRecord.methodStitch;
-    _isBreakdown = (rec != null && rec.totalStitch == 0 && !rec.isRateHeadMethod);
+    _isBreakdown = (rec != null && rec.totalStitch == 0 && !rec.isCustomCalcMethod);
     _stitchController = TextEditingController(
       text: rec != null ? rec.totalStitch.toString() : '',
+    );
+    _meterController = TextEditingController(
+      text: (rec != null && rec.meter > 0)
+          ? (rec.meter == rec.meter.roundToDouble() ? rec.meter.toStringAsFixed(0) : rec.meter.toString())
+          : '',
+    );
+    _piecesController = TextEditingController(
+      text: (rec != null && rec.pieces > 0) ? rec.pieces.toString() : '',
     );
     _rateController = TextEditingController(
       text: rec != null ? CalculationEngine.formatRate(rec.rate) : CalculationEngine.formatRate(provider.settings.defaultRate),
@@ -129,6 +141,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     _stitchController.addListener(() => setState(() {}));
     _rateController.addListener(() => setState(() {}));
     _headsController.addListener(() => setState(() {}));
+    _meterController.addListener(() => setState(() {}));
+    _piecesController.addListener(() => setState(() {}));
   }
 
   @override
@@ -142,6 +156,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     _embTimeController.dispose();
     _notesController.dispose();
     _operatorController.dispose();
+    _meterController.dispose();
+    _piecesController.dispose();
 
     _machineFocus.dispose();
     _operatorFocus.dispose();
@@ -151,6 +167,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     _designFocus.dispose();
     _timeFocus.dispose();
     _notesFocus.dispose();
+    _meterFocus.dispose();
+    _piecesFocus.dispose();
     _headsFocus.dispose();
     _rateFocus.dispose();
     super.dispose();
@@ -219,7 +237,11 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     }
 
     final effectiveDesignNo = (_designController.text.trim().isEmpty)
-        ? (_calculationMethod == ProductionRecord.methodRateHead ? 'HXR' : (_parsedStitch == 0 ? 'OFF' : ''))
+        ? (_calculationMethod == ProductionRecord.methodRateMeter
+            ? 'MTR'
+            : (_calculationMethod == ProductionRecord.methodRatePieces
+                ? 'PCS'
+                : (_parsedStitch == 0 ? 'OFF' : '')))
         : _designController.text.trim();
     final effectiveOperator = _operatorController.text.trim().isNotEmpty
         ? _operatorController.text.trim()
@@ -243,6 +265,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         threadBreakingCount: threadBreakCount,
         embDesignTime: embTime,
         calculationMethod: _calculationMethod,
+        meter: _parsedMeter,
+        pieces: _parsedPieces,
       );
     } else {
       await provider.addRecord(
@@ -261,6 +285,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         threadBreakingCount: threadBreakCount,
         embDesignTime: embTime,
         calculationMethod: _calculationMethod,
+        meter: _parsedMeter,
+        pieces: _parsedPieces,
       );
     }
 
@@ -280,6 +306,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         _notesController.clear();
         _threadBreakController.clear();
         _embTimeController.clear();
+        _meterController.clear();
+        _piecesController.clear();
         _isBreakdown = false;
         if (nextMachineObj != null) {
           _selectedMachine = nextMachineObj.machineNo;
@@ -348,6 +376,16 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     return int.tryParse(cleaned) ?? 0;
   }
 
+  double get _parsedMeter {
+    final cleaned = _meterController.text.replaceAll(',', '').trim();
+    return double.tryParse(cleaned) ?? 0.0;
+  }
+
+  int get _parsedPieces {
+    final cleaned = _piecesController.text.replaceAll(',', '').trim();
+    return int.tryParse(cleaned) ?? 0;
+  }
+
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
@@ -380,6 +418,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
           ? _headMultiplier
           : 1.0,
       calculationMethod: _calculationMethod,
+      meter: _parsedMeter,
+      pieces: _parsedPieces,
     );
 
     return CallbackShortcuts(
@@ -698,62 +738,70 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    'Production Entry (Excel Row Format)',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Container(
-                                    padding: const EdgeInsets.all(2),
-                                    decoration: BoxDecoration(
-                                      color: isDark ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0),
-                                      borderRadius: BorderRadius.circular(8),
+                              Flexible(
+                                child: Wrap(
+                                  spacing: 12,
+                                  runSpacing: 6,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Production Entry (Excel Row Format)',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
                                     ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        for (final m in [
-                                          (id: ProductionRecord.methodStitch, label: 'Stitch Calc'),
-                                          (id: ProductionRecord.methodRateHead, label: 'Rate × Head'),
-                                        ])
-                                          InkWell(
-                                            onTap: () => setState(() => _calculationMethod = m.id),
-                                            borderRadius: BorderRadius.circular(6),
-                                            child: Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                              decoration: BoxDecoration(
-                                                color: _calculationMethod == m.id
-                                                    ? (m.id == ProductionRecord.methodRateHead ? const Color(0xFF7C3AED) : accent)
-                                                    : Colors.transparent,
-                                                borderRadius: BorderRadius.circular(6),
-                                              ),
-                                              child: Text(
-                                                m.label,
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: _calculationMethod == m.id ? Colors.white : AppTheme.textSecondary(context),
+                                    Container(
+                                      padding: const EdgeInsets.all(2),
+                                      decoration: BoxDecoration(
+                                        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          for (final m in [
+                                            (id: ProductionRecord.methodStitch, label: 'Stitch Calc', color: accent),
+                                            (id: ProductionRecord.methodRateMeter, label: 'Rate × Meter', color: const Color(0xFF0D9488)),
+                                            (id: ProductionRecord.methodRatePieces, label: 'Rate × Pieces', color: const Color(0xFF7C3AED)),
+                                          ])
+                                            InkWell(
+                                              onTap: () => setState(() => _calculationMethod = m.id),
+                                              borderRadius: BorderRadius.circular(6),
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                                decoration: BoxDecoration(
+                                                  color: _calculationMethod == m.id ? m.color : Colors.transparent,
+                                                  borderRadius: BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  m.label,
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: _calculationMethod == m.id ? Colors.white : AppTheme.textSecondary(context),
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
+                              const SizedBox(width: 8),
                               Text(
-                                _calculationMethod == ProductionRecord.methodRateHead
-                                    ? 'Mode: Rate × Head (${calc.heads} × ${CalculationEngine.formatRate(_parsedRate)})'
-                                    : 'Final Stitch: ${calc.finalStitch > 0 ? NumberFormat('#,##,##0.##').format(calc.finalStitch) : '0'}',
+                                _calculationMethod == ProductionRecord.methodRateMeter
+                                    ? 'Mode: Rate × Meter (${_parsedMeter.toStringAsFixed(2)} m × ${CalculationEngine.formatRate(_parsedRate)})'
+                                    : (_calculationMethod == ProductionRecord.methodRatePieces
+                                        ? 'Mode: Rate × Pieces ($_parsedPieces pcs × ${CalculationEngine.formatRate(_parsedRate)})'
+                                        : 'Final Stitch: ${calc.finalStitch > 0 ? NumberFormat('#,##,##0.##').format(calc.finalStitch) : '0'}'),
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
-                                  color: _calculationMethod == ProductionRecord.methodRateHead
-                                      ? const Color(0xFF7C3AED)
-                                      : AppTheme.textMuted(context),
+                                  color: _calculationMethod == ProductionRecord.methodRateMeter
+                                      ? const Color(0xFF0D9488)
+                                      : (_calculationMethod == ProductionRecord.methodRatePieces
+                                          ? const Color(0xFF7C3AED)
+                                          : AppTheme.textMuted(context)),
                                 ),
                               ),
                             ],
@@ -1010,7 +1058,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      _calculationMethod == ProductionRecord.methodRateHead ? 'Stitch (Opt)' : 'Stitch *',
+                                      _calculationMethod == ProductionRecord.methodStitch ? 'Stitch *' : 'Stitch (Opt)',
                                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context)),
                                     ),
                                     const SizedBox(height: 5),
@@ -1023,7 +1071,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
                                       decoration: InputDecoration(
                                         isDense: true,
-                                        hintText: _calculationMethod == ProductionRecord.methodRateHead ? 'Optional' : '3,00,000',
+                                        hintText: _calculationMethod == ProductionRecord.methodStitch ? '3,00,000' : 'Optional',
                                         contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                                         filled: true,
                                         fillColor: inputFill,
@@ -1032,7 +1080,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
                                       ),
                                       validator: (val) {
-                                        if (_calculationMethod == ProductionRecord.methodRateHead) {
+                                        if (_calculationMethod != ProductionRecord.methodStitch) {
                                           if (val == null || val.trim().isEmpty) return null;
                                           return ProductionProvider.validateTotalStitch(val, allowZero: true);
                                         }
@@ -1153,7 +1201,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       controller: _notesController,
                                       focusNode: _notesFocus,
                                       textInputAction: TextInputAction.next,
-                                      onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_headsFocus),
+                                      onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_meterFocus),
                                       style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12),
                                       decoration: InputDecoration(
                                         isDense: true,
@@ -1165,6 +1213,110 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
                                         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
                                       ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+
+                              // 7b. Meter (Optional; required in Rate x Meter mode)
+                              Expanded(
+                                flex: 7,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _calculationMethod == ProductionRecord.methodRateMeter ? 'Meter *' : 'Meter (Opt)',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 11.5,
+                                        color: _calculationMethod == ProductionRecord.methodRateMeter
+                                            ? const Color(0xFF0D9488)
+                                            : AppTheme.textPrimary(context),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    TextFormField(
+                                      controller: _meterController,
+                                      focusNode: _meterFocus,
+                                      textInputAction: TextInputAction.next,
+                                      onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_piecesFocus),
+                                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        hintText: '-',
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                        filled: true,
+                                        fillColor: inputFill,
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(7),
+                                          borderSide: BorderSide(
+                                            color: _calculationMethod == ProductionRecord.methodRateMeter ? const Color(0xFF0D9488) : borderColor,
+                                          ),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                      validator: (val) {
+                                        if (_calculationMethod == ProductionRecord.methodRateMeter) {
+                                          final v = double.tryParse((val ?? '').replaceAll(',', '').trim());
+                                          if (v == null || v <= 0) return 'Enter >0';
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+
+                              // 7c. Pieces (Optional; required in Rate x Pieces mode)
+                              Expanded(
+                                flex: 7,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _calculationMethod == ProductionRecord.methodRatePieces ? 'Pieces *' : 'Pieces (Opt)',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 11.5,
+                                        color: _calculationMethod == ProductionRecord.methodRatePieces
+                                            ? const Color(0xFF7C3AED)
+                                            : AppTheme.textPrimary(context),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    TextFormField(
+                                      controller: _piecesController,
+                                      focusNode: _piecesFocus,
+                                      textInputAction: TextInputAction.next,
+                                      onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_headsFocus),
+                                      keyboardType: TextInputType.number,
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        hintText: '-',
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                        filled: true,
+                                        fillColor: inputFill,
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(7),
+                                          borderSide: BorderSide(
+                                            color: _calculationMethod == ProductionRecord.methodRatePieces ? const Color(0xFF7C3AED) : borderColor,
+                                          ),
+                                        ),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                      validator: (val) {
+                                        if (_calculationMethod == ProductionRecord.methodRatePieces) {
+                                          final v = int.tryParse((val ?? '').replaceAll(',', '').trim());
+                                          if (v == null || v <= 0) return 'Enter >0';
+                                        }
+                                        return null;
+                                      },
                                     ),
                                   ],
                                 ),
@@ -1286,11 +1438,13 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                     Text('Final Amount', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
                                     const SizedBox(height: 5),
                                     Tooltip(
-                                      message: _calculationMethod == ProductionRecord.methodRateHead
-                                          ? 'Formula: Rate × Effective Head (No Stitch)'
-                                          : (provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst
-                                              ? 'Formula: (Stitch × Head) ÷ 1000 × Stitch Rate'
-                                              : 'Formula: (Total Stitch ÷ 1000) × Rate × Heads'),
+                                      message: _calculationMethod == ProductionRecord.methodRateMeter
+                                          ? 'Formula: Rate × Meter'
+                                          : (_calculationMethod == ProductionRecord.methodRatePieces
+                                              ? 'Formula: Rate × Pieces'
+                                              : (provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst
+                                                  ? 'Formula: (Stitch × Head) ÷ 1000 × Stitch Rate'
+                                                  : 'Formula: (Total Stitch ÷ 1000) × Rate × Heads')),
                                       child: Container(
                                         height: 38,
                                         padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -1318,7 +1472,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                           ),
                           Builder(
                             builder: (context) {
-                              if (_calculationMethod == ProductionRecord.methodRateHead || _parsedStitch <= 0 || _selectedMachine == null) {
+                              if (_calculationMethod != ProductionRecord.methodStitch || _parsedStitch <= 0 || _selectedMachine == null) {
                                 return const SizedBox.shrink();
                               }
                               final hist = provider.allRecords

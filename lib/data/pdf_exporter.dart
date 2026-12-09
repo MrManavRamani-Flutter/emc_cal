@@ -2003,6 +2003,7 @@ class PdfExporter {
       'D.No',
       'Time',
       if (includeRateAndAmount) 'NIGHT Amt',
+      'Mtr/Pcs',
       'Note',
     ];
 
@@ -2173,7 +2174,8 @@ class PdfExporter {
                         14: pw.FlexColumnWidth(0.75), // D.No
                         15: pw.FlexColumnWidth(0.65), // Time
                         16: pw.FlexColumnWidth(0.90), // NIGHT Amt
-                        17: pw.FlexColumnWidth(1.85), // Note (full wrap)
+                        17: pw.FlexColumnWidth(0.95), // Mtr/Pcs
+                        18: pw.FlexColumnWidth(1.65), // Note (full wrap)
                       }
                     : const {
                         0: pw.FlexColumnWidth(0.80),
@@ -2191,7 +2193,8 @@ class PdfExporter {
                         12: pw.FlexColumnWidth(1.05),
                         13: pw.FlexColumnWidth(0.80),
                         14: pw.FlexColumnWidth(0.70),
-                        15: pw.FlexColumnWidth(2.00), // Note (full wrap)
+                        15: pw.FlexColumnWidth(1.00), // Mtr/Pcs
+                        16: pw.FlexColumnWidth(1.80), // Note (full wrap)
                       },
                 children: [
                   pw.TableRow(
@@ -2213,18 +2216,47 @@ class PdfExporter {
                       final dStitch = dayList.fold<int>(0, (s, r) => s + r.totalStitch);
                       final dAmt = dayList.fold<double>(0.0, (s, r) => s + r.finalAmount);
                       final dTb = dayList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
-                      final dHasRateHead = dayList.any((r) => r.isRateHeadMethod);
-                      final dOnlyRateHead = dayList.isNotEmpty && dayList.every((r) => r.isRateHeadMethod);
-                      final dHasStitch = dayList.any((r) => !r.isRateHeadMethod);
+                      final dHasMtr = dayList.any((r) => r.isRateMeterMethod);
+                      final dHasPcs = dayList.any((r) => r.isRatePiecesMethod);
+                      final dHasCustom = dHasMtr || dHasPcs;
+                      final dOnlyCustom = dayList.isNotEmpty && dayList.every((r) => r.isCustomCalcMethod);
+                      final dHasStitch = dayList.any((r) => !r.isCustomCalcMethod);
                       final dLow = dHasStitch && dStitch < lowStitchThreshold;
 
                       final nStitch = nightList.fold<int>(0, (s, r) => s + r.totalStitch);
                       final nAmt = nightList.fold<double>(0.0, (s, r) => s + r.finalAmount);
                       final nTb = nightList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
-                      final nHasRateHead = nightList.any((r) => r.isRateHeadMethod);
-                      final nOnlyRateHead = nightList.isNotEmpty && nightList.every((r) => r.isRateHeadMethod);
-                      final nHasStitch = nightList.any((r) => !r.isRateHeadMethod);
+                      final nHasMtr = nightList.any((r) => r.isRateMeterMethod);
+                      final nHasPcs = nightList.any((r) => r.isRatePiecesMethod);
+                      final nHasCustom = nHasMtr || nHasPcs;
+                      final nOnlyCustom = nightList.isNotEmpty && nightList.every((r) => r.isCustomCalcMethod);
+                      final nHasStitch = nightList.any((r) => !r.isCustomCalcMethod);
                       final nLow = nHasStitch && nStitch < lowStitchThreshold;
+
+                      String formatShiftMtrPcs(List<ProductionRecord> list) {
+                        final m = list.fold<double>(0.0, (s, r) => s + r.meter);
+                        final p = list.fold<int>(0, (s, r) => s + r.pieces);
+                        if (m <= 0 && p <= 0) return '';
+                        final mPart = m > 0 ? '${m == m.roundToDouble() ? m.toStringAsFixed(0) : m.toStringAsFixed(2)}m' : '-';
+                        final pPart = p > 0 ? '${p}p' : '-';
+                        return '$mPart/$pPart';
+                      }
+
+                      final dMp = formatShiftMtrPcs(dayList);
+                      final nMp = formatShiftMtrPcs(nightList);
+                      final combinedMtrPcs = [
+                        if (dMp.isNotEmpty) (nMp.isNotEmpty ? 'D:$dMp' : dMp),
+                        if (nMp.isNotEmpty) (dMp.isNotEmpty ? 'N:$nMp' : nMp),
+                      ].join(' | ');
+
+                      String customTag(bool hasMtr, bool hasPcs) {
+                        if (hasMtr && hasPcs) return 'R x M/P';
+                        if (hasMtr) return 'R x Mtr';
+                        return 'R x Pcs';
+                      }
+
+                      PdfColor customTextColor(bool hasMtr) => hasMtr ? PdfColors.teal800 : PdfColors.purple800;
+                      PdfColor customBgColor(bool hasMtr) => hasMtr ? PdfColors.teal50 : PdfColors.purple50;
 
                       final dNote = joinVals(dayList, (r) => r.notes.trim());
                       final nNote = joinVals(nightList, (r) => r.notes.trim());
@@ -2244,15 +2276,15 @@ class PdfExporter {
                           cell(
                             dayList.isEmpty
                                 ? '-'
-                                : (dOnlyRateHead
-                                    ? (dStitch > 0 ? 'H x R (${fmtNum.format(dStitch)})' : 'H x R')
-                                    : (dHasRateHead ? '${fmtNum.format(dStitch)} (H x R)' : fmtNum.format(dStitch))),
-                            bold: dLow || dHasRateHead,
-                            textColor: dOnlyRateHead
-                                ? PdfColors.purple800
+                                : (dOnlyCustom
+                                    ? (dStitch > 0 ? '${customTag(dHasMtr, dHasPcs)} (${fmtNum.format(dStitch)})' : customTag(dHasMtr, dHasPcs))
+                                    : (dHasCustom ? '${fmtNum.format(dStitch)} (${customTag(dHasMtr, dHasPcs)})' : fmtNum.format(dStitch))),
+                            bold: dLow || dHasCustom,
+                            textColor: dOnlyCustom
+                                ? customTextColor(dHasMtr)
                                 : (dLow ? PdfColors.red700 : PdfColors.grey900),
-                            bgColor: dOnlyRateHead
-                                ? PdfColors.purple50
+                            bgColor: dOnlyCustom
+                                ? customBgColor(dHasMtr)
                                 : (dLow ? PdfColors.red50 : null),
                             align: pw.TextAlign.right,
                           ),
@@ -2260,10 +2292,10 @@ class PdfExporter {
                           cell(dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.embDesignTime == '00:00' ? '' : r.embDesignTime)),
                           if (includeRateAndAmount)
                             cell(
-                              dayList.isEmpty ? '-' : (dHasRateHead ? '${fmtAmt.format(dAmt)} [H x R]' : fmtAmt.format(dAmt)),
-                              bold: dHasRateHead,
-                              textColor: dHasRateHead ? PdfColors.purple800 : PdfColors.grey900,
-                              bgColor: dHasRateHead ? PdfColors.purple50 : null,
+                              dayList.isEmpty ? '-' : (dHasCustom ? '${fmtAmt.format(dAmt)} [${customTag(dHasMtr, dHasPcs)}]' : fmtAmt.format(dAmt)),
+                              bold: dHasCustom,
+                              textColor: dHasCustom ? customTextColor(dHasMtr) : PdfColors.grey900,
+                              bgColor: dHasCustom ? customBgColor(dHasMtr) : null,
                               align: pw.TextAlign.right,
                             ),
                           cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.operatorName)),
@@ -2272,15 +2304,15 @@ class PdfExporter {
                           cell(
                             nightList.isEmpty
                                 ? '-'
-                                : (nOnlyRateHead
-                                    ? (nStitch > 0 ? 'H x R (${fmtNum.format(nStitch)})' : 'H x R')
-                                    : (nHasRateHead ? '${fmtNum.format(nStitch)} (H x R)' : fmtNum.format(nStitch))),
-                            bold: nLow || nHasRateHead,
-                            textColor: nOnlyRateHead
-                                ? PdfColors.purple800
+                                : (nOnlyCustom
+                                    ? (nStitch > 0 ? '${customTag(nHasMtr, nHasPcs)} (${fmtNum.format(nStitch)})' : customTag(nHasMtr, nHasPcs))
+                                    : (nHasCustom ? '${fmtNum.format(nStitch)} (${customTag(nHasMtr, nHasPcs)})' : fmtNum.format(nStitch))),
+                            bold: nLow || nHasCustom,
+                            textColor: nOnlyCustom
+                                ? customTextColor(nHasMtr)
                                 : (nLow ? PdfColors.red700 : PdfColors.grey900),
-                            bgColor: nOnlyRateHead
-                                ? PdfColors.purple50
+                            bgColor: nOnlyCustom
+                                ? customBgColor(nHasMtr)
                                 : (nLow ? PdfColors.red50 : null),
                             align: pw.TextAlign.right,
                           ),
@@ -2288,12 +2320,13 @@ class PdfExporter {
                           cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.embDesignTime == '00:00' ? '' : r.embDesignTime)),
                           if (includeRateAndAmount)
                             cell(
-                              nightList.isEmpty ? '-' : (nHasRateHead ? '${fmtAmt.format(nAmt)} [H x R]' : fmtAmt.format(nAmt)),
-                              bold: nHasRateHead,
-                              textColor: nHasRateHead ? PdfColors.purple800 : PdfColors.grey900,
-                              bgColor: nHasRateHead ? PdfColors.purple50 : null,
+                              nightList.isEmpty ? '-' : (nHasCustom ? '${fmtAmt.format(nAmt)} [${customTag(nHasMtr, nHasPcs)}]' : fmtAmt.format(nAmt)),
+                              bold: nHasCustom,
+                              textColor: nHasCustom ? customTextColor(nHasMtr) : PdfColors.grey900,
+                              bgColor: nHasCustom ? customBgColor(nHasMtr) : null,
                               align: pw.TextAlign.right,
                             ),
+                          cell(combinedMtrPcs.isEmpty ? '-' : combinedMtrPcs, fontSize: 6.5, align: pw.TextAlign.center),
                           cell(combinedNote.isEmpty ? '-' : combinedNote, fontSize: 6.5),
                         ],
                       );

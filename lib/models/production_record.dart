@@ -2,7 +2,8 @@ import 'package:intl/intl.dart';
 
 class ProductionRecord {
   static const String methodStitch = 'stitch';
-  static const String methodRateHead = 'rate_head';
+  static const String methodRateMeter = 'rate_meter';
+  static const String methodRatePieces = 'rate_pieces';
 
   final int? id;
   final DateTime date;
@@ -22,9 +23,13 @@ class ProductionRecord {
   final String frame;
   final int threadBreakingCount;
   final String embDesignTime; // Fixed HH:MM format, e.g. '02:30'
-  final String calculationMethod; // 'stitch' or 'rate_head'
+  final String calculationMethod; // 'stitch', 'rate_meter', or 'rate_pieces'
+  final double meter;
+  final int pieces;
 
-  bool get isRateHeadMethod => calculationMethod == methodRateHead;
+  bool get isRateMeterMethod => calculationMethod == methodRateMeter;
+  bool get isRatePiecesMethod => calculationMethod == methodRatePieces;
+  bool get isCustomCalcMethod => isRateMeterMethod || isRatePiecesMethod;
 
   ProductionRecord({
     this.id,
@@ -46,7 +51,11 @@ class ProductionRecord {
     this.threadBreakingCount = 0,
     this.embDesignTime = '00:00',
     String calculationMethod = methodStitch,
-  }) : calculationMethod = calculationMethod == methodRateHead ? methodRateHead : methodStitch;
+    this.meter = 0.0,
+    this.pieces = 0,
+  }) : calculationMethod = (calculationMethod == methodRateMeter || calculationMethod == methodRatePieces)
+            ? calculationMethod
+            : methodStitch;
 
   ProductionRecord copyWith({
     int? id,
@@ -68,6 +77,8 @@ class ProductionRecord {
     int? threadBreakingCount,
     String? embDesignTime,
     String? calculationMethod,
+    double? meter,
+    int? pieces,
   }) {
     return ProductionRecord(
       id: id ?? this.id,
@@ -89,6 +100,8 @@ class ProductionRecord {
       threadBreakingCount: threadBreakingCount ?? this.threadBreakingCount,
       embDesignTime: embDesignTime ?? this.embDesignTime,
       calculationMethod: calculationMethod ?? this.calculationMethod,
+      meter: meter ?? this.meter,
+      pieces: pieces ?? this.pieces,
     );
   }
 
@@ -117,6 +130,8 @@ class ProductionRecord {
       'thread_breaking_count': threadBreakingCount,
       'emb_design_time': embDesignTime,
       'calculation_method': calculationMethod,
+      'meter': meter,
+      'pieces': pieces,
     };
   }
 
@@ -168,9 +183,14 @@ class ProductionRecord {
       embDesignTime: (map['emb_design_time'] as String?)?.isNotEmpty == true
           ? map['emb_design_time'] as String
           : '00:00',
-      calculationMethod: (map['calculation_method'] as String?) == methodRateHead
-          ? methodRateHead
-          : methodStitch,
+      calculationMethod: () {
+        final m = (map['calculation_method'] as String? ?? '').trim();
+        if (m == methodRateMeter || m == 'rate_head') return methodRateMeter;
+        if (m == methodRatePieces) return methodRatePieces;
+        return methodStitch;
+      }(),
+      meter: (map['meter'] as num?)?.toDouble() ?? 0.0,
+      pieces: (map['pieces'] as num?)?.toInt() ?? 0,
     );
   }
 }

@@ -1279,8 +1279,9 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
 
               Widget buildShiftSummary(List<ProductionRecord> list, Color badgeColor, {required bool isDay}) {
                 final st = list.fold<int>(0, (s, r) => s + r.totalStitch);
-                final hasStitchEntry = list.any((r) => !r.isRateHeadMethod);
-                final hasRateHeadEntry = list.any((r) => r.isRateHeadMethod);
+                final hasStitchEntry = list.any((r) => !r.isCustomCalcMethod);
+                final hasRateMeter = list.any((r) => r.isRateMeterMethod);
+                final hasRatePieces = list.any((r) => r.isRatePiecesMethod);
                 final isLowProd = hasStitchEntry && list.isNotEmpty && st < lowThreshold;
                 final bgTint = isLowProd
                     ? AppTheme.dangerRed.withValues(alpha: isDark ? 0.18 : 0.09)
@@ -1338,14 +1339,23 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             Text('D:$designs', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
                           if (times.isNotEmpty)
                             Text(times, style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: AppTheme.textMuted(context))),
-                          if (hasRateHeadEntry)
+                          if (hasRateMeter)
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0D9488).withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: const Text('R×Mtr', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF0D9488))),
+                            ),
+                          if (hasRatePieces)
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                               decoration: BoxDecoration(
                                 color: const Color(0xFF7C3AED).withValues(alpha: 0.14),
                                 borderRadius: BorderRadius.circular(4),
                               ),
-                              child: const Text('H×R', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF7C3AED))),
+                              child: const Text('R×Pcs', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFF7C3AED))),
                             ),
                           Text('$currency${fmtAmt.format(amt)}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
                         ],
@@ -1808,13 +1818,28 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
 
               // 9. Note
               Expanded(
-                flex: 9,
+                flex: 8,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 4.0),
                   child: Text(
                     'Note',
                     maxLines: 2,
                     softWrap: true,
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, height: 1.15, color: AppTheme.textPrimary(context)),
+                  ),
+                ),
+              ),
+
+              // 9b. Mtr / Pcs
+              Expanded(
+                flex: 7,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 4.0),
+                  child: Text(
+                    'Mtr /\nPcs',
+                    maxLines: 2,
+                    softWrap: true,
+                    textAlign: TextAlign.center,
                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, height: 1.15, color: AppTheme.textPrimary(context)),
                   ),
                 ),
@@ -1968,8 +1993,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                   },
                   hoverColor: AppTheme.tableRowHover(context),
                   child: Container(
-                    height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    constraints: const BoxConstraints(minHeight: 46),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     child: Row(
                       children: [
                         // Checkbox
@@ -2074,33 +2099,43 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                           ),
                         ),
 
-                        // 6. Stitch (Red Alert when below threshold; shows Rate×Head badge for H×R entries)
+                        // 6. Stitch (Red Alert when below threshold; shows Rate×Meter / Rate×Pieces badges cleanly without ellipsis)
                         Expanded(
                           flex: 9,
-                          child: r.isRateHeadMethod
+                          child: r.isCustomCalcMethod
                               ? Align(
                                   alignment: Alignment.centerRight,
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF7C3AED).withValues(alpha: isDark ? 0.22 : 0.12),
+                                      color: (r.isRateMeterMethod ? const Color(0xFF0D9488) : const Color(0xFF7C3AED))
+                                          .withValues(alpha: isDark ? 0.22 : 0.12),
                                       borderRadius: BorderRadius.circular(5),
-                                      border: Border.all(color: const Color(0xFF7C3AED).withValues(alpha: 0.4)),
+                                      border: Border.all(
+                                        color: (r.isRateMeterMethod ? const Color(0xFF0D9488) : const Color(0xFF7C3AED))
+                                            .withValues(alpha: 0.4),
+                                      ),
                                     ),
                                     child: Text(
-                                      r.totalStitch > 0 ? 'H×R • ${NumberFormat('#,##,###').format(r.totalStitch)}' : 'Rate × Head',
+                                      r.isRateMeterMethod
+                                          ? (r.totalStitch > 0 ? 'R×Mtr\n${NumberFormat('#,##,###').format(r.totalStitch)}' : 'Rate×Mtr')
+                                          : (r.totalStitch > 0 ? 'R×Pcs\n${NumberFormat('#,##,###').format(r.totalStitch)}' : 'Rate×Pcs'),
+                                      textAlign: TextAlign.right,
+                                      softWrap: true,
                                       style: TextStyle(
                                         fontSize: 10.5,
                                         fontWeight: FontWeight.w700,
-                                        color: isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9),
+                                        color: r.isRateMeterMethod
+                                            ? (isDark ? const Color(0xFF5EEAD4) : const Color(0xFF0F766E))
+                                            : (isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9)),
                                       ),
-                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                 )
                               : Text(
                                   NumberFormat('#,##,###').format(r.totalStitch),
                                   textAlign: TextAlign.right,
+                                  softWrap: true,
                                   style: TextStyle(
                                     color: r.totalStitch < provider.settings.lowProductionStitchThreshold
                                         ? AppTheme.dangerRed
@@ -2110,7 +2145,6 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                         : FontWeight.normal,
                                     fontSize: 12,
                                   ),
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                         ),
 
@@ -2138,19 +2172,40 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                           ),
                         ),
 
-                        // 9. Note
+                        // 9. Note (full wrap, no ellipsis)
                         Expanded(
-                          flex: 9,
+                          flex: 8,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 4),
                             child: Text(
-                              r.notes.isEmpty ? '—' : r.notes,
+                              r.notes.isEmpty ? '-' : r.notes,
+                              softWrap: true,
                               style: TextStyle(
                                 color: r.notes.isEmpty ? AppTheme.textMuted(context) : AppTheme.textSecondary(context),
                                 fontSize: 11.5,
                               ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+
+                        // 9b. Mtr / Pcs (shows '-' if not entered)
+                        Expanded(
+                          flex: 7,
+                          child: Text(
+                            () {
+                              final mStr = r.meter > 0
+                                  ? '${r.meter == r.meter.roundToDouble() ? r.meter.toStringAsFixed(0) : r.meter.toStringAsFixed(2)}m'
+                                  : '-';
+                              final pStr = r.pieces > 0 ? '${r.pieces}p' : '-';
+                              if (r.meter <= 0 && r.pieces <= 0) return '-';
+                              return '$mStr / $pStr';
+                            }(),
+                            textAlign: TextAlign.center,
+                            softWrap: true,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: (r.meter > 0 || r.pieces > 0) ? FontWeight.w600 : FontWeight.normal,
+                              color: (r.meter > 0 || r.pieces > 0) ? AppTheme.textPrimary(context) : AppTheme.textMuted(context),
                             ),
                           ),
                         ),
@@ -2180,41 +2235,34 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                         // 11. Final Amount (₹)
                         Expanded(
                           flex: 11,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (r.isRateHeadMethod) ...[
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF7C3AED).withValues(alpha: isDark ? 0.22 : 0.12),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    'H×R',
-                                    style: TextStyle(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w800,
-                                      color: isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                              ],
-                              Flexible(
-                                child: Text(
-                                  NumberFormat('#,##,##0.00').format(r.finalAmount),
-                                  textAlign: TextAlign.right,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: r.isRateHeadMethod
-                                        ? (isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9))
-                                        : AppTheme.textPrimary(context),
-                                    fontSize: 12.5,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
+                              Text(
+                                NumberFormat('#,##,##0.00').format(r.finalAmount),
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: r.isRateMeterMethod
+                                      ? (isDark ? const Color(0xFF5EEAD4) : const Color(0xFF0F766E))
+                                      : (r.isRatePiecesMethod
+                                          ? (isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9))
+                                          : AppTheme.textPrimary(context)),
+                                  fontSize: 12.5,
                                 ),
                               ),
+                              if (r.isCustomCalcMethod)
+                                Text(
+                                  r.isRateMeterMethod ? 'Rate×Mtr' : 'Rate×Pcs',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: r.isRateMeterMethod
+                                        ? (isDark ? const Color(0xFF5EEAD4) : const Color(0xFF0F766E))
+                                        : (isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9)),
+                                  ),
+                                ),
                             ],
                           ),
                         ),

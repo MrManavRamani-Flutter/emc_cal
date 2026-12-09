@@ -90,6 +90,13 @@ class CalculationDetailsScreen extends StatelessWidget {
                           if (record.frame.isNotEmpty) _infoItem('Frame', record.frame),
                           _infoItem('Thread Break', record.threadBreakingCount.toString()),
                           _infoItem('Emb Time', record.embDesignTime),
+                          _infoItem(
+                            'Meter',
+                            record.meter > 0
+                                ? '${record.meter == record.meter.roundToDouble() ? record.meter.toStringAsFixed(0) : record.meter.toStringAsFixed(2)} m'
+                                : '-',
+                          ),
+                          _infoItem('Pieces', record.pieces > 0 ? '${record.pieces}' : '-'),
                           if (record.notes.isNotEmpty) _infoItem('Notes', record.notes),
                         ],
                       ),
@@ -107,17 +114,22 @@ class CalculationDetailsScreen extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: record.isRateHeadMethod
-                                ? const Color(0xFF7C3AED).withValues(alpha: 0.12)
-                                : const Color(0xFF3B82F6).withValues(alpha: 0.12),
+                            color: (record.isRateMeterMethod
+                                    ? const Color(0xFF0D9488)
+                                    : (record.isRatePiecesMethod ? const Color(0xFF7C3AED) : const Color(0xFF3B82F6)))
+                                .withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            record.isRateHeadMethod ? 'Method: Rate × Head' : 'Method: Stitch Calculation',
+                            record.isRateMeterMethod
+                                ? 'Method: Rate × Meter'
+                                : (record.isRatePiecesMethod ? 'Method: Rate × Pieces' : 'Method: Stitch Calculation'),
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.bold,
-                              color: record.isRateHeadMethod ? const Color(0xFF6D28D9) : const Color(0xFF1D4ED8),
+                              color: record.isRateMeterMethod
+                                  ? const Color(0xFF0F766E)
+                                  : (record.isRatePiecesMethod ? const Color(0xFF6D28D9) : const Color(0xFF1D4ED8)),
                             ),
                           ),
                         ),
@@ -125,10 +137,14 @@ class CalculationDetailsScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
 
-                    if (record.isRateHeadMethod) ...[
-                      _calcStep(1, 'Heads', '= ${record.heads} Heads'),
-                      _calcStep(2, 'Rate per Head', '= $currency${record.rate.toStringAsFixed(2)}'),
-                      _calcStep(3, 'Final Amount', '= ${record.rate.toStringAsFixed(2)} × ${record.heads} = $currency${NumberFormat('#,##,##0.00').format(record.finalAmount)}'),
+                    if (record.isRateMeterMethod) ...[
+                      _calcStep(1, 'Meter', '= ${record.meter == record.meter.roundToDouble() ? record.meter.toStringAsFixed(0) : record.meter.toStringAsFixed(2)} m'),
+                      _calcStep(2, 'Rate per Meter', '= $currency${record.rate.toStringAsFixed(2)}'),
+                      _calcStep(3, 'Final Amount', '= ${record.rate.toStringAsFixed(2)} × ${record.meter} = $currency${NumberFormat('#,##,##0.00').format(record.finalAmount)}'),
+                    ] else if (record.isRatePiecesMethod) ...[
+                      _calcStep(1, 'Pieces', '= ${record.pieces} pcs'),
+                      _calcStep(2, 'Rate per Piece', '= $currency${record.rate.toStringAsFixed(2)}'),
+                      _calcStep(3, 'Final Amount', '= ${record.rate.toStringAsFixed(2)} × ${record.pieces} = $currency${NumberFormat('#,##,##0.00').format(record.finalAmount)}'),
                     ] else ...[
                       _calcStep(1, 'Total Stitch', '= ${NumberFormat('#,##,###').format(record.totalStitch)}'),
                       _calcStep(2, 'Final Stitch', '= ${NumberFormat('#,##,###').format(record.totalStitch)} ÷ 1,000 = ${NumberFormat('#,##,###').format(record.finalStitch.toInt())}'),

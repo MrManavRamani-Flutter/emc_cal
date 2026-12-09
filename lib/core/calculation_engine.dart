@@ -37,13 +37,27 @@ class CalculationEngine {
     String formulaMode = SettingsModel.formulaImageHeadFirst,
     double headMultiplier = 1.0,
     String calculationMethod = ProductionRecord.methodStitch,
+    double meter = 0.0,
+    int pieces = 0,
   }) {
     final safeDivider = stitchDivider <= 0 ? defaultStitchDivider : stitchDivider;
     final safeHeadDivisor = headMultiplier <= 0 ? 1.0 : headMultiplier;
     final effectiveHeads = heads / safeHeadDivisor;
 
-    if (calculationMethod == ProductionRecord.methodRateHead) {
-      final finalAmount = rate * effectiveHeads;
+    if (calculationMethod == ProductionRecord.methodRateMeter) {
+      final finalAmount = rate * meter;
+      return CalculationResult(
+        totalStitch: totalStitch,
+        finalStitch: totalStitch > 0 ? totalStitch / safeDivider : 0.0,
+        rate: rate,
+        amount: rate,
+        heads: effectiveHeads.round(),
+        finalAmount: finalAmount,
+      );
+    }
+
+    if (calculationMethod == ProductionRecord.methodRatePieces) {
+      final finalAmount = rate * pieces;
       return CalculationResult(
         totalStitch: totalStitch,
         finalStitch: totalStitch > 0 ? totalStitch / safeDivider : 0.0,

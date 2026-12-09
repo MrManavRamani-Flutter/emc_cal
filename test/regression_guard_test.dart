@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:emb_cal/core/calculation_engine.dart';
+import 'package:emb_cal/data/excel_exporter.dart';
 import 'package:emb_cal/data/pdf_exporter.dart';
 import 'package:emb_cal/models/employee_model.dart';
 import 'package:emb_cal/models/machine_model.dart';
@@ -154,40 +155,94 @@ void main() {
       expect(pnlBytes, isNotEmpty);
     });
 
-    test('Guard 6: Rate x Head calculation method ignores stitch, computes Rate * Heads, and round-trips cleanly', () {
-      final res = CalculationEngine.calculate(
+    test('Guard 6: 3 Calculation Methods (Stitch, Rate x Meter, Rate x Pieces) compute, serialize, and export cleanly', () async {
+      final meterRes = CalculationEngine.calculate(
         totalStitch: 0,
-        rate: 150.0,
+        rate: 25.0,
         heads: 12,
-        calculationMethod: ProductionRecord.methodRateHead,
+        calculationMethod: ProductionRecord.methodRateMeter,
+        meter: 120.5,
       );
-      expect(res.finalAmount, 1800.0);
-      expect(res.amount, 150.0);
+      expect(meterRes.finalAmount, 3012.5);
+      expect(meterRes.amount, 25.0);
 
-      final rec = ProductionRecord(
+      final pcsRes = CalculationEngine.calculate(
+        totalStitch: 0,
+        rate: 45.0,
+        heads: 12,
+        calculationMethod: ProductionRecord.methodRatePieces,
+        pieces: 80,
+      );
+      expect(pcsRes.finalAmount, 3600.0);
+      expect(pcsRes.amount, 45.0);
+
+      final recMeter = ProductionRecord(
         date: DateTime(2026, 12, 9),
-        designNo: 'HXR',
+        designNo: 'MTR',
         machineNo: 'M-01',
         totalStitch: 0,
         finalStitch: 0,
-        rate: 150.0,
-        amount: 150.0,
+        rate: 25.0,
+        amount: 25.0,
         heads: 12,
-        finalAmount: 1800.0,
-        calculationMethod: ProductionRecord.methodRateHead,
+        finalAmount: 3012.5,
+        calculationMethod: ProductionRecord.methodRateMeter,
+        meter: 120.5,
+        pieces: 0,
       );
-      final map = rec.toMap();
-      expect(map['calculation_method'], 'rate_head');
+      final mapMeter = recMeter.toMap();
+      expect(mapMeter['calculation_method'], 'rate_meter');
+      expect(mapMeter['meter'], 120.5);
+      expect(mapMeter['pieces'], 0);
 
-      final restored = ProductionRecord.fromMap(map);
-      expect(restored.isRateHeadMethod, isTrue);
-      expect(restored.finalAmount, 1800.0);
+      final restoredMeter = ProductionRecord.fromMap(mapMeter);
+      expect(restoredMeter.isRateMeterMethod, isTrue);
+      expect(restoredMeter.meter, 120.5);
+      expect(restoredMeter.finalAmount, 3012.5);
 
-      // Legacy map without calculation_method defaults to stitch
-      final legacyMap = Map<String, dynamic>.from(map)..remove('calculation_method');
+      final recPcs = ProductionRecord(
+        date: DateTime(2026, 12, 9),
+        designNo: 'PCS',
+        machineNo: 'M-02',
+        totalStitch: 0,
+        finalStitch: 0,
+        rate: 45.0,
+        amount: 45.0,
+        heads: 12,
+        finalAmount: 3600.0,
+        calculationMethod: ProductionRecord.methodRatePieces,
+        meter: 0.0,
+        pieces: 80,
+      );
+      final restoredPcs = ProductionRecord.fromMap(recPcs.toMap());
+      expect(restoredPcs.isRatePiecesMethod, isTrue);
+      expect(restoredPcs.pieces, 80);
+
+      // Legacy map without calculation_method/meter/pieces defaults to stitch & 0
+      final legacyMap = Map<String, dynamic>.from(mapMeter)
+        ..remove('calculation_method')
+        ..remove('meter')
+        ..remove('pieces');
       final legacyRec = ProductionRecord.fromMap(legacyMap);
-      expect(legacyRec.isRateHeadMethod, isFalse);
+      expect(legacyRec.isCustomCalcMethod, isFalse);
       expect(legacyRec.calculationMethod, ProductionRecord.methodStitch);
+      expect(legacyRec.meter, 0.0);
+      expect(legacyRec.pieces, 0);
+
+      // Verify PDF & Excel exports with all 3 methods
+      final pdfBytes = await PdfExporter.generateDayNightComparisonPdf(
+        records: [restoredMeter, restoredPcs],
+        companyName: 'OM MAVTAR GROUP',
+      );
+      expect(pdfBytes, isNotEmpty);
+
+      final excelProd = ExcelExporter.generateProductionExcel(records: [restoredMeter, restoredPcs]);
+      expect(excelProd, isNotNull);
+      expect(excelProd, isNotEmpty);
+
+      final excelDn = ExcelExporter.generateDayNightComparisonExcel(records: [restoredMeter, restoredPcs]);
+      expect(excelDn, isNotNull);
+      expect(excelDn, isNotEmpty);
     });
   });
 }
