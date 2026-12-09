@@ -2213,12 +2213,18 @@ class PdfExporter {
                       final dStitch = dayList.fold<int>(0, (s, r) => s + r.totalStitch);
                       final dAmt = dayList.fold<double>(0.0, (s, r) => s + r.finalAmount);
                       final dTb = dayList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
-                      final dLow = dayList.isNotEmpty && dStitch < lowStitchThreshold;
+                      final dHasRateHead = dayList.any((r) => r.isRateHeadMethod);
+                      final dOnlyRateHead = dayList.isNotEmpty && dayList.every((r) => r.isRateHeadMethod);
+                      final dHasStitch = dayList.any((r) => !r.isRateHeadMethod);
+                      final dLow = dHasStitch && dStitch < lowStitchThreshold;
 
                       final nStitch = nightList.fold<int>(0, (s, r) => s + r.totalStitch);
                       final nAmt = nightList.fold<double>(0.0, (s, r) => s + r.finalAmount);
                       final nTb = nightList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
-                      final nLow = nightList.isNotEmpty && nStitch < lowStitchThreshold;
+                      final nHasRateHead = nightList.any((r) => r.isRateHeadMethod);
+                      final nOnlyRateHead = nightList.isNotEmpty && nightList.every((r) => r.isRateHeadMethod);
+                      final nHasStitch = nightList.any((r) => !r.isRateHeadMethod);
+                      final nLow = nHasStitch && nStitch < lowStitchThreshold;
 
                       final dNote = joinVals(dayList, (r) => r.notes.trim());
                       final nNote = joinVals(nightList, (r) => r.notes.trim());
@@ -2236,30 +2242,58 @@ class PdfExporter {
                           cell(dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.frame)),
                           cell(dayList.isEmpty ? '-' : '$dTb', align: pw.TextAlign.right),
                           cell(
-                            dayList.isEmpty ? '-' : fmtNum.format(dStitch),
-                            bold: dLow,
-                            textColor: dLow ? PdfColors.red700 : PdfColors.grey900,
-                            bgColor: dLow ? PdfColors.red50 : null,
+                            dayList.isEmpty
+                                ? '-'
+                                : (dOnlyRateHead
+                                    ? (dStitch > 0 ? 'H x R (${fmtNum.format(dStitch)})' : 'H x R')
+                                    : (dHasRateHead ? '${fmtNum.format(dStitch)} (H x R)' : fmtNum.format(dStitch))),
+                            bold: dLow || dHasRateHead,
+                            textColor: dOnlyRateHead
+                                ? PdfColors.purple800
+                                : (dLow ? PdfColors.red700 : PdfColors.grey900),
+                            bgColor: dOnlyRateHead
+                                ? PdfColors.purple50
+                                : (dLow ? PdfColors.red50 : null),
                             align: pw.TextAlign.right,
                           ),
                           cell(dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.designNo)),
                           cell(dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.embDesignTime == '00:00' ? '' : r.embDesignTime)),
                           if (includeRateAndAmount)
-                            cell(dayList.isEmpty ? '-' : fmtAmt.format(dAmt), align: pw.TextAlign.right),
+                            cell(
+                              dayList.isEmpty ? '-' : (dHasRateHead ? '${fmtAmt.format(dAmt)} [H x R]' : fmtAmt.format(dAmt)),
+                              bold: dHasRateHead,
+                              textColor: dHasRateHead ? PdfColors.purple800 : PdfColors.grey900,
+                              bgColor: dHasRateHead ? PdfColors.purple50 : null,
+                              align: pw.TextAlign.right,
+                            ),
                           cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.operatorName)),
                           cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.frame)),
                           cell(nightList.isEmpty ? '-' : '$nTb', align: pw.TextAlign.right),
                           cell(
-                            nightList.isEmpty ? '-' : fmtNum.format(nStitch),
-                            bold: nLow,
-                            textColor: nLow ? PdfColors.red700 : PdfColors.grey900,
-                            bgColor: nLow ? PdfColors.red50 : null,
+                            nightList.isEmpty
+                                ? '-'
+                                : (nOnlyRateHead
+                                    ? (nStitch > 0 ? 'H x R (${fmtNum.format(nStitch)})' : 'H x R')
+                                    : (nHasRateHead ? '${fmtNum.format(nStitch)} (H x R)' : fmtNum.format(nStitch))),
+                            bold: nLow || nHasRateHead,
+                            textColor: nOnlyRateHead
+                                ? PdfColors.purple800
+                                : (nLow ? PdfColors.red700 : PdfColors.grey900),
+                            bgColor: nOnlyRateHead
+                                ? PdfColors.purple50
+                                : (nLow ? PdfColors.red50 : null),
                             align: pw.TextAlign.right,
                           ),
                           cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.designNo)),
                           cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.embDesignTime == '00:00' ? '' : r.embDesignTime)),
                           if (includeRateAndAmount)
-                            cell(nightList.isEmpty ? '-' : fmtAmt.format(nAmt), align: pw.TextAlign.right),
+                            cell(
+                              nightList.isEmpty ? '-' : (nHasRateHead ? '${fmtAmt.format(nAmt)} [H x R]' : fmtAmt.format(nAmt)),
+                              bold: nHasRateHead,
+                              textColor: nHasRateHead ? PdfColors.purple800 : PdfColors.grey900,
+                              bgColor: nHasRateHead ? PdfColors.purple50 : null,
+                              align: pw.TextAlign.right,
+                            ),
                           cell(combinedNote.isEmpty ? '-' : combinedNote, fontSize: 6.5),
                         ],
                       );
