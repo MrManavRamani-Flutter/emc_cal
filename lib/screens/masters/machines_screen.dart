@@ -29,7 +29,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
     super.dispose();
   }
 
-  void _openAddEditMachineDialog([MachineModel? machine]) {
+  void _openAddEditMachineDialog([MachineModel? machine, String? initialAccount]) {
     final formKey = GlobalKey<FormState>();
     final noCtrl = TextEditingController(text: machine?.machineNo ?? '');
     final nameCtrl = TextEditingController(text: machine?.name ?? '');
@@ -37,7 +37,9 @@ class _MachinesScreenState extends State<MachinesScreen> {
       text: machine != null ? machine.headCapacity.toString() : '12',
     );
     bool isActive = machine?.isActive ?? true;
-    String selectedAccount = machine?.accountName ?? (_selectedAccountFilter != 'All Khatas' ? _selectedAccountFilter : '');
+    String selectedAccount = machine?.accountName ??
+        initialAccount ??
+        (_selectedAccountFilter != 'All Khatas' ? _selectedAccountFilter : '');
     String selectedOperator = machine?.defaultOperator ?? '';
 
     Navigator.of(context).push(
@@ -295,10 +297,10 @@ class _MachinesScreenState extends State<MachinesScreen> {
         case 2:
           cmp = a.name.toLowerCase().compareTo(b.name.toLowerCase());
           break;
-        case 3:
+        case 5:
           cmp = a.headCapacity.compareTo(b.headCapacity);
           break;
-        case 4:
+        case 6:
           cmp = (a.isActive ? 1 : 0).compareTo(b.isActive ? 1 : 0);
           break;
         default:
@@ -307,7 +309,44 @@ class _MachinesScreenState extends State<MachinesScreen> {
       return _sortAscending ? cmp : -cmp;
     });
 
-    return Padding(
+    // Group machines into separate Khata-wise tables in Account master order
+    final List<MapEntry<String, List<MachineModel>>> khataGroups = [];
+    final usedIndices = <int>{};
+    for (final acc in provider.accounts) {
+      final accName = acc.name.trim();
+      if (accName.isEmpty) continue;
+      final groupList = <MachineModel>[];
+      for (int i = 0; i < machines.length; i++) {
+        if (!usedIndices.contains(i) &&
+            machines[i].accountName.trim().toLowerCase() == accName.toLowerCase()) {
+          groupList.add(machines[i]);
+          usedIndices.add(i);
+        }
+      }
+      if (groupList.isNotEmpty) {
+        khataGroups.add(MapEntry(accName, groupList));
+      }
+    }
+    // Any machines with custom/unlisted Khata names
+    final extraGroups = <String, List<MachineModel>>{};
+    final sharedList = <MachineModel>[];
+    for (int i = 0; i < machines.length; i++) {
+      if (usedIndices.contains(i)) continue;
+      final raw = machines[i].accountName.trim();
+      if (raw.isEmpty) {
+        sharedList.add(machines[i]);
+      } else {
+        extraGroups.putIfAbsent(raw, () => []).add(machines[i]);
+      }
+    }
+    for (final entry in extraGroups.entries) {
+      khataGroups.add(entry);
+    }
+    if (sharedList.isNotEmpty) {
+      khataGroups.add(MapEntry('Shared / All Khatas', sharedList));
+    }
+
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
       child: Container(
         padding: const EdgeInsets.all(24),
@@ -318,6 +357,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
             // Top Bar: Machines Title + Search input + Add Machine button
             Row(
@@ -421,161 +461,250 @@ class _MachinesScreenState extends State<MachinesScreen> {
             ),
             const SizedBox(height: 20),
 
-            // Machines Table
-            Expanded(
-              child: machines.isEmpty
-                  ? AppEmptyState(
-                      icon: Icons.precision_manufacturing_outlined,
-                      title: 'No Machines Found',
-                      message: 'Add an embroidery machine to begin tracking production.',
-                      isDark: isDark,
-                      accentColor: accent,
-                      actionLabel: 'Register Machine',
-                      onAction: () => _openAddEditMachineDialog(),
-                    )
-                  : LayoutBuilder(
-                      builder: (context, constraints) {
-                        final dynamicSpacing = ((constraints.maxWidth - 460) / 6).clamp(16.0, 48.0);
-                        return SingleChildScrollView(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(minWidth: constraints.maxWidth),
-                            child: DataTable(
-                              columnSpacing: dynamicSpacing,
-                              horizontalMargin: 16,
-                              sortColumnIndex: _sortColumnIndex,
-                              sortAscending: _sortAscending,
-                              headingRowHeight: 46,
-                              dataRowMinHeight: 48,
-                              dataRowMaxHeight: 48,
-                              headingRowColor: WidgetStateProperty.all(isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
-                              columns: [
-                                DataColumn(
-                                  label: Text('No.', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
-                                  onSort: (idx, asc) => setState(() {
-                                    _sortColumnIndex = idx;
-                                    _sortAscending = asc;
-                                  }),
-                                ),
-                                DataColumn(
-                                  label: Text('Machine No.', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
-                                  onSort: (idx, asc) => setState(() {
-                                    _sortColumnIndex = idx;
-                                    _sortAscending = asc;
-                                  }),
-                                ),
-                                DataColumn(
-                                  label: Text('Machine Name', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
-                                  onSort: (idx, asc) => setState(() {
-                                    _sortColumnIndex = idx;
-                                    _sortAscending = asc;
-                                  }),
-                                ),
-                                DataColumn(
-                                  label: Text('Khata / Dept', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
-                                ),
-                                DataColumn(
-                                  label: Text('Default Operator', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
-                                ),
-                                DataColumn(
-                                  numeric: true,
-                                  label: Text('Total Heads', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
-                                  onSort: (idx, asc) => setState(() {
-                                    _sortColumnIndex = idx;
-                                    _sortAscending = asc;
-                                  }),
-                                ),
-                                DataColumn(
-                                  label: Text('Status', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
-                                  onSort: (idx, asc) => setState(() {
-                                    _sortColumnIndex = idx;
-                                    _sortAscending = asc;
-                                  }),
-                                ),
-                                DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy))),
-                              ],
-                          rows: List.generate(machines.length, (idx) {
-                            final m = machines[idx];
-                            return DataRow(
-                              cells: [
-                                DataCell(Text('${idx + 1}', style: TextStyle(color: AppTheme.textSecondary(context)))),
-                                DataCell(Text(m.machineNo, style: TextStyle(fontWeight: FontWeight.bold, color: accent))),
-                                DataCell(Text(m.name, style: TextStyle(fontWeight: FontWeight.w500, color: AppTheme.textPrimary(context)))),
-                                DataCell(Text(
-                                  m.accountName.isEmpty ? 'All Khatas' : m.accountName,
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accent),
-                                )),
-                                DataCell(Text(
-                                  m.defaultOperator.isEmpty ? '—' : m.defaultOperator,
-                                  style: TextStyle(color: m.defaultOperator.isEmpty ? AppTheme.textMuted(context) : AppTheme.textPrimary(context)),
-                                )),
-                                DataCell(Text('${m.headCapacity}', style: TextStyle(color: AppTheme.textPrimary(context)))),
-                                DataCell(
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: m.isActive
-                                          ? (isDark ? const Color(0xFF064E3B) : const Color(0xFFECFDF5))
-                                          : (isDark ? const Color(0xFF450A0A) : const Color(0xFFFEF2F2)),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      m.isActive ? 'Active' : 'Inactive',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                        color: m.isActive
-                                            ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
-                                            : (isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626)),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                DataCell(
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      IconButton(
-                                        icon: Icon(Icons.edit_outlined, size: 18, color: accent),
-                                        onPressed: () => _openAddEditMachineDialog(m),
-                                        tooltip: 'Edit',
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppTheme.dangerRed),
-                                        onPressed: () async {
-                                          final tiedCount = provider.allRecords.where((r) => r.machineNo == m.machineNo).length;
-                                          final confirm = await ConfirmDeleteDialog.show(
-                                            context: context,
-                                            title: 'Move ${m.machineNo} to Recycle Bin',
-                                            message: tiedCount > 0
-                                                ? '${m.name} has $tiedCount recorded production batches.\n\nMoving it to the Recycle Bin will remove it from future entries, but all history is preserved and you can restore it anytime.\n\nProceed with removal?'
-                                                : 'Are you sure you want to remove ${m.name}?\n\nIt will be moved to ${AppStrings.get("recycleBin", provider.settings.appLanguage)} and can be restored anytime.',
-                                            confirmLabel: 'Move to Recycle Bin',
-                                          );
-                                          if (confirm == true && m.id != null) {
-                                            await provider.deleteMachine(m.id!);
-                                            if (context.mounted) {
-                                              AppSnackBar.showMovedToBin(
-                                                context,
-                                                message: '${m.machineNo} moved to ${AppStrings.get("recycleBin", provider.settings.appLanguage)}. You can restore anytime.',
-                                                onOpenBin: () => provider.setActiveNavIndex(11),
-                                              );
-                                            }
-                                          }
-                                        },
-                                        tooltip: 'Delete',
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            );
-                          }),
+            // Khata-wise Separate Machine Tables
+            if (machines.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 48),
+                child: AppEmptyState(
+                  icon: Icons.precision_manufacturing_outlined,
+                  title: 'No Machines Found',
+                  message: 'Add an embroidery machine to begin tracking production.',
+                  isDark: isDark,
+                  accentColor: accent,
+                  actionLabel: 'Register Machine',
+                  onAction: () => _openAddEditMachineDialog(),
+                ),
+              )
+            else
+              ...khataGroups.asMap().entries.map((groupEntry) {
+                final isLast = groupEntry.key == khataGroups.length - 1;
+                final khataName = groupEntry.value.key;
+                final groupMachines = groupEntry.value.value;
+                final activeCount = groupMachines.where((m) => m.isActive).length;
+                final isShared = khataName == 'Shared / All Khatas';
+
+                return Container(
+                  margin: EdgeInsets.only(bottom: isLast ? 0 : 20),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF0B1120) : const Color(0xFFFCFDFF),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppTheme.border(context)),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Khata Table Header
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF111C33) : const Color(0xFFF1F5F9),
+                          border: Border(bottom: BorderSide(color: AppTheme.border(context))),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              isShared ? Icons.layers_outlined : Icons.account_balance_wallet_outlined,
+                              size: 18,
+                              color: accent,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              khataName,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.textPrimary(context),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: accent.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                '${groupMachines.length} ${groupMachines.length == 1 ? 'Machine' : 'Machines'}',
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: accent),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: AppTheme.successGreen.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                '$activeCount Active',
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.successGreen),
+                              ),
+                            ),
+                            const Spacer(),
+                            OutlinedButton.icon(
+                              onPressed: () => _openAddEditMachineDialog(null, isShared ? '' : khataName),
+                              icon: const Icon(Icons.add, size: 15),
+                              label: Text('Add to $khataName', style: const TextStyle(fontSize: 12)),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: accent,
+                                side: BorderSide(color: accent.withValues(alpha: 0.4)),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    );
-                  },
-                ),
-            ),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final dynamicSpacing = ((constraints.maxWidth - 460) / 6).clamp(16.0, 48.0);
+                          return SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                              child: DataTable(
+                                columnSpacing: dynamicSpacing,
+                                horizontalMargin: 16,
+                                sortColumnIndex: _sortColumnIndex,
+                                sortAscending: _sortAscending,
+                                headingRowHeight: 44,
+                                dataRowMinHeight: 46,
+                                dataRowMaxHeight: 46,
+                                headingRowColor: WidgetStateProperty.all(isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
+                                columns: [
+                                  DataColumn(
+                                    label: Text('No.', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                    onSort: (idx, asc) => setState(() {
+                                      _sortColumnIndex = idx;
+                                      _sortAscending = asc;
+                                    }),
+                                  ),
+                                  DataColumn(
+                                    label: Text('Machine No.', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                    onSort: (idx, asc) => setState(() {
+                                      _sortColumnIndex = idx;
+                                      _sortAscending = asc;
+                                    }),
+                                  ),
+                                  DataColumn(
+                                    label: Text('Machine Name', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                    onSort: (idx, asc) => setState(() {
+                                      _sortColumnIndex = idx;
+                                      _sortAscending = asc;
+                                    }),
+                                  ),
+                                  DataColumn(
+                                    label: Text('Khata / Dept', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                  ),
+                                  DataColumn(
+                                    label: Text('Default Operator', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                  ),
+                                  DataColumn(
+                                    numeric: true,
+                                    label: Text('Total Heads', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                    onSort: (idx, asc) => setState(() {
+                                      _sortColumnIndex = idx;
+                                      _sortAscending = asc;
+                                    }),
+                                  ),
+                                  DataColumn(
+                                    label: Text('Status', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                    onSort: (idx, asc) => setState(() {
+                                      _sortColumnIndex = idx;
+                                      _sortAscending = asc;
+                                    }),
+                                  ),
+                                  DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy))),
+                                ],
+                                rows: List.generate(groupMachines.length, (idx) {
+                                  final m = groupMachines[idx];
+                                  return DataRow(
+                                    cells: [
+                                      DataCell(Text('${idx + 1}', style: TextStyle(color: AppTheme.textSecondary(context)))),
+                                      DataCell(Text(m.machineNo, style: TextStyle(fontWeight: FontWeight.bold, color: accent))),
+                                      DataCell(Text(m.name, style: TextStyle(fontWeight: FontWeight.w500, color: AppTheme.textPrimary(context)))),
+                                      DataCell(Text(
+                                        m.accountName.isEmpty ? 'All Khatas' : m.accountName,
+                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accent),
+                                      )),
+                                      DataCell(Text(
+                                        m.defaultOperator.isEmpty ? '—' : m.defaultOperator,
+                                        style: TextStyle(color: m.defaultOperator.isEmpty ? AppTheme.textMuted(context) : AppTheme.textPrimary(context)),
+                                      )),
+                                      DataCell(Text('${m.headCapacity}', style: TextStyle(color: AppTheme.textPrimary(context)))),
+                                      DataCell(
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: m.isActive
+                                                ? (isDark ? const Color(0xFF064E3B) : const Color(0xFFECFDF5))
+                                                : (isDark ? const Color(0xFF450A0A) : const Color(0xFFFEF2F2)),
+                                            borderRadius: BorderRadius.circular(6),
+                                          ),
+                                          child: Text(
+                                            m.isActive ? 'Active' : 'Inactive',
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                              color: m.isActive
+                                                  ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
+                                                  : (isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626)),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      DataCell(
+                                        Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            IconButton(
+                                              icon: Icon(Icons.edit_outlined, size: 18, color: accent),
+                                              onPressed: () => _openAddEditMachineDialog(m),
+                                              tooltip: 'Edit',
+                                            ),
+                                            IconButton(
+                                              icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppTheme.dangerRed),
+                                              onPressed: () async {
+                                                final tiedCount = provider.allRecords.where((r) => r.machineNo == m.machineNo).length;
+                                                final confirm = await ConfirmDeleteDialog.show(
+                                                  context: context,
+                                                  title: 'Move ${m.machineNo} to Recycle Bin',
+                                                  message: tiedCount > 0
+                                                      ? '${m.name} has $tiedCount recorded production batches.\n\nMoving it to the Recycle Bin will remove it from future entries, but all history is preserved and you can restore it anytime.\n\nProceed with removal?'
+                                                      : 'Are you sure you want to remove ${m.name}?\n\nIt will be moved to ${AppStrings.get("recycleBin", provider.settings.appLanguage)} and can be restored anytime.',
+                                                  confirmLabel: 'Move to Recycle Bin',
+                                                );
+                                                if (confirm == true && m.id != null) {
+                                                  await provider.deleteMachine(m.id!);
+                                                  if (context.mounted) {
+                                                    AppSnackBar.showMovedToBin(
+                                                      context,
+                                                      message: '${m.machineNo} moved to ${AppStrings.get("recycleBin", provider.settings.appLanguage)}. You can restore anytime.',
+                                                      onOpenBin: () => provider.setActiveNavIndex(11),
+                                                    );
+                                                  }
+                                                }
+                                              },
+                                              tooltip: 'Delete',
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                }),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                );
+              }),
           ],
         ),
       ),
