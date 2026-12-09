@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:emb_cal/data/pdf_exporter.dart';
 import 'package:emb_cal/models/employee_model.dart';
 import 'package:emb_cal/models/machine_model.dart';
 import 'package:emb_cal/models/production_record.dart';
@@ -89,6 +90,67 @@ void main() {
       expect(op1.isExplicitlyAssignedToMachine('250 Area', 'M-01'), isTrue);
       expect(op2.isExplicitlyAssignedToMachine('250 Area', 'M-01'), isTrue);
       expect(op1.isExplicitlyAssignedToMachine('400 Area', 'M-01'), isFalse);
+    });
+
+    test('Guard 5: Day/Night PDF (with Note column, machine-wise order, 50% green/red rank & #1 crown) and P&L PDF generate cleanly', () async {
+      final d = DateTime(2026, 12, 8);
+      final dayNightBytes = await PdfExporter.generateDayNightComparisonPdf(
+        records: [
+          ProductionRecord(
+            date: d,
+            accountName: '400 Area',
+            machineNo: 'M-01',
+            shift: 'Day',
+            operatorName: 'Raju',
+            designNo: '101',
+            totalStitch: 250000,
+            finalStitch: 250000,
+            rate: 0.5,
+            amount: 1250,
+            heads: 12,
+            finalAmount: 1250,
+            notes: 'Full note text must render cleanly without truncation in PDF',
+          ),
+          ProductionRecord(
+            date: d,
+            accountName: '400 Area',
+            machineNo: 'M-02',
+            shift: 'Day',
+            operatorName: 'Suhel',
+            designNo: '102',
+            totalStitch: 540000,
+            finalStitch: 540000,
+            rate: 0.5,
+            amount: 2700,
+            heads: 12,
+            finalAmount: 2700,
+            notes: 'Top rank machine',
+          ),
+        ],
+        companyName: 'OM MAVTAR GROUP',
+      );
+      expect(dayNightBytes, isNotEmpty);
+
+      final pnlBytes = await PdfExporter.generateFinancialSummaryPdf(
+        companyName: 'OM MAVTAR GROUP',
+        periodLabel: 'All Time',
+        categoryLabel: 'All Categories',
+        productionIncome: 416663.86,
+        customerBilled: 0,
+        customerReceived: 0,
+        receivablesDue: 0,
+        generalExpenses: 0,
+        materialPurchases: 34516,
+        materialPaid: 0,
+        payablesDue: 34516,
+        staffUpadTotal: 30000,
+        departmentBreakdown: const [
+          {'name': '400 Area', 'batches': 8, 'stitches': 3105420, 'amount': 61002.54},
+        ],
+        receivableEntries: const [],
+        payableEntries: const [MapEntry('BHAGWATI JARI', 34516.0)],
+      );
+      expect(pnlBytes, isNotEmpty);
     });
   });
 }

@@ -1927,21 +1927,60 @@ class PdfExporter {
     String joinVals(List<ProductionRecord> list, String Function(ProductionRecord) pick) =>
         list.map(pick).where((s) => s.isNotEmpty).toSet().join(', ');
 
-    pw.Widget cell(String text, {bool bold = false, PdfColor? textColor, PdfColor? bgColor, pw.TextAlign align = pw.TextAlign.left}) {
+    int extractMachineNum(String m) {
+      final match = RegExp(r'\d+').firstMatch(m);
+      return match != null ? (int.tryParse(match.group(0)!) ?? 9999) : 9999;
+    }
+
+    const crownSvg =
+        '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="#D97706" d="M3 18h18v2H3v-2zm0-2L1 7l5.5 4L12 4l5.5 7L23 7l-2 9H3z"/></svg>';
+
+    pw.Widget cell(String text, {bool bold = false, PdfColor? textColor, PdfColor? bgColor, pw.TextAlign align = pw.TextAlign.left, double fontSize = 6.8}) {
       return pw.Container(
         color: bgColor,
-        padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3.5),
+        padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 3.5),
         alignment: align == pw.TextAlign.right
             ? pw.Alignment.centerRight
             : (align == pw.TextAlign.center ? pw.Alignment.center : pw.Alignment.centerLeft),
         child: pw.Text(
           text,
           textAlign: align,
+          softWrap: true,
           style: pw.TextStyle(
-            fontSize: 7.2,
+            fontSize: fontSize,
             fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
             color: textColor ?? PdfColors.grey900,
           ),
+        ),
+      );
+    }
+
+    pw.Widget rankCell(int rank, int totalCount) {
+      final greenCutoff = (totalCount / 2).ceil();
+      final isTopHalf = rank <= greenCutoff;
+      final bg = isTopHalf ? PdfColors.green50 : PdfColors.red50;
+      final fg = isTopHalf ? PdfColors.green800 : PdfColors.red700;
+      return pw.Container(
+        color: bg,
+        padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 3.5),
+        alignment: pw.Alignment.center,
+        child: pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.center,
+          mainAxisSize: pw.MainAxisSize.min,
+          children: [
+            if (rank == 1) ...[
+              pw.SvgImage(svg: crownSvg, width: 9, height: 9),
+              pw.SizedBox(width: 2),
+            ],
+            pw.Text(
+              '#$rank',
+              style: pw.TextStyle(
+                fontSize: 7.0,
+                fontWeight: pw.FontWeight.bold,
+                color: fg,
+              ),
+            ),
+          ],
         ),
       );
     }
@@ -1964,6 +2003,7 @@ class PdfExporter {
       'D.No',
       'Time',
       if (includeRateAndAmount) 'NIGHT Amt',
+      'Note',
     ];
 
     pdf.addPage(
@@ -2042,7 +2082,8 @@ class PdfExporter {
         build: (ctx) {
           final widgets = <pw.Widget>[];
           for (final dept in sortedDepts) {
-            final deptKeys = List<String>.from(keysByDept[dept]!)
+            // 1. Compute stitch-wise rank (#1 = highest combined stitch)
+            final rankedKeys = List<String>.from(keysByDept[dept]!)
               ..sort((a, b) {
                 final stCmp = combinedStitchFor(b).compareTo(combinedStitchFor(a));
                 if (stCmp != 0) return stCmp;
@@ -2050,6 +2091,21 @@ class PdfExporter {
                 final pb = b.split('|');
                 final dateCmp = pb[1].compareTo(pa[1]);
                 if (dateCmp != 0) return dateCmp;
+                return extractMachineNum(pa[2]).compareTo(extractMachineNum(pb[2]));
+              });
+            final Map<String, int> rankByKey = {
+              for (int r = 0; r < rankedKeys.length; r++) rankedKeys[r]: r + 1,
+            };
+
+            // 2. Display rows in Machine-wise order (Date desc, then Machine No asc)
+            final deptKeys = List<String>.from(keysByDept[dept]!)
+              ..sort((a, b) {
+                final pa = a.split('|');
+                final pb = b.split('|');
+                final dateCmp = pb[1].compareTo(pa[1]);
+                if (dateCmp != 0) return dateCmp;
+                final mNumCmp = extractMachineNum(pa[2]).compareTo(extractMachineNum(pb[2]));
+                if (mNumCmp != 0) return mNumCmp;
                 return pa[2].compareTo(pb[2]);
               });
 
@@ -2098,6 +2154,45 @@ class PdfExporter {
             widgets.add(
               pw.Table(
                 border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+                columnWidths: includeRateAndAmount
+                    ? const {
+                        0: pw.FlexColumnWidth(0.75), // Rank
+                        1: pw.FlexColumnWidth(0.85), // Date
+                        2: pw.FlexColumnWidth(0.65), // M#
+                        3: pw.FlexColumnWidth(1.05), // DAY Op
+                        4: pw.FlexColumnWidth(0.45), // Fr
+                        5: pw.FlexColumnWidth(0.45), // TB
+                        6: pw.FlexColumnWidth(0.95), // DAY Stitch
+                        7: pw.FlexColumnWidth(0.75), // D.No
+                        8: pw.FlexColumnWidth(0.65), // Time
+                        9: pw.FlexColumnWidth(0.90), // DAY Amt
+                        10: pw.FlexColumnWidth(1.05), // NIGHT Op
+                        11: pw.FlexColumnWidth(0.45), // Fr
+                        12: pw.FlexColumnWidth(0.45), // TB
+                        13: pw.FlexColumnWidth(0.95), // NIGHT Stitch
+                        14: pw.FlexColumnWidth(0.75), // D.No
+                        15: pw.FlexColumnWidth(0.65), // Time
+                        16: pw.FlexColumnWidth(0.90), // NIGHT Amt
+                        17: pw.FlexColumnWidth(1.85), // Note (full wrap)
+                      }
+                    : const {
+                        0: pw.FlexColumnWidth(0.80),
+                        1: pw.FlexColumnWidth(0.90),
+                        2: pw.FlexColumnWidth(0.70),
+                        3: pw.FlexColumnWidth(1.15),
+                        4: pw.FlexColumnWidth(0.50),
+                        5: pw.FlexColumnWidth(0.50),
+                        6: pw.FlexColumnWidth(1.05),
+                        7: pw.FlexColumnWidth(0.80),
+                        8: pw.FlexColumnWidth(0.70),
+                        9: pw.FlexColumnWidth(1.15),
+                        10: pw.FlexColumnWidth(0.50),
+                        11: pw.FlexColumnWidth(0.50),
+                        12: pw.FlexColumnWidth(1.05),
+                        13: pw.FlexColumnWidth(0.80),
+                        14: pw.FlexColumnWidth(0.70),
+                        15: pw.FlexColumnWidth(2.00), // Note (full wrap)
+                      },
                 children: [
                   pw.TableRow(
                     decoration: const pw.BoxDecoration(color: PdfColors.indigo800),
@@ -2108,6 +2203,7 @@ class PdfExporter {
                   for (int i = 0; i < deptKeys.length; i++)
                     () {
                       final key = deptKeys[i];
+                      final rank = rankByKey[key] ?? (i + 1);
                       final parts = key.split('|');
                       final dateFormatted = DateFormat('dd-MM-yy').format(DateTime.parse(parts[1]));
                       final machineNo = parts[2];
@@ -2124,9 +2220,16 @@ class PdfExporter {
                       final nTb = nightList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
                       final nLow = nightList.isNotEmpty && nStitch < lowStitchThreshold;
 
+                      final dNote = joinVals(dayList, (r) => r.notes.trim());
+                      final nNote = joinVals(nightList, (r) => r.notes.trim());
+                      final combinedNote = [
+                        if (dNote.isNotEmpty) (nightList.isNotEmpty && nNote.isNotEmpty ? 'D: $dNote' : dNote),
+                        if (nNote.isNotEmpty) (dayList.isNotEmpty && dNote.isNotEmpty ? 'N: $nNote' : nNote),
+                      ].join(' | ');
+
                       return pw.TableRow(
                         children: [
-                          cell('#${i + 1}', bold: true, align: pw.TextAlign.center, textColor: PdfColors.indigo900),
+                          rankCell(rank, deptKeys.length),
                           cell(dateFormatted),
                           cell(machineNo, bold: true),
                           cell(dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.operatorName)),
@@ -2157,6 +2260,7 @@ class PdfExporter {
                           cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.embDesignTime == '00:00' ? '' : r.embDesignTime)),
                           if (includeRateAndAmount)
                             cell(nightList.isEmpty ? '-' : fmtAmt.format(nAmt), align: pw.TextAlign.right),
+                          cell(combinedNote.isEmpty ? '-' : combinedNote, fontSize: 6.5),
                         ],
                       );
                     }(),
@@ -2189,6 +2293,368 @@ class PdfExporter {
     );
     final suffix = includeRateAndAmount ? '' : '_OperatorCopy';
     final filename = 'Day_Night_Production${suffix}_${DateFormat("yyyyMMdd_HHmmss").format(DateTime.now())}.pdf';
+    return await _fallbackSaveAndOpenPdf(
+      pdfBytes: pdfBytes,
+      filename: filename,
+    );
+  }
+
+  /// Generates a clean English Profit & Loss & Financial Summary PDF.
+  static Future<Uint8List> generateFinancialSummaryPdf({
+    required String companyName,
+    required String periodLabel,
+    required String categoryLabel,
+    required double productionIncome,
+    required double customerBilled,
+    required double customerReceived,
+    required double receivablesDue,
+    required double generalExpenses,
+    required double materialPurchases,
+    required double materialPaid,
+    required double payablesDue,
+    required double staffUpadTotal,
+    required List<Map<String, dynamic>> departmentBreakdown,
+    required List<MapEntry<String, double>> receivableEntries,
+    required List<MapEntry<String, double>> payableEntries,
+  }) async {
+    final pdf = pw.Document();
+    final comp = (companyName.trim().isNotEmpty) ? companyName.trim() : 'OM MAVTAR GROUP';
+    final fmtAmt = NumberFormat('#,##,##0.00');
+    final fmtNum = NumberFormat('#,##,##0');
+
+    final totalIncome = productionIncome + customerBilled;
+    final totalExpense = generalExpenses + materialPurchases + staffUpadTotal;
+    final netProfit = totalIncome - totalExpense;
+    final isProfit = netProfit >= 0;
+    final marginPct = totalIncome > 0 ? ((netProfit / totalIncome) * 100.0) : 0.0;
+    final netCashFlow = customerReceived - (generalExpenses + materialPaid + staffUpadTotal);
+
+    pw.Widget kpiBox(String title, String value, String sub, PdfColor color, PdfColor bg) {
+      return pw.Expanded(
+        child: pw.Container(
+          padding: const pw.EdgeInsets.all(8),
+          decoration: pw.BoxDecoration(
+            color: bg,
+            borderRadius: pw.BorderRadius.circular(5),
+            border: pw.Border.all(color: color, width: 0.7),
+          ),
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Text(title, style: pw.TextStyle(fontSize: 7.2, fontWeight: pw.FontWeight.bold, color: PdfColors.grey700)),
+              pw.SizedBox(height: 3),
+              pw.Text(value, style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold, color: color)),
+              pw.SizedBox(height: 2),
+              pw.Text(sub, style: const pw.TextStyle(fontSize: 6.8, color: PdfColors.grey700)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    pw.Widget tableCell(String text, {bool bold = false, PdfColor? color, pw.TextAlign align = pw.TextAlign.left}) {
+      return pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        child: pw.Text(
+          text,
+          textAlign: align,
+          style: pw.TextStyle(
+            fontSize: 8,
+            fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+            color: color ?? PdfColors.grey900,
+          ),
+        ),
+      );
+    }
+
+    pdf.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(24),
+        header: (ctx) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Row(
+              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              children: [
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(comp, style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900)),
+                    pw.Text('Profit & Loss and Financial Summary Report', style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800)),
+                  ],
+                ),
+                pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.end,
+                  children: [
+                    pw.Text('Period: $periodLabel  |  Category: $categoryLabel', style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700)),
+                    pw.Text('Generated: ${DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now())}', style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600)),
+                  ],
+                ),
+              ],
+            ),
+            pw.SizedBox(height: 8),
+            pw.Divider(color: PdfColors.grey400, thickness: 0.7),
+            pw.SizedBox(height: 6),
+          ],
+        ),
+        build: (ctx) => [
+          // Top 5 KPI Boxes
+          pw.Row(
+            children: [
+              kpiBox(
+                isProfit ? 'NET PROFIT' : 'NET LOSS',
+                '${isProfit ? '+' : '-'}Rs. ${fmtAmt.format(netProfit.abs())}',
+                'Margin: ${marginPct.toStringAsFixed(1)}%',
+                isProfit ? PdfColors.green800 : PdfColors.red800,
+                isProfit ? PdfColors.green50 : PdfColors.red50,
+              ),
+              pw.SizedBox(width: 6),
+              kpiBox(
+                'TOTAL INCOME',
+                'Rs. ${fmtAmt.format(totalIncome)}',
+                'Prod + Bills',
+                PdfColors.blue800,
+                PdfColors.blue50,
+              ),
+              pw.SizedBox(width: 6),
+              kpiBox(
+                'TOTAL EXPENSES',
+                'Rs. ${fmtAmt.format(totalExpense)}',
+                'Gen + Mat + Upad',
+                PdfColors.orange800,
+                PdfColors.orange50,
+              ),
+              pw.SizedBox(width: 6),
+              kpiBox(
+                'RECEIVABLES (DUE IN)',
+                'Rs. ${fmtAmt.format(receivablesDue)}',
+                '${receivableEntries.length} Parties',
+                PdfColors.purple800,
+                PdfColors.purple50,
+              ),
+              pw.SizedBox(width: 6),
+              kpiBox(
+                'PAYABLES (DUE OUT)',
+                'Rs. ${fmtAmt.format(payablesDue)}',
+                '${payableEntries.length} Suppliers',
+                PdfColors.pink800,
+                PdfColors.pink50,
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 14),
+
+          // Complete Income, Expense & Cash Flow Table
+          pw.Text('Financial Breakdown & Cash Flow', style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900)),
+          pw.SizedBox(height: 5),
+          pw.Table(
+            border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+            columnWidths: const {
+              0: pw.FlexColumnWidth(2.2),
+              1: pw.FlexColumnWidth(1.3),
+              2: pw.FlexColumnWidth(1.5),
+            },
+            children: [
+              pw.TableRow(
+                decoration: const pw.BoxDecoration(color: PdfColors.indigo800),
+                children: [
+                  tableCell('Financial Metric', bold: true, color: PdfColors.white),
+                  tableCell('Amount (Rs.)', bold: true, color: PdfColors.white, align: pw.TextAlign.right),
+                  tableCell('Notes', bold: true, color: PdfColors.white),
+                ],
+              ),
+              pw.TableRow(children: [
+                tableCell('Production Value (Machine Output)'),
+                tableCell(fmtAmt.format(productionIncome), bold: true, align: pw.TextAlign.right),
+                tableCell('Calculated from production batches'),
+              ]),
+              pw.TableRow(children: [
+                tableCell('Customer Jobwork Billed'),
+                tableCell(fmtAmt.format(customerBilled), bold: true, align: pw.TextAlign.right),
+                tableCell('Total invoices raised'),
+              ]),
+              pw.TableRow(children: [
+                tableCell('Customer Payments Received'),
+                tableCell(fmtAmt.format(customerReceived), bold: true, color: PdfColors.green800, align: pw.TextAlign.right),
+                tableCell('Cash/Bank collected from customers'),
+              ]),
+              pw.TableRow(children: [
+                tableCell('General Factory Expenses'),
+                tableCell(fmtAmt.format(generalExpenses), bold: true, color: PdfColors.orange800, align: pw.TextAlign.right),
+                tableCell('Rent, electricity, maintenance, etc.'),
+              ]),
+              pw.TableRow(children: [
+                tableCell('Raw Material Purchases (Total)'),
+                tableCell(fmtAmt.format(materialPurchases), bold: true, color: PdfColors.red800, align: pw.TextAlign.right),
+                tableCell('Paid: Rs. ${fmtAmt.format(materialPaid)}'),
+              ]),
+              pw.TableRow(children: [
+                tableCell('Staff Upad / Advances'),
+                tableCell(fmtAmt.format(staffUpadTotal), bold: true, color: PdfColors.red800, align: pw.TextAlign.right),
+                tableCell('Operator/employee advances paid'),
+              ]),
+              pw.TableRow(
+                decoration: const pw.BoxDecoration(color: PdfColors.grey100),
+                children: [
+                  tableCell('Net Cash Flow (Collected - Cash Out)', bold: true),
+                  tableCell(
+                    '${netCashFlow >= 0 ? '+' : '-'}${fmtAmt.format(netCashFlow.abs())}',
+                    bold: true,
+                    color: netCashFlow >= 0 ? PdfColors.green800 : PdfColors.red800,
+                    align: pw.TextAlign.right,
+                  ),
+                  tableCell('Received - (Gen Exp + Mat Paid + Upad)'),
+                ],
+              ),
+            ],
+          ),
+          pw.SizedBox(height: 14),
+
+          if (departmentBreakdown.isNotEmpty) ...[
+            pw.Text('Department-Wise Production Income', style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900)),
+            pw.SizedBox(height: 5),
+            pw.Table(
+              border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+              children: [
+                pw.TableRow(
+                  decoration: const pw.BoxDecoration(color: PdfColors.indigo800),
+                  children: [
+                    tableCell('Department / Khata', bold: true, color: PdfColors.white),
+                    tableCell('Batches', bold: true, color: PdfColors.white, align: pw.TextAlign.right),
+                    tableCell('Total Stitches', bold: true, color: PdfColors.white, align: pw.TextAlign.right),
+                    tableCell('Production Value (Rs.)', bold: true, color: PdfColors.white, align: pw.TextAlign.right),
+                  ],
+                ),
+                ...departmentBreakdown.map((dept) => pw.TableRow(
+                  children: [
+                    tableCell(dept['name']?.toString() ?? '', bold: true),
+                    tableCell('${dept['batches'] ?? 0}', align: pw.TextAlign.right),
+                    tableCell(fmtNum.format(dept['stitches'] ?? 0), align: pw.TextAlign.right),
+                    tableCell(fmtAmt.format((dept['amount'] as num?)?.toDouble() ?? 0.0), bold: true, align: pw.TextAlign.right),
+                  ],
+                )),
+              ],
+            ),
+            pw.SizedBox(height: 14),
+          ],
+
+          // Receivables & Payables
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Expanded(
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      'Customer Receivables (Due In: Rs. ${fmtAmt.format(receivablesDue)})',
+                      style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.purple800),
+                    ),
+                    pw.SizedBox(height: 4),
+                    if (receivableEntries.isEmpty)
+                      pw.Text('No pending customer receivables in this range.', style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600))
+                    else
+                      pw.Table(
+                        border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+                        children: [
+                          pw.TableRow(
+                            decoration: const pw.BoxDecoration(color: PdfColors.purple50),
+                            children: [
+                              tableCell('Customer', bold: true),
+                              tableCell('Due (Rs.)', bold: true, align: pw.TextAlign.right),
+                            ],
+                          ),
+                          ...receivableEntries.map((e) => pw.TableRow(
+                            children: [
+                              tableCell(e.key),
+                              tableCell(fmtAmt.format(e.value), bold: true, color: PdfColors.purple800, align: pw.TextAlign.right),
+                            ],
+                          )),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+              pw.SizedBox(width: 12),
+              pw.Expanded(
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      'Supplier Payables (Due Out: Rs. ${fmtAmt.format(payablesDue)})',
+                      style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.pink800),
+                    ),
+                    pw.SizedBox(height: 4),
+                    if (payableEntries.isEmpty)
+                      pw.Text('No pending supplier payables in this range.', style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600))
+                    else
+                      pw.Table(
+                        border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+                        children: [
+                          pw.TableRow(
+                            decoration: const pw.BoxDecoration(color: PdfColors.pink50),
+                            children: [
+                              tableCell('Supplier', bold: true),
+                              tableCell('Payable (Rs.)', bold: true, align: pw.TextAlign.right),
+                            ],
+                          ),
+                          ...payableEntries.map((e) => pw.TableRow(
+                            children: [
+                              tableCell(e.key),
+                              tableCell(fmtAmt.format(e.value), bold: true, color: PdfColors.pink800, align: pw.TextAlign.right),
+                            ],
+                          )),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    return pdf.save();
+  }
+
+  /// Generates, saves, and opens/shares the Profit & Loss Financial Summary PDF.
+  static Future<String?> exportAndShareFinancialSummaryPdf({
+    required String companyName,
+    required String periodLabel,
+    required String categoryLabel,
+    required double productionIncome,
+    required double customerBilled,
+    required double customerReceived,
+    required double receivablesDue,
+    required double generalExpenses,
+    required double materialPurchases,
+    required double materialPaid,
+    required double payablesDue,
+    required double staffUpadTotal,
+    required List<Map<String, dynamic>> departmentBreakdown,
+    required List<MapEntry<String, double>> receivableEntries,
+    required List<MapEntry<String, double>> payableEntries,
+  }) async {
+    final pdfBytes = await generateFinancialSummaryPdf(
+      companyName: companyName,
+      periodLabel: periodLabel,
+      categoryLabel: categoryLabel,
+      productionIncome: productionIncome,
+      customerBilled: customerBilled,
+      customerReceived: customerReceived,
+      receivablesDue: receivablesDue,
+      generalExpenses: generalExpenses,
+      materialPurchases: materialPurchases,
+      materialPaid: materialPaid,
+      payablesDue: payablesDue,
+      staffUpadTotal: staffUpadTotal,
+      departmentBreakdown: departmentBreakdown,
+      receivableEntries: receivableEntries,
+      payableEntries: payableEntries,
+    );
+    final filename = 'Profit_Loss_Summary_${DateFormat("yyyyMMdd_HHmmss").format(DateTime.now())}.pdf';
     return await _fallbackSaveAndOpenPdf(
       pdfBytes: pdfBytes,
       filename: filename,

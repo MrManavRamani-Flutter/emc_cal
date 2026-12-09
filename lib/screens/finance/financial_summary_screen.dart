@@ -3,9 +3,11 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../data/pdf_exporter.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/app_snack_bar.dart';
 
-/// Pure-numbers Financial Summary (Income, Expenses, Net Profit/Loss, Leni Baki, Deni Baki)
+/// Financial Summary & Profit & Loss (Income, Expenses, Net Profit/Loss, Cash Flow, Receivables & Payables)
 class FinancialSummaryScreen extends StatefulWidget {
   const FinancialSummaryScreen({super.key});
 
@@ -86,8 +88,8 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
     final payments = provider.customerPayments.where((p) => _inRange(p.date, range)).toList();
     final customerReceived = payments.fold<double>(0.0, (s, p) => s + p.amount);
 
-    // Total Leni Baki (Receivable across all active bills, or filtered)
-    final leniBakiTotal = bills.fold<double>(0.0, (s, b) => s + b.remainingAmount);
+    // Total Receivables (Due In across active bills)
+    final receivablesTotal = bills.fold<double>(0.0, (s, b) => s + b.remainingAmount);
 
     // 3. Expenses, Materials & Staff Upad
     final generalExpList = provider.expenses.where((e) => _inRange(e.date, range)).toList();
@@ -96,7 +98,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
     final materialList = provider.materials.where((m) => _inRange(m.date, range)).toList();
     final materialPurchases = materialList.fold<double>(0.0, (s, m) => s + m.amount);
     final materialPaid = materialList.fold<double>(0.0, (s, m) => s + m.paidAmount);
-    final deniBakiMaterials = materialList.fold<double>(0.0, (s, m) => s + m.remainingAmount);
+    final payablesTotal = materialList.fold<double>(0.0, (s, m) => s + m.remainingAmount);
 
     final upadList = provider.employeeUpads.where((u) => _inRange(u.date, range)).toList();
     final staffUpadTotal = upadList.fold<double>(0.0, (s, u) => s + u.amount);
@@ -105,25 +107,39 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
     final totalExpense = generalExpenses + materialPurchases + staffUpadTotal;
     final netProfitLoss = totalIncome - totalExpense;
     final isProfit = netProfitLoss >= 0;
+    final profitMarginPct = totalIncome > 0 ? ((netProfitLoss / totalIncome) * 100.0) : 0.0;
+    final netCashFlow = customerReceived - (generalExpenses + materialPaid + staffUpadTotal);
 
-    // Customer-wise Leni Baki breakdown
-    final Map<String, double> leniByCustomer = {};
+    // Department-wise Production Income breakdown
+    final Map<String, Map<String, dynamic>> deptMap = {};
+    for (final r in prodRecords) {
+      final dept = r.accountName.trim().isEmpty ? 'General' : r.accountName.trim();
+      final bucket = deptMap.putIfAbsent(dept, () => {'name': dept, 'batches': 0, 'stitches': 0, 'amount': 0.0});
+      bucket['batches'] = (bucket['batches'] as int) + 1;
+      bucket['stitches'] = (bucket['stitches'] as int) + r.totalStitch;
+      bucket['amount'] = (bucket['amount'] as double) + r.finalAmount;
+    }
+    final deptBreakdown = deptMap.values.toList()
+      ..sort((a, b) => ((b['amount'] as double)).compareTo((a['amount'] as double)));
+
+    // Customer-wise Receivables breakdown
+    final Map<String, double> receivableByCustomer = {};
     for (final b in bills) {
       if (b.remainingAmount > 0.01) {
-        leniByCustomer[b.customerName] = (leniByCustomer[b.customerName] ?? 0.0) + b.remainingAmount;
+        receivableByCustomer[b.customerName] = (receivableByCustomer[b.customerName] ?? 0.0) + b.remainingAmount;
       }
     }
-    final leniEntries = leniByCustomer.entries.toList()
+    final receivableEntries = receivableByCustomer.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
-    // Supplier-wise Deni Baki breakdown
-    final Map<String, double> deniBySupplier = {};
+    // Supplier-wise Payables breakdown
+    final Map<String, double> payableBySupplier = {};
     for (final m in materialList) {
       if (m.remainingAmount > 0.01) {
-        deniBySupplier[m.supplierName] = (deniBySupplier[m.supplierName] ?? 0.0) + m.remainingAmount;
+        payableBySupplier[m.supplierName] = (payableBySupplier[m.supplierName] ?? 0.0) + m.remainingAmount;
       }
     }
-    final deniEntries = deniBySupplier.entries.toList()
+    final payableEntries = payableBySupplier.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
     return SingleChildScrollView(
@@ -144,7 +160,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Profit & Loss / Leni-Deni Numbers',
+                        'Profit & Loss & Financial Summary',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
@@ -153,7 +169,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Auto-collected Income, Expenses, Net Profit/Loss, Receivable & Payable',
+                        'Real-time Income, Expenses, Net Profit/Loss, Cash Flow, Receivables & Payables',
                         style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted(context)),
                       ),
                     ],
@@ -218,6 +234,47 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                           ),
                         ),
                       ),
+                      ElevatedButton.icon(
+                        onPressed: () async {
+                          try {
+                            final periodStr = _datePreset == 'Custom' && _customRange != null
+                                ? '${DateFormat('dd-MM-yyyy').format(_customRange!.start)} to ${DateFormat('dd-MM-yyyy').format(_customRange!.end)}'
+                                : _datePreset;
+                            final path = await PdfExporter.exportAndShareFinancialSummaryPdf(
+                              companyName: provider.settings.companyName,
+                              periodLabel: periodStr,
+                              categoryLabel: _selectedAccount == 'All Accounts' ? 'All Categories' : _selectedAccount,
+                              productionIncome: productionIncome,
+                              customerBilled: customerBilled,
+                              customerReceived: customerReceived,
+                              receivablesDue: receivablesTotal,
+                              generalExpenses: generalExpenses,
+                              materialPurchases: materialPurchases,
+                              materialPaid: materialPaid,
+                              payablesDue: payablesTotal,
+                              staffUpadTotal: staffUpadTotal,
+                              departmentBreakdown: deptBreakdown,
+                              receivableEntries: receivableEntries,
+                              payableEntries: payableEntries,
+                            );
+                            if (context.mounted && path != null) {
+                              AppSnackBar.showSuccess(context, message: 'Profit & Loss PDF saved: $path');
+                            }
+                          } catch (e) {
+                            if (context.mounted) {
+                              AppSnackBar.showError(context, message: 'Failed to export PDF: $e');
+                            }
+                          }
+                        },
+                        icon: const Icon(Icons.picture_as_pdf_rounded, size: 15),
+                        label: const Text('Export PDF', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFDC2626),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
                       OutlinedButton.icon(
                         onPressed: () async {
                           final confirm = await showDialog<bool>(
@@ -267,7 +324,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                     width: itemW,
                     title: isProfit ? 'NET PROFIT' : 'NET LOSS',
                     amount: '${isProfit ? '+' : '-'}$currency${fmt.format(netProfitLoss.abs())}',
-                    subtitle: 'Total Income - Total Expense',
+                    subtitle: 'Margin: ${profitMarginPct.toStringAsFixed(1)}% • Income - Expense',
                     color: isProfit ? const Color(0xFF10B981) : const Color(0xFFEF4444),
                     icon: isProfit ? Icons.trending_up_rounded : Icons.trending_down_rounded,
                     isDark: isDark,
@@ -287,7 +344,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                     width: itemW,
                     title: 'TOTAL EXPENSES',
                     amount: '$currency${fmt.format(totalExpense)}',
-                    subtitle: 'Gen: $currency${fmt.format(generalExpenses)} | Mat: $currency${fmt.format(materialPurchases)}',
+                    subtitle: 'Gen: $currency${fmt.format(generalExpenses)} | Mat: $currency${fmt.format(materialPurchases)} | Upad: $currency${fmt.format(staffUpadTotal)}',
                     color: const Color(0xFFF59E0B),
                     icon: Icons.north_east_rounded,
                     isDark: isDark,
@@ -295,9 +352,9 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                   _numberCard(
                     context,
                     width: itemW,
-                    title: 'LENI BAKI (RECEIVABLE)',
-                    amount: '$currency${fmt.format(leniBakiTotal)}',
-                    subtitle: '${leniEntries.length} Parties • Recd: $currency${fmt.format(customerReceived)}',
+                    title: 'RECEIVABLES (DUE IN)',
+                    amount: '$currency${fmt.format(receivablesTotal)}',
+                    subtitle: '${receivableEntries.length} Parties • Collected: $currency${fmt.format(customerReceived)}',
                     color: const Color(0xFF8B5CF6),
                     icon: Icons.account_balance_wallet_rounded,
                     isDark: isDark,
@@ -305,9 +362,9 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                   _numberCard(
                     context,
                     width: itemW,
-                    title: 'DENI BAKI (PAYABLE)',
-                    amount: '$currency${fmt.format(deniBakiMaterials)}',
-                    subtitle: '${deniEntries.length} Suppliers • Paid: $currency${fmt.format(materialPaid)}',
+                    title: 'PAYABLES (DUE OUT)',
+                    amount: '$currency${fmt.format(payablesTotal)}',
+                    subtitle: '${payableEntries.length} Suppliers • Paid: $currency${fmt.format(materialPaid)}',
                     color: const Color(0xFFEC4899),
                     icon: Icons.payments_rounded,
                     isDark: isDark,
@@ -318,7 +375,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Exact Numbers Breakdown Row
+          // Visual Income vs Expense Bar + Complete Breakdown
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -329,11 +386,72 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Complete Financial Numbers Breakdown',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Income vs Expense Visualization & Breakdown',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: (netCashFlow >= 0 ? const Color(0xFF10B981) : const Color(0xFFEF4444)).withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        'Net Cash Flow: ${netCashFlow >= 0 ? '+' : '-'}$currency${fmt.format(netCashFlow.abs())}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: netCashFlow >= 0 ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
+                // Proportional Visual Bar
+                Builder(
+                  builder: (_) {
+                    final totalVolume = totalIncome + totalExpense;
+                    final incomeRatio = totalVolume > 0 ? (totalIncome / totalVolume).clamp(0.05, 0.95) : 0.5;
+                    final incPct = totalVolume > 0 ? ((totalIncome / totalVolume) * 100).toStringAsFixed(1) : '0.0';
+                    final expPct = totalVolume > 0 ? ((totalExpense / totalVolume) * 100).toStringAsFixed(1) : '0.0';
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text('Income ($incPct%)', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF3B82F6))),
+                            Text('Expenses ($expPct%)', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFFF59E0B))),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: SizedBox(
+                            height: 12,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  flex: (incomeRatio * 1000).round(),
+                                  child: Container(color: const Color(0xFF3B82F6)),
+                                ),
+                                Expanded(
+                                  flex: ((1 - incomeRatio) * 1000).round(),
+                                  child: Container(color: const Color(0xFFF59E0B)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
                 Wrap(
                   spacing: 24,
                   runSpacing: 12,
@@ -343,6 +461,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                     _miniStat(context, 'Customer Received', '$currency${fmt.format(customerReceived)}', const Color(0xFF10B981)),
                     _miniStat(context, 'General Expenses', '$currency${fmt.format(generalExpenses)}', const Color(0xFFF59E0B)),
                     _miniStat(context, 'Material Purchases', '$currency${fmt.format(materialPurchases)}', const Color(0xFFEA580C)),
+                    _miniStat(context, 'Material Paid', '$currency${fmt.format(materialPaid)}', const Color(0xFFEC4899)),
                     _miniStat(context, 'Staff Upad / Advances', '$currency${fmt.format(staffUpadTotal)}', const Color(0xFFEF4444)),
                   ],
                 ),
@@ -351,24 +470,89 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Leni Baki vs Deni Baki Party Lists
+          // Department-Wise Production Income Breakdown
+          if (deptBreakdown.isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppTheme.cardBg(context),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.border(context)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Department-Wise Production Value',
+                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                  ),
+                  const SizedBox(height: 12),
+                  ...deptBreakdown.map((dept) {
+                    final amt = dept['amount'] as double;
+                    final share = productionIncome > 0 ? (amt / productionIncome).clamp(0.0, 1.0) : 0.0;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                dept['name'].toString(),
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '${dept['batches']} batches • ${NumberFormat('#,##,##0').format(dept['stitches'])} st',
+                                style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                              ),
+                              const Spacer(),
+                              Text(
+                                '$currency${fmt.format(amt)} (${(share * 100).toStringAsFixed(1)}%)',
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: accent),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: share,
+                              minHeight: 6,
+                              backgroundColor: AppTheme.border(context).withValues(alpha: 0.35),
+                              valueColor: AlwaysStoppedAnimation<Color>(accent),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
+
+          // Receivables vs Payables Party Lists
           LayoutBuilder(
             builder: (context, constraints) {
               final sideBySide = constraints.maxWidth >= 820;
               final left = _dueListCard(
                 context,
-                title: 'Leni Baki — Customer Receivable ($currency${fmt.format(leniBakiTotal)})',
+                title: 'Customer Receivables — Due In ($currency${fmt.format(receivablesTotal)})',
                 emptyText: 'No pending customer receivables in this range.',
-                entries: leniEntries,
+                entries: receivableEntries,
+                totalAmount: receivablesTotal,
                 currency: currency,
                 fmt: fmt,
                 color: const Color(0xFF8B5CF6),
               );
               final right = _dueListCard(
                 context,
-                title: 'Deni Baki — Supplier Payable ($currency${fmt.format(deniBakiMaterials)})',
+                title: 'Supplier Payables — Due Out ($currency${fmt.format(payablesTotal)})',
                 emptyText: 'No pending supplier payables in this range.',
-                entries: deniEntries,
+                entries: payableEntries,
+                totalAmount: payablesTotal,
                 currency: currency,
                 fmt: fmt,
                 color: const Color(0xFFEC4899),
@@ -469,6 +653,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
     required String title,
     required String emptyText,
     required List<MapEntry<String, double>> entries,
+    required double totalAmount,
     required String currency,
     required NumberFormat fmt,
     required Color color,
@@ -483,7 +668,21 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+          Row(
+            children: [
+              Expanded(
+                child: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text('${entries.length}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color)),
+              ),
+            ],
+          ),
           const SizedBox(height: 10),
           if (entries.isEmpty)
             Padding(
@@ -491,25 +690,43 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
               child: Text(emptyText, style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted(context))),
             )
           else
-            ...entries.map((e) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          e.key,
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                          overflow: TextOverflow.ellipsis,
+            ...entries.map((e) {
+              final share = totalAmount > 0 ? (e.value / totalAmount).clamp(0.0, 1.0) : 0.0;
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            e.key,
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
+                        Text(
+                          '$currency${fmt.format(e.value)}',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(3),
+                      child: LinearProgressIndicator(
+                        value: share,
+                        minHeight: 4,
+                        backgroundColor: AppTheme.border(context).withValues(alpha: 0.30),
+                        valueColor: AlwaysStoppedAnimation<Color>(color),
                       ),
-                      Text(
-                        '$currency${fmt.format(e.value)}',
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color),
-                      ),
-                    ],
-                  ),
-                )),
+                    ),
+                  ],
+                ),
+              );
+            }),
         ],
       ),
     );
