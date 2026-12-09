@@ -337,6 +337,12 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         }
 
         await provider.restoreFromJson(_selectedRestoreContent!, merge: isMerge);
+        await provider.logActivity(
+          action: isMerge ? 'UPDATE' : 'RESTORE',
+          module: 'Backup & Restore',
+          title: isMerge ? 'Merged JSON Backup' : 'Restored JSON Backup',
+          details: 'Production: $prodCount | Materials: $matCount | Version: ${data['version'] ?? 'Legacy'}',
+        );
         if (mounted) {
           AppSnackBar.showSuccess(
             context,
@@ -596,31 +602,61 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 4,
-                    children: [
-                      Text(
-                        '• ${formatStatLabel("Production", "પ્રોડક્શન", "उत्पादन")}: ${(_restorePreviewData!['production_records'] as List?)?.length ?? (_restorePreviewData!['records'] as List?)?.length ?? (_restorePreviewData!['ProductionRecords'] as List?)?.length ?? 0}',
-                        style: TextStyle(fontSize: 11, color: labelTextColor),
-                      ),
-                      Text(
-                        '• ${formatStatLabel("Materials", "મટિરિયલ્સ", "सामग्री")}: ${(_restorePreviewData!['material_items'] as List?)?.length ?? (_restorePreviewData!['materials'] as List?)?.length ?? (_restorePreviewData!['MaterialItems'] as List?)?.length ?? 0}',
-                        style: TextStyle(fontSize: 11, color: labelTextColor),
-                      ),
-                      Text(
-                        '• ${formatStatLabel("Machines", "મશીનો", "मशीनें")}: ${(_restorePreviewData!['machines'] as List?)?.length ?? (_restorePreviewData!['Machines'] as List?)?.length ?? 0}',
-                        style: TextStyle(fontSize: 11, color: labelTextColor),
-                      ),
-                      Text(
-                        '• ${formatStatLabel("Accounts", "ખાતાઓ", "खाते")}: ${(_restorePreviewData!['accounts'] as List?)?.length ?? (_restorePreviewData!['Accounts'] as List?)?.length ?? 0}',
-                        style: TextStyle(fontSize: 11, color: labelTextColor),
-                      ),
-                      Text(
-                        '• Exported: ${_restorePreviewData!['exported_at'] ?? _restorePreviewData!['backup_timestamp'] ?? "Backup File"}',
-                        style: TextStyle(fontSize: 11, color: labelTextColor),
-                      ),
-                    ],
+                  Builder(
+                    builder: (context) {
+                      int listCount(List<String> keys) {
+                        for (final k in keys) {
+                          final v = _restorePreviewData![k];
+                          if (v is List) return v.length;
+                        }
+                        return 0;
+                      }
+                      final prodCnt = listCount(['production_records', 'records', 'ProductionRecords']);
+                      final matCnt = listCount(['material_items', 'materials', 'MaterialItems']);
+                      final machCnt = listCount(['machines', 'Machines']);
+                      final accCnt = listCount(['accounts', 'Accounts']);
+                      final empCnt = listCount(['employees', 'Employees']);
+                      final upadCnt = listCount(['employee_upads', 'upads']);
+                      final custCnt = listCount(['customers', 'Customers']);
+                      final billCnt = listCount(['customer_bills', 'bills']);
+                      final ordCnt = listCount(['customer_orders', 'orders']);
+                      final expCnt = listCount(['expenses', 'Expenses']);
+                      final suppCnt = listCount(['suppliers', 'Suppliers']);
+                      final bankCnt = listCount(['bank_accounts']);
+                      final binCnt = listCount(['deleted_records']);
+                      final totalAll = prodCnt + matCnt + machCnt + accCnt + empCnt + upadCnt + custCnt + billCnt + ordCnt + expCnt + suppCnt + bankCnt + binCnt;
+                      final ver = (_restorePreviewData!['version'] ?? 'Legacy (<1.0)').toString();
+                      final machList = (_restorePreviewData!['machines'] as List?) ?? (_restorePreviewData!['Machines'] as List?) ?? const [];
+                      final isLegacyMachines = machList.isNotEmpty && machList.every((m) => m is Map && (m['account_name'] == null || m['account_name'].toString().isEmpty));
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Backup Version: $ver • Total Analyzed Records: $totalAll${isLegacyMachines ? ' (Legacy Machine Schema → Safe Auto-Upgrade)' : ''}',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.successGreenDark),
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 4,
+                            children: [
+                              Text('• ${formatStatLabel("Production", "પ્રોડક્શન", "उत्पादन")}: $prodCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
+                              Text('• ${formatStatLabel("Materials", "મટિરિયલ્સ", "सामग्री")}: $matCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
+                              Text('• ${formatStatLabel("Machines", "મશીનો", "मशीनें")}: $machCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
+                              Text('• ${formatStatLabel("Accounts", "ખાતાઓ", "खाते")}: $accCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
+                              Text('• Employees: $empCnt (Upad: $upadCnt)', style: TextStyle(fontSize: 11, color: labelTextColor)),
+                              Text('• Customers: $custCnt (Orders: $ordCnt, Bills: $billCnt)', style: TextStyle(fontSize: 11, color: labelTextColor)),
+                              Text('• Expenses: $expCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
+                              Text('• Suppliers: $suppCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
+                              Text('• Bank/UPI: $bankCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
+                              Text('• Recycle Bin: $binCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
+                              Text('• Exported: ${_restorePreviewData!['exported_at'] ?? _restorePreviewData!['backup_timestamp'] ?? "Backup File"}', style: TextStyle(fontSize: 11, color: labelTextColor)),
+                            ],
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ],
               ),
