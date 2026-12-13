@@ -14,6 +14,8 @@ class SupplierProduct {
   final String notes;
   final bool isActive;
   final DateTime createdAt;
+  final DateTime? rateUpdatedAt;
+  final double? previousRate;
 
   SupplierProduct({
     this.id,
@@ -29,6 +31,8 @@ class SupplierProduct {
     this.notes = '',
     this.isActive = true,
     DateTime? createdAt,
+    this.rateUpdatedAt,
+    this.previousRate,
   }) : createdAt = createdAt ?? DateTime.now();
 
   SupplierProduct copyWith({
@@ -45,6 +49,8 @@ class SupplierProduct {
     String? notes,
     bool? isActive,
     DateTime? createdAt,
+    DateTime? rateUpdatedAt,
+    double? previousRate,
   }) {
     return SupplierProduct(
       id: id ?? this.id,
@@ -60,6 +66,8 @@ class SupplierProduct {
       notes: notes ?? this.notes,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
+      rateUpdatedAt: rateUpdatedAt ?? this.rateUpdatedAt,
+      previousRate: previousRate ?? this.previousRate,
     );
   }
 
@@ -78,6 +86,8 @@ class SupplierProduct {
       'notes': notes,
       'is_active': isActive ? 1 : 0,
       'created_at': createdAt.toIso8601String(),
+      'rate_updated_at': rateUpdatedAt?.toIso8601String(),
+      'previous_rate': previousRate,
     };
   }
 
@@ -102,6 +112,14 @@ class SupplierProduct {
       createdAt: map['created_at'] != null
           ? DateTime.tryParse(map['created_at'].toString()) ?? DateTime.now()
           : DateTime.now(),
+      rateUpdatedAt: map['rate_updated_at'] != null
+          ? DateTime.tryParse(map['rate_updated_at'].toString())
+          : null,
+      previousRate: map['previous_rate'] == null
+          ? null
+          : (map['previous_rate'] is num
+              ? (map['previous_rate'] as num).toDouble()
+              : double.tryParse(map['previous_rate'].toString())),
     );
   }
 }

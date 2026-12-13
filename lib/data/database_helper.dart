@@ -246,7 +246,9 @@ class DatabaseHelper {
             unit TEXT NOT NULL DEFAULT 'piece',
             notes TEXT DEFAULT '',
             is_active INTEGER NOT NULL DEFAULT 1,
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL,
+            rate_updated_at TEXT,
+            previous_rate REAL
           )
         ''');
 
@@ -315,7 +317,9 @@ class DatabaseHelper {
             gst_no TEXT NOT NULL DEFAULT '',
             notes TEXT NOT NULL DEFAULT '',
             is_active INTEGER NOT NULL DEFAULT 1,
-            created_at TEXT NOT NULL
+            created_at TEXT NOT NULL,
+            rate_updated_at TEXT,
+            previous_rate REAL
           )
         ''');
 
@@ -651,9 +655,13 @@ class DatabaseHelper {
           unit TEXT NOT NULL DEFAULT 'piece',
           notes TEXT DEFAULT '',
           is_active INTEGER NOT NULL DEFAULT 1,
-          created_at TEXT NOT NULL
+          created_at TEXT NOT NULL,
+          rate_updated_at TEXT,
+          previous_rate REAL
         )
       ''');
+      try { await db.execute('ALTER TABLE supplier_products ADD COLUMN rate_updated_at TEXT'); } catch (_) {}
+      try { await db.execute('ALTER TABLE supplier_products ADD COLUMN previous_rate REAL'); } catch (_) {}
       await db.execute('CREATE INDEX IF NOT EXISTS idx_supplier_products_supplier ON supplier_products(supplier_name)');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_supplier_products_product ON supplier_products(product_name)');
     } catch (_) {}
@@ -981,9 +989,13 @@ class DatabaseHelper {
           account_number TEXT DEFAULT '',
           upi_id TEXT DEFAULT '',
           is_active INTEGER NOT NULL DEFAULT 1,
-          created_at TEXT NOT NULL
+          created_at TEXT NOT NULL,
+          rate_updated_at TEXT,
+          previous_rate REAL
         )
       ''');
+      try { await db.execute('ALTER TABLE supplier_products ADD COLUMN rate_updated_at TEXT'); } catch (_) {}
+      try { await db.execute('ALTER TABLE supplier_products ADD COLUMN previous_rate REAL'); } catch (_) {}
     } catch (_) {}
 
     // 28. Ensure activity_logs table exists for offline user audit trail
@@ -1283,7 +1295,7 @@ class DatabaseHelper {
     'material_items': {'id', 'challan_no', 'supplier_name', 'date', 'category', 'product_name', 'item_type', 'mtr', 'mm', 'qty', 'rate', 'amount', 'used_qty', 'notes', 'paid_amount', 'payment_status', 'payment_date'},
     'material_products': {'id', 'name', 'category', 'default_rate', 'unit', 'default_mtr', 'default_mm', 'notes', 'is_active'},
     'suppliers': {'id', 'name', 'phone', 'city', 'gst_no', 'notes', 'is_active', 'created_at'},
-    'supplier_products': {'id', 'supplier_name', 'product_id', 'product_name', 'category', 'rate', 'mtr', 'mm', 'default_qty', 'unit', 'notes', 'is_active', 'created_at'},
+    'supplier_products': {'id', 'supplier_name', 'product_id', 'product_name', 'category', 'rate', 'mtr', 'mm', 'default_qty', 'unit', 'notes', 'is_active', 'created_at', 'rate_updated_at', 'previous_rate'},
     'deleted_records': {'id', 'record_type', 'record_title', 'record_subtitle', 'original_id', 'original_data', 'deleted_at', 'is_archived'},
     'employees': {'id', 'name', 'role', 'gender', 'phone', 'joining_date', 'monthly_salary', 'is_active', 'notes', 'allowed_accounts', 'assigned_machines'},
     'employee_upads': {'id', 'employee_id', 'employee_name', 'amount', 'date', 'notes', 'is_settled'},

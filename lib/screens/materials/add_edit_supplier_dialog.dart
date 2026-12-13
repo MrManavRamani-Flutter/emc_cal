@@ -49,9 +49,23 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
   final TextEditingController _draftMmCtrl = TextEditingController();
   final TextEditingController _draftQtyCtrl = TextEditingController();
   String _draftUnit = 'piece';
+  int? _editingCatalogIndex;
 
   static const List<String> _categories = ['Sequence', 'Beads', 'Thread'];
   static const List<String> _units = ['piece', 'cd', 'firka', 'cone', 'packet', 'box', 'kg', 'meter', 'roll'];
+
+  String _formatRateTimestamp(DateTime? dt) {
+    if (dt == null) return '-';
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final d = dt.day.toString().padLeft(2, '0');
+    final m = months[dt.month - 1];
+    final y = dt.year;
+    final h24 = dt.hour;
+    final ampm = h24 >= 12 ? 'PM' : 'AM';
+    final h12 = (h24 % 12 == 0 ? 12 : h24 % 12).toString().padLeft(2, '0');
+    final min = dt.minute.toString().padLeft(2, '0');
+    return '$d $m $y, $h12:$min $ampm';
+  }
 
   @override
   void initState() {
@@ -97,28 +111,42 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
     final mtr = double.tryParse(_draftMtrCtrl.text.trim()) ?? 0.0;
     final mm = double.tryParse(_draftMmCtrl.text.trim()) ?? 0.0;
     final qty = double.tryParse(_draftQtyCtrl.text.trim()) ?? 0.0;
-
-    final newItem = SupplierProduct(
-      supplierName: _nameCtrl.text.trim(),
-      productId: _draftMasterProduct?.id,
-      productName: prodName,
-      category: _draftCategory,
-      rate: rate,
-      mtr: mtr,
-      mm: mm,
-      defaultQty: qty,
-      unit: _draftUnit,
-    );
+    final now = DateTime.now();
 
     setState(() {
-      final existingIdx = _catalogItems.indexWhere(
-        (e) => e.productName.trim().toLowerCase() == prodName.toLowerCase(),
+      final existingIdx = _editingCatalogIndex != null &&
+              _editingCatalogIndex! >= 0 &&
+              _editingCatalogIndex! < _catalogItems.length
+          ? _editingCatalogIndex!
+          : _catalogItems.indexWhere(
+              (e) => e.productName.trim().toLowerCase() == prodName.toLowerCase(),
+            );
+
+      final SupplierProduct? oldItem = existingIdx >= 0 ? _catalogItems[existingIdx] : null;
+      final bool rateChanged = oldItem != null && (oldItem.rate - rate).abs() > 0.0001;
+
+      final newItem = SupplierProduct(
+        id: oldItem?.id,
+        supplierName: _nameCtrl.text.trim(),
+        productId: _draftMasterProduct?.id ?? oldItem?.productId,
+        productName: prodName,
+        category: _draftCategory,
+        rate: rate,
+        mtr: mtr,
+        mm: mm,
+        defaultQty: qty,
+        unit: _draftUnit,
+        createdAt: oldItem?.createdAt ?? now,
+        rateUpdatedAt: oldItem == null || rateChanged ? now : (oldItem.rateUpdatedAt ?? oldItem.createdAt),
+        previousRate: rateChanged ? oldItem.rate : oldItem?.previousRate,
       );
+
       if (existingIdx >= 0) {
         _catalogItems[existingIdx] = newItem;
       } else {
         _catalogItems.add(newItem);
       }
+      _editingCatalogIndex = null;
       _draftMasterProduct = null;
       _draftProductNameCtrl.clear();
       _draftRateCtrl.clear();
@@ -417,92 +445,100 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
   }
 
   Widget _buildFormBody(BuildContext context, Color hintColor, bool isEditing, String lang) {
+    final isWide = MediaQuery.of(context).size.width >= 760;
+
+    final nameField = TextFormField(
+      controller: _nameCtrl,
+      autofocus: true,
+      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+      textInputAction: TextInputAction.next,
+      onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
+      validator: (v) {
+        if (v == null || v.trim().isEmpty) {
+          return AppStrings.t(lang,
+              en: 'Supplier name required',
+              gu: 'સપ્લાયર નું નામ જરૂરી છે',
+              hi: 'आपूर्तिकर्ता का नाम आवश्यक है');
+        }
+        return null;
+      },
+      decoration: InputDecoration(
+        labelText: '${AppStrings.t(lang, en: 'Supplier / Party Name', gu: 'સપ્લાયર / પાર્ટી નું નામ', hi: 'आपूर्तिकर्ता / पार्टी का नाम')} *',
+        hintText: 'e.g. Jay Ambe Thread, Radha Raman, SN TEX',
+        hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
+        prefixIcon: const Icon(Icons.business_rounded, size: 18),
+        isDense: true,
+      ),
+    );
+
+    final phoneField = TextFormField(
+      controller: _phoneCtrl,
+      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+      keyboardType: TextInputType.phone,
+      textInputAction: TextInputAction.next,
+      onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
+      decoration: InputDecoration(
+        labelText: AppStrings.t(lang, en: 'Mobile / Phone', gu: 'મોબાઇલ / ફોન', hi: 'मोबाइल / फ़ोन'),
+        hintText: 'e.g. 9825100000',
+        hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
+        prefixIcon: const Icon(Icons.phone_outlined, size: 18),
+        isDense: true,
+      ),
+    );
+
+    final activeSwitch = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Switch(
+          value: _isActive,
+          onChanged: (val) => setState(() => _isActive = val),
+          activeThumbColor: AppTheme.primaryBlue,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          _isActive
+              ? AppStrings.t(lang, en: 'Active Supplier', gu: 'સક્રિય સપ્લાયર', hi: 'सक्रिय आपूर्तिकर्ता')
+              : AppStrings.t(lang, en: 'Inactive / Archived', gu: 'નિષ્ક્રિય / આર્કાઇવ', hi: 'निष्क्रिय / संग्रहीत'),
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: _isActive ? AppTheme.successGreenDark : AppTheme.textMuted(context),
+          ),
+        ),
+      ],
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Supplier Name
-        Text(
-          '${AppStrings.t(lang, en: 'Supplier / Party Name', gu: 'સપ્લાયર / પાર્ટી નું નામ', hi: 'आपूर्तिकर्ता / पार्टी का नाम')} *',
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.textPrimary(context),
-          ),
-        ),
-        const SizedBox(height: 6),
-        TextFormField(
-          controller: _nameCtrl,
-          autofocus: true,
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-          textInputAction: TextInputAction.next,
-          validator: (v) {
-            if (v == null || v.trim().isEmpty) {
-              return AppStrings.t(lang,
-                  en: 'Supplier name required',
-                  gu: 'સપ્લાયર નું નામ જરૂરી છે',
-                  hi: 'आपूर्तिकर्ता का नाम आवश्यक है');
-            }
-            return null;
-          },
-          decoration: InputDecoration(
-            hintText: 'e.g. Jay Ambe Thread, Radha Raman, SN TEX',
-            hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
-            prefixIcon: const Icon(Icons.business_rounded, size: 18),
-            isDense: true,
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Phone
-        Text(
-          AppStrings.t(lang, en: 'Mobile / Phone', gu: 'મોબાઇલ / ફોન', hi: 'मोबाइल / फ़ोन'),
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.bold,
-            color: AppTheme.textPrimary(context),
-          ),
-        ),
-        const SizedBox(height: 6),
-        TextFormField(
-          controller: _phoneCtrl,
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-          keyboardType: TextInputType.phone,
-          textInputAction: TextInputAction.done,
-          onFieldSubmitted: (_) => _submit(),
-          decoration: InputDecoration(
-            hintText: 'e.g. 9825100000',
-            hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
-            prefixIcon: const Icon(Icons.phone_outlined, size: 18),
-            isDense: true,
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Active status toggle (if editing)
-        if (isEditing)
+        if (isWide)
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Switch(
-                value: _isActive,
-                onChanged: (val) => setState(() => _isActive = val),
-                activeThumbColor: AppTheme.primaryBlue,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                _isActive
-                    ? AppStrings.t(lang, en: 'Active Supplier', gu: 'સક્રિય સપ્લાયર', hi: 'सक्रिय आपूर्तिकर्ता')
-                    : AppStrings.t(lang, en: 'Inactive / Archived', gu: 'નિષ્ક્રિય / આર્કાઇવ', hi: 'निष्क्रिय / संग्रहीत'),
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: _isActive ? AppTheme.successGreenDark : AppTheme.textMuted(context),
+              Expanded(flex: 4, child: nameField),
+              const SizedBox(width: 12),
+              Expanded(flex: 3, child: phoneField),
+              if (isEditing) ...[
+                const SizedBox(width: 12),
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: activeSwitch,
                 ),
-              ),
+              ],
             ],
-          ),
+          )
+        else ...[
+          nameField,
+          const SizedBox(height: 12),
+          phoneField,
+          if (isEditing) ...[
+            const SizedBox(height: 10),
+            activeSwitch,
+          ],
+        ],
 
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         _buildSupplierCatalogSection(context, hintColor, lang),
         const SizedBox(height: 18),
         const Divider(height: 1),
@@ -567,19 +603,25 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
               const Icon(Icons.inventory_2_rounded, size: 17, color: AppTheme.primaryBlue),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  AppStrings.t(
-                    lang,
-                    en: 'Supplier Products & Rate Catalog (${_catalogItems.length})',
-                    gu: 'સપ્લાયર પ્રોડક્ટ્સ અને રેટ લિસ્ટ (${_catalogItems.length})',
-                    hi: 'आपूर्तिकर्ता उत्पाद और दर सूची (${_catalogItems.length})',
-                  ),
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppStrings.t(
+                        lang,
+                        en: 'Supplier Products & Rate Catalog (${_catalogItems.length})',
+                        gu: 'સપ્લાયર પ્રોડક્ટ્સ અને રેટ લિસ્ટ (${_catalogItems.length})',
+                        hi: 'आपूर्तिकर्ता उत्पाद और दर सूची (${_catalogItems.length})',
+                      ),
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Rate changes here apply to future Challans only — all previous Challan rates stay locked & unchanged.',
+                      style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted(context)),
+                    ),
+                  ],
                 ),
-              ),
-              Text(
-                'Auto-fills in Challan Entry',
-                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
               ),
             ],
           ),
@@ -671,6 +713,8 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                 child: TextField(
                   controller: _draftRateCtrl,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.next,
+                  onSubmitted: (_) => FocusScope.of(context).nextFocus(),
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                   decoration: InputDecoration(labelText: 'Price (₹)', hintText: '0.00', hintStyle: TextStyle(color: hintColor, fontSize: 11), isDense: true),
                 ),
@@ -681,6 +725,8 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                 child: TextField(
                   controller: _draftMtrCtrl,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.next,
+                  onSubmitted: (_) => FocusScope.of(context).nextFocus(),
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                   decoration: InputDecoration(labelText: 'Meter', hintText: '0.00', hintStyle: TextStyle(color: hintColor, fontSize: 11), isDense: true),
                 ),
@@ -692,6 +738,8 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                   controller: _draftMmCtrl,
                   readOnly: _draftMasterProduct != null,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.next,
+                  onSubmitted: (_) => FocusScope.of(context).nextFocus(),
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                   decoration: InputDecoration(labelText: 'MM', hintText: '0.00', hintStyle: TextStyle(color: hintColor, fontSize: 11), isDense: true, filled: _draftMasterProduct != null),
                 ),
@@ -702,6 +750,8 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                 child: TextField(
                   controller: _draftQtyCtrl,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _addCatalogItem(),
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                   decoration: InputDecoration(labelText: 'Def. Qty', hintText: '0', hintStyle: TextStyle(color: hintColor, fontSize: 11), isDense: true),
                 ),
@@ -733,12 +783,15 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
               const SizedBox(width: 8),
               ElevatedButton.icon(
                 onPressed: _addCatalogItem,
-                icon: const Icon(Icons.add_rounded, size: 16),
-                label: const Text('Add', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                icon: Icon(_editingCatalogIndex != null ? Icons.check_rounded : Icons.add_rounded, size: 16),
+                label: Text(
+                  _editingCatalogIndex != null ? 'Update' : 'Add',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primaryBlue,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
               ),
@@ -746,77 +799,182 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
           ),
 
           if (_catalogItems.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-            const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 200),
-              child: ListView.separated(
-                shrinkWrap: true,
-                itemCount: _catalogItems.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 6),
-                itemBuilder: (context, idx) {
-                  final item = _catalogItems[idx];
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            const SizedBox(height: 14),
+            // EXCEL TABLE HEADER & FULL SCROLLABLE ROWS
+            Container(
+              decoration: BoxDecoration(
+                color: AppTheme.cardBg(context),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: isDark ? Colors.white12 : Colors.black12),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
-                      color: AppTheme.cardBg(context),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: isDark ? Colors.white12 : Colors.black12),
+                      color: isDark ? const Color(0xFF151C2C) : const Color(0xFFF1F5F9),
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
+                      border: Border(bottom: BorderSide(color: isDark ? Colors.white12 : Colors.black12)),
                     ),
                     child: Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AppTheme.primaryBlue.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            item.category,
-                            style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.primaryBlue),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            item.productName,
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        Text(
-                          '₹${item.rate.toStringAsFixed(2)} / ${item.unit}'
-                          '${item.mtr > 0 ? " • ${item.mtr.toStringAsFixed(1)}m" : ""}'
-                          '${item.mm > 0 ? " • ${item.mm.toStringAsFixed(1)}mm" : ""}'
-                          '${item.defaultQty > 0 ? " • Qty ${item.defaultQty.toStringAsFixed(0)}" : ""}',
-                          style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context), fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(width: 6),
-                        InkWell(
-                          onTap: () {
-                            setState(() {
-                              _draftCategory = item.category;
-                              _draftProductNameCtrl.text = item.productName;
-                              _draftRateCtrl.text = item.rate > 0 ? item.rate.toStringAsFixed(2) : '';
-                              _draftMtrCtrl.text = item.mtr > 0 ? item.mtr.toStringAsFixed(2) : '';
-                              _draftMmCtrl.text = item.mm > 0 ? item.mm.toStringAsFixed(2) : '';
-                              _draftQtyCtrl.text = item.defaultQty > 0 ? item.defaultQty.toStringAsFixed(2) : '';
-                              _draftUnit = _units.contains(item.unit) ? item.unit : 'piece';
-                              _catalogItems.removeAt(idx);
-                            });
-                          },
-                          child: const Icon(Icons.edit_outlined, size: 16, color: AppTheme.primaryBlue),
-                        ),
-                        const SizedBox(width: 8),
-                        InkWell(
-                          onTap: () => setState(() => _catalogItems.removeAt(idx)),
-                          child: const Icon(Icons.delete_outline_rounded, size: 16, color: Colors.redAccent),
-                        ),
+                        SizedBox(width: 28, child: Text('#', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)))),
+                        SizedBox(width: 78, child: Text('CATEGORY', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)))),
+                        Expanded(flex: 3, child: Text('PRODUCT NAME', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)))),
+                        Expanded(flex: 2, child: Align(alignment: Alignment.centerRight, child: Text('PRICE (₹)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
+                        Expanded(flex: 1, child: Align(alignment: Alignment.centerRight, child: Text('MTR', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
+                        Expanded(flex: 1, child: Align(alignment: Alignment.centerRight, child: Text('MM', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
+                        Expanded(flex: 1, child: Align(alignment: Alignment.centerRight, child: Text('QTY', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
+                        SizedBox(width: 58, child: Center(child: Text('UNIT', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
+                        Expanded(flex: 2, child: Text('RATE UPDATED', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)))),
+                        SizedBox(width: 60, child: Center(child: Text('ACTION', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
                       ],
                     ),
-                  );
-                },
+                  ),
+                  ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: _catalogItems.length,
+                    separatorBuilder: (_, __) => Divider(height: 1, color: isDark ? Colors.white10 : Colors.black12),
+                    itemBuilder: (context, idx) {
+                      final item = _catalogItems[idx];
+                      final isRowEditing = _editingCatalogIndex == idx;
+                      final updatedLabel = _formatRateTimestamp(item.rateUpdatedAt ?? item.createdAt);
+                      return Container(
+                        color: isRowEditing
+                            ? AppTheme.primaryBlue.withValues(alpha: 0.12)
+                            : (idx.isEven ? Colors.transparent : (isDark ? Colors.white.withValues(alpha: 0.02) : Colors.black.withValues(alpha: 0.015))),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        child: Row(
+                          children: [
+                            SizedBox(width: 28, child: Text('${idx + 1}', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)))),
+                            SizedBox(
+                              width: 78,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primaryBlue.withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    item.category,
+                                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.primaryBlue),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                item.productName,
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '₹${item.rate.toStringAsFixed(2)}',
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                                  ),
+                                  if (item.previousRate != null && (item.previousRate! - item.rate).abs() > 0.0001)
+                                    Text(
+                                      'Prev: ₹${item.previousRate!.toStringAsFixed(2)}',
+                                      style: TextStyle(fontSize: 9.5, color: AppTheme.textMuted(context)),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            Expanded(
+                              flex: 1,
+                              child: Text(
+                                item.mtr > 0 ? item.mtr.toStringAsFixed(1) : '-',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 1,
+                              child: Text(
+                                item.mm > 0 ? item.mm.toStringAsFixed(1) : '-',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 1,
+                              child: Text(
+                                item.defaultQty > 0 ? item.defaultQty.toStringAsFixed(0) : '-',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                              ),
+                            ),
+                            SizedBox(
+                              width: 58,
+                              child: Center(
+                                child: Text(
+                                  item.unit,
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                updatedLabel,
+                                style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted(context)),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            SizedBox(
+                              width: 60,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  InkWell(
+                                    onTap: () {
+                                      setState(() {
+                                        _editingCatalogIndex = idx;
+                                        _draftCategory = item.category;
+                                        _draftProductNameCtrl.text = item.productName;
+                                        _draftRateCtrl.text = item.rate > 0 ? item.rate.toStringAsFixed(2) : '';
+                                        _draftMtrCtrl.text = item.mtr > 0 ? item.mtr.toStringAsFixed(2) : '';
+                                        _draftMmCtrl.text = item.mm > 0 ? item.mm.toStringAsFixed(2) : '';
+                                        _draftQtyCtrl.text = item.defaultQty > 0 ? item.defaultQty.toStringAsFixed(2) : '';
+                                        _draftUnit = _units.contains(item.unit) ? item.unit : 'piece';
+                                      });
+                                    },
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(4),
+                                      child: Icon(Icons.edit_outlined, size: 16, color: AppTheme.primaryBlue),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  InkWell(
+                                    onTap: () => setState(() {
+                                      if (_editingCatalogIndex == idx) _editingCatalogIndex = null;
+                                      _catalogItems.removeAt(idx);
+                                    }),
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(4),
+                                      child: Icon(Icons.delete_outline_rounded, size: 16, color: Colors.redAccent),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
             ),
           ],
