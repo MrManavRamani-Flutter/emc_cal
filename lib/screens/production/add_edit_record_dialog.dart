@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../core/calculation_engine.dart';
 import '../../core/localization/app_strings.dart';
+import '../../models/machine_model.dart';
 import '../../models/production_record.dart';
 import '../../models/settings_model.dart';
 import '../../providers/production_provider.dart';
@@ -386,6 +387,118 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
   int get _parsedPieces {
     final cleaned = _piecesController.text.replaceAll(',', '').trim();
     return int.tryParse(cleaned) ?? 0;
+  }
+
+  Future<void> _openQuickAddMachineToCategory(ProductionProvider provider) async {
+    final formKey = GlobalKey<FormState>();
+    final noCtrl = TextEditingController();
+    final nameCtrl = TextEditingController();
+    final headsCtrl = TextEditingController(text: provider.settings.defaultHeads.toString());
+
+    final created = await showDialog<MachineModel>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        title: Row(
+          children: [
+            const Icon(Icons.precision_manufacturing_outlined, color: Color(0xFF4F46E5)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Add Machine to $_selectedAccount',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        content: SizedBox(
+          width: 360,
+          child: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: noCtrl,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.characters,
+                  decoration: const InputDecoration(
+                    labelText: 'Machine No. *',
+                    hintText: 'e.g. M-09',
+                  ),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) return 'Enter Machine No.';
+                    final norm = val.trim().toLowerCase();
+                    final dup = provider.machines.any(
+                      (m) =>
+                          m.machineNo.trim().toLowerCase() == norm &&
+                          m.accountName.trim().toLowerCase() == _selectedAccount.trim().toLowerCase(),
+                    );
+                    if (dup) return '$val already exists in $_selectedAccount';
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Machine Name (Optional)',
+                    hintText: 'e.g. Tajima (12 Head)',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: headsCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Total Heads *',
+                    hintText: 'e.g. 23',
+                  ),
+                  validator: ProductionProvider.validateHeads,
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+          ElevatedButton.icon(
+            onPressed: () {
+              if (!formKey.currentState!.validate()) return;
+              final mNo = noCtrl.text.trim().toUpperCase();
+              final heads = int.tryParse(headsCtrl.text.trim()) ?? provider.settings.defaultHeads;
+              final mName = nameCtrl.text.trim().isEmpty ? '$mNo ($heads Head)' : nameCtrl.text.trim();
+              Navigator.of(ctx).pop(MachineModel(
+                machineNo: mNo,
+                name: mName,
+                headCapacity: heads,
+                isActive: true,
+                accountName: _selectedAccount,
+              ));
+            },
+            icon: const Icon(Icons.add, size: 16),
+            label: const Text('Add Machine'),
+          ),
+        ],
+      ),
+    );
+    noCtrl.dispose();
+    nameCtrl.dispose();
+    headsCtrl.dispose();
+
+    if (created != null) {
+      await provider.addMachine(created);
+      if (mounted) {
+        setState(() {
+          _selectedMachine = created.machineNo;
+          _headsController.text = created.headCapacity.toString();
+        });
+        AppSnackBar.showSuccess(
+          context,
+          message: 'Added ${created.machineNo} to $_selectedAccount',
+        );
+      }
+    }
   }
 
   Future<void> _pickDate() async {
@@ -818,7 +931,26 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('M.No *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text('M.No *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                        InkWell(
+                                          onTap: () => _openQuickAddMachineToCategory(provider),
+                                          borderRadius: BorderRadius.circular(4),
+                                          child: Tooltip(
+                                            message: 'Add new machine to $_selectedAccount',
+                                            child: Padding(
+                                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                              child: Text(
+                                                '+ Add',
+                                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: accent),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                     const SizedBox(height: 5),
                                     Focus(
                                       skipTraversal: true,
