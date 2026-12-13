@@ -1996,6 +1996,8 @@ class PdfExporter {
       'D.No',
       'Time',
       if (includeRateAndAmount) 'DAY Amt',
+      'DAY Mtr/Pcs',
+      'DAY Note',
       'NIGHT Op',
       'Fr',
       'TB',
@@ -2003,8 +2005,8 @@ class PdfExporter {
       'D.No',
       'Time',
       if (includeRateAndAmount) 'NIGHT Amt',
-      'Mtr/Pcs',
-      'Note',
+      'NIGHT Mtr/Pcs',
+      'NIGHT Note',
     ];
 
     pdf.addPage(
@@ -2157,44 +2159,48 @@ class PdfExporter {
                 border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
                 columnWidths: includeRateAndAmount
                     ? const {
+                        0: pw.FlexColumnWidth(0.70), // Rank
+                        1: pw.FlexColumnWidth(0.80), // Date
+                        2: pw.FlexColumnWidth(0.60), // M#
+                        3: pw.FlexColumnWidth(1.00), // DAY Op
+                        4: pw.FlexColumnWidth(0.42), // Fr
+                        5: pw.FlexColumnWidth(0.42), // TB
+                        6: pw.FlexColumnWidth(0.92), // DAY Stitch
+                        7: pw.FlexColumnWidth(0.70), // D.No
+                        8: pw.FlexColumnWidth(0.60), // Time
+                        9: pw.FlexColumnWidth(0.86), // DAY Amt
+                        10: pw.FlexColumnWidth(0.85), // DAY Mtr/Pcs
+                        11: pw.FlexColumnWidth(1.25), // DAY Note
+                        12: pw.FlexColumnWidth(1.00), // NIGHT Op
+                        13: pw.FlexColumnWidth(0.42), // Fr
+                        14: pw.FlexColumnWidth(0.42), // TB
+                        15: pw.FlexColumnWidth(0.92), // NIGHT Stitch
+                        16: pw.FlexColumnWidth(0.70), // D.No
+                        17: pw.FlexColumnWidth(0.60), // Time
+                        18: pw.FlexColumnWidth(0.86), // NIGHT Amt
+                        19: pw.FlexColumnWidth(0.85), // NIGHT Mtr/Pcs
+                        20: pw.FlexColumnWidth(1.25), // NIGHT Note
+                      }
+                    : const {
                         0: pw.FlexColumnWidth(0.75), // Rank
                         1: pw.FlexColumnWidth(0.85), // Date
                         2: pw.FlexColumnWidth(0.65), // M#
-                        3: pw.FlexColumnWidth(1.05), // DAY Op
+                        3: pw.FlexColumnWidth(1.08), // DAY Op
                         4: pw.FlexColumnWidth(0.45), // Fr
                         5: pw.FlexColumnWidth(0.45), // TB
-                        6: pw.FlexColumnWidth(0.95), // DAY Stitch
+                        6: pw.FlexColumnWidth(1.00), // DAY Stitch
                         7: pw.FlexColumnWidth(0.75), // D.No
                         8: pw.FlexColumnWidth(0.65), // Time
-                        9: pw.FlexColumnWidth(0.90), // DAY Amt
-                        10: pw.FlexColumnWidth(1.05), // NIGHT Op
-                        11: pw.FlexColumnWidth(0.45), // Fr
-                        12: pw.FlexColumnWidth(0.45), // TB
-                        13: pw.FlexColumnWidth(0.95), // NIGHT Stitch
-                        14: pw.FlexColumnWidth(0.75), // D.No
-                        15: pw.FlexColumnWidth(0.65), // Time
-                        16: pw.FlexColumnWidth(0.90), // NIGHT Amt
-                        17: pw.FlexColumnWidth(0.95), // Mtr/Pcs
-                        18: pw.FlexColumnWidth(1.65), // Note (full wrap)
-                      }
-                    : const {
-                        0: pw.FlexColumnWidth(0.80),
-                        1: pw.FlexColumnWidth(0.90),
-                        2: pw.FlexColumnWidth(0.70),
-                        3: pw.FlexColumnWidth(1.15),
-                        4: pw.FlexColumnWidth(0.50),
-                        5: pw.FlexColumnWidth(0.50),
-                        6: pw.FlexColumnWidth(1.05),
-                        7: pw.FlexColumnWidth(0.80),
-                        8: pw.FlexColumnWidth(0.70),
-                        9: pw.FlexColumnWidth(1.15),
-                        10: pw.FlexColumnWidth(0.50),
-                        11: pw.FlexColumnWidth(0.50),
-                        12: pw.FlexColumnWidth(1.05),
-                        13: pw.FlexColumnWidth(0.80),
-                        14: pw.FlexColumnWidth(0.70),
-                        15: pw.FlexColumnWidth(1.00), // Mtr/Pcs
-                        16: pw.FlexColumnWidth(1.80), // Note (full wrap)
+                        9: pw.FlexColumnWidth(0.90), // DAY Mtr/Pcs
+                        10: pw.FlexColumnWidth(1.35), // DAY Note
+                        11: pw.FlexColumnWidth(1.08), // NIGHT Op
+                        12: pw.FlexColumnWidth(0.45), // Fr
+                        13: pw.FlexColumnWidth(0.45), // TB
+                        14: pw.FlexColumnWidth(1.00), // NIGHT Stitch
+                        15: pw.FlexColumnWidth(0.75), // D.No
+                        16: pw.FlexColumnWidth(0.65), // Time
+                        17: pw.FlexColumnWidth(0.90), // NIGHT Mtr/Pcs
+                        18: pw.FlexColumnWidth(1.35), // NIGHT Note
                       },
                 children: [
                   pw.TableRow(
@@ -2244,10 +2250,6 @@ class PdfExporter {
 
                       final dMp = formatShiftMtrPcs(dayList);
                       final nMp = formatShiftMtrPcs(nightList);
-                      final combinedMtrPcs = [
-                        if (dMp.isNotEmpty) (nMp.isNotEmpty ? 'D:$dMp' : dMp),
-                        if (nMp.isNotEmpty) (dMp.isNotEmpty ? 'N:$nMp' : nMp),
-                      ].join(' | ');
 
                       String customTag(bool hasMtr, bool hasPcs) {
                         if (hasMtr && hasPcs) return 'R x M/P';
@@ -2260,10 +2262,6 @@ class PdfExporter {
 
                       final dNote = joinVals(dayList, (r) => r.notes.trim());
                       final nNote = joinVals(nightList, (r) => r.notes.trim());
-                      final combinedNote = [
-                        if (dNote.isNotEmpty) (nightList.isNotEmpty && nNote.isNotEmpty ? 'D: $dNote' : dNote),
-                        if (nNote.isNotEmpty) (dayList.isNotEmpty && dNote.isNotEmpty ? 'N: $nNote' : nNote),
-                      ].join(' | ');
 
                       return pw.TableRow(
                         children: [
@@ -2298,6 +2296,8 @@ class PdfExporter {
                               bgColor: dHasCustom ? customBgColor(dHasMtr) : null,
                               align: pw.TextAlign.right,
                             ),
+                          cell(dMp.isEmpty ? '-' : dMp, fontSize: 6.3, align: pw.TextAlign.center),
+                          cell(dNote.isEmpty ? '-' : dNote, fontSize: 6.3),
                           cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.operatorName)),
                           cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.frame)),
                           cell(nightList.isEmpty ? '-' : '$nTb', align: pw.TextAlign.right),
@@ -2326,8 +2326,8 @@ class PdfExporter {
                               bgColor: nHasCustom ? customBgColor(nHasMtr) : null,
                               align: pw.TextAlign.right,
                             ),
-                          cell(combinedMtrPcs.isEmpty ? '-' : combinedMtrPcs, fontSize: 6.5, align: pw.TextAlign.center),
-                          cell(combinedNote.isEmpty ? '-' : combinedNote, fontSize: 6.5),
+                          cell(nMp.isEmpty ? '-' : nMp, fontSize: 6.3, align: pw.TextAlign.center),
+                          cell(nNote.isEmpty ? '-' : nNote, fontSize: 6.3),
                         ],
                       );
                     }(),
