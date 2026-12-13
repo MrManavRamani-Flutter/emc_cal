@@ -958,24 +958,39 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         return Align(
                                           alignment: Alignment.topLeft,
                                           child: Material(
-                                            elevation: 6,
+                                            elevation: 8,
                                             borderRadius: BorderRadius.circular(8),
                                             color: AppTheme.cardBg(context),
                                             child: ConstrainedBox(
-                                              constraints: const BoxConstraints(maxHeight: 200, maxWidth: 220),
+                                              constraints: const BoxConstraints(minWidth: 180, maxHeight: 220, maxWidth: 260),
                                               child: ListView.builder(
                                                 padding: const EdgeInsets.symmetric(vertical: 4),
                                                 shrinkWrap: true,
                                                 itemCount: options.length,
-                                                itemBuilder: (context, index) {
+                                                itemBuilder: (itemCtx, index) {
                                                   final opt = options.elementAt(index);
+                                                  final isHighlighted = AutocompleteHighlightedOption.of(itemCtx) == index;
+                                                  if (isHighlighted) {
+                                                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                                                      if (itemCtx.mounted) {
+                                                        Scrollable.ensureVisible(itemCtx, alignment: 0.5);
+                                                      }
+                                                    });
+                                                  }
                                                   return InkWell(
                                                     onTap: () => onSelected(opt),
-                                                    child: Padding(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                                    child: Container(
+                                                      color: isHighlighted ? accent.withValues(alpha: 0.18) : Colors.transparent,
+                                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                                       child: Text(
                                                         opt,
-                                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow.ellipsis,
+                                                        style: TextStyle(
+                                                          fontSize: 12,
+                                                          fontWeight: isHighlighted ? FontWeight.bold : FontWeight.w600,
+                                                          color: isHighlighted ? accent : AppTheme.textPrimary(context),
+                                                        ),
                                                       ),
                                                     ),
                                                   );
@@ -1183,30 +1198,61 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         return Align(
                                           alignment: Alignment.topLeft,
                                           child: Material(
-                                            elevation: 6,
+                                            elevation: 8,
                                             borderRadius: BorderRadius.circular(8),
                                             color: AppTheme.cardBg(context),
                                             child: ConstrainedBox(
-                                              constraints: const BoxConstraints(maxHeight: 220, maxWidth: 230),
+                                              constraints: const BoxConstraints(minWidth: 210, maxHeight: 230, maxWidth: 280),
                                               child: ListView.separated(
                                                 padding: const EdgeInsets.symmetric(vertical: 4),
                                                 shrinkWrap: true,
                                                 itemCount: options.length,
-                                                separatorBuilder: (_, __) => Divider(height: 1, color: borderColor.withValues(alpha: 0.4)),
-                                                itemBuilder: (context, index) {
+                                                separatorBuilder: (_, __) => Divider(height: 1, color: borderColor.withValues(alpha: 0.35)),
+                                                itemBuilder: (itemCtx, index) {
                                                   final opt = options.elementAt(index);
                                                   final rec = provider.latestRecordForDesign(opt, accountName: _selectedAccount);
-                                                  return ListTile(
-                                                    dense: true,
-                                                    visualDensity: VisualDensity.compact,
-                                                    title: Text(opt, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
-                                                    trailing: rec != null
-                                                        ? Text(
-                                                            '$currency${CalculationEngine.formatRate(rec.rate)}',
-                                                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.successGreenDark),
-                                                          )
-                                                        : null,
+                                                  final isHighlighted = AutocompleteHighlightedOption.of(itemCtx) == index;
+                                                  if (isHighlighted) {
+                                                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                                                      if (itemCtx.mounted) {
+                                                        Scrollable.ensureVisible(itemCtx, alignment: 0.5);
+                                                      }
+                                                    });
+                                                  }
+                                                  return InkWell(
                                                     onTap: () => onSelected(opt),
+                                                    child: Container(
+                                                      color: isHighlighted ? accent.withValues(alpha: 0.18) : Colors.transparent,
+                                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                                      child: Row(
+                                                        children: [
+                                                          Expanded(
+                                                            child: Text(
+                                                              opt,
+                                                              maxLines: 1,
+                                                              softWrap: false,
+                                                              overflow: TextOverflow.ellipsis,
+                                                              style: TextStyle(
+                                                                fontSize: 12.5,
+                                                                fontWeight: FontWeight.bold,
+                                                                color: isHighlighted ? accent : AppTheme.textPrimary(context),
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          if (rec != null) ...[
+                                                            const SizedBox(width: 10),
+                                                            Text(
+                                                              '$currency${CalculationEngine.formatRate(rec.rate)}',
+                                                              style: const TextStyle(
+                                                                fontSize: 11.5,
+                                                                fontWeight: FontWeight.w700,
+                                                                color: AppTheme.successGreenDark,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ],
+                                                      ),
+                                                    ),
                                                   );
                                                 },
                                               ),
