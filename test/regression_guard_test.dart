@@ -428,5 +428,51 @@ void main() {
       expect(draft.amount, closeTo(4500.0, 0.001));
       draft.dispose();
     });
+
+    test('Guard 12: Multi-Khata operator stays isolated per Khata+Machine and 3-Khata combined PDF exports cleanly', () async {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+      final provider = ProductionProvider();
+      await provider.init();
+
+      await provider.addEmployee(EmployeeModel(
+        name: 'Multi Op',
+        role: 'OPERATOR',
+        joiningDate: DateTime(2026, 12, 1),
+        monthlySalary: 18000,
+        allowedAccounts: const ['250 Area', '400 Area'],
+        assignedMachines: const ['250 Area::M-01', '400 Area::M-03'],
+      ));
+
+      expect(provider.operatorsForMachine('250 Area', 'M-01').map((e) => e.name), contains('Multi Op'));
+      expect(provider.operatorsForMachine('250 Area', 'M-02').map((e) => e.name), isNot(contains('Multi Op')));
+      expect(provider.operatorsForMachine('400 Area', 'M-03').map((e) => e.name), contains('Multi Op'));
+      expect(provider.operatorsForMachine('400 Area', 'M-01').map((e) => e.name), isNot(contains('Multi Op')));
+      expect(provider.operatorsForMachine('Beads', 'M-01').map((e) => e.name), isNot(contains('Multi Op')));
+
+      for (final khata in const ['250 Area', '400 Area', 'Beads']) {
+        await provider.addRecord(
+          date: DateTime(2026, 12, 13),
+          designNo: 'D100',
+          machineNo: 'M-01',
+          totalStitch: 350000,
+          rate: 1.0,
+          heads: 12,
+          accountName: khata,
+          operatorName: 'Multi Op',
+        );
+      }
+
+      provider.setSelectedAccountFilter('250 Area');
+      expect(provider.filteredRecords.every((r) => r.accountName == '250 Area'), isTrue);
+      expect(provider.filteredRecordsAcrossAllKhatas.map((r) => r.accountName).toSet(),
+          containsAll(const ['250 Area', '400 Area', 'Beads']));
+
+      final pdfBytes = await PdfExporter.generateDayNightComparisonPdf(
+        records: provider.filteredRecordsAcrossAllKhatas,
+        companyName: 'OM MAVTAR GROUP',
+      );
+      expect(pdfBytes.length, greaterThan(500));
+    });
   });
 }

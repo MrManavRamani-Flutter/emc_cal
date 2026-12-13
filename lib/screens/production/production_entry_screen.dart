@@ -67,15 +67,20 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     List<ProductionRecord> filteredRecords,
     ProductionProvider provider, {
     bool includeRateAndAmount = true,
+    bool allKhatasCombined = false,
   }) async {
-    final targetRecords = _resolveExportRecords(filteredRecords, provider);
+    final targetRecords = allKhatasCombined
+        ? provider.filteredRecordsAcrossAllKhatas
+        : _resolveExportRecords(filteredRecords, provider);
     if (targetRecords.isEmpty) {
       AppSnackBar.showWarning(context, title: 'No Records', message: 'No production records to export.');
       return;
     }
-    final scopeLabel = provider.selectedIds.isNotEmpty
-        ? '${targetRecords.length} Selected Records'
-        : '${targetRecords.length} Filtered Records (${provider.selectedAccountFilter})';
+    final scopeLabel = allKhatasCombined
+        ? '${targetRecords.length} Records (All Khatas Combined)'
+        : (provider.selectedIds.isNotEmpty
+            ? '${targetRecords.length} Selected Records'
+            : '${targetRecords.length} Filtered Records (${provider.selectedAccountFilter})');
     try {
       final savedPath = await PdfExporter.exportAndShareDayNightComparisonPdf(
         records: targetRecords,
@@ -290,14 +295,27 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<ProductionProvider>();
     final currency = provider.settings.currencySymbol;
+    final selectedAcc = provider.selectedAccountFilter;
+    final isSingleKhata = selectedAcc != 'All Accounts';
+    final scopedMachines = isSingleKhata
+        ? provider.getMachinesForAccount(selectedAcc)
+        : provider.machines;
+    final scopedRecords = isSingleKhata
+        ? provider.allRecords.where((r) => r.accountName.trim().toLowerCase() == selectedAcc.trim().toLowerCase())
+        : provider.allRecords;
+    final scopedOps = isSingleKhata
+        ? provider.operatorsForAccount(selectedAcc)
+        : provider.operatorEmployees;
+
     final machineOptions = <String>{
       'All Machines',
-      ...provider.machines.map((m) => m.machineNo).where((s) => s.isNotEmpty),
-      ...provider.allRecords.map((r) => r.machineNo).where((s) => s.isNotEmpty),
+      ...scopedMachines.map((m) => m.machineNo).where((s) => s.isNotEmpty),
+      ...scopedRecords.map((r) => r.machineNo).where((s) => s.isNotEmpty),
     }.toList();
     final operatorOptions = <String>{
       'All Operators',
-      ...provider.allRecords.map((r) => r.operatorName).where((s) => s.isNotEmpty),
+      ...scopedOps.map((e) => e.name).where((s) => s.isNotEmpty),
+      ...scopedRecords.map((r) => r.operatorName).where((s) => s.isNotEmpty),
     }.toList();
     final activeMachine = machineOptions.contains(_filterMachine) ? _filterMachine : 'All Machines';
     final activeOperator = operatorOptions.contains(_filterOperator) ? _filterOperator : 'All Operators';
@@ -749,17 +767,28 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             ),
                             const SizedBox(width: 8),
 
-                            // Export/Share PDF (With or Without Rate & Amount)
-                            PopupMenuButton<bool>(
+                            // Export/Share PDF (Current Filter OR All 3 Khatas Combined, With/Without Rate & Amount)
+                            PopupMenuButton<String>(
                               tooltip: 'Share / Export PDF',
-                              onSelected: (includeAmt) => _exportProductionPdf(
-                                baseFiltered,
-                                provider,
-                                includeRateAndAmount: includeAmt,
-                              ),
+                              onSelected: (choice) {
+                                switch (choice) {
+                                  case 'current_with_amt':
+                                    _exportProductionPdf(baseFiltered, provider, includeRateAndAmount: true);
+                                    break;
+                                  case 'current_no_amt':
+                                    _exportProductionPdf(baseFiltered, provider, includeRateAndAmount: false);
+                                    break;
+                                  case 'all_with_amt':
+                                    _exportProductionPdf(baseFiltered, provider, includeRateAndAmount: true, allKhatasCombined: true);
+                                    break;
+                                  case 'all_no_amt':
+                                    _exportProductionPdf(baseFiltered, provider, includeRateAndAmount: false, allKhatasCombined: true);
+                                    break;
+                                }
+                              },
                               itemBuilder: (_) => const [
-                                PopupMenuItem<bool>(
-                                  value: true,
+                                PopupMenuItem<String>(
+                                  value: 'current_with_amt',
                                   child: Row(
                                     children: [
                                       Icon(Icons.picture_as_pdf_rounded, size: 16, color: Color(0xFFDC2626)),
@@ -768,13 +797,34 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                     ],
                                   ),
                                 ),
-                                PopupMenuItem<bool>(
-                                  value: false,
+                                PopupMenuItem<String>(
+                                  value: 'current_no_amt',
                                   child: Row(
                                     children: [
                                       Icon(Icons.visibility_off_outlined, size: 16, color: Color(0xFFDC2626)),
                                       SizedBox(width: 8),
                                       Text('PDF (No Rate & Amt)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuDivider(),
+                                PopupMenuItem<String>(
+                                  value: 'all_with_amt',
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.layers_rounded, size: 16, color: Color(0xFF4F46E5)),
+                                      SizedBox(width: 8),
+                                      Text('All 3 Khatas Combined PDF (With Amt)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuItem<String>(
+                                  value: 'all_no_amt',
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.layers_outlined, size: 16, color: Color(0xFF4F46E5)),
+                                      SizedBox(width: 8),
+                                      Text('All 3 Khatas Combined PDF (No Amt)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                                     ],
                                   ),
                                 ),

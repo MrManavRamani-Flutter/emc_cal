@@ -592,8 +592,46 @@ class ProductionProvider extends ChangeNotifier {
 
   void setSelectedAccountFilter(String account) {
     _selectedAccountFilter = account;
+    if (account != 'All Accounts' && _selectedMachineFilter != 'All Machines') {
+      final validMachines = getMachinesForAccount(account).map((m) => m.machineNo).toSet();
+      if (!validMachines.contains(_selectedMachineFilter)) {
+        _selectedMachineFilter = 'All Machines';
+      }
+    }
     _currentPage = 1;
     notifyListeners();
+  }
+
+  /// Returns records matching current Date, Shift, and Search filters across ALL Khatas
+  /// (used for 1-click "All 3 Khatas Combined PDF" export even when viewing a single Khata).
+  List<ProductionRecord> get filteredRecordsAcrossAllKhatas {
+    if (_records.isEmpty) return [];
+    final list = _records.where((record) {
+      if (_selectedShiftFilter != 'All' &&
+          record.shift.toLowerCase() != _selectedShiftFilter.toLowerCase()) {
+        return false;
+      }
+      if (_fromDate != null && _toDate != null) {
+        final d = DateTime(record.date.year, record.date.month, record.date.day);
+        final start = DateTime(_fromDate!.year, _fromDate!.month, _fromDate!.day);
+        final end = DateTime(_toDate!.year, _toDate!.month, _toDate!.day);
+        if (d.isBefore(start) || d.isAfter(end)) return false;
+      }
+      if (_searchQuery.trim().isNotEmpty) {
+        final q = _searchQuery.trim().toLowerCase();
+        final matchesDesign = record.designNo.toLowerCase().contains(q);
+        final matchesMachine = record.machineNo.toLowerCase().contains(q);
+        final matchesOp = record.operatorName.toLowerCase().contains(q);
+        final matchesAcc = record.accountName.toLowerCase().contains(q);
+        final matchesNotes = record.notes.toLowerCase().contains(q);
+        if (!matchesDesign && !matchesMachine && !matchesOp && !matchesAcc && !matchesNotes) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+    list.sort((a, b) => b.date.compareTo(a.date));
+    return list;
   }
 
   void setActiveNavIndex(int index) {
