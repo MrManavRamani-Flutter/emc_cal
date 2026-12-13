@@ -2096,13 +2096,32 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                           ),
                         ),
 
-                        // 2. Machine No. (Only No.)
+                        // 2. Machine No. (High-contrast pill badge so it never blends/blurs on selected rows)
                         Expanded(
                           flex: 7,
-                          child: Text(
-                            r.machineNo,
-                            style: TextStyle(fontWeight: FontWeight.w700, color: accent, fontSize: 12.5),
-                            overflow: TextOverflow.ellipsis,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFEFF6FF),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: isDark
+                                      ? const Color(0xFF60A5FA).withValues(alpha: 0.65)
+                                      : accent.withValues(alpha: 0.50),
+                                ),
+                              ),
+                              child: Text(
+                                r.machineNo,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: isDark ? const Color(0xFFF8FAFC) : const Color(0xFF1E3A8A),
+                                  fontSize: 12,
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
 
