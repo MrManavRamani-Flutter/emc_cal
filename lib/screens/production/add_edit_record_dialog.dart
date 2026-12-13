@@ -59,6 +59,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
   String _selectedOperator = '';
   bool _isBreakdown = false;
   late String _calculationMethod;
+  String _selectedItemType = '';
   String? _autoRateHint;
 
   @override
@@ -73,6 +74,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
 
     _designController = TextEditingController(text: rec?.designNo ?? '');
     _calculationMethod = rec?.calculationMethod ?? ProductionRecord.methodStitch;
+    _selectedItemType = rec?.itemType ?? '';
     _isBreakdown = (rec != null && rec.totalStitch == 0 && !rec.isCustomCalcMethod);
     _stitchController = TextEditingController(
       text: rec != null ? rec.totalStitch.toString() : '',
@@ -269,6 +271,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         calculationMethod: _calculationMethod,
         meter: _parsedMeter,
         pieces: _parsedPieces,
+        itemType: _selectedItemType,
       );
     } else {
       await provider.addRecord(
@@ -289,6 +292,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         calculationMethod: _calculationMethod,
         meter: _parsedMeter,
         pieces: _parsedPieces,
+        itemType: _selectedItemType,
       );
     }
 
@@ -310,6 +314,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         _embTimeController.clear();
         _meterController.clear();
         _piecesController.clear();
+        _selectedItemType = '';
         _isBreakdown = false;
         _autoRateHint = null;
         if (nextMachineObj != null) {
@@ -1270,11 +1275,16 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       },
                                       onSelected: (String selection) {
                                         if (!isEdit) {
-                                          final match = provider.latestRecordForDesign(selection, accountName: _selectedAccount);
+                                          final match = provider.latestRecordForDesign(
+                                            selection,
+                                            accountName: _selectedAccount,
+                                            itemType: _selectedItemType,
+                                          );
                                           if (match != null) {
                                             setState(() {
                                               _rateController.text = CalculationEngine.formatRate(match.rate);
-                                              _autoRateHint = 'Auto: $currency${CalculationEngine.formatRate(match.rate)}';
+                                              _autoRateHint =
+                                                  'Auto${_selectedItemType.isNotEmpty ? ' ($_selectedItemType)' : ''}: $currency${CalculationEngine.formatRate(match.rate)}';
                                               if ((_embTimeController.text.trim().isEmpty || _embTimeController.text.trim() == '00:00') &&
                                                   match.embDesignTime.isNotEmpty &&
                                                   match.embDesignTime != '00:00') {
@@ -1309,11 +1319,16 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                           validator: (val) => _parsedStitch == 0 ? null : ProductionProvider.validateDesignNo(val),
                                           onChanged: (val) {
                                             if (isEdit) return;
-                                            final match = provider.latestRecordForDesign(val, accountName: _selectedAccount);
+                                            final match = provider.latestRecordForDesign(
+                                              val,
+                                              accountName: _selectedAccount,
+                                              itemType: _selectedItemType,
+                                            );
                                             if (match != null) {
                                               setState(() {
                                                 _rateController.text = CalculationEngine.formatRate(match.rate);
-                                                _autoRateHint = 'Auto: $currency${CalculationEngine.formatRate(match.rate)}';
+                                                _autoRateHint =
+                                                    'Auto${_selectedItemType.isNotEmpty ? ' ($_selectedItemType)' : ''}: $currency${CalculationEngine.formatRate(match.rate)}';
                                                 if ((_embTimeController.text.trim().isEmpty || _embTimeController.text.trim() == '00:00') &&
                                                     match.embDesignTime.isNotEmpty &&
                                                     match.embDesignTime != '00:00') {
@@ -1342,7 +1357,11 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                                 separatorBuilder: (_, __) => Divider(height: 1, color: borderColor.withValues(alpha: 0.35)),
                                                 itemBuilder: (itemCtx, index) {
                                                   final opt = options.elementAt(index);
-                                                  final rec = provider.latestRecordForDesign(opt, accountName: _selectedAccount);
+                                                  final rec = provider.latestRecordForDesign(
+                                                    opt,
+                                                    accountName: _selectedAccount,
+                                                    itemType: _selectedItemType,
+                                                  );
                                                   final isHighlighted = AutocompleteHighlightedOption.of(itemCtx) == index;
                                                   if (isHighlighted) {
                                                     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1565,6 +1584,74 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                           if (v == null || v <= 0) return 'Enter >0';
                                         }
                                         return null;
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+
+                              // 7d. Item Type (TOP, SLEEV, KALI, LACE) for item-wise rate auto-fill
+                              Expanded(
+                                flex: 7,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Item',
+                                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context)),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    DropdownButtonFormField<String>(
+                                      value: ProductionRecord.itemTypes.contains(_selectedItemType) ? _selectedItemType : '',
+                                      isExpanded: true,
+                                      isDense: true,
+                                      dropdownColor: AppTheme.cardBg(context),
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+                                        filled: true,
+                                        fillColor: inputFill,
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                      items: [
+                                        DropdownMenuItem<String>(
+                                          value: '',
+                                          child: Text('-', style: TextStyle(color: AppTheme.textMuted(context), fontSize: 12)),
+                                        ),
+                                        for (final item in ProductionRecord.itemTypes)
+                                          DropdownMenuItem<String>(
+                                            value: item,
+                                            child: Text(item, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                          ),
+                                      ],
+                                      onChanged: (val) {
+                                        final nextItem = val ?? '';
+                                        setState(() {
+                                          _selectedItemType = nextItem;
+                                          if (!isEdit && _designController.text.trim().isNotEmpty) {
+                                            final match = provider.latestRecordForDesign(
+                                              _designController.text,
+                                              accountName: _selectedAccount,
+                                              itemType: nextItem,
+                                            );
+                                            if (match != null) {
+                                              _rateController.text = CalculationEngine.formatRate(match.rate);
+                                              _autoRateHint =
+                                                  'Auto${nextItem.isNotEmpty ? ' ($nextItem)' : ''}: $currency${CalculationEngine.formatRate(match.rate)}';
+                                              if ((_embTimeController.text.trim().isEmpty || _embTimeController.text.trim() == '00:00') &&
+                                                  match.embDesignTime.isNotEmpty &&
+                                                  match.embDesignTime != '00:00') {
+                                                _embTimeController.text = match.embDesignTime;
+                                              }
+                                            } else {
+                                              _autoRateHint = null;
+                                            }
+                                          }
+                                        });
                                       },
                                     ),
                                   ],

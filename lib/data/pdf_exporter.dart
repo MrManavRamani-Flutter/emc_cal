@@ -2242,10 +2242,15 @@ class PdfExporter {
                       String formatShiftMtrPcs(List<ProductionRecord> list) {
                         final m = list.fold<double>(0.0, (s, r) => s + r.meter);
                         final p = list.fold<int>(0, (s, r) => s + r.pieces);
-                        if (m <= 0 && p <= 0) return '';
+                        final items = list.map((r) => r.itemType.trim()).where((e) => e.isNotEmpty).toSet().join(', ');
+                        if (m <= 0 && p <= 0 && items.isEmpty) return '';
                         final mPart = m > 0 ? '${m == m.roundToDouble() ? m.toStringAsFixed(0) : m.toStringAsFixed(2)}m' : '-';
                         final pPart = p > 0 ? '${p}p' : '-';
-                        return '$mPart/$pPart';
+                        final base = (m > 0 || p > 0) ? '$mPart/$pPart' : '';
+                        if (items.isNotEmpty) {
+                          return base.isNotEmpty ? '$base ($items)' : items;
+                        }
+                        return base;
                       }
 
                       final dMp = formatShiftMtrPcs(dayList);

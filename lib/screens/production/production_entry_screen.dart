@@ -2258,15 +2258,18 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                   ? '${r.meter == r.meter.roundToDouble() ? r.meter.toStringAsFixed(0) : r.meter.toStringAsFixed(2)}m'
                                   : '-';
                               final pStr = r.pieces > 0 ? '${r.pieces}p' : '-';
-                              if (r.meter <= 0 && r.pieces <= 0) return '-';
-                              return '$mStr / $pStr';
+                              final itemSuffix = r.itemType.isNotEmpty ? ' • ${r.itemType}' : '';
+                              if (r.meter <= 0 && r.pieces <= 0) {
+                                return r.itemType.isNotEmpty ? r.itemType : '-';
+                              }
+                              return '$mStr / $pStr$itemSuffix';
                             }(),
                             textAlign: TextAlign.center,
                             softWrap: true,
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: (r.meter > 0 || r.pieces > 0) ? FontWeight.w600 : FontWeight.normal,
-                              color: (r.meter > 0 || r.pieces > 0) ? AppTheme.textPrimary(context) : AppTheme.textMuted(context),
+                              fontWeight: (r.meter > 0 || r.pieces > 0 || r.itemType.isNotEmpty) ? FontWeight.w600 : FontWeight.normal,
+                              color: (r.meter > 0 || r.pieces > 0 || r.itemType.isNotEmpty) ? AppTheme.textPrimary(context) : AppTheme.textMuted(context),
                             ),
                           ),
                         ),

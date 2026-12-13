@@ -713,8 +713,8 @@ class ProductionProvider extends ChangeNotifier {
   }
 
   /// Finds the most recent production record for [designNo] (with rate > 0),
-  /// prioritizing the same [accountName] if provided, and ignoring placeholder codes.
-  ProductionRecord? latestRecordForDesign(String designNo, {String? accountName}) {
+  /// prioritizing [itemType] (e.g. TOP, SLEEV, KALI, LACE) and [accountName] if provided.
+  ProductionRecord? latestRecordForDesign(String designNo, {String? accountName, String? itemType}) {
     final q = designNo.trim().toUpperCase();
     if (q.isEmpty || q == 'OFF' || q == 'BANDH' || q == 'MTR' || q == 'PCS') {
       return null;
@@ -730,12 +730,27 @@ class ProductionProvider extends ChangeNotifier {
       return (b.id ?? 0).compareTo(a.id ?? 0);
     });
 
+    final itemNorm = (itemType ?? '').trim().toUpperCase();
+    List<ProductionRecord> pool = matches;
+    if (itemNorm.isNotEmpty) {
+      final exactItem = matches.where((r) => r.itemType.trim().toUpperCase() == itemNorm).toList();
+      if (exactItem.isNotEmpty) {
+        pool = exactItem;
+      } else {
+        // Do not mix rates from a different itemType (e.g., TOP rate into SLEEV);
+        // only fall back to legacy records that had no itemType.
+        final untyped = matches.where((r) => r.itemType.trim().isEmpty).toList();
+        if (untyped.isEmpty) return null;
+        pool = untyped;
+      }
+    }
+
     if (accountName != null && accountName.trim().isNotEmpty && accountName != 'All Accounts') {
       final accNorm = accountName.trim().toLowerCase();
-      final sameAcc = matches.where((r) => r.accountName.trim().toLowerCase() == accNorm).firstOrNull;
+      final sameAcc = pool.where((r) => r.accountName.trim().toLowerCase() == accNorm).firstOrNull;
       if (sameAcc != null) return sameAcc;
     }
-    return matches.first;
+    return pool.first;
   }
 
   /// Returns distinct previously entered Design Nos (with latest record) for autocomplete.
@@ -1208,6 +1223,7 @@ class ProductionProvider extends ChangeNotifier {
     String calculationMethod = ProductionRecord.methodStitch,
     double meter = 0.0,
     int pieces = 0,
+    String itemType = '',
   }) async {
     final calc = CalculationEngine.calculate(
       totalStitch: totalStitch,
@@ -1241,6 +1257,7 @@ class ProductionProvider extends ChangeNotifier {
       calculationMethod: calculationMethod,
       meter: meter,
       pieces: pieces,
+      itemType: itemType.trim().toUpperCase(),
     );
 
     final id = await _db.insertRecord(record);
@@ -1335,6 +1352,7 @@ class ProductionProvider extends ChangeNotifier {
     String calculationMethod = ProductionRecord.methodStitch,
     double meter = 0.0,
     int pieces = 0,
+    String itemType = '',
   }) async {
     final existing = _records.where((r) => r.id == id).firstOrNull;
     final calc = CalculationEngine.calculate(
@@ -1370,6 +1388,7 @@ class ProductionProvider extends ChangeNotifier {
       calculationMethod: calculationMethod,
       meter: meter,
       pieces: pieces,
+      itemType: itemType.trim().toUpperCase(),
     );
 
     await _db.updateRecord(record);

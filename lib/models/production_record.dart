@@ -4,6 +4,7 @@ class ProductionRecord {
   static const String methodStitch = 'stitch';
   static const String methodRateMeter = 'rate_meter';
   static const String methodRatePieces = 'rate_pieces';
+  static const List<String> itemTypes = ['TOP', 'SLEEV', 'KALI', 'LACE'];
 
   final int? id;
   final DateTime date;
@@ -26,6 +27,7 @@ class ProductionRecord {
   final String calculationMethod; // 'stitch', 'rate_meter', or 'rate_pieces'
   final double meter;
   final int pieces;
+  final String itemType; // '', 'TOP', 'SLEEV', 'KALI', 'LACE'
 
   bool get isRateMeterMethod => calculationMethod == methodRateMeter;
   bool get isRatePiecesMethod => calculationMethod == methodRatePieces;
@@ -53,6 +55,7 @@ class ProductionRecord {
     String calculationMethod = methodStitch,
     this.meter = 0.0,
     this.pieces = 0,
+    this.itemType = '',
   }) : calculationMethod = (calculationMethod == methodRateMeter || calculationMethod == methodRatePieces)
             ? calculationMethod
             : methodStitch;
@@ -79,6 +82,7 @@ class ProductionRecord {
     String? calculationMethod,
     double? meter,
     int? pieces,
+    String? itemType,
   }) {
     return ProductionRecord(
       id: id ?? this.id,
@@ -102,6 +106,7 @@ class ProductionRecord {
       calculationMethod: calculationMethod ?? this.calculationMethod,
       meter: meter ?? this.meter,
       pieces: pieces ?? this.pieces,
+      itemType: itemType ?? this.itemType,
     );
   }
 
@@ -132,6 +137,7 @@ class ProductionRecord {
       'calculation_method': calculationMethod,
       'meter': meter,
       'pieces': pieces,
+      'item_type': itemType,
     };
   }
 
@@ -191,6 +197,7 @@ class ProductionRecord {
       }(),
       meter: (map['meter'] as num?)?.toDouble() ?? 0.0,
       pieces: (map['pieces'] as num?)?.toInt() ?? 0,
+      itemType: (map['item_type'] as String? ?? '').trim().toUpperCase(),
     );
   }
 }

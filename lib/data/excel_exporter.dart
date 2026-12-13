@@ -135,7 +135,11 @@ class ExcelExporter {
         if (incNote) rowCells.add(TextCellValue(r.notes));
         rowCells.add(TextCellValue(r.isRateMeterMethod ? 'Rate x Meter' : (r.isRatePiecesMethod ? 'Rate x Pieces' : 'Stitch')));
         rowCells.add(TextCellValue(r.meter > 0 ? (r.meter == r.meter.roundToDouble() ? r.meter.toStringAsFixed(0) : r.meter.toStringAsFixed(2)) : '-'));
-        rowCells.add(TextCellValue(r.pieces > 0 ? '${r.pieces}' : '-'));
+        rowCells.add(TextCellValue(
+          r.pieces > 0
+              ? (r.itemType.isNotEmpty ? '${r.pieces} (${r.itemType})' : '${r.pieces}')
+              : (r.itemType.isNotEmpty ? r.itemType : '-'),
+        ));
         if (incFinalStitch) rowCells.add(DoubleCellValue(double.parse(r.finalStitch.toStringAsFixed(2))));
         if (incHeads) rowCells.add(IntCellValue(r.heads));
         if (incRate) rowCells.add(DoubleCellValue(double.parse(r.rate.toStringAsFixed(2))));

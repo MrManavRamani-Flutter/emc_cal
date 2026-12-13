@@ -282,5 +282,50 @@ void main() {
       expect(d012Match!.rate, 0.75);
       expect(provider.latestRecordForDesign('OFF'), isNull);
     });
+
+    test('Guard 8: ProductionRecord itemType (TOP/SLEEV/KALI/LACE) round-trips & auto-fills item-wise rate', () async {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+      final provider = ProductionProvider();
+      await provider.init();
+
+      await provider.addRecord(
+        date: DateTime(2026, 12, 10),
+        designNo: 'D777',
+        machineNo: 'M-01',
+        totalStitch: 300000,
+        rate: 1.40,
+        heads: 12,
+        accountName: '400 Area',
+        pieces: 25,
+        itemType: 'TOP',
+      );
+      await provider.addRecord(
+        date: DateTime(2026, 12, 10),
+        designNo: 'D777',
+        machineNo: 'M-02',
+        totalStitch: 300000,
+        rate: 0.85,
+        heads: 12,
+        accountName: '400 Area',
+        pieces: 50,
+        itemType: 'SLEEV',
+      );
+
+      final topMatch = provider.latestRecordForDesign('D777', accountName: '400 Area', itemType: 'TOP');
+      final sleevMatch = provider.latestRecordForDesign('D777', accountName: '400 Area', itemType: 'SLEEV');
+      final kaliMatch = provider.latestRecordForDesign('D777', accountName: '400 Area', itemType: 'KALI');
+
+      expect(topMatch?.rate, 1.40);
+      expect(topMatch?.itemType, 'TOP');
+      expect(sleevMatch?.rate, 0.85);
+      expect(sleevMatch?.itemType, 'SLEEV');
+      expect(kaliMatch, isNull); // Never entered KALI for D777, should not mix TOP/SLEEV rates
+
+      final map = topMatch!.toMap();
+      expect(map['item_type'], 'TOP');
+      final decoded = ProductionRecord.fromMap(map);
+      expect(decoded.itemType, 'TOP');
+    });
   });
 }

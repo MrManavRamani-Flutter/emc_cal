@@ -97,6 +97,7 @@ class CalculationDetailsScreen extends StatelessWidget {
                                 : '-',
                           ),
                           _infoItem('Pieces', record.pieces > 0 ? '${record.pieces}' : '-'),
+                          if (record.itemType.isNotEmpty) _infoItem('Item', record.itemType),
                           if (record.notes.isNotEmpty) _infoItem('Notes', record.notes),
                         ],
                       ),
