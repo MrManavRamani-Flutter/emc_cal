@@ -10,6 +10,7 @@ import 'package:emb_cal/models/machine_model.dart';
 import 'package:emb_cal/models/production_record.dart';
 import 'package:emb_cal/models/settings_model.dart';
 import 'package:emb_cal/providers/production_provider.dart';
+import 'package:emb_cal/screens/materials/add_edit_material_dialog.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Regression guard suite locking down solved bugs so they cannot silently return.
@@ -413,6 +414,19 @@ void main() {
       expect(beadsM01, contains('Op Beads M01'));
       expect(beadsM01, isNot(contains('Op Beads M02')));
       expect(beadsM01, isNot(contains('Op 400 M01')));
+    });
+
+    test('Guard 11: ChallanItemDraft Sequence computes bhav * meter = unitRate and qty * unitRate = amount', () {
+      final draft = ChallanItemDraft(
+        category: 'Sequence',
+        qty: 50,
+        mtr: 250,
+        rate: 0.36,
+      );
+      expect(draft.isPerMeterRate, isTrue);
+      expect(draft.effectiveUnitRate, closeTo(90.0, 0.001));
+      expect(draft.amount, closeTo(4500.0, 0.001));
+      draft.dispose();
     });
   });
 }

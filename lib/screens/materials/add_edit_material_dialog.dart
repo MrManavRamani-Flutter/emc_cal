@@ -45,9 +45,12 @@ class ChallanItemDraft {
     double? qty,
     double? rate,
     String? notes,
-    this.isPerMeterRate = false,
+    bool? isPerMeterRate,
     this.onUpdate,
-  }) : category = category ?? 'Sequence' {
+  })  : category = category ?? 'Sequence',
+        isPerMeterRate = isPerMeterRate ??
+            ((category ?? 'Sequence') == 'Sequence' &&
+                (rate == null || rate <= 0 || rate < 5.0)) {
     productNameCtrl = TextEditingController(text: productName ?? '');
     itemTypeCtrl = TextEditingController(text: itemType ?? 'piece');
     mtrCtrl = TextEditingController(text: (mtr != null && mtr > 0) ? mtr.toStringAsFixed(2) : '');
@@ -650,27 +653,6 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
       }).toList();
 
       await provider.insertMaterialItems(newItems);
-    }
-
-    // Auto-remember supplier <-> product catalog details for future 1-click billing
-    if (supplierName != '-') {
-      for (final it in _items) {
-        final pName = it.productNameCtrl.text.trim().toUpperCase();
-        if (pName.isEmpty) continue;
-        await provider.upsertSupplierProduct(
-          SupplierProduct(
-            supplierName: supplierName,
-            productId: it.selectedProduct?.id,
-            productName: pName,
-            category: it.category,
-            rate: it.effectiveUnitRate,
-            mtr: it.mtr,
-            mm: it.mm,
-            defaultQty: it.qty,
-            unit: it.itemTypeCtrl.text.trim().isEmpty ? 'piece' : it.itemTypeCtrl.text.trim().toLowerCase(),
-          ),
-        );
-      }
     }
 
     if (mounted) {
@@ -1792,7 +1774,33 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
   ) {
     final hintColor = AppTheme.hintColor(context);
     final catColor = _getCategoryColor(item.category);
-    final categoryProducts = provider.getProductsByCategory(item.category);
+    final selectedSupplier = _supplierNameCtrl.text.trim();
+    final supplierCatalogForCat = selectedSupplier.isNotEmpty
+        ? provider
+            .getCatalogForSupplier(selectedSupplier)
+            .where((sp) => sp.category.trim().toLowerCase() == item.category.trim().toLowerCase())
+            .toList()
+        : <SupplierProduct>[];
+    final allCategoryProducts = provider.getProductsByCategory(item.category);
+    final categoryProducts = selectedSupplier.isNotEmpty
+        ? supplierCatalogForCat.map((sp) {
+            final master = allCategoryProducts
+                .where((p) =>
+                    (sp.productId != null && p.id == sp.productId) ||
+                    p.name.trim().toLowerCase() == sp.productName.trim().toLowerCase())
+                .firstOrNull;
+            return MaterialProduct(
+              id: master?.id ?? sp.productId,
+              name: sp.productName,
+              category: sp.category,
+              defaultRate: sp.rate > 0 ? sp.rate : (master?.defaultRate ?? 0.0),
+              unit: sp.unit.isNotEmpty ? sp.unit : (master?.unit ?? 'piece'),
+              defaultMtr: sp.mtr > 0 ? sp.mtr : (master?.defaultMtr ?? 0.0),
+              defaultMm: sp.mm > 0 ? sp.mm : (master?.defaultMm ?? 0.0),
+              notes: sp.notes.isNotEmpty ? sp.notes : (master?.notes ?? ''),
+            );
+          }).toList()
+        : allCategoryProducts;
     final lang = provider.settings.appLanguage;
 
     return Container(
@@ -1867,6 +1875,11 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                         setState(() {
                           item.category = cat;
                           item.selectedProduct = null;
+                          if (cat == 'Sequence') {
+                            item.isPerMeterRate = item.rate <= 0 || item.rate < 5.0;
+                          } else {
+                            item.isPerMeterRate = false;
+                          }
                         });
                       },
                       borderRadius: BorderRadius.circular(20),
@@ -1997,6 +2010,11 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                   item.mmCtrl.text = prod.defaultMm.toStringAsFixed(2);
                                 } else {
                                   item.mmCtrl.clear();
+                                }
+                                if (item.category == 'Sequence') {
+                                  item.isPerMeterRate = prod.defaultRate <= 0 || prod.defaultRate < 5.0;
+                                } else {
+                                  item.isPerMeterRate = false;
                                 }
                               });
                             },
@@ -2159,8 +2177,17 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Rate (₹) *', gu: 'દર (₹) *', hi: 'દર (₹) *'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
-                              if (item.category == 'Sequence')
+                              Flexible(
+                                child: Text(
+                                  (item.isPerMeterRate && item.category == 'Sequence')
+                                      ? 'Bhav/Mtr (₹) *'
+                                      : AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Rate (₹) *', gu: 'દર (₹) *', hi: 'દર (₹) *'),
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                                ),
+                              ),
+                              if (item.category == 'Sequence') ...[
+                                const SizedBox(width: 4),
                                 InkWell(
                                   onTap: () => setState(() => item.isPerMeterRate = !item.isPerMeterRate),
                                   borderRadius: BorderRadius.circular(4),
@@ -2181,6 +2208,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                     ),
                                   ),
                                 ),
+                              ],
                             ],
                           ),
                           const SizedBox(height: 5),
@@ -2301,10 +2329,10 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                 Expanded(
                                   child: Text(
                                     (item.isPerMeterRate && item.category == 'Sequence' && item.mtr > 0)
-                                        ? '${item.qty > 0 ? qtyFormatter.format(item.qty) : "0"} × ${qtyFormatter.format(item.mtr)}m × ₹${item.rate > 0 ? currencyFormatter.format(item.rate) : "0.00"} = ₹ ${currencyFormatter.format(item.amount)}'
+                                        ? '${item.rate > 0 ? currencyFormatter.format(item.rate) : "0"}×${qtyFormatter.format(item.mtr)}m = ₹${currencyFormatter.format(item.effectiveUnitRate)} | ${item.qty > 0 ? qtyFormatter.format(item.qty) : "0"}×₹${currencyFormatter.format(item.effectiveUnitRate)} = ₹${currencyFormatter.format(item.amount)}'
                                         : '${item.qty > 0 ? qtyFormatter.format(item.qty) : "0"} × ₹${item.rate > 0 ? currencyFormatter.format(item.rate) : "0.00"} = ₹ ${currencyFormatter.format(item.amount)}',
                                     style: TextStyle(
-                                      fontSize: 11.5,
+                                      fontSize: 11.0,
                                       fontWeight: FontWeight.w700,
                                       color: catColor,
                                       fontFamily: 'monospace',
