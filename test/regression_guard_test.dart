@@ -1,4 +1,7 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:emb_cal/widgets/app_autocomplete_field.dart';
 import 'package:emb_cal/core/calculation_engine.dart';
 import 'package:emb_cal/data/excel_exporter.dart';
 import 'package:emb_cal/data/pdf_exporter.dart';
@@ -326,6 +329,53 @@ void main() {
       expect(map['item_type'], 'TOP');
       final decoded = ProductionRecord.fromMap(map);
       expect(decoded.itemType, 'TOP');
+    });
+
+    testWidgets('Guard 9: AppAutocompleteField supports Up/Down arrow, Enter selection, and bold accent highlight', (tester) async {
+      String? selectedValue;
+      const testAccent = Color(0xFF0D9488);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(24),
+              child: AppAutocompleteField<String>(
+                accentColor: testAccent,
+                optionsBuilder: (_) => const ['ALICE', 'BOB', 'CHARLIE'],
+                displayStringForOption: (o) => o,
+                onSelected: (val) => selectedValue = val,
+                decoration: const InputDecoration(hintText: 'Operator'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byType(TextFormField));
+      await tester.pumpAndSettle();
+
+      expect(find.text('ALICE'), findsOneWidget);
+      expect(find.text('BOB'), findsOneWidget);
+      expect(find.text('CHARLIE'), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+
+      final bobContainer = tester.widget<Container>(
+        find.ancestor(of: find.text('BOB'), matching: find.byType(Container)).first,
+      );
+      final bobDecor = bobContainer.decoration as BoxDecoration?;
+      expect(bobDecor?.color, testAccent);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(selectedValue, 'BOB');
     });
   });
 }

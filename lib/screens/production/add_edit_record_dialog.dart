@@ -10,6 +10,7 @@ import '../../models/machine_model.dart';
 import '../../models/production_record.dart';
 import '../../models/settings_model.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/app_autocomplete_field.dart';
 import '../../widgets/app_svg_icon.dart';
 import '../../widgets/app_snack_bar.dart';
 
@@ -1042,125 +1043,50 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                   children: [
                                     Text('Operator', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
                                     const SizedBox(height: 5),
-                                    RawAutocomplete<String>(
-                                      textEditingController: _operatorController,
+                                    AppAutocompleteField<String>(
+                                      controller: _operatorController,
                                       focusNode: _operatorFocus,
-                                      optionsBuilder: (TextEditingValue textEditingValue) {
+                                      accentColor: accent,
+                                      minOverlayWidth: 180,
+                                      maxOverlayWidth: 260,
+                                      maxOverlayHeight: 220,
+                                      displayStringForOption: (o) => o,
+                                      optionsBuilder: (query) {
                                         final allOps = <String>{
                                           ...provider.operatorsForMachine(_selectedAccount, _selectedMachine ?? '').map((e) => e.name),
                                           if (_selectedOperator.isNotEmpty) _selectedOperator,
                                         }.toList();
-                                        final q = textEditingValue.text.trim().toLowerCase();
+                                        final q = query.trim().toLowerCase();
                                         if (q.isEmpty) return allOps;
-                                        return allOps.where((op) => op.toLowerCase().contains(q));
+                                        return allOps.where((op) => op.toLowerCase().contains(q)).toList();
                                       },
                                       onSelected: (String selection) {
                                         setState(() => _selectedOperator = selection);
                                         FocusScope.of(context).requestFocus(_frameFocus);
                                       },
-                                      fieldViewBuilder: (ctx, ctrl, focusNode, onFieldSubmitted) {
-                                        focusNode.onKeyEvent = (node, event) {
-                                          if (event is KeyDownEvent || event is KeyRepeatEvent) {
-                                            if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-                                              Actions.maybeInvoke<AutocompleteNextOptionIntent>(
-                                                ctx,
-                                                const AutocompleteNextOptionIntent(),
-                                              );
-                                              return KeyEventResult.handled;
-                                            }
-                                            if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-                                              Actions.maybeInvoke<AutocompletePreviousOptionIntent>(
-                                                ctx,
-                                                const AutocompletePreviousOptionIntent(),
-                                              );
-                                              return KeyEventResult.handled;
-                                            }
-                                          }
-                                          return KeyEventResult.ignored;
-                                        };
-                                        return TextFormField(
-                                          controller: ctrl,
-                                          focusNode: focusNode,
-                                          textInputAction: TextInputAction.next,
-                                          style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w600),
-                                          decoration: InputDecoration(
-                                            isDense: true,
-                                            hintText: 'Search Karigar...',
-                                            contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                                            filled: true,
-                                            fillColor: inputFill,
-                                            suffixIcon: ctrl.text.isNotEmpty
-                                                ? InkWell(
-                                                    onTap: () {
-                                                      ctrl.clear();
-                                                      setState(() => _selectedOperator = '');
-                                                    },
-                                                    child: Icon(Icons.clear, size: 13, color: AppTheme.textMuted(context)),
-                                                  )
-                                                : Icon(Icons.arrow_drop_down, size: 16, color: AppTheme.textMuted(context)),
-                                            suffixIconConstraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-                                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
-                                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
-                                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
-                                          ),
-                                          onChanged: (val) => _selectedOperator = val.trim(),
-                                          onFieldSubmitted: (_) {
-                                            onFieldSubmitted();
-                                            FocusScope.of(context).requestFocus(_frameFocus);
-                                          },
-                                        );
-                                      },
-                                      optionsViewBuilder: (ctx, onSelected, options) {
-                                        return Align(
-                                          alignment: Alignment.topLeft,
-                                          child: Material(
-                                            elevation: 8,
-                                            borderRadius: BorderRadius.circular(8),
-                                            color: AppTheme.cardBg(context),
-                                            child: ConstrainedBox(
-                                              constraints: const BoxConstraints(minWidth: 180, maxHeight: 220, maxWidth: 260),
-                                              child: ListView.builder(
-                                                padding: const EdgeInsets.symmetric(vertical: 4),
-                                                shrinkWrap: true,
-                                                itemCount: options.length,
-                                                itemBuilder: (itemCtx, index) {
-                                                  final opt = options.elementAt(index);
-                                                  final isHighlighted = AutocompleteHighlightedOption.of(itemCtx) == index;
-                                                  if (isHighlighted) {
-                                                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                                                      if (itemCtx.mounted) {
-                                                        Scrollable.ensureVisible(itemCtx, alignment: 0.5);
-                                                      }
-                                                    });
-                                                  }
-                                                  return InkWell(
-                                                    onTap: () => onSelected(opt),
-                                                    child: Container(
-                                                      decoration: BoxDecoration(
-                                                        color: isHighlighted ? accent : Colors.transparent,
-                                                        borderRadius: BorderRadius.circular(5),
-                                                      ),
-                                                      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                                      child: Text(
-                                                        opt,
-                                                        maxLines: 1,
-                                                        softWrap: false,
-                                                        overflow: TextOverflow.ellipsis,
-                                                        style: TextStyle(
-                                                          fontSize: 12,
-                                                          fontWeight: isHighlighted ? FontWeight.bold : FontWeight.w600,
-                                                          color: isHighlighted ? Colors.white : AppTheme.textPrimary(context),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  );
+                                      onChanged: (val) => _selectedOperator = val.trim(),
+                                      onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_frameFocus),
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w600),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        hintText: 'Search Karigar...',
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                        filled: true,
+                                        fillColor: inputFill,
+                                        suffixIcon: _operatorController.text.isNotEmpty
+                                            ? InkWell(
+                                                onTap: () {
+                                                  _operatorController.clear();
+                                                  setState(() => _selectedOperator = '');
                                                 },
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                      },
+                                                child: Icon(Icons.clear, size: 13, color: AppTheme.textMuted(context)),
+                                              )
+                                            : Icon(Icons.arrow_drop_down, size: 16, color: AppTheme.textMuted(context)),
+                                        suffixIconConstraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -1287,15 +1213,21 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                   children: [
                                     Text('D.No *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
                                     const SizedBox(height: 5),
-                                    RawAutocomplete<String>(
-                                      textEditingController: _designController,
+                                    AppAutocompleteField<String>(
+                                      controller: _designController,
                                       focusNode: _designFocus,
-                                      optionsBuilder: (TextEditingValue textEditingValue) {
+                                      accentColor: accent,
+                                      minOverlayWidth: 210,
+                                      maxOverlayWidth: 280,
+                                      maxOverlayHeight: 230,
+                                      textCapitalization: TextCapitalization.characters,
+                                      displayStringForOption: (o) => o,
+                                      optionsBuilder: (query) {
                                         final suggestions = provider.designSuggestions(accountName: _selectedAccount);
-                                        final q = textEditingValue.text.trim().toLowerCase();
+                                        final q = query.trim().toLowerCase();
                                         final items = suggestions.map((r) => r.designNo.trim()).toList();
-                                        if (q.isEmpty) return items.take(15);
-                                        return items.where((d) => d.toLowerCase().contains(q)).take(15);
+                                        if (q.isEmpty) return items.take(15).toList();
+                                        return items.where((d) => d.toLowerCase().contains(q)).take(15).toList();
                                       },
                                       onSelected: (String selection) {
                                         if (!isEdit) {
@@ -1319,143 +1251,74 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         }
                                         FocusScope.of(context).requestFocus(_timeFocus);
                                       },
-                                      fieldViewBuilder: (ctx, ctrl, focusNode, onFieldSubmitted) {
-                                        focusNode.onKeyEvent = (node, event) {
-                                          if (event is KeyDownEvent || event is KeyRepeatEvent) {
-                                            if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
-                                              Actions.maybeInvoke<AutocompleteNextOptionIntent>(
-                                                ctx,
-                                                const AutocompleteNextOptionIntent(),
-                                              );
-                                              return KeyEventResult.handled;
-                                            }
-                                            if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
-                                              Actions.maybeInvoke<AutocompletePreviousOptionIntent>(
-                                                ctx,
-                                                const AutocompletePreviousOptionIntent(),
-                                              );
-                                              return KeyEventResult.handled;
-                                            }
-                                          }
-                                          return KeyEventResult.ignored;
-                                        };
-                                        return TextFormField(
-                                          controller: ctrl,
-                                          focusNode: focusNode,
-                                          textInputAction: TextInputAction.next,
-                                          onFieldSubmitted: (_) {
-                                            onFieldSubmitted();
-                                            FocusScope.of(context).requestFocus(_timeFocus);
-                                          },
-                                          textCapitalization: TextCapitalization.characters,
-                                          style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
-                                          decoration: InputDecoration(
-                                            isDense: true,
-                                            hintText: 'D012',
-                                            contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                                            filled: true,
-                                            fillColor: inputFill,
-                                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
-                                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
-                                            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
-                                          ),
-                                          validator: (val) => _parsedStitch == 0 ? null : ProductionProvider.validateDesignNo(val),
-                                          onChanged: (val) {
-                                            if (isEdit) return;
-                                            final match = provider.latestRecordForDesign(
-                                              val,
-                                              accountName: _selectedAccount,
-                                              itemType: _selectedItemType,
-                                            );
-                                            if (match != null) {
-                                              setState(() {
-                                                _rateController.text = CalculationEngine.formatRate(match.rate);
-                                                _autoRateHint =
-                                                    'Auto${_selectedItemType.isNotEmpty ? ' ($_selectedItemType)' : ''}: $currency${CalculationEngine.formatRate(match.rate)}';
-                                                if ((_embTimeController.text.trim().isEmpty || _embTimeController.text.trim() == '00:00') &&
-                                                    match.embDesignTime.isNotEmpty &&
-                                                    match.embDesignTime != '00:00') {
-                                                  _embTimeController.text = match.embDesignTime;
-                                                }
-                                              });
-                                            } else if (_autoRateHint != null) {
-                                              setState(() => _autoRateHint = null);
-                                            }
-                                          },
+                                      onChanged: (val) {
+                                        if (isEdit) return;
+                                        final match = provider.latestRecordForDesign(
+                                          val,
+                                          accountName: _selectedAccount,
+                                          itemType: _selectedItemType,
                                         );
+                                        if (match != null) {
+                                          setState(() {
+                                            _rateController.text = CalculationEngine.formatRate(match.rate);
+                                            _autoRateHint =
+                                                'Auto${_selectedItemType.isNotEmpty ? ' ($_selectedItemType)' : ''}: $currency${CalculationEngine.formatRate(match.rate)}';
+                                            if ((_embTimeController.text.trim().isEmpty || _embTimeController.text.trim() == '00:00') &&
+                                                match.embDesignTime.isNotEmpty &&
+                                                match.embDesignTime != '00:00') {
+                                              _embTimeController.text = match.embDesignTime;
+                                            }
+                                          });
+                                        } else if (_autoRateHint != null) {
+                                          setState(() => _autoRateHint = null);
+                                        }
                                       },
-                                      optionsViewBuilder: (ctx, onSelected, options) {
-                                        return Align(
-                                          alignment: Alignment.topLeft,
-                                          child: Material(
-                                            elevation: 8,
-                                            borderRadius: BorderRadius.circular(8),
-                                            color: AppTheme.cardBg(context),
-                                            child: ConstrainedBox(
-                                              constraints: const BoxConstraints(minWidth: 210, maxHeight: 230, maxWidth: 280),
-                                              child: ListView.separated(
-                                                padding: const EdgeInsets.symmetric(vertical: 4),
-                                                shrinkWrap: true,
-                                                itemCount: options.length,
-                                                separatorBuilder: (_, __) => Divider(height: 1, color: borderColor.withValues(alpha: 0.35)),
-                                                itemBuilder: (itemCtx, index) {
-                                                  final opt = options.elementAt(index);
-                                                  final rec = provider.latestRecordForDesign(
-                                                    opt,
-                                                    accountName: _selectedAccount,
-                                                    itemType: _selectedItemType,
-                                                  );
-                                                  final isHighlighted = AutocompleteHighlightedOption.of(itemCtx) == index;
-                                                  if (isHighlighted) {
-                                                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                                                      if (itemCtx.mounted) {
-                                                        Scrollable.ensureVisible(itemCtx, alignment: 0.5);
-                                                      }
-                                                    });
-                                                  }
-                                                  return InkWell(
-                                                    onTap: () => onSelected(opt),
-                                                    child: Container(
-                                                      decoration: BoxDecoration(
-                                                        color: isHighlighted ? accent : Colors.transparent,
-                                                        borderRadius: BorderRadius.circular(5),
-                                                      ),
-                                                      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                                                      child: Row(
-                                                        children: [
-                                                          Expanded(
-                                                            child: Text(
-                                                              opt,
-                                                              maxLines: 1,
-                                                              softWrap: false,
-                                                              overflow: TextOverflow.ellipsis,
-                                                              style: TextStyle(
-                                                                fontSize: 12.5,
-                                                                fontWeight: FontWeight.bold,
-                                                                color: isHighlighted ? Colors.white : AppTheme.textPrimary(context),
-                                                              ),
-                                                            ),
-                                                          ),
-                                                          if (rec != null) ...[
-                                                            const SizedBox(width: 10),
-                                                            Text(
-                                                              '$currency${CalculationEngine.formatRate(rec.rate)}',
-                                                              style: TextStyle(
-                                                                fontSize: 11.5,
-                                                                fontWeight: FontWeight.w700,
-                                                                color: isHighlighted ? Colors.white : AppTheme.successGreenDark,
-                                                              ),
-                                                            ),
-                                                          ],
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  );
-                                                },
+                                      onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_timeFocus),
+                                      validator: (val) => _parsedStitch == 0 ? null : ProductionProvider.validateDesignNo(val),
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      decoration: InputDecoration(
+                                        isDense: true,
+                                        hintText: 'D012',
+                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                                        filled: true,
+                                        fillColor: inputFill,
+                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                      itemBuilder: (itemCtx, opt, isHighlighted) {
+                                        final rec = provider.latestRecordForDesign(
+                                          opt,
+                                          accountName: _selectedAccount,
+                                          itemType: _selectedItemType,
+                                        );
+                                        return Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                opt,
+                                                maxLines: 1,
+                                                softWrap: false,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: isHighlighted ? Colors.white : AppTheme.textPrimary(context),
+                                                ),
                                               ),
                                             ),
-                                          ),
+                                            if (rec != null) ...[
+                                              const SizedBox(width: 10),
+                                              Text(
+                                                '$currency${CalculationEngine.formatRate(rec.rate)}',
+                                                style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isHighlighted ? Colors.white : AppTheme.successGreenDark,
+                                                ),
+                                              ),
+                                            ],
+                                          ],
                                         );
                                       },
                                     ),

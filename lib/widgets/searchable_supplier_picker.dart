@@ -249,7 +249,6 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
   @override
   Widget build(BuildContext context) {
     final filtered = _getFiltered();
-    final isDark = AppTheme.isDark(context);
     final activeIndex = filtered.isEmpty ? 0 : _highlightedIndex.clamp(0, filtered.length - 1);
     String lang = 'en';
     try {
@@ -479,104 +478,125 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
                               supplier.name.trim().toLowerCase();
                           final themeColor = Theme.of(context).colorScheme.primary;
 
-                          return InkWell(
-                            onTap: () => widget.onSelected(supplier),
-                            borderRadius: BorderRadius.circular(8),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 120),
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: isHighlighted
-                                    ? themeColor.withValues(alpha: isDark ? 0.25 : 0.14)
-                                    : (isSelected
-                                        ? AppTheme.successGreenDark.withValues(alpha: 0.1)
-                                        : Colors.transparent),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
+                          return MouseRegion(
+                            cursor: SystemMouseCursors.click,
+                            onEnter: (_) {
+                              if (_highlightedIndex != i) {
+                                setState(() => _highlightedIndex = i);
+                              }
+                            },
+                            child: InkWell(
+                              onTap: () => widget.onSelected(supplier),
+                              borderRadius: BorderRadius.circular(8),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 100),
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
                                   color: isHighlighted
                                       ? themeColor
                                       : (isSelected
-                                          ? AppTheme.successGreenDark.withValues(alpha: 0.5)
+                                          ? AppTheme.successGreenDark.withValues(alpha: 0.1)
                                           : Colors.transparent),
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 16,
-                                    backgroundColor: isHighlighted
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: isHighlighted
                                         ? themeColor
-                                        : themeColor.withValues(alpha: 0.15),
-                                    child: Text(
-                                      supplier.name.isNotEmpty ? supplier.name[0].toUpperCase() : 'S',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                        color: isHighlighted ? Colors.white : themeColor,
+                                        : (isSelected
+                                            ? AppTheme.successGreenDark.withValues(alpha: 0.5)
+                                            : Colors.transparent),
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 16,
+                                      backgroundColor: isHighlighted
+                                          ? Colors.white
+                                          : themeColor.withValues(alpha: 0.15),
+                                      child: Text(
+                                        supplier.name.isNotEmpty ? supplier.name[0].toUpperCase() : 'S',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.bold,
+                                          color: themeColor,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                supplier.name,
-                                                style: TextStyle(
-                                                  fontSize: 13.5,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: AppTheme.textPrimary(context),
-                                                ),
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                            if (isHighlighted)
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                decoration: BoxDecoration(
-                                                  color: AppTheme.primaryBlue,
-                                                  borderRadius: BorderRadius.circular(4),
-                                                ),
-                                                child: const Text(
-                                                  '↵ Enter',
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.white,
-                                                  ),
-                                                ),
-                                              ),
-                                          ],
-                                        ),
-                                        if (supplier.phone.isNotEmpty) ...[
-                                          const SizedBox(height: 2),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
                                           Row(
                                             children: [
-                                              Icon(Icons.phone_outlined,
-                                                  size: 13, color: AppTheme.textMuted(context)),
-                                              const SizedBox(width: 4),
-                                              Text(
-                                                supplier.phone,
-                                                style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                                              Expanded(
+                                                child: Text(
+                                                  supplier.name,
+                                                  style: TextStyle(
+                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: isHighlighted ? Colors.white : AppTheme.textPrimary(context),
+                                                  ),
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
                                               ),
+                                              if (isHighlighted)
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.white.withValues(alpha: 0.22),
+                                                    borderRadius: BorderRadius.circular(4),
+                                                  ),
+                                                  child: const Text(
+                                                    '↵ Enter',
+                                                    style: TextStyle(
+                                                      fontSize: 10,
+                                                      fontWeight: FontWeight.bold,
+                                                      color: Colors.white,
+                                                    ),
+                                                  ),
+                                                ),
                                             ],
                                           ),
+                                          if (supplier.phone.isNotEmpty) ...[
+                                            const SizedBox(height: 2),
+                                            Row(
+                                              children: [
+                                                Icon(
+                                                  Icons.phone_outlined,
+                                                  size: 13,
+                                                  color: isHighlighted
+                                                      ? Colors.white.withValues(alpha: 0.9)
+                                                      : AppTheme.textMuted(context),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  supplier.phone,
+                                                  style: TextStyle(
+                                                    fontSize: 11,
+                                                    color: isHighlighted
+                                                        ? Colors.white.withValues(alpha: 0.9)
+                                                        : AppTheme.textMuted(context),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
                                         ],
-                                      ],
+                                      ),
                                     ),
-                                  ),
-                                  if (isSelected)
-                                    const Padding(
-                                      padding: EdgeInsets.only(left: 8.0),
-                                      child: Icon(Icons.check_circle_rounded,
-                                          size: 18, color: AppTheme.successGreenDark),
-                                    ),
-                                ],
+                                    if (isSelected)
+                                      Padding(
+                                        padding: const EdgeInsets.only(left: 8.0),
+                                        child: Icon(
+                                          Icons.check_circle_rounded,
+                                          size: 18,
+                                          color: isHighlighted ? Colors.white : AppTheme.successGreenDark,
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
                           );
