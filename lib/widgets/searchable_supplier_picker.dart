@@ -477,6 +477,7 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
                           final isHighlighted = i == activeIndex;
                           final isSelected = widget.selectedName.trim().toLowerCase() ==
                               supplier.name.trim().toLowerCase();
+                          final themeColor = Theme.of(context).colorScheme.primary;
 
                           return InkWell(
                             onTap: () => widget.onSelected(supplier),
@@ -486,14 +487,14 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               decoration: BoxDecoration(
                                 color: isHighlighted
-                                    ? AppTheme.primaryBlue.withValues(alpha: isDark ? 0.25 : 0.12)
+                                    ? themeColor.withValues(alpha: isDark ? 0.25 : 0.14)
                                     : (isSelected
                                         ? AppTheme.successGreenDark.withValues(alpha: 0.1)
                                         : Colors.transparent),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
                                   color: isHighlighted
-                                      ? AppTheme.primaryBlue
+                                      ? themeColor
                                       : (isSelected
                                           ? AppTheme.successGreenDark.withValues(alpha: 0.5)
                                           : Colors.transparent),
@@ -505,14 +506,14 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
                                   CircleAvatar(
                                     radius: 16,
                                     backgroundColor: isHighlighted
-                                        ? AppTheme.primaryBlue
-                                        : AppTheme.primaryBlue.withValues(alpha: 0.15),
+                                        ? themeColor
+                                        : themeColor.withValues(alpha: 0.15),
                                     child: Text(
                                       supplier.name.isNotEmpty ? supplier.name[0].toUpperCase() : 'S',
                                       style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.bold,
-                                        color: isHighlighted ? Colors.white : AppTheme.primaryBlue,
+                                        color: isHighlighted ? Colors.white : themeColor,
                                       ),
                                     ),
                                   ),

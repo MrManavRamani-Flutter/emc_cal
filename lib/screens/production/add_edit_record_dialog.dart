@@ -1059,6 +1059,25 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         FocusScope.of(context).requestFocus(_frameFocus);
                                       },
                                       fieldViewBuilder: (ctx, ctrl, focusNode, onFieldSubmitted) {
+                                        focusNode.onKeyEvent = (node, event) {
+                                          if (event is KeyDownEvent || event is KeyRepeatEvent) {
+                                            if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+                                              Actions.maybeInvoke<AutocompleteNextOptionIntent>(
+                                                ctx,
+                                                const AutocompleteNextOptionIntent(),
+                                              );
+                                              return KeyEventResult.handled;
+                                            }
+                                            if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+                                              Actions.maybeInvoke<AutocompletePreviousOptionIntent>(
+                                                ctx,
+                                                const AutocompletePreviousOptionIntent(),
+                                              );
+                                              return KeyEventResult.handled;
+                                            }
+                                          }
+                                          return KeyEventResult.ignored;
+                                        };
                                         return TextFormField(
                                           controller: ctrl,
                                           focusNode: focusNode,
@@ -1117,16 +1136,21 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                                   return InkWell(
                                                     onTap: () => onSelected(opt),
                                                     child: Container(
-                                                      color: isHighlighted ? accent.withValues(alpha: 0.18) : Colors.transparent,
+                                                      decoration: BoxDecoration(
+                                                        color: isHighlighted ? accent : Colors.transparent,
+                                                        borderRadius: BorderRadius.circular(5),
+                                                      ),
+                                                      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                                       child: Text(
                                                         opt,
                                                         maxLines: 1,
+                                                        softWrap: false,
                                                         overflow: TextOverflow.ellipsis,
                                                         style: TextStyle(
                                                           fontSize: 12,
                                                           fontWeight: isHighlighted ? FontWeight.bold : FontWeight.w600,
-                                                          color: isHighlighted ? accent : AppTheme.textPrimary(context),
+                                                          color: isHighlighted ? Colors.white : AppTheme.textPrimary(context),
                                                         ),
                                                       ),
                                                     ),
@@ -1296,6 +1320,25 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         FocusScope.of(context).requestFocus(_timeFocus);
                                       },
                                       fieldViewBuilder: (ctx, ctrl, focusNode, onFieldSubmitted) {
+                                        focusNode.onKeyEvent = (node, event) {
+                                          if (event is KeyDownEvent || event is KeyRepeatEvent) {
+                                            if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+                                              Actions.maybeInvoke<AutocompleteNextOptionIntent>(
+                                                ctx,
+                                                const AutocompleteNextOptionIntent(),
+                                              );
+                                              return KeyEventResult.handled;
+                                            }
+                                            if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+                                              Actions.maybeInvoke<AutocompletePreviousOptionIntent>(
+                                                ctx,
+                                                const AutocompletePreviousOptionIntent(),
+                                              );
+                                              return KeyEventResult.handled;
+                                            }
+                                          }
+                                          return KeyEventResult.ignored;
+                                        };
                                         return TextFormField(
                                           controller: ctrl,
                                           focusNode: focusNode,
@@ -1373,8 +1416,12 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                                   return InkWell(
                                                     onTap: () => onSelected(opt),
                                                     child: Container(
-                                                      color: isHighlighted ? accent.withValues(alpha: 0.18) : Colors.transparent,
-                                                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                                      decoration: BoxDecoration(
+                                                        color: isHighlighted ? accent : Colors.transparent,
+                                                        borderRadius: BorderRadius.circular(5),
+                                                      ),
+                                                      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                                       child: Row(
                                                         children: [
                                                           Expanded(
@@ -1386,7 +1433,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                                               style: TextStyle(
                                                                 fontSize: 12.5,
                                                                 fontWeight: FontWeight.bold,
-                                                                color: isHighlighted ? accent : AppTheme.textPrimary(context),
+                                                                color: isHighlighted ? Colors.white : AppTheme.textPrimary(context),
                                                               ),
                                                             ),
                                                           ),
@@ -1394,10 +1441,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                                             const SizedBox(width: 10),
                                                             Text(
                                                               '$currency${CalculationEngine.formatRate(rec.rate)}',
-                                                              style: const TextStyle(
+                                                              style: TextStyle(
                                                                 fontSize: 11.5,
                                                                 fontWeight: FontWeight.w700,
-                                                                color: AppTheme.successGreenDark,
+                                                                color: isHighlighted ? Colors.white : AppTheme.successGreenDark,
                                                               ),
                                                             ),
                                                           ],

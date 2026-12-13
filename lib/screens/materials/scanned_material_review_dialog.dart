@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../core/app_theme.dart';
 import '../../models/supplier.dart';
@@ -298,6 +299,25 @@ class _ScannedMaterialReviewDialogState
                           setState(() => _matchedSupplier = sup);
                         },
                         fieldViewBuilder: (ctx, controller, focusNode, onSubmitted) {
+                          focusNode.onKeyEvent = (node, event) {
+                            if (event is KeyDownEvent || event is KeyRepeatEvent) {
+                              if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+                                Actions.maybeInvoke<AutocompleteNextOptionIntent>(
+                                  ctx,
+                                  const AutocompleteNextOptionIntent(),
+                                );
+                                return KeyEventResult.handled;
+                              }
+                              if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+                                Actions.maybeInvoke<AutocompletePreviousOptionIntent>(
+                                  ctx,
+                                  const AutocompletePreviousOptionIntent(),
+                                );
+                                return KeyEventResult.handled;
+                              }
+                            }
+                            return KeyEventResult.ignored;
+                          };
                           if (controller.text != _supplierCtrl.text) {
                             controller.text = _supplierCtrl.text;
                             controller.selection = TextSelection.collapsed(
@@ -332,6 +352,58 @@ class _ScannedMaterialReviewDialogState
                                         ),
                                       ),
                                     ),
+                            ),
+                          );
+                        },
+                        optionsViewBuilder: (ctx, onSelected, options) {
+                          final themeColor = Theme.of(context).colorScheme.primary;
+                          return Align(
+                            alignment: Alignment.topLeft,
+                            child: Material(
+                              elevation: 8,
+                              borderRadius: BorderRadius.circular(8),
+                              color: AppTheme.cardBg(context),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(minWidth: 240, maxHeight: 220, maxWidth: 380),
+                                child: ListView.builder(
+                                  padding: const EdgeInsets.symmetric(vertical: 4),
+                                  shrinkWrap: true,
+                                  itemCount: options.length,
+                                  itemBuilder: (itemCtx, index) {
+                                    final sup = options.elementAt(index);
+                                    final isHighlighted = AutocompleteHighlightedOption.of(itemCtx) == index;
+                                    if (isHighlighted) {
+                                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                                        if (itemCtx.mounted) {
+                                          Scrollable.ensureVisible(itemCtx, alignment: 0.5);
+                                        }
+                                      });
+                                    }
+                                    return InkWell(
+                                      onTap: () => onSelected(sup),
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: isHighlighted ? themeColor : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(5),
+                                        ),
+                                        margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                        child: Text(
+                                          sup.name,
+                                          maxLines: 1,
+                                          softWrap: false,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: isHighlighted ? FontWeight.bold : FontWeight.w600,
+                                            color: isHighlighted ? Colors.white : AppTheme.textPrimary(context),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
                             ),
                           );
                         },

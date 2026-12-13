@@ -814,6 +814,25 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                   setState(() => _operatorSelections[rowKey] = val);
                                 },
                                 fieldViewBuilder: (ctx, ctrl, focusNode, onFieldSubmitted) {
+                                  focusNode.onKeyEvent = (node, event) {
+                                    if (event is KeyDownEvent || event is KeyRepeatEvent) {
+                                      if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+                                        Actions.maybeInvoke<AutocompleteNextOptionIntent>(
+                                          ctx,
+                                          const AutocompleteNextOptionIntent(),
+                                        );
+                                        return KeyEventResult.handled;
+                                      }
+                                      if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+                                        Actions.maybeInvoke<AutocompletePreviousOptionIntent>(
+                                          ctx,
+                                          const AutocompletePreviousOptionIntent(),
+                                        );
+                                        return KeyEventResult.handled;
+                                      }
+                                    }
+                                    return KeyEventResult.ignored;
+                                  };
                                   return TextFormField(
                                     controller: ctrl,
                                     focusNode: focusNode,
@@ -830,6 +849,58 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                       onFieldSubmitted();
                                       FocusScope.of(context).nextFocus();
                                     },
+                                  );
+                                },
+                                optionsViewBuilder: (ctx, onSelected, options) {
+                                  final themeColor = Theme.of(context).colorScheme.primary;
+                                  return Align(
+                                    alignment: Alignment.topLeft,
+                                    child: Material(
+                                      elevation: 8,
+                                      borderRadius: BorderRadius.circular(8),
+                                      color: AppTheme.cardBg(context),
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(minWidth: 160, maxHeight: 200, maxWidth: 240),
+                                        child: ListView.builder(
+                                          padding: const EdgeInsets.symmetric(vertical: 4),
+                                          shrinkWrap: true,
+                                          itemCount: options.length,
+                                          itemBuilder: (itemCtx, index) {
+                                            final opt = options.elementAt(index);
+                                            final isHighlighted = AutocompleteHighlightedOption.of(itemCtx) == index;
+                                            if (isHighlighted) {
+                                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                                if (itemCtx.mounted) {
+                                                  Scrollable.ensureVisible(itemCtx, alignment: 0.5);
+                                                }
+                                              });
+                                            }
+                                            return InkWell(
+                                              onTap: () => onSelected(opt),
+                                              child: Container(
+                                                decoration: BoxDecoration(
+                                                  color: isHighlighted ? themeColor : Colors.transparent,
+                                                  borderRadius: BorderRadius.circular(5),
+                                                ),
+                                                margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                                                child: Text(
+                                                  opt,
+                                                  maxLines: 1,
+                                                  softWrap: false,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 11.5,
+                                                    fontWeight: isHighlighted ? FontWeight.bold : FontWeight.w600,
+                                                    color: isHighlighted ? Colors.white : AppTheme.textPrimary(context),
+                                                  ),
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    ),
                                   );
                                 },
                               ),

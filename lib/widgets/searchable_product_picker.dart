@@ -466,6 +466,7 @@ class _ProductSearchDialogState extends State<_ProductSearchDialog> {
                               (widget.selectedProduct!.id == prod.id ||
                                widget.selectedProduct!.name.trim().toLowerCase() ==
                                    prod.name.trim().toLowerCase());
+                          final themeColor = Theme.of(context).colorScheme.primary;
 
                           return InkWell(
                             onTap: () => widget.onSelected(prod),
@@ -475,14 +476,14 @@ class _ProductSearchDialogState extends State<_ProductSearchDialog> {
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               decoration: BoxDecoration(
                                 color: isHighlighted
-                                    ? AppTheme.primaryBlue.withValues(alpha: isDark ? 0.25 : 0.12)
+                                    ? themeColor.withValues(alpha: isDark ? 0.25 : 0.14)
                                     : (isSelected
                                         ? AppTheme.successGreenDark.withValues(alpha: 0.1)
                                         : Colors.transparent),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
                                   color: isHighlighted
-                                      ? AppTheme.primaryBlue
+                                      ? themeColor
                                       : (isSelected
                                           ? AppTheme.successGreenDark.withValues(alpha: 0.5)
                                           : Colors.transparent),
@@ -495,14 +496,14 @@ class _ProductSearchDialogState extends State<_ProductSearchDialog> {
                                     padding: const EdgeInsets.all(8),
                                     decoration: BoxDecoration(
                                       color: isHighlighted
-                                          ? AppTheme.primaryBlue
-                                          : AppTheme.primaryBlue.withValues(alpha: 0.12),
+                                          ? themeColor
+                                          : themeColor.withValues(alpha: 0.12),
                                       shape: BoxShape.circle,
                                     ),
                                     child: Icon(
                                       Icons.style_rounded,
                                       size: 16,
-                                      color: isHighlighted ? Colors.white : AppTheme.primaryBlue,
+                                      color: isHighlighted ? Colors.white : themeColor,
                                     ),
                                   ),
                                   const SizedBox(width: 12),
