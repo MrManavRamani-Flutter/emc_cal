@@ -55,10 +55,10 @@
    - **Problem:** `M-01..M-08` needed to exist independently per Khata (`250 Area`, `400 Area`, `Beads`) and display in 3 separate Khata-wise tables without inner scroll clipping.
    - **Fix:** SQLite `UNIQUE(machine_no, account_name)` migration, `Setup M-01..08` action, and separate Khata-wise tables in `MachinesScreen` with full-page scroll.
    - **Regression Guard:** `test/regression_guard_test.dart`.
-9. **Employee Khata Checkboxes + Khata-wise Multi-Operator Machine Assignment**
-   - **Problem:** Selecting an operator's Khata did not let the user assign which machines in that Khata they operate, and multiple operators could not share the same machine cleanly without editing every machine individually. Also, changing a machine's operator must never alter historical production records.
-   - **Fix:** Added `allowedAccounts` + `assignedMachines` (`Khata::MachineNo`) on `EmployeeModel` and `AddEditEmployeeDialog`; `ProductionProvider.operatorsForMachine` prioritizes assigned operators first while keeping all Khata operators selectable so data entry never blocks. Historical `ProductionRecord.operatorName` values remain untouched when master assignments change.
-   - **Regression Guard:** `test/operator_machine_assignment_test.dart`, `test/regression_guard_test.dart`.
+9. **Employee Khata Checkboxes + Strict Khata-wise Multi-Operator Machine Assignment**
+   - **Problem:** Selecting an operator's Khata did not let the user assign which machines in that Khata they operate, operators assigned to one machine appeared in other machines' dropdowns, and Operator employees could be saved with 0 Khatas/Machines.
+   - **Fix:** Added `allowedAccounts` + `assignedMachines` (`Khata::MachineNo`) on `EmployeeModel` and `AddEditEmployeeDialog`. `AddEditEmployeeDialog` requires **minimum 1 Khata (1 or more)** and **minimum 1 Machine** when the role is `OPERATOR` / `KARIGAR` / `MASTER`. `ProductionProvider.operatorsForMachine` **strictly filters** to operators assigned to that `(Khata, Machine)` (plus legacy unrestricted operators with empty `assignedMachines`), and `AddEditRecordDialog` clears mismatched operators when Category or Machine changes. Historical `ProductionRecord.operatorName` values remain untouched when master assignments change.
+   - **Regression Guard:** `Guard 10` in `test/regression_guard_test.dart`, `test/operator_machine_assignment_test.dart`.
 
 ### D. UI Layout, Scrolling, Icons, DatePicker & SnackBars
 10. **Full-Page Scroll with Dynamic Table Height**
@@ -86,6 +86,37 @@
 6. **[Resolved] Remaining Bottom `ScaffoldMessenger` SnackBars (`lib/screens/expenses/expenses_screen.dart`, `lib/screens/employees/employees_screen.dart`)**: Migrated both delete confirmations to top-right floating `AppSnackBar.showMovedToBin(...)`.
 7. **[Resolved] Hardcoded Light `DatePicker` Theme (`lib/screens/employees/add_edit_employee_dialog.dart`)**: Updated `_pickDate()` to respect Dark Mode (`ColorScheme.dark(...)` vs `ColorScheme.light(...)`).
 8. **[Verified Clean] Remaining `DataTable` Scroll Review (`dashboard_screen.dart`, `analytics_screen.dart`, `employee_khata_statement_dialog.dart`)**: Confirmed all three use dynamic-height `DataTable` layouts without fixed-height inner scroll clipping.
+
+---
+
+### E. Production Methods, Item-Wise Rate Auto-Fill, Day/Night PDF & Quick Entry
+14. **3 Calculation Methods (`Stitch Calc`, `Rate × Meter`, `Rate × Pieces`), `Item` (`TOP`/`SLEEV`/`KALI`/`LACE`) & Rate Auto-Fill**
+    - **Problem:** Needed `Rate × Meter` and `Rate × Pieces` alongside `Stitch Calc`, `-` placeholders when optional fields are empty, no text ellipsis, and separate Design Rate auto-fill per item (`TOP`, `SLEEV`, `KALI`, `LACE`). Also `Show All` pagination and top-right `Clear Filters` were missing in places.
+    - **Fix:** Added `calculationMethod`, `meter`, `pieces`, and `itemType` (`item_type` SQLite column) on `ProductionRecord` + exports. `ProductionProvider.latestRecordForDesign(designNo, accountName, itemType)` matches `(designNo, itemType)` without mixing rates across different items. Added `Show All` (`rowsPerPage = -1`) and uniform top-right `Clear Filters`.
+    - **Regression Guard:** `Guard 7`, `Guard 8` in `test/regression_guard_test.dart`.
+15. **Day/Night PDF Separate Shift `Mtr/Pcs` & `Note` Columns**
+    - **Problem:** `Mtr/Pcs` and `Note` were combined at the far right of the Day/Night Comparison PDF instead of appearing after each shift.
+    - **Fix:** Placed `DAY Mtr/Pcs` + `DAY Note` immediately after Day Shift (`DAY Amt` / `DAY Time`), and `NIGHT Mtr/Pcs` + `NIGHT Note` immediately after Night Shift (`NIGHT Amt` / `NIGHT Time`) in `PdfExporter.generateDayNightComparisonPdf`.
+16. **Quick-Add Machine into Category, Crisp Machine No. Badge & Breakdown (Bandh) Toggle**
+    - **Problem:** Machine No. badge in `ProductionEntryScreen` looked blurry on tinted rows, users couldn't quick-add a machine directly into the selected Category during entry, and an explicit Breakdown toggle was needed next to calculation methods.
+    - **Fix:** Added high-contrast Machine No. pill badge (`production_entry_screen.dart`), `+ Add` quick machine modal next to `M.No *`, and a dedicated **Breakdown (Bandh)** toggle button (`add_edit_record_dialog.dart`).
+
+### F. Unified Keyboard Navigation & Bold Theme Selection Highlight
+17. **Unified `AppAutocompleteField` (Up/Down Arrows + Mouse Hover + Viewport-Steady Scroll + Bold Highlight)**
+    - **Problem:** `RawAutocomplete`/`Autocomplete` Up/Down arrow keys were swallowed by `EditableText` on macOS/Windows, options wrapped vertically, mouse hover didn't unify with keyboard highlight, and faint alpha tints made selected rows hard to spot.
+    - **Fix:** Created `lib/widgets/app_autocomplete_field.dart` handling `arrowDown`/`arrowUp`/`pageUp`/`pageDown`/`enter`/`escape` directly on `focusNode.onKeyEvent`, unifying keyboard + `MouseRegion` hover into one index, preserving scroll position (`keepVisibleAtStart`/`keepVisibleAtEnd`), and rendering **bold solid `themeColor`** with white bold text across `AddEditRecordDialog`, `DailyBatchEntryMatrixDialog`, `ScannedMaterialReviewDialog`, `SearchableSupplierPicker`, and `SearchableProductPicker`.
+    - **Regression Guard:** `Guard 9` in `test/regression_guard_test.dart`.
+
+### G. Materials, Sequence Formula & Supplier Master Protection
+18. **Sequence Calculation (`bhav × meter = rate`, `qty × rate = final amount`), Supplier Master Isolation & Supplier-Filtered Products**
+    - **Problem:** Sequence items inconsistently defaulted to `Flat / Unit` instead of `Per Mtr (×Mtr)`, saving a Challan overwrote Supplier Master (`supplier_products`) catalog rates/qty, and `Select from Master` showed products from all suppliers instead of only the selected supplier.
+    - **Fix:** In `lib/screens/materials/add_edit_material_dialog.dart`, `ChallanItemDraft` defaults `Sequence` to `Per Mtr (×Mtr)` (`Bhav/Mtr (₹) *`), shows both `bhav × mtr = unitRate` and `qty × unitRate = amount`, removed `upsertSupplierProduct` from `_saveChallan()` so Challan entry never mutates Supplier Master, and filtered `SearchableProductPicker` to **only the selected Supplier's catalog** for that category.
+    - **Regression Guard:** `Guard 11` in `test/regression_guard_test.dart`.
+
+### H. CI/CD Build Pipeline
+19. **Windows GitHub Actions `Setup Flutter` Exit Code 127**
+    - **Problem:** `subosito/flutter-action@v2` failed in Step 4 (`Setup Flutter`) on `windows-latest` with exit code `127` under Node 24 runner changes.
+    - **Fix:** Updated `.github/workflows/build_windows_exe.yml` `build-windows` job to install Flutter `stable` directly via `git clone --depth 1` in PowerShell (`pwsh`) and append `C:\flutter\bin` to `$env:GITHUB_PATH`.
 
 ---
 
