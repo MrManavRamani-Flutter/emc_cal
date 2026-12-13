@@ -123,10 +123,22 @@ class AppTheme {
       isDark(context) ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
 
   static Color tableRowHover(BuildContext context) =>
-      isDark(context) ? const Color(0xFF26354A) : const Color(0xFFF8FAFC);
+      isDark(context) ? const Color(0xFF26354A) : const Color(0xFFF1F5F9);
 
   static Color tableRowSelected(BuildContext context) =>
-      isDark(context) ? const Color(0xFF1E3A5F) : const Color(0xFFEFF6FF);
+      isDark(context) ? const Color(0xFF1D4ED8).withValues(alpha: 0.34) : const Color(0xFFDBEAFE);
+
+  /// Returns a vivid, bold highlight color for selected items/buttons/rows.
+  /// If the user's chosen theme accent is low-saturation (e.g. slate/grey/black/white),
+  /// falls back to a crisp high-contrast blue so selections are always unmistakable.
+  static Color boldHighlight(BuildContext context, [Color? preferredAccent]) {
+    final base = preferredAccent ?? Theme.of(context).colorScheme.primary;
+    final hsl = HSLColor.fromColor(base);
+    if (hsl.saturation < 0.32 || hsl.lightness < 0.22 || hsl.lightness > 0.78) {
+      return isDark(context) ? const Color(0xFF3B82F6) : const Color(0xFF2563EB);
+    }
+    return base;
+  }
 
   // Dynamic ThemeData Generator
   static ThemeData getTheme({required bool isDark, Color? accentColor}) {

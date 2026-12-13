@@ -250,7 +250,7 @@ class _AppAutocompleteFieldState<T extends Object> extends State<AppAutocomplete
 
   @override
   Widget build(BuildContext context) {
-    final themeColor = widget.accentColor ?? Theme.of(context).colorScheme.primary;
+    final themeColor = AppTheme.boldHighlight(context, widget.accentColor);
 
     return CompositedTransformTarget(
       link: _layerLink,

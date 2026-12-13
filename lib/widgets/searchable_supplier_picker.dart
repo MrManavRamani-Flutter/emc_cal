@@ -476,7 +476,7 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
                           final isHighlighted = i == activeIndex;
                           final isSelected = widget.selectedName.trim().toLowerCase() ==
                               supplier.name.trim().toLowerCase();
-                          final themeColor = Theme.of(context).colorScheme.primary;
+                          final themeColor = AppTheme.boldHighlight(context);
 
                           return MouseRegion(
                             cursor: SystemMouseCursors.click,

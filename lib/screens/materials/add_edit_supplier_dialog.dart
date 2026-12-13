@@ -840,14 +840,30 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                       final item = _catalogItems[idx];
                       final isRowEditing = _editingCatalogIndex == idx;
                       final updatedLabel = _formatRateTimestamp(item.rateUpdatedAt ?? item.createdAt);
+                      final highlightBg = AppTheme.boldHighlight(context);
                       return Container(
-                        color: isRowEditing
-                            ? AppTheme.primaryBlue.withValues(alpha: 0.12)
-                            : (idx.isEven ? Colors.transparent : (isDark ? Colors.white.withValues(alpha: 0.02) : Colors.black.withValues(alpha: 0.015))),
+                        decoration: BoxDecoration(
+                          color: isRowEditing
+                              ? highlightBg
+                              : (idx.isEven ? Colors.transparent : (isDark ? Colors.white.withValues(alpha: 0.02) : Colors.black.withValues(alpha: 0.015))),
+                          border: isRowEditing
+                              ? Border.all(color: Colors.white.withValues(alpha: 0.65), width: 1.5)
+                              : null,
+                        ),
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                         child: Row(
                           children: [
-                            SizedBox(width: 28, child: Text('${idx + 1}', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)))),
+                            SizedBox(
+                              width: 28,
+                              child: Text(
+                                '${idx + 1}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: isRowEditing ? FontWeight.bold : FontWeight.normal,
+                                  color: isRowEditing ? Colors.white : AppTheme.textMuted(context),
+                                ),
+                              ),
+                            ),
                             SizedBox(
                               width: 78,
                               child: Align(
@@ -855,12 +871,18 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.primaryBlue.withValues(alpha: 0.12),
+                                    color: isRowEditing
+                                        ? Colors.white.withValues(alpha: 0.22)
+                                        : AppTheme.primaryBlue.withValues(alpha: 0.12),
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
                                     item.category,
-                                    style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.primaryBlue),
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: isRowEditing ? Colors.white : AppTheme.primaryBlue,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -869,7 +891,11 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                               flex: 3,
                               child: Text(
                                 item.productName,
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: isRowEditing ? Colors.white : AppTheme.textPrimary(context),
+                                ),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -881,12 +907,12 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                                 children: [
                                   Text(
                                     '₹${item.rate.toStringAsFixed(2)}',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isRowEditing ? Colors.white : AppTheme.textPrimary(context)),
                                   ),
                                   if (item.previousRate != null && (item.previousRate! - item.rate).abs() > 0.0001)
                                     Text(
                                       'Prev: ₹${item.previousRate!.toStringAsFixed(2)}',
-                                      style: TextStyle(fontSize: 9.5, color: AppTheme.textMuted(context)),
+                                      style: TextStyle(fontSize: 9.5, color: isRowEditing ? Colors.white.withValues(alpha: 0.85) : AppTheme.textMuted(context)),
                                     ),
                                 ],
                               ),
@@ -896,7 +922,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                               child: Text(
                                 item.mtr > 0 ? item.mtr.toStringAsFixed(1) : '-',
                                 textAlign: TextAlign.right,
-                                style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                                style: TextStyle(fontSize: 11.5, color: isRowEditing ? Colors.white : AppTheme.textMuted(context)),
                               ),
                             ),
                             Expanded(
@@ -904,7 +930,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                               child: Text(
                                 item.mm > 0 ? item.mm.toStringAsFixed(1) : '-',
                                 textAlign: TextAlign.right,
-                                style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                                style: TextStyle(fontSize: 11.5, color: isRowEditing ? Colors.white : AppTheme.textMuted(context)),
                               ),
                             ),
                             Expanded(
@@ -912,7 +938,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                               child: Text(
                                 item.defaultQty > 0 ? item.defaultQty.toStringAsFixed(0) : '-',
                                 textAlign: TextAlign.right,
-                                style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                                style: TextStyle(fontSize: 11.5, color: isRowEditing ? Colors.white : AppTheme.textMuted(context)),
                               ),
                             ),
                             SizedBox(
@@ -920,7 +946,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                               child: Center(
                                 child: Text(
                                   item.unit,
-                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: isRowEditing ? Colors.white : AppTheme.textPrimary(context)),
                                 ),
                               ),
                             ),
@@ -928,7 +954,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                               flex: 2,
                               child: Text(
                                 updatedLabel,
-                                style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted(context)),
+                                style: TextStyle(fontSize: 10.5, color: isRowEditing ? Colors.white.withValues(alpha: 0.9) : AppTheme.textMuted(context)),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),

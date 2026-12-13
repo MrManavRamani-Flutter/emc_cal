@@ -465,7 +465,7 @@ class _ProductSearchDialogState extends State<_ProductSearchDialog> {
                               (widget.selectedProduct!.id == prod.id ||
                                widget.selectedProduct!.name.trim().toLowerCase() ==
                                    prod.name.trim().toLowerCase());
-                          final themeColor = Theme.of(context).colorScheme.primary;
+                          final themeColor = AppTheme.boldHighlight(context);
 
                           return MouseRegion(
                             cursor: SystemMouseCursors.click,

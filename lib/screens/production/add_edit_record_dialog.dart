@@ -885,7 +885,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           for (final m in [
-                                            (id: ProductionRecord.methodStitch, label: 'Stitch Calc', color: accent),
+                                            (id: ProductionRecord.methodStitch, label: 'Stitch Calc', color: AppTheme.boldHighlight(context, accent)),
                                             (id: ProductionRecord.methodRateMeter, label: 'Rate × Meter', color: const Color(0xFF0D9488)),
                                             (id: ProductionRecord.methodRatePieces, label: 'Rate × Pieces', color: const Color(0xFF7C3AED)),
                                           ])

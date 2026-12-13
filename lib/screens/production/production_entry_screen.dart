@@ -2086,6 +2086,16 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                   hoverColor: AppTheme.tableRowHover(context),
                   child: Container(
                     constraints: const BoxConstraints(minHeight: 46),
+                    decoration: (isCurrent || isChecked)
+                        ? BoxDecoration(
+                            border: Border(
+                              left: BorderSide(
+                                color: AppTheme.boldHighlight(context, accent),
+                                width: 3.5,
+                              ),
+                            ),
+                          )
+                        : null,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     child: Row(
                       children: [
