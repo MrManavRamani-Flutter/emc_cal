@@ -719,6 +719,12 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                             if (autoOp != null && autoOp.isNotEmpty) {
                                               _selectedOperator = autoOp;
                                               _operatorController.text = autoOp;
+                                            } else {
+                                              final allowedOps = provider.operatorsForMachine(val, matched.machineNo);
+                                              if (!allowedOps.any((e) => e.name.trim().toLowerCase() == _selectedOperator.trim().toLowerCase())) {
+                                                _selectedOperator = '';
+                                                _operatorController.clear();
+                                              }
                                             }
                                           }
                                         }
@@ -884,12 +890,17 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                             (id: ProductionRecord.methodRatePieces, label: 'Rate × Pieces', color: const Color(0xFF7C3AED)),
                                           ])
                                             InkWell(
-                                              onTap: () => setState(() => _calculationMethod = m.id),
+                                              onTap: () => setState(() {
+                                                _calculationMethod = m.id;
+                                                if (m.id != ProductionRecord.methodStitch) {
+                                                  _isBreakdown = false;
+                                                }
+                                              }),
                                               borderRadius: BorderRadius.circular(6),
                                               child: Container(
                                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                                 decoration: BoxDecoration(
-                                                  color: _calculationMethod == m.id ? m.color : Colors.transparent,
+                                                  color: (_calculationMethod == m.id && !_isBreakdown) ? m.color : Colors.transparent,
                                                   borderRadius: BorderRadius.circular(6),
                                                 ),
                                                 child: Text(
@@ -897,12 +908,72 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                                   style: TextStyle(
                                                     fontSize: 11,
                                                     fontWeight: FontWeight.w700,
-                                                    color: _calculationMethod == m.id ? Colors.white : AppTheme.textSecondary(context),
+                                                    color: (_calculationMethod == m.id && !_isBreakdown) ? Colors.white : AppTheme.textSecondary(context),
                                                   ),
                                                 ),
                                               ),
                                             ),
                                         ],
+                                      ),
+                                    ),
+                                    InkWell(
+                                      onTap: () {
+                                        setState(() {
+                                          _isBreakdown = !_isBreakdown;
+                                          if (_isBreakdown) {
+                                            _calculationMethod = ProductionRecord.methodStitch;
+                                            _stitchController.text = '0';
+                                            if (_designController.text.trim().isEmpty) {
+                                              _designController.text = 'OFF';
+                                            }
+                                            if (_notesController.text.trim().isEmpty) {
+                                              _notesController.text = 'Machine Bandh';
+                                            }
+                                          } else {
+                                            if (_stitchController.text.trim() == '0') {
+                                              _stitchController.clear();
+                                            }
+                                            if (_designController.text.trim().toUpperCase() == 'OFF') {
+                                              _designController.clear();
+                                            }
+                                            if (_notesController.text.trim() == 'Machine Bandh') {
+                                              _notesController.clear();
+                                            }
+                                            FocusScope.of(context).requestFocus(_stitchFocus);
+                                          }
+                                        });
+                                      },
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                        decoration: BoxDecoration(
+                                          color: _isBreakdown
+                                              ? AppTheme.dangerRed
+                                              : AppTheme.dangerRed.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: _isBreakdown ? AppTheme.dangerRed : AppTheme.dangerRed.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.power_settings_new_rounded,
+                                              size: 13,
+                                              color: _isBreakdown ? Colors.white : AppTheme.dangerRed,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Breakdown (Bandh)',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: _isBreakdown ? Colors.white : AppTheme.dangerRed,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -1020,6 +1091,12 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                                     if (autoOp != null && autoOp.isNotEmpty) {
                                                       _selectedOperator = autoOp;
                                                       _operatorController.text = autoOp;
+                                                    } else {
+                                                      final allowedOps = provider.operatorsForMachine(_selectedAccount, matched.machineNo);
+                                                      if (!allowedOps.any((e) => e.name.trim().toLowerCase() == _selectedOperator.trim().toLowerCase())) {
+                                                        _selectedOperator = '';
+                                                        _operatorController.clear();
+                                                      }
                                                     }
                                                   }
                                                 }
@@ -1054,7 +1131,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       optionsBuilder: (query) {
                                         final allOps = <String>{
                                           ...provider.operatorsForMachine(_selectedAccount, _selectedMachine ?? '').map((e) => e.name),
-                                          if (_selectedOperator.isNotEmpty) _selectedOperator,
+                                          if (isEdit && _selectedOperator.isNotEmpty) _selectedOperator,
                                         }.toList();
                                         final q = query.trim().toLowerCase();
                                         if (q.isEmpty) return allOps;

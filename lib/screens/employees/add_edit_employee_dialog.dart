@@ -95,6 +95,28 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
   void _save() {
     if (!AppSnackBar.validateFormOrShowError(context, _formKey)) return;
 
+    final roleUpper = _selectedRole.trim().toUpperCase();
+    final isOperator = roleUpper.contains('OPERATOR') ||
+        roleUpper.contains('KARIGAR') ||
+        roleUpper.contains('MASTER');
+    if (isOperator) {
+      final prodProvider = context.read<ProductionProvider>();
+      if (prodProvider.accounts.isNotEmpty && _allowedAccounts.isEmpty) {
+        AppSnackBar.showError(
+          context,
+          message: 'Please select at least 1 Khata for an Operator.',
+        );
+        return;
+      }
+      if (prodProvider.machines.any((m) => m.isActive) && _assignedMachines.isEmpty) {
+        AppSnackBar.showError(
+          context,
+          message: 'Please assign at least 1 Machine for an Operator.',
+        );
+        return;
+      }
+    }
+
     final salary = double.tryParse(_salaryController.text.trim()) ?? 0.0;
     final emp = EmployeeModel(
       id: widget.employee?.id,
@@ -612,21 +634,25 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                       Text(
                                         AppStrings.t(
                                           lang,
-                                          en: 'Khata / Machine Access (Optional)',
-                                          gu: 'ખાતા / મશીન પસંદગી (વૈકલ્પિક)',
-                                          hi: 'खाता / मशीन एक्सेस (वैकल्पिक)',
+                                          en: 'Allowed Khatas * (1 or more)',
+                                          gu: 'ખાતા પસંદગી * (૧ કે વધુ)',
+                                          hi: 'खाता चयन * (1 या अधिक)',
                                         ),
                                         style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: labelColor),
                                       ),
                                       Text(
-                                        _allowedAccounts.isEmpty ? 'All Khatas Allowed' : '${_allowedAccounts.length} Selected',
-                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF4F46E5)),
+                                        _allowedAccounts.isEmpty ? 'Select at least 1 Khata *' : '${_allowedAccounts.length} Selected',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: _allowedAccounts.isEmpty ? AppTheme.dangerRed : const Color(0xFF4F46E5),
+                                        ),
                                       ),
                                     ],
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    'Select which Khata production entries this operator can work on (leave unchecked for All Khatas).',
+                                    'Select 1 or more Khatas where this operator can work.',
                                     style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
                                   ),
                                   const SizedBox(height: 10),
@@ -686,23 +712,27 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                         Text(
                                           AppStrings.t(
                                             lang,
-                                            en: 'Assigned Machines (Optional)',
-                                            gu: 'ફાળવેલ મશીનો (વૈકલ્પિક)',
-                                            hi: 'मशीन चयन (वैकल्पिक)',
+                                            en: 'Assigned Machines * (Min 1 required)',
+                                            gu: 'ફાળવેલ મશીનો * (ઓછામાં ઓછું ૧)',
+                                            hi: 'मशीन चयन * (न्यूनतम 1 आवश्यक)',
                                           ),
                                           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: labelColor),
                                         ),
                                         Text(
                                           _assignedMachines.isEmpty
-                                              ? 'All Machines in Selected Khatas'
+                                              ? 'Select at least 1 Machine *'
                                               : '${_assignedMachines.length} Machine(s) Selected',
-                                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF0EA5E9)),
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: _assignedMachines.isEmpty ? AppTheme.dangerRed : const Color(0xFF0EA5E9),
+                                          ),
                                         ),
                                       ],
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      'Select which machines this operator will run. Multiple operators can share the same machine. Leave unchecked to allow all machines in the Khata.',
+                                      'Select at least 1 machine this operator will run. Multiple operators can share the same machine.',
                                       style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
                                     ),
                                     const SizedBox(height: 10),

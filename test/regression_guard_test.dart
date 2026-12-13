@@ -377,5 +377,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(selectedValue, 'BOB');
     });
+
+    test('Guard 10: operatorsForMachine strictly filters operators to assigned Khata and Machine', () async {
+      sqfliteFfiInit();
+      databaseFactory = databaseFactoryFfi;
+      final provider = ProductionProvider();
+      await provider.init();
+
+      await provider.addEmployee(EmployeeModel(
+        name: 'Op Beads M01',
+        role: 'OPERATOR',
+        joiningDate: DateTime(2026, 12, 1),
+        monthlySalary: 15000,
+        allowedAccounts: const ['Beads'],
+        assignedMachines: const ['Beads::M-01'],
+      ));
+      await provider.addEmployee(EmployeeModel(
+        name: 'Op Beads M02',
+        role: 'OPERATOR',
+        joiningDate: DateTime(2026, 12, 1),
+        monthlySalary: 15000,
+        allowedAccounts: const ['Beads'],
+        assignedMachines: const ['Beads::M-02'],
+      ));
+      await provider.addEmployee(EmployeeModel(
+        name: 'Op 400 M01',
+        role: 'OPERATOR',
+        joiningDate: DateTime(2026, 12, 1),
+        monthlySalary: 15000,
+        allowedAccounts: const ['400 Area'],
+        assignedMachines: const ['400 Area::M-01'],
+      ));
+
+      final beadsM01 = provider.operatorsForMachine('Beads', 'M-01').map((e) => e.name).toList();
+      expect(beadsM01, contains('Op Beads M01'));
+      expect(beadsM01, isNot(contains('Op Beads M02')));
+      expect(beadsM01, isNot(contains('Op 400 M01')));
+    });
   });
 }

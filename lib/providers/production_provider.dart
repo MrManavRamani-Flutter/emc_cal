@@ -183,9 +183,9 @@ class ProductionProvider extends ChangeNotifier {
     }).toList();
   }
 
-  /// Operators for [machineNo] in [accountName], prioritized so explicitly assigned
-  /// operators appear first, followed by unrestricted Khata operators, then other
-  /// Khata operators (never blocks data entry if a backup operator runs the machine).
+  /// Operators for [machineNo] in [accountName], strictly filtered to operators
+  /// allowed in [accountName] and assigned to [machineNo] (or unrestricted).
+  /// Explicitly assigned operators appear first, followed by unrestricted ones.
   List<EmployeeModel> operatorsForMachine(String accountName, String machineNo) {
     final khataOps = operatorsForAccount(accountName);
     if (machineNo.trim().isEmpty) return khataOps;
@@ -198,23 +198,22 @@ class ProductionProvider extends ChangeNotifier {
     );
     final defaultOp = machineObj?.defaultOperator.trim().toLowerCase() ?? '';
 
-    int tierFor(EmployeeModel e) {
-      if (e.isExplicitlyAssignedToMachine(accountName, machineNo) ||
-          (defaultOp.isNotEmpty && e.name.trim().toLowerCase() == defaultOp)) {
-        return 0;
-      }
-      if (e.assignedMachines.isEmpty) return 1;
-      return 2;
-    }
+    bool isExplicitMatch(EmployeeModel e) =>
+        e.isExplicitlyAssignedToMachine(accountName, machineNo) ||
+        (defaultOp.isNotEmpty && e.name.trim().toLowerCase() == defaultOp);
 
-    final sorted = List<EmployeeModel>.from(khataOps);
-    sorted.sort((a, b) {
-      final ta = tierFor(a);
-      final tb = tierFor(b);
+    final filtered = khataOps.where((e) {
+      if (isExplicitMatch(e)) return true;
+      return e.assignedMachines.isEmpty;
+    }).toList();
+
+    filtered.sort((a, b) {
+      final ta = isExplicitMatch(a) ? 0 : 1;
+      final tb = isExplicitMatch(b) ? 0 : 1;
       if (ta != tb) return ta.compareTo(tb);
       return a.name.toLowerCase().compareTo(b.name.toLowerCase());
     });
-    return sorted;
+    return filtered;
   }
 
   /// Returns all operator names assigned to [machineNo] in [accountName] (for display).
