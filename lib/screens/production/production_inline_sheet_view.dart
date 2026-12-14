@@ -202,6 +202,18 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         }
       }
     }
+
+    // Sort strictly Date-wise (newest first), then Day shift BEFORE Night shift, then M.No ascending
+    _drafts.sort((a, b) {
+      final aDate = DateTime(a.date.year, a.date.month, a.date.day);
+      final bDate = DateTime(b.date.year, b.date.month, b.date.day);
+      final dateCmp = bDate.compareTo(aDate);
+      if (dateCmp != 0) return dateCmp;
+      final aShiftRank = a.shift.toLowerCase() == 'day' ? 0 : 1;
+      final bShiftRank = b.shift.toLowerCase() == 'day' ? 0 : 1;
+      if (aShiftRank != bShiftRank) return aShiftRank.compareTo(bShiftRank);
+      return a.machineNo.compareTo(b.machineNo);
+    });
   }
 
   List<String> _uniqueMachinesForKhata(ProductionProvider provider, String khata) {
@@ -815,7 +827,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                 controller: _horizontalCtrl,
                 scrollDirection: Axis.horizontal,
                 child: SizedBox(
-                  width: 1520,
+                  width: 1620,
                   child: Column(
                     children: [
                       // Header
@@ -828,6 +840,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
                         child: Row(
                           children: [
+                            _hdr('Date', 96),
                             _hdr('M.No', 75),
                             _hdr('Shift', 70),
                             _hdr('Operator (A-Z)', 170),
@@ -858,6 +871,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         final rowIdx = entry.key;
                         final d = entry.value;
                         final calc = d.compute(provider);
+                        final isLowStitch = d.calculationMethod == ProductionRecord.methodStitch &&
+                            !d.isBreakdown &&
+                            d.totalStitch > 0 &&
+                            d.totalStitch < provider.settings.lowProductionStitchThreshold;
                         final allowedOps = provider
                             .operatorsForMachine(d.khata, d.machineNo)
                             .map((e) => e.name)
@@ -874,6 +891,43 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                           padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
                           child: Row(
                             children: [
+                              // Date cell (clickable to edit row date)
+                              SizedBox(
+                                width: 96,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                                  child: InkWell(
+                                    onTap: () async {
+                                      final picked = await showDatePicker(
+                                        context: context,
+                                        initialDate: d.date,
+                                        firstDate: DateTime(2015),
+                                        lastDate: DateTime(2050),
+                                      );
+                                      if (picked != null) {
+                                        setState(() {
+                                          d.date = picked;
+                                          d.isDirty = true;
+                                        });
+                                      }
+                                    },
+                                    borderRadius: BorderRadius.circular(5),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.surfaceSubtle(context),
+                                        borderRadius: BorderRadius.circular(5),
+                                        border: Border.all(color: AppTheme.border(context)),
+                                      ),
+                                      child: Text(
+                                        DateFormat('dd-MM-yyyy').format(d.date),
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                               // M.No selector (unique Khata machines)
                               SizedBox(
                                 width: 75,
@@ -1003,7 +1057,20 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                 ),
                               ),
                               _cellInput(d.embTimeCtrl, 70, d, hint: '08:30'),
-                              _cellInput(d.metricCtrl, 115, d, hint: '0', numeric: true, bold: true),
+                              Tooltip(
+                                message: isLowStitch
+                                    ? 'Low Production: below ${NumberFormat('#,##,##0').format(provider.settings.lowProductionStitchThreshold)} stitches'
+                                    : '',
+                                child: _cellInput(
+                                  d.metricCtrl,
+                                  115,
+                                  d,
+                                  hint: '0',
+                                  numeric: true,
+                                  bold: true,
+                                  isWarning: isLowStitch,
+                                ),
+                              ),
                               _cellInput(d.headsCtrl, 65, d, hint: '12', numeric: true),
                               _cellInput(d.rateCtrl, 100, d, hint: '0.0000', numeric: true),
                               SizedBox(
@@ -1106,7 +1173,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     String hint = '',
     bool numeric = false,
     bool bold = false,
+    bool isWarning = false,
   }) {
+    final warnColor = AppTheme.dangerRed;
     return SizedBox(
       width: width,
       child: Padding(
@@ -1118,16 +1187,26 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           onSubmitted: (_) => FocusScope.of(context).nextFocus(),
           keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
           textAlign: numeric ? TextAlign.right : TextAlign.left,
-          style: TextStyle(fontSize: 11.5, fontWeight: bold ? FontWeight.w700 : FontWeight.w500, color: AppTheme.textPrimary(context)),
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: (bold || isWarning) ? FontWeight.w700 : FontWeight.w500,
+            color: isWarning ? warnColor : AppTheme.textPrimary(context),
+          ),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
             filled: true,
-            fillColor: AppTheme.surfaceSubtle(context),
+            fillColor: isWarning ? warnColor.withValues(alpha: 0.08) : AppTheme.surfaceSubtle(context),
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide(color: AppTheme.border(context))),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide(color: AppTheme.border(context))),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(5),
+              borderSide: BorderSide(color: isWarning ? warnColor.withValues(alpha: 0.7) : AppTheme.border(context)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(5),
+              borderSide: BorderSide(color: isWarning ? warnColor.withValues(alpha: 0.7) : AppTheme.border(context)),
+            ),
           ),
         ),
       ),
