@@ -2,8 +2,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
-/// Displays the user's custom app logo if configured and readable on disk,
-/// otherwise falls back to the built-in MAVTAR Embroidery Works logo asset.
+/// Displays the active app logo:
+/// - `''` or `'asset:assets/images/om_logo.jpg'` -> Default MAVTAR Mandala logo
+/// - `'asset:assets/images/om_logo_classic.jpg'` -> Classic OM Emblem logo
+/// - Any local file path -> Custom uploaded logo with safe fallback
 class AppLogoImage extends StatelessWidget {
   final String logoPath;
   final double? width;
@@ -19,10 +21,23 @@ class AppLogoImage extends StatelessWidget {
   });
 
   static const String defaultAssetPath = 'assets/images/om_logo.jpg';
+  static const String classicAssetPath = 'assets/images/om_logo_classic.jpg';
+  static const String classicKey = 'asset:$classicAssetPath';
 
   @override
   Widget build(BuildContext context) {
     final trimmed = logoPath.trim();
+    if (trimmed.startsWith('asset:')) {
+      final assetPath = trimmed.substring('asset:'.length);
+      return Image.asset(
+        assetPath,
+        width: width,
+        height: height,
+        fit: fit,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (context, error, stackTrace) => _defaultAsset(),
+      );
+    }
     if (!kIsWeb && trimmed.isNotEmpty) {
       final file = File(trimmed);
       if (file.existsSync()) {

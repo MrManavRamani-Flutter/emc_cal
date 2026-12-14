@@ -297,22 +297,23 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Widget _tabItem(String text, int index, Color accent, bool isDark) {
     final isSelected = _selectedTab == index;
+    final highlight = AppTheme.boldHighlight(context, accent);
     return InkWell(
       onTap: () => setState(() => _selectedTab = index),
       borderRadius: BorderRadius.circular(6),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? accent : Colors.transparent,
+          color: isSelected ? highlight : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(
           text,
           style: TextStyle(
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
             color: isSelected
-                ? Colors.white
-                : (isDark ? const Color(0xFFCBD5E1) : AppTheme.slateDark),
+                ? AppTheme.contrastText(highlight)
+                : AppTheme.textMuted(context),
             fontSize: 12,
           ),
         ),

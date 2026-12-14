@@ -277,6 +277,23 @@ class AppTheme {
           contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
           elevation: 8,
         ),
+        chipTheme: ChipThemeData(
+          backgroundColor: darkSurfaceSubtle,
+          selectedColor: HSLColor.fromColor(accent).saturation < 0.32 ||
+                  HSLColor.fromColor(accent).lightness < 0.22 ||
+                  HSLColor.fromColor(accent).lightness > 0.78
+              ? const Color(0xFF3B82F6)
+              : accent,
+          secondarySelectedColor: HSLColor.fromColor(accent).saturation < 0.32 ||
+                  HSLColor.fromColor(accent).lightness < 0.22 ||
+                  HSLColor.fromColor(accent).lightness > 0.78
+              ? const Color(0xFF3B82F6)
+              : accent,
+          checkmarkColor: Colors.white,
+          labelStyle: const TextStyle(color: darkTextSecondary, fontWeight: FontWeight.w500),
+          secondaryLabelStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          side: const BorderSide(color: darkBorder),
+        ),
       );
     }
 
@@ -410,6 +427,23 @@ class AppTheme {
         backgroundColor: const Color(0xFF0F172A),
         contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
         elevation: 8,
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: const Color(0xFFF1F5F9),
+        selectedColor: HSLColor.fromColor(accent).saturation < 0.32 ||
+                HSLColor.fromColor(accent).lightness < 0.22 ||
+                HSLColor.fromColor(accent).lightness > 0.78
+            ? const Color(0xFF2563EB)
+            : accent,
+        secondarySelectedColor: HSLColor.fromColor(accent).saturation < 0.32 ||
+                HSLColor.fromColor(accent).lightness < 0.22 ||
+                HSLColor.fromColor(accent).lightness > 0.78
+            ? const Color(0xFF2563EB)
+            : accent,
+        checkmarkColor: Colors.white,
+        labelStyle: const TextStyle(color: slateDark, fontWeight: FontWeight.w500),
+        secondaryLabelStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        side: const BorderSide(color: slateBorder),
       ),
     );
   }

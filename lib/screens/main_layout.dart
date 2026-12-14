@@ -817,8 +817,9 @@ class _MainLayoutState extends State<MainLayout> {
     int badgeCount = 0,
   }) {
     final isSelected = index == currentIndex;
+    final highlight = AppTheme.boldHighlight(context, accentColor);
     final itemColor = isSelected
-        ? AppTheme.contrastText(accentColor)
+        ? AppTheme.contrastText(highlight)
         : (isDark ? const Color(0xFFCBD5E1) : AppTheme.slateDark);
 
     final content = Container(
@@ -832,7 +833,7 @@ class _MainLayoutState extends State<MainLayout> {
             vertical: 7.5,
           ),
           decoration: BoxDecoration(
-            color: isSelected ? accentColor : Colors.transparent,
+            color: isSelected ? highlight : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
           child: LayoutBuilder(
