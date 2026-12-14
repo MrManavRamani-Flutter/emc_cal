@@ -786,6 +786,184 @@ class ExcelExporter {
       ]);
     }
 
+    // Sheet: Separate Day & Night Production Ranking
+    final rankSheet = excel['Day & Night Ranking'];
+    List<Map<String, dynamic>> buildExcelShiftRanking(bool isNight) {
+      final Map<String, List<ProductionRecord>> grouped = {};
+      for (final r in records) {
+        if (r.shift.toLowerCase().contains('night') != isNight) continue;
+        final dept = r.accountName.trim().isEmpty ? 'General' : r.accountName.trim();
+        final op = r.operatorName.trim().isEmpty ? '-' : r.operatorName.trim();
+        final k = '$dept|${r.machineNo}|$op';
+        grouped.putIfAbsent(k, () => []).add(r);
+      }
+      final rows = grouped.entries.map((e) {
+        final p = e.key.split('|');
+        final list = e.value;
+        final st = list.fold<int>(0, (s, r) => s + r.totalStitch);
+        final amt = list.fold<double>(0.0, (s, r) => s + r.finalAmount);
+        final mtr = list.fold<double>(0.0, (s, r) => s + r.meter);
+        final pcs = list.fold<int>(0, (s, r) => s + r.pieces);
+        return {
+          'dept': p[0],
+          'machine': p[1],
+          'operator': p[2],
+          'batches': list.length,
+          'stitch': st,
+          'avgStitch': list.isNotEmpty ? (st / list.length).round() : 0,
+          'meter': mtr,
+          'pieces': pcs,
+          'amount': amt,
+        };
+      }).toList();
+      rows.sort((a, b) {
+        final stCmp = (b['stitch'] as int).compareTo(a['stitch'] as int);
+        if (stCmp != 0) return stCmp;
+        return (b['amount'] as double).compareTo(a['amount'] as double);
+      });
+      return rows;
+    }
+
+    void appendRankingBlock(String heading, List<Map<String, dynamic>> rows) {
+      rankSheet.appendRow([TextCellValue(heading)]);
+      rankSheet.appendRow([
+        TextCellValue('Rank'),
+        TextCellValue('Machine'),
+        TextCellValue('Operator'),
+        TextCellValue('Khata'),
+        TextCellValue('Batches'),
+        TextCellValue('Total Stitch'),
+        TextCellValue('Avg Stitch/Batch'),
+        TextCellValue('Meter'),
+        TextCellValue('Pieces'),
+        TextCellValue('Total Amount ($currencySymbol)'),
+      ]);
+      for (int i = 0; i < rows.length; i++) {
+        final r = rows[i];
+        rankSheet.appendRow([
+          IntCellValue(i + 1),
+          TextCellValue('${r['machine']}'),
+          TextCellValue('${r['operator']}'),
+          TextCellValue('${r['dept']}'),
+          IntCellValue(r['batches'] as int),
+          IntCellValue(r['stitch'] as int),
+          IntCellValue(r['avgStitch'] as int),
+          TextCellValue((r['meter'] as double) > 0 ? DecimalUtils.format(r['meter'] as double) : '-'),
+          TextCellValue((r['pieces'] as int) > 0 ? '${r['pieces']}' : '-'),
+          DoubleCellValue(double.parse((r['amount'] as double).toStringAsFixed(4))),
+        ]);
+      }
+      rankSheet.appendRow([]);
+    }
+
+    appendRankingBlock('DAY SHIFT TOP PRODUCERS (RANKED BY STITCH)', buildExcelShiftRanking(false));
+    appendRankingBlock('NIGHT SHIFT TOP PRODUCERS (RANKED BY STITCH)', buildExcelShiftRanking(true));
+
+    // Sheet: Overall Production Averages & Month-Wise Summary
+    final summarySheet = excel['Summary & Averages'];
+    summarySheet.appendRow([TextCellValue('OVERALL PRODUCTION AVERAGE & PERFORMANCE SUMMARY')]);
+    summarySheet.appendRow([
+      TextCellValue('Shift Scope'),
+      TextCellValue('Active Days'),
+      TextCellValue('Batches'),
+      TextCellValue('Total Stitches'),
+      TextCellValue('Avg Stitch/Batch'),
+      TextCellValue('Avg Stitch/Day'),
+      TextCellValue('Meter'),
+      TextCellValue('Pieces'),
+      TextCellValue('Avg Stitch Rate ($currencySymbol)'),
+      TextCellValue('Total Amount ($currencySymbol)'),
+      TextCellValue('Avg Amt/Day ($currencySymbol)'),
+      TextCellValue('Low (<3L)'),
+      TextCellValue('Health Status'),
+    ]);
+
+    void appendShiftAvgRow(String label, List<ProductionRecord> list) {
+      final days = list.map((r) => DateFormat('yyyy-MM-dd').format(r.date)).toSet().length;
+      final batches = list.length;
+      final st = list.fold<int>(0, (s, r) => s + r.totalStitch);
+      final mtr = list.fold<double>(0.0, (s, r) => s + r.meter);
+      final pcs = list.fold<int>(0, (s, r) => s + r.pieces);
+      final amt = list.fold<double>(0.0, (s, r) => s + r.finalAmount);
+      final rates = list.where((r) => !r.isCustomCalcMethod && r.rate > 0).map((r) => r.rate).toList();
+      final avgRate = rates.isNotEmpty ? DecimalUtils.round4(rates.reduce((a, b) => a + b) / rates.length) : 0.0;
+      final lowCount = list.where((r) => !r.isCustomCalcMethod && r.totalStitch < lowStitchThreshold).length;
+      final avgBatch = batches > 0 ? (st / batches).round() : 0;
+      final avgDay = days > 0 ? (st / days).round() : 0;
+      final avgAmtDay = days > 0 ? DecimalUtils.round4(amt / days) : 0.0;
+      final status = batches == 0
+          ? '-'
+          : (avgBatch >= lowStitchThreshold && lowCount == 0
+              ? 'EXCELLENT'
+              : (avgBatch >= lowStitchThreshold ? 'GOOD' : 'NEEDS ATTENTION'));
+      summarySheet.appendRow([
+        TextCellValue(label),
+        IntCellValue(days),
+        IntCellValue(batches),
+        IntCellValue(st),
+        IntCellValue(avgBatch),
+        IntCellValue(avgDay),
+        TextCellValue(mtr > 0 ? DecimalUtils.format(mtr) : '-'),
+        TextCellValue(pcs > 0 ? '$pcs' : '-'),
+        DoubleCellValue(double.parse(avgRate.toStringAsFixed(4))),
+        DoubleCellValue(double.parse(amt.toStringAsFixed(4))),
+        DoubleCellValue(double.parse(avgAmtDay.toStringAsFixed(4))),
+        IntCellValue(lowCount),
+        TextCellValue(status),
+      ]);
+    }
+
+    appendShiftAvgRow('DAY SHIFT', records.where((r) => !r.shift.toLowerCase().contains('night')).toList());
+    appendShiftAvgRow('NIGHT SHIFT', records.where((r) => r.shift.toLowerCase().contains('night')).toList());
+    appendShiftAvgRow('COMBINED TOTAL', records);
+    summarySheet.appendRow([]);
+
+    summarySheet.appendRow([TextCellValue('MONTH-WISE PRODUCTION & AVERAGE BREAKDOWN')]);
+    summarySheet.appendRow([
+      TextCellValue('Month'),
+      TextCellValue('Days'),
+      TextCellValue('Batches'),
+      TextCellValue('Day Stitches'),
+      TextCellValue('Night Stitches'),
+      TextCellValue('Total Stitches'),
+      TextCellValue('Avg Stitch/Batch'),
+      TextCellValue('Meter'),
+      TextCellValue('Pieces'),
+      TextCellValue('Avg Stitch Rate ($currencySymbol)'),
+      TextCellValue('Total Amount ($currencySymbol)'),
+    ]);
+    final Map<String, List<ProductionRecord>> byMonth = {};
+    for (final r in records) {
+      byMonth.putIfAbsent(DateFormat('yyyy-MM').format(r.date), () => []).add(r);
+    }
+    final sortedMonths = byMonth.keys.toList()..sort();
+    for (final ym in sortedMonths) {
+      final mList = byMonth[ym]!;
+      final mDays = mList.map((r) => DateFormat('yyyy-MM-dd').format(r.date)).toSet().length;
+      final mDaySt = mList.where((r) => !r.shift.toLowerCase().contains('night')).fold<int>(0, (s, r) => s + r.totalStitch);
+      final mNightSt = mList.where((r) => r.shift.toLowerCase().contains('night')).fold<int>(0, (s, r) => s + r.totalStitch);
+      final mTotalSt = mDaySt + mNightSt;
+      final mAvgBatch = mList.isNotEmpty ? (mTotalSt / mList.length).round() : 0;
+      final mMtr = mList.fold<double>(0.0, (s, r) => s + r.meter);
+      final mPcs = mList.fold<int>(0, (s, r) => s + r.pieces);
+      final mAmt = mList.fold<double>(0.0, (s, r) => s + r.finalAmount);
+      final mRates = mList.where((r) => !r.isCustomCalcMethod && r.rate > 0).map((r) => r.rate).toList();
+      final mAvgRate = mRates.isNotEmpty ? DecimalUtils.round4(mRates.reduce((a, b) => a + b) / mRates.length) : 0.0;
+      summarySheet.appendRow([
+        TextCellValue(DateFormat('MMM yyyy').format(DateTime.parse('$ym-01'))),
+        IntCellValue(mDays),
+        IntCellValue(mList.length),
+        IntCellValue(mDaySt),
+        IntCellValue(mNightSt),
+        IntCellValue(mTotalSt),
+        IntCellValue(mAvgBatch),
+        TextCellValue(mMtr > 0 ? DecimalUtils.format(mMtr) : '-'),
+        TextCellValue(mPcs > 0 ? '$mPcs' : '-'),
+        DoubleCellValue(double.parse(mAvgRate.toStringAsFixed(4))),
+        DoubleCellValue(double.parse(mAmt.toStringAsFixed(4))),
+      ]);
+    }
+
     return excel.encode();
   }
 }

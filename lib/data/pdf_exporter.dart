@@ -2404,6 +2404,336 @@ class PdfExporter {
               ),
             );
           }
+
+          // --- FINAL SECTION: SEPARATE DAY & NIGHT RANKING + OVERALL AVERAGE & MONTH-WISE SUMMARY ---
+          List<Map<String, dynamic>> buildShiftRanking(bool isNight) {
+            final Map<String, List<ProductionRecord>> grouped = {};
+            for (final r in records) {
+              final rIsNight = r.shift.toLowerCase().contains('night');
+              if (rIsNight != isNight) continue;
+              final dept = r.accountName.trim().isEmpty ? 'General' : r.accountName.trim();
+              final op = r.operatorName.trim().isEmpty ? '-' : r.operatorName.trim();
+              final k = '$dept|${r.machineNo}|$op';
+              grouped.putIfAbsent(k, () => []).add(r);
+            }
+            final rows = grouped.entries.map((e) {
+              final parts = e.key.split('|');
+              final list = e.value;
+              final st = list.fold<int>(0, (s, r) => s + r.totalStitch);
+              final amt = list.fold<double>(0.0, (s, r) => s + r.finalAmount);
+              final mtr = list.fold<double>(0.0, (s, r) => s + r.meter);
+              final pcs = list.fold<int>(0, (s, r) => s + r.pieces);
+              return {
+                'dept': parts[0],
+                'machine': parts[1],
+                'operator': parts[2],
+                'batches': list.length,
+                'stitch': st,
+                'avgStitch': list.isNotEmpty ? (st / list.length).round() : 0,
+                'meter': mtr,
+                'pieces': pcs,
+                'amount': amt,
+              };
+            }).toList();
+            rows.sort((a, b) {
+              final stCmp = (b['stitch'] as int).compareTo(a['stitch'] as int);
+              if (stCmp != 0) return stCmp;
+              return (b['amount'] as double).compareTo(a['amount'] as double);
+            });
+            return rows;
+          }
+
+          final dayRanking = buildShiftRanking(false);
+          final nightRanking = buildShiftRanking(true);
+
+          pw.Widget buildRankingTable(String title, PdfColor headerBg, List<Map<String, dynamic>> rows) {
+            return pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Container(
+                  width: double.infinity,
+                  padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 3.5),
+                  decoration: pw.BoxDecoration(
+                    color: headerBg,
+                    borderRadius: const pw.BorderRadius.vertical(top: pw.Radius.circular(3)),
+                  ),
+                  child: pw.Text(
+                    title,
+                    style: pw.TextStyle(fontSize: 7.8, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+                  ),
+                ),
+                pw.Table(
+                  border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.45),
+                  columnWidths: includeRateAndAmount
+                      ? const {
+                          0: pw.FlexColumnWidth(0.45),
+                          1: pw.FlexColumnWidth(0.55),
+                          2: pw.FlexColumnWidth(1.15),
+                          3: pw.FlexColumnWidth(0.75),
+                          4: pw.FlexColumnWidth(0.35),
+                          5: pw.FlexColumnWidth(0.95),
+                          6: pw.FlexColumnWidth(0.85),
+                          7: pw.FlexColumnWidth(0.95),
+                        }
+                      : const {
+                          0: pw.FlexColumnWidth(0.45),
+                          1: pw.FlexColumnWidth(0.58),
+                          2: pw.FlexColumnWidth(1.30),
+                          3: pw.FlexColumnWidth(0.85),
+                          4: pw.FlexColumnWidth(0.40),
+                          5: pw.FlexColumnWidth(1.05),
+                          6: pw.FlexColumnWidth(0.95),
+                        },
+                  children: [
+                    pw.TableRow(
+                      decoration: const pw.BoxDecoration(color: PdfColors.grey200),
+                      children: [
+                        cell('#', bold: true, align: pw.TextAlign.center, fontSize: 6.4),
+                        cell('M#', bold: true, align: pw.TextAlign.center, fontSize: 6.4),
+                        cell('Operator', bold: true, fontSize: 6.4),
+                        cell('Khata', bold: true, fontSize: 6.4),
+                        cell('B', bold: true, align: pw.TextAlign.center, fontSize: 6.4),
+                        cell('Total Stitch', bold: true, align: pw.TextAlign.right, fontSize: 6.4),
+                        cell('Avg/Batch', bold: true, align: pw.TextAlign.right, fontSize: 6.4),
+                        if (includeRateAndAmount) cell('Total Amt', bold: true, align: pw.TextAlign.right, fontSize: 6.4),
+                      ],
+                    ),
+                    if (rows.isEmpty)
+                      pw.TableRow(
+                        children: [
+                          cell('-', align: pw.TextAlign.center, fontSize: 6.4),
+                          cell('-', align: pw.TextAlign.center, fontSize: 6.4),
+                          cell('No records', fontSize: 6.4),
+                          cell('-', fontSize: 6.4),
+                          cell('0', align: pw.TextAlign.center, fontSize: 6.4),
+                          cell('0', align: pw.TextAlign.right, fontSize: 6.4),
+                          cell('0', align: pw.TextAlign.right, fontSize: 6.4),
+                          if (includeRateAndAmount) cell('0.00', align: pw.TextAlign.right, fontSize: 6.4),
+                        ],
+                      )
+                    else
+                      for (int idx = 0; idx < rows.length; idx++)
+                        pw.TableRow(
+                          decoration: idx == 0 ? const pw.BoxDecoration(color: PdfColors.green50) : null,
+                          children: [
+                            cell('#${idx + 1}', bold: idx == 0, textColor: idx == 0 ? PdfColors.green800 : PdfColors.grey900, align: pw.TextAlign.center, fontSize: 6.4),
+                            cell('${rows[idx]['machine']}', bold: idx == 0, fontSize: 6.4),
+                            cell('${rows[idx]['operator']}', bold: idx == 0, fontSize: 6.4),
+                            cell('${rows[idx]['dept']}', fontSize: 6.2),
+                            cell('${rows[idx]['batches']}', align: pw.TextAlign.center, fontSize: 6.4),
+                            cell(fmtNum.format(rows[idx]['stitch']), bold: idx == 0, align: pw.TextAlign.right, fontSize: 6.4),
+                            cell(fmtNum.format(rows[idx]['avgStitch']), align: pw.TextAlign.right, fontSize: 6.4),
+                            if (includeRateAndAmount) cell(fmtAmt.format(rows[idx]['amount']), bold: idx == 0, align: pw.TextAlign.right, fontSize: 6.4),
+                          ],
+                        ),
+                  ],
+                ),
+              ],
+            );
+          }
+
+          Map<String, dynamic> buildShiftStats(String label, List<ProductionRecord> list) {
+            final days = list.map((r) => DateFormat('yyyy-MM-dd').format(r.date)).toSet().length;
+            final batches = list.length;
+            final st = list.fold<int>(0, (s, r) => s + r.totalStitch);
+            final mtr = list.fold<double>(0.0, (s, r) => s + r.meter);
+            final pcs = list.fold<int>(0, (s, r) => s + r.pieces);
+            final amt = list.fold<double>(0.0, (s, r) => s + r.finalAmount);
+            final stitchRates = list.where((r) => !r.isCustomCalcMethod && r.rate > 0).map((r) => r.rate).toList();
+            final avgRate = stitchRates.isNotEmpty
+                ? DecimalUtils.round4(stitchRates.reduce((a, b) => a + b) / stitchRates.length)
+                : 0.0;
+            final lowCount = list.where((r) => !r.isCustomCalcMethod && r.totalStitch < lowStitchThreshold).length;
+            final avgPerBatch = batches > 0 ? (st / batches).round() : 0;
+            final avgPerDay = days > 0 ? (st / days).round() : 0;
+            final avgAmtPerDay = days > 0 ? DecimalUtils.round4(amt / days) : 0.0;
+            final status = batches == 0
+                ? '-'
+                : (avgPerBatch >= lowStitchThreshold && lowCount == 0
+                    ? 'EXCELLENT'
+                    : (avgPerBatch >= lowStitchThreshold ? 'GOOD' : 'NEEDS ATTENTION'));
+            return {
+              'label': label,
+              'days': days,
+              'batches': batches,
+              'stitch': st,
+              'avgBatch': avgPerBatch,
+              'avgDay': avgPerDay,
+              'meter': mtr,
+              'pieces': pcs,
+              'avgRate': avgRate,
+              'amount': amt,
+              'avgAmtDay': avgAmtPerDay,
+              'lowCount': lowCount,
+              'status': status,
+            };
+          }
+
+          final dayRecordsAll = records.where((r) => !r.shift.toLowerCase().contains('night')).toList();
+          final nightRecordsAll = records.where((r) => r.shift.toLowerCase().contains('night')).toList();
+          final avgRows = [
+            buildShiftStats('DAY SHIFT', dayRecordsAll),
+            buildShiftStats('NIGHT SHIFT', nightRecordsAll),
+            buildShiftStats('COMBINED TOTAL', records),
+          ];
+
+          final Map<String, List<ProductionRecord>> byMonth = {};
+          for (final r in records) {
+            final ym = DateFormat('yyyy-MM').format(r.date);
+            byMonth.putIfAbsent(ym, () => []).add(r);
+          }
+          final sortedMonths = byMonth.keys.toList()..sort();
+
+          widgets.add(pw.NewPage());
+          widgets.add(
+            pw.Text(
+              'SEPARATE DAY & NIGHT PRODUCTION RANKING (HIGHEST PRODUCERS)',
+              style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
+            ),
+          );
+          widgets.add(pw.SizedBox(height: 5));
+          widgets.add(
+            pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Expanded(child: buildRankingTable('DAY SHIFT TOP PRODUCERS (RANKED BY STITCH)', PdfColors.amber800, dayRanking)),
+                pw.SizedBox(width: 8),
+                pw.Expanded(child: buildRankingTable('NIGHT SHIFT TOP PRODUCERS (RANKED BY STITCH)', PdfColors.indigo800, nightRanking)),
+              ],
+            ),
+          );
+          widgets.add(pw.SizedBox(height: 10));
+          widgets.add(
+            pw.Text(
+              'OVERALL PRODUCTION AVERAGE & PERFORMANCE SUMMARY',
+              style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
+            ),
+          );
+          widgets.add(pw.SizedBox(height: 4));
+          widgets.add(
+            pw.Table(
+              border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+              children: [
+                pw.TableRow(
+                  decoration: const pw.BoxDecoration(color: PdfColors.indigo800),
+                  children: [
+                    cell('Shift Scope', bold: true, textColor: PdfColors.white, fontSize: 6.6),
+                    cell('Days', bold: true, textColor: PdfColors.white, align: pw.TextAlign.center, fontSize: 6.6),
+                    cell('Batches', bold: true, textColor: PdfColors.white, align: pw.TextAlign.center, fontSize: 6.6),
+                    cell('Total Stitches', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                    cell('Avg Stitch/Batch', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                    cell('Avg Stitch/Day', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                    cell('Meter', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                    cell('Pieces', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                    if (includeRateAndAmount) ...[
+                      cell('Avg Stitch Rate', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                      cell('Total Amt', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                      cell('Avg Amt/Day', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                    ],
+                    cell('Low (<3L)', bold: true, textColor: PdfColors.white, align: pw.TextAlign.center, fontSize: 6.6),
+                    cell('Health Status', bold: true, textColor: PdfColors.white, align: pw.TextAlign.center, fontSize: 6.6),
+                  ],
+                ),
+                for (int i = 0; i < avgRows.length; i++)
+                  pw.TableRow(
+                    decoration: i == 2 ? const pw.BoxDecoration(color: PdfColors.indigo50) : null,
+                    children: [
+                      cell('${avgRows[i]['label']}', bold: true, fontSize: 6.6),
+                      cell('${avgRows[i]['days']}', bold: i == 2, align: pw.TextAlign.center, fontSize: 6.6),
+                      cell('${avgRows[i]['batches']}', bold: i == 2, align: pw.TextAlign.center, fontSize: 6.6),
+                      cell(fmtNum.format(avgRows[i]['stitch']), bold: i == 2, align: pw.TextAlign.right, fontSize: 6.6),
+                      cell(fmtNum.format(avgRows[i]['avgBatch']), bold: i == 2, align: pw.TextAlign.right, fontSize: 6.6),
+                      cell(fmtNum.format(avgRows[i]['avgDay']), bold: i == 2, align: pw.TextAlign.right, fontSize: 6.6),
+                      cell((avgRows[i]['meter'] as double) > 0 ? '${DecimalUtils.format(avgRows[i]['meter'] as double)} m' : '-', align: pw.TextAlign.right, fontSize: 6.6),
+                      cell((avgRows[i]['pieces'] as int) > 0 ? '${fmtNum.format(avgRows[i]['pieces'])} p' : '-', align: pw.TextAlign.right, fontSize: 6.6),
+                      if (includeRateAndAmount) ...[
+                        cell((avgRows[i]['avgRate'] as double) > 0 ? '${_pdfSafe(currencyPrefix)}${DecimalUtils.format(avgRows[i]['avgRate'] as double, minDecimals: 2)}' : '-', align: pw.TextAlign.right, fontSize: 6.6),
+                        cell('${_pdfSafe(currencyPrefix)}${fmtAmt.format(avgRows[i]['amount'])}', bold: i == 2, align: pw.TextAlign.right, fontSize: 6.6),
+                        cell('${_pdfSafe(currencyPrefix)}${fmtAmt.format(avgRows[i]['avgAmtDay'])}', align: pw.TextAlign.right, fontSize: 6.6),
+                      ],
+                      cell('${avgRows[i]['lowCount']}', align: pw.TextAlign.center, textColor: (avgRows[i]['lowCount'] as int) > 0 ? PdfColors.red700 : PdfColors.green800, bold: true, fontSize: 6.6),
+                      cell(
+                        '${avgRows[i]['status']}',
+                        align: pw.TextAlign.center,
+                        bold: true,
+                        textColor: avgRows[i]['status'] == 'NEEDS ATTENTION' ? PdfColors.red700 : PdfColors.green800,
+                        fontSize: 6.4,
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          );
+
+          if (sortedMonths.isNotEmpty) {
+            widgets.add(pw.SizedBox(height: 10));
+            widgets.add(
+              pw.Text(
+                'MONTH-WISE PRODUCTION & AVERAGE BREAKDOWN',
+                style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
+              ),
+            );
+            widgets.add(pw.SizedBox(height: 4));
+            widgets.add(
+              pw.Table(
+                border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
+                children: [
+                  pw.TableRow(
+                    decoration: const pw.BoxDecoration(color: PdfColors.teal800),
+                    children: [
+                      cell('Month', bold: true, textColor: PdfColors.white, fontSize: 6.6),
+                      cell('Days', bold: true, textColor: PdfColors.white, align: pw.TextAlign.center, fontSize: 6.6),
+                      cell('Batches', bold: true, textColor: PdfColors.white, align: pw.TextAlign.center, fontSize: 6.6),
+                      cell('Day Stitches', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                      cell('Night Stitches', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                      cell('Total Stitches', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                      cell('Avg Stitch/Batch', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                      cell('Meter', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                      cell('Pieces', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                      if (includeRateAndAmount) ...[
+                        cell('Avg Stitch Rate', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                        cell('Total Amt', bold: true, textColor: PdfColors.white, align: pw.TextAlign.right, fontSize: 6.6),
+                      ],
+                    ],
+                  ),
+                  for (final ym in sortedMonths)
+                    () {
+                      final mList = byMonth[ym]!;
+                      final mDays = mList.map((r) => DateFormat('yyyy-MM-dd').format(r.date)).toSet().length;
+                      final mDaySt = mList.where((r) => !r.shift.toLowerCase().contains('night')).fold<int>(0, (s, r) => s + r.totalStitch);
+                      final mNightSt = mList.where((r) => r.shift.toLowerCase().contains('night')).fold<int>(0, (s, r) => s + r.totalStitch);
+                      final mTotalSt = mDaySt + mNightSt;
+                      final mAvgBatch = mList.isNotEmpty ? (mTotalSt / mList.length).round() : 0;
+                      final mMtr = mList.fold<double>(0.0, (s, r) => s + r.meter);
+                      final mPcs = mList.fold<int>(0, (s, r) => s + r.pieces);
+                      final mAmt = mList.fold<double>(0.0, (s, r) => s + r.finalAmount);
+                      final mRates = mList.where((r) => !r.isCustomCalcMethod && r.rate > 0).map((r) => r.rate).toList();
+                      final mAvgRate = mRates.isNotEmpty
+                          ? DecimalUtils.round4(mRates.reduce((a, b) => a + b) / mRates.length)
+                          : 0.0;
+                      return pw.TableRow(
+                        children: [
+                          cell(DateFormat('MMM yyyy').format(DateTime.parse('$ym-01')), bold: true, fontSize: 6.6),
+                          cell('$mDays', align: pw.TextAlign.center, fontSize: 6.6),
+                          cell('${mList.length}', align: pw.TextAlign.center, fontSize: 6.6),
+                          cell(fmtNum.format(mDaySt), align: pw.TextAlign.right, fontSize: 6.6),
+                          cell(fmtNum.format(mNightSt), align: pw.TextAlign.right, fontSize: 6.6),
+                          cell(fmtNum.format(mTotalSt), bold: true, align: pw.TextAlign.right, fontSize: 6.6),
+                          cell(fmtNum.format(mAvgBatch), align: pw.TextAlign.right, fontSize: 6.6),
+                          cell(mMtr > 0 ? '${DecimalUtils.format(mMtr)} m' : '-', align: pw.TextAlign.right, fontSize: 6.6),
+                          cell(mPcs > 0 ? '${fmtNum.format(mPcs)} p' : '-', align: pw.TextAlign.right, fontSize: 6.6),
+                          if (includeRateAndAmount) ...[
+                            cell(mAvgRate > 0 ? '${_pdfSafe(currencyPrefix)}${DecimalUtils.format(mAvgRate, minDecimals: 2)}' : '-', align: pw.TextAlign.right, fontSize: 6.6),
+                            cell('${_pdfSafe(currencyPrefix)}${fmtAmt.format(mAmt)}', bold: true, align: pw.TextAlign.right, fontSize: 6.6),
+                          ],
+                        ],
+                      );
+                    }(),
+                ],
+              ),
+            );
+          }
+
           return widgets;
         },
       ),
