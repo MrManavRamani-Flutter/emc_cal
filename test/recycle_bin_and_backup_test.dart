@@ -434,5 +434,50 @@ void main() {
       // Clean up after test by resetting to master sample data
       await dbHelper.resetToSampleData();
     });
+
+    test('Restore handles old-version v1 backup JSON with legacy keys & missing new columns', () async {
+      final legacyPayload = {
+        'accounts': [
+          {'name': '250 Area Khatu', 'area': '250'},
+        ],
+        'records': [
+          {
+            'date': '2025-11-10',
+            'design_no': 'LEGACY-99',
+            'machine_no': 'M-09',
+            'total_stitch': 320000,
+            'rate': 1.25,
+            'heads': 12,
+            'account_name': '250 Area Khatu',
+            'shift': 'Night',
+          }
+        ],
+        'materials': [
+          {
+            'challan_no': 'OLD-CH-1',
+            'supplier_name': 'Old Supplier',
+            'date': '2025-11-10',
+            'category': 'Dhaga',
+            'product_name': 'Cone',
+            'qty': 10,
+            'rate': 50.0,
+            'amount': 500.0,
+          }
+        ],
+      };
+
+      final db = DatabaseHelper.instance;
+      await db.restoreFromJson(jsonEncode(legacyPayload));
+      final restoredRecs = await db.getRecords();
+      final legacyRec = restoredRecs.firstWhere((r) => r.designNo == 'LEGACY-99');
+      expect(legacyRec.accountName, '250 Area');
+      expect(legacyRec.calculationMethod, 'stitch');
+      expect(legacyRec.finalAmount, greaterThan(0));
+
+      final restoredMats = await db.getMaterialItems();
+      expect(restoredMats.any((m) => m.challanNo == 'OLD-CH-1'), isTrue);
+
+      await db.resetToSampleData();
+    });
   });
 }
