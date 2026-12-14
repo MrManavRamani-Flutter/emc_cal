@@ -106,3 +106,4 @@
 | :--- | :--- | :--- |
 | **1. GitHub Push (`origin/main`)** | Pending Auth | Local commits are up to date on `main`. Sign into `MrManavRamani-Flutter` in macOS Keychain / GitHub Desktop and run `git push origin main`. |
 | **2. Windows Build (`.exe`)** | External Platform | If deploying on Windows PCs, run `flutter build windows --release` on a Windows machine (macOS builds cannot compile Windows `.exe` binaries). |
+
