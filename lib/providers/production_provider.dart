@@ -1724,9 +1724,7 @@ class ProductionProvider extends ChangeNotifier {
   }
 
   Future<void> setAppLanguage(String langCode) async {
-    final clean = langCode.trim();
-    if (clean.isEmpty) return;
-    await saveSettings(_settings.copyWith(appLanguage: clean));
+    await saveSettings(_settings.copyWith(appLanguage: 'en'));
   }
 
   Future<void> setFontScale(double scale) async {

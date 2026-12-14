@@ -78,15 +78,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _isDarkMode = settings.isDarkMode;
     _themeColorHex = settings.themeColorHex;
     _hexColorCtrl.text = _themeColorHex;
-    _appLanguage = settings.appLanguage;
-    if (_appLanguage == 'en_gu' || _appLanguage == 'en_hi' || _appLanguage.isEmpty) {
-      _appLanguage = 'en';
-    }
+    _appLanguage = 'en';
     _fontScale = settings.fontScale;
 
     _senderPhoneCtrl = TextEditingController(text: settings.senderPhone);
     _whatsappAutoSend = settings.whatsappAutoSend;
-    _whatsappMessageLanguage = settings.whatsappMessageLanguage;
+    _whatsappMessageLanguage = 'English';
 
     _companyNameCtrl = TextEditingController(text: settings.companyName);
     _companyAddressCtrl = TextEditingController(text: settings.companyAddress);
@@ -1669,35 +1666,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               _buildLangCard(
                 code: 'en',
-                title: AppStrings.t(_appLanguage, en: 'English', gu: 'અંગ્રેજી', hi: 'अंग्रेजी'),
-                subtitle: AppStrings.t(_appLanguage, en: 'English (Default)', gu: 'અંગ્રેજી (મૂળભૂત)', hi: 'अंग्रेजी (डिफ़ॉल्ट)'),
+                title: 'English',
+                subtitle: 'English (Default)',
                 icon: Icons.public_rounded,
-                isSelected: _appLanguage == 'en',
+                isSelected: true,
                 onTap: () {
                   setState(() => _appLanguage = 'en');
                   provider.setAppLanguage('en');
-                },
-              ),
-              _buildLangCard(
-                code: 'gu',
-                title: AppStrings.t(_appLanguage, en: 'Gujarati', gu: 'ગુજરાતી', hi: 'गुजराती'),
-                subtitle: AppStrings.t(_appLanguage, en: 'Pure Gujarati Interface', gu: 'સંપૂર્ણ ગુજરાતી ઈન્ટરફેસ', hi: 'सम्पूर्ण गुजराती इंटरफेस'),
-                icon: Icons.language_rounded,
-                isSelected: _appLanguage == 'gu',
-                onTap: () {
-                  setState(() => _appLanguage = 'gu');
-                  provider.setAppLanguage('gu');
-                },
-              ),
-              _buildLangCard(
-                code: 'hi',
-                title: AppStrings.t(_appLanguage, en: 'Hindi', gu: 'હિન્દી', hi: 'हिन्दी'),
-                subtitle: AppStrings.t(_appLanguage, en: 'Pure Hindi Interface', gu: 'શુદ્ધ હિન્દી ઈન્ટરફેસ', hi: 'शुद्ध हिन्दी इंटरफेस'),
-                icon: Icons.language_rounded,
-                isSelected: _appLanguage == 'hi',
-                onTap: () {
-                  setState(() => _appLanguage = 'hi');
-                  provider.setAppLanguage('hi');
                 },
               ),
             ],
@@ -2938,9 +2913,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
                       isExpanded: true,
-                      initialValue: ['English', 'Hindi', 'Gujarati', 'Both'].contains(_whatsappMessageLanguage)
-                          ? _whatsappMessageLanguage
-                          : 'English',
+                      initialValue: 'English',
                       dropdownColor: dropdownBg,
                       style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.w500),
                       decoration: InputDecoration(
@@ -2950,38 +2923,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
                         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: waGreen, width: 2)),
                       ),
-                      items: [
+                      items: const [
                         DropdownMenuItem(
                           value: 'English',
                           child: Text(
-                            AppStrings.t(_appLanguage, en: 'English (Dear Sir / Madam)', gu: 'અંગ્રેજી (Dear Sir / Madam)', hi: 'अंग्रेजी (Dear Sir / Madam)'),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Gujarati',
-                          child: Text(
-                            AppStrings.t(_appLanguage, en: 'Gujarati (Respected Shri / Bahen)', gu: 'ગુજરાતી (માનવાચક શ્રી / બહેન)', hi: 'गुजराती (માનવાચક શ્રી / બહેન)'),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Hindi',
-                          child: Text(
-                            AppStrings.t(_appLanguage, en: 'Hindi (Respected Sir / Madam)', gu: 'હિન્દી (આદરણીય શ્રી / મેડમ)', hi: 'हिन्दी (आदरणीय श्री / मैडम)'),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Both',
-                          child: Text(
-                            AppStrings.t(_appLanguage, en: 'Both (Hindi + English)', gu: 'બંને (હિન્દી + અંગ્રેજી)', hi: 'दोनों (हिन्दी + English)'),
+                            'English (Dear Sir / Madam)',
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                       onChanged: (val) {
-                        if (val != null) setState(() => _whatsappMessageLanguage = val);
+                        if (val != null) setState(() => _whatsappMessageLanguage = 'English');
                       },
                     ),
                     const SizedBox(height: 4),

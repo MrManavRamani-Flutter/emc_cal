@@ -61,7 +61,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
     if (!_initialized) {
       final settings = context.read<ProductionProvider>().settings;
       _sendWhatsApp = settings.whatsappAutoSend;
-      _messageLanguage = settings.whatsappMessageLanguage;
+      _messageLanguage = 'English';
       _initialized = true;
     }
   }
@@ -834,62 +834,8 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Text(
-                                        AppStrings.t(lang, en: 'Language:', gu: 'ભાષા:', hi: 'भाषा:'),
+                                        'Language: English',
                                         style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534)),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      ChoiceChip(
-                                        label: Text(AppStrings.t(lang, en: 'Both', gu: 'બંને', hi: 'दोनों')),
-                                        selected: _messageLanguage == 'Both',
-                                        selectedColor: const Color(0xFF25D366).withValues(alpha: 0.25),
-                                        backgroundColor: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
-                                        labelStyle: TextStyle(
-                                          color: _messageLanguage == 'Both'
-                                              ? (isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534))
-                                              : (isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569)),
-                                          fontWeight: _messageLanguage == 'Both' ? FontWeight.bold : FontWeight.normal,
-                                          fontSize: 11,
-                                        ),
-                                        side: BorderSide(color: _messageLanguage == 'Both' ? const Color(0xFF25D366) : fieldBorder),
-                                        onSelected: (val) {
-                                          if (val) setState(() => _messageLanguage = 'Both');
-                                        },
-                                      ),
-                                      const SizedBox(width: 4),
-                                      ChoiceChip(
-                                        label: const Text('Hindi'),
-                                        selected: _messageLanguage == 'Hindi',
-                                        selectedColor: const Color(0xFF25D366).withValues(alpha: 0.25),
-                                        backgroundColor: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
-                                        labelStyle: TextStyle(
-                                          color: _messageLanguage == 'Hindi'
-                                              ? (isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534))
-                                              : (isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569)),
-                                          fontWeight: _messageLanguage == 'Hindi' ? FontWeight.bold : FontWeight.normal,
-                                          fontSize: 11,
-                                        ),
-                                        side: BorderSide(color: _messageLanguage == 'Hindi' ? const Color(0xFF25D366) : fieldBorder),
-                                        onSelected: (val) {
-                                          if (val) setState(() => _messageLanguage = 'Hindi');
-                                        },
-                                      ),
-                                      const SizedBox(width: 4),
-                                      ChoiceChip(
-                                        label: const Text('English'),
-                                        selected: _messageLanguage == 'English',
-                                        selectedColor: const Color(0xFF25D366).withValues(alpha: 0.25),
-                                        backgroundColor: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
-                                        labelStyle: TextStyle(
-                                          color: _messageLanguage == 'English'
-                                              ? (isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534))
-                                              : (isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569)),
-                                          fontWeight: _messageLanguage == 'English' ? FontWeight.bold : FontWeight.normal,
-                                          fontSize: 11,
-                                        ),
-                                        side: BorderSide(color: _messageLanguage == 'English' ? const Color(0xFF25D366) : fieldBorder),
-                                        onSelected: (val) {
-                                          if (val) setState(() => _messageLanguage = 'English');
-                                        },
                                       ),
                                     ],
                                   ),

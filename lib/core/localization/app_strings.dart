@@ -3,15 +3,13 @@ import 'app_en.dart';
 
 export 'app_en.dart';
 
-/// Centralized, high-performance Localization & Multi-Language Dictionary
-/// Sourced directly from app_en.dart, app_guj.dart, and app_hindi.dart
+/// Centralized English Localization Dictionary
+/// Sourced directly from app_en.dart
 class AppStrings {
   AppStrings._();
 
   static const List<Map<String, String>> supportedLanguages = [
     {'code': 'en', 'name': 'English', 'native': 'English'},
-    {'code': 'gu', 'name': 'Gujarati', 'native': 'ગુજરાતી'},
-    {'code': 'hi', 'name': 'Hindi', 'native': 'हिन्दी'},
   ];
 
   /// Get English-only string from dictionary by key

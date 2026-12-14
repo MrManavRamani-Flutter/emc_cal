@@ -1206,11 +1206,11 @@ class DatabaseHelper {
         current = current.copyWith(companyName: 'OM MAVTAR GROUP');
         needSave = true;
       }
-      if (current.appLanguage == 'en_gu' || current.appLanguage == 'en_hi' || current.appLanguage.isEmpty) {
+      if (current.appLanguage != 'en') {
         current = current.copyWith(appLanguage: 'en');
         needSave = true;
       }
-      if (current.whatsappMessageLanguage == 'Both' || current.whatsappMessageLanguage.isEmpty) {
+      if (current.whatsappMessageLanguage != 'English') {
         current = current.copyWith(whatsappMessageLanguage: 'English');
         needSave = true;
       }
