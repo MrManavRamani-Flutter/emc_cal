@@ -72,7 +72,7 @@ class WhatsAppService {
   }) {
     final company = companyName.trim().isNotEmpty ? companyName.trim() : 'OM MAVTAR GROUP';
     final salutation = getHindiSalutation(gender, employeeName);
-    final currencyFormat = NumberFormat('#,##,##0.00', 'en_IN');
+    final currencyFormat = NumberFormat('#,##,##0.00##', 'en_IN');
     final formattedUpad = currencyFormat.format(upadAmount);
     final formattedSalary = currencyFormat.format(monthlySalary);
     final formattedPending = currencyFormat.format(totalPendingUpad);
@@ -121,7 +121,7 @@ class WhatsAppService {
   }) {
     final company = companyName.trim().isNotEmpty ? companyName.trim() : 'OM MAVTAR GROUP';
     final salutation = getHindiSalutation(gender, employeeName);
-    final currencyFormat = NumberFormat('#,##,##0.00', 'en_IN');
+    final currencyFormat = NumberFormat('#,##,##0.00##', 'en_IN');
     final formattedUpad = currencyFormat.format(upadAmount);
     final formattedSalary = currencyFormat.format(monthlySalary);
     final formattedPending = currencyFormat.format(totalPendingUpad);
@@ -170,7 +170,7 @@ class WhatsAppService {
   }) {
     final company = companyName.trim().isNotEmpty ? companyName.trim() : 'OM MAVTAR GROUP';
     final salutation = getEnglishSalutation(gender, employeeName);
-    final currencyFormat = NumberFormat('#,##,##0.00', 'en_IN');
+    final currencyFormat = NumberFormat('#,##,##0.00##', 'en_IN');
     final formattedUpad = currencyFormat.format(upadAmount);
     final formattedSalary = currencyFormat.format(monthlySalary);
     final formattedPending = currencyFormat.format(totalPendingUpad);

@@ -166,7 +166,8 @@ class DatabaseHelper {
             company_gst TEXT DEFAULT '',
             pdf_footer_note TEXT DEFAULT '',
             ui_density TEXT DEFAULT 'comfortable',
-            low_production_stitch_threshold INTEGER DEFAULT 300000
+            low_production_stitch_threshold INTEGER DEFAULT 300000,
+            app_logo_path TEXT DEFAULT ''
           )
         ''');
 
@@ -780,6 +781,9 @@ class DatabaseHelper {
       await db.execute("ALTER TABLE settings ADD COLUMN low_production_stitch_threshold INTEGER DEFAULT 300000");
     } catch (_) {}
     try {
+      await db.execute("ALTER TABLE settings ADD COLUMN app_logo_path TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
       await db.execute("ALTER TABLE settings ADD COLUMN app_language TEXT DEFAULT 'en'");
     } catch (_) {}
     try {
@@ -790,6 +794,9 @@ class DatabaseHelper {
     } catch (_) {}
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN stitch_formula_mode TEXT DEFAULT 'stitch_head_first'");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN app_logo_path TEXT DEFAULT ''");
     } catch (_) {}
     try {
       await db.execute("ALTER TABLE production_records ADD COLUMN calculation_method TEXT NOT NULL DEFAULT 'stitch'");
@@ -1201,6 +1208,9 @@ class DatabaseHelper {
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN low_production_stitch_threshold INTEGER DEFAULT 300000");
     } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN app_logo_path TEXT DEFAULT ''");
+    } catch (_) {}
     final List<Map<String, dynamic>> maps = await db.query('settings', where: 'id = 1');
     if (maps.isNotEmpty) {
       final s = SettingsModel.fromMap(maps.first);
@@ -1256,6 +1266,7 @@ class DatabaseHelper {
     final customerPayments = await getCustomerPayments();
     final supplierProducts = await getSupplierProducts();
     final bankAccounts = await getBankAccounts();
+    final activityLogs = await getActivityLogs(limit: 5000);
     final settings = await getSettings();
 
     final data = {
@@ -1282,6 +1293,7 @@ class DatabaseHelper {
       'customer_bills': customerBills.map((b) => b.toMap()).toList(),
       'customer_payments': customerPayments.map((p) => p.toMap()).toList(),
       'bank_accounts': bankAccounts.map((b) => b.toMap()).toList(),
+      'activity_logs': activityLogs.map((a) => a.toMap()).toList(),
       'settings': settings.toMap(),
     };
 
@@ -1306,7 +1318,8 @@ class DatabaseHelper {
     'customer_bills': {'id', 'bill_no', 'customer_id', 'customer_name', 'date', 'total_amount', 'paid_amount', 'payment_status', 'payment_date', 'design_details', 'notes', 'created_at'},
     'customer_payments': {'id', 'bill_id', 'customer_id', 'customer_name', 'amount', 'date', 'payment_mode', 'notes', 'created_at'},
     'bank_accounts': {'id', 'bank_name', 'holder_name', 'account_number', 'upi_id', 'is_active', 'created_at'},
-    'settings': {'id', 'company_name', 'operator_name', 'currency_symbol', 'stitch_divider', 'stitch_formula_mode', 'available_rates', 'available_heads', 'default_rate', 'default_heads', 'date_format', 'auto_refresh_seconds', 'is_dark_mode', 'theme_color_hex', 'employee_roles', 'expense_categories', 'sender_phone', 'whatsapp_auto_send', 'whatsapp_message_language', 'app_language', 'font_scale', 'company_address', 'company_phone', 'company_gst', 'pdf_footer_note', 'ui_density', 'low_production_stitch_threshold'},
+    'activity_logs': {'id', 'timestamp', 'action', 'module', 'title', 'details'},
+    'settings': {'id', 'company_name', 'operator_name', 'currency_symbol', 'stitch_divider', 'stitch_formula_mode', 'available_rates', 'available_heads', 'default_rate', 'default_heads', 'date_format', 'auto_refresh_seconds', 'is_dark_mode', 'theme_color_hex', 'employee_roles', 'expense_categories', 'sender_phone', 'whatsapp_auto_send', 'whatsapp_message_language', 'app_language', 'font_scale', 'company_address', 'company_phone', 'company_gst', 'pdf_footer_note', 'ui_density', 'low_production_stitch_threshold', 'app_logo_path'},
   };
 
   static const _integerColumns = {
@@ -1707,6 +1720,7 @@ class DatabaseHelper {
         await txn.delete('customer_bills');
         await txn.delete('customer_payments');
         await txn.delete('bank_accounts');
+        await txn.delete('activity_logs');
         await txn.delete('settings');
       }
 
@@ -2428,6 +2442,30 @@ class DatabaseHelper {
               effectiveMerge: effectiveMerge,
               where: 'LOWER(TRIM(bank_name)) = LOWER(?) AND account_number = ? AND upi_id = ?',
               whereArgs: [row['bank_name'], row['account_number'], row['upi_id']],
+            );
+          }
+        }
+      }
+
+      // 19. Activity Logs
+      final activityLogsList = data['activity_logs'] ?? data['activityLogs'];
+      if (activityLogsList is List) {
+        for (final log in activityLogsList) {
+          if (log is Map) {
+            final row = _filterTableColumns('activity_logs', log);
+            final title = (row['title'] as String? ?? '').trim();
+            if (title.isEmpty) continue;
+            row.putIfAbsent('timestamp', () => DateTime.now().toIso8601String());
+            row.putIfAbsent('action', () => 'INFO');
+            row.putIfAbsent('module', () => 'System');
+            row.putIfAbsent('details', () => '');
+            await _upsertOrInsertBackupRow(
+              txn,
+              'activity_logs',
+              row,
+              effectiveMerge: effectiveMerge,
+              where: 'timestamp = ? AND action = ? AND module = ? AND title = ?',
+              whereArgs: [row['timestamp'], row['action'], row['module'], title],
             );
           }
         }

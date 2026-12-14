@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
+import '../../core/utils/decimal_utils.dart';
 import '../../data/pdf_exporter.dart';
 import '../../models/challan_summary.dart';
 import '../../models/material_item.dart';
@@ -83,10 +84,10 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           title: Text(lang == 'gu' ? 'આઇટમને $binName માં મોકલો?' : (lang == 'hi' ? 'आइटम को $binName में भेजें?' : 'Move Item to $binName?')),
           content: Text(lang == 'gu'
-              ? 'શું તમે ખરેખર ${item.productName} (₹${item.amount.toStringAsFixed(2)}) ડિલીટ કરવા માંગો છો?\n\nતે સુરક્ષિત રીતે $binName માં જશે અને ગમે ત્યારે પાછું લાવી શકાય છે.'
+              ? 'શું તમે ખરેખર ${item.productName} (₹${DecimalUtils.format(item.amount, minDecimals: 2)}) ડિલીટ કરવા માંગો છો?\n\nતે સુરક્ષિત રીતે $binName માં જશે અને ગમે ત્યારે પાછું લાવી શકાય છે.'
               : (lang == 'hi'
-                  ? 'क्या आप वास्तव में ${item.productName} (₹${item.amount.toStringAsFixed(2)}) हटाना चाहते हैं?\n\nयह सुरक्षित रूप से $binName में जाएगा और कभी भी वापस लाया जा सकता है।'
-                  : 'Are you sure you want to delete ${item.productName} (₹${item.amount.toStringAsFixed(2)})?\n\nIt will be moved to $binName and can be restored anytime.')),
+                  ? 'क्या आप वास्तव में ${item.productName} (₹${DecimalUtils.format(item.amount, minDecimals: 2)}) हटाना चाहते हैं?\n\nयह सुरक्षित रूप से $binName में जाएगा और कभी भी वापस लाया जा सकता है।'
+                  : 'Are you sure you want to delete ${item.productName} (₹${DecimalUtils.format(item.amount, minDecimals: 2)})?\n\nIt will be moved to $binName and can be restored anytime.')),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
@@ -187,7 +188,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
     final remainingDue = (totalBill - paidAmount).clamp(0.0, double.infinity);
 
     final payAmountController = TextEditingController(
-      text: remainingDue > 0 ? remainingDue.toStringAsFixed(2) : totalBill.toStringAsFixed(2),
+      text: remainingDue > 0 ? DecimalUtils.formatInput(remainingDue, blankIfZero: false) : DecimalUtils.formatInput(totalBill, blankIfZero: false),
     );
     String selectedMode = 'Bank / UPI';
     DateTime paymentDate = DateTime.now();
@@ -263,7 +264,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                               style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
                             ),
                             Text(
-                              '₹${NumberFormat('#,##,##0.00').format(totalBill)}',
+                              '₹${NumberFormat('#,##,##0.00##').format(totalBill)}',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
@@ -280,7 +281,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                               style: const TextStyle(fontSize: 11, color: Color(0xFF10B981)),
                             ),
                             Text(
-                              '₹${NumberFormat('#,##,##0.00').format(paidAmount)}',
+                              '₹${NumberFormat('#,##,##0.00##').format(paidAmount)}',
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
@@ -300,7 +301,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                               ),
                             ),
                             Text(
-                              '₹${NumberFormat('#,##,##0.00').format(remainingDue)}',
+                              '₹${NumberFormat('#,##,##0.00##').format(remainingDue)}',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
@@ -327,7 +328,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                           ),
                           onPressed: () {
                             setDialogState(() {
-                              payAmountController.text = remainingDue.toStringAsFixed(2);
+                              payAmountController.text = DecimalUtils.formatInput(remainingDue, blankIfZero: false);
                             });
                           },
                         ),
@@ -340,7 +341,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                           ),
                           onPressed: () {
                             setDialogState(() {
-                              payAmountController.text = (remainingDue / 2).toStringAsFixed(2);
+                              payAmountController.text = DecimalUtils.formatInput(remainingDue / 2, blankIfZero: false);
                             });
                           },
                         ),
@@ -439,7 +440,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     paymentDate: paymentDate,
                   );
                   if (context.mounted) {
-                    AppSnackBar.showSuccess(context, message: 'Payment of ₹${payVal.toStringAsFixed(2)} recorded for Challan #${challan.challanNo}!');
+                    AppSnackBar.showSuccess(context, message: 'Payment of ₹${DecimalUtils.format(payVal, minDecimals: 2)} recorded for Challan #${challan.challanNo}!');
                   }
                 },
                 style: ElevatedButton.styleFrom(
@@ -1258,7 +1259,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    NumberFormat('#,##,##0.00').format(item.qty),
+                                    NumberFormat('#,##,##0.00##').format(item.qty),
                                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                                   ),
                                   Text(
@@ -1276,11 +1277,11 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    '₹ ${NumberFormat('#,##,##0.00').format(item.rate)}',
+                                    '₹ ${NumberFormat('#,##,##0.00##').format(item.rate)}',
                                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
                                   ),
                                   Text(
-                                    '${item.qty.toStringAsFixed(1)} × ₹${item.rate.toStringAsFixed(2)}',
+                                    '${DecimalUtils.format(item.qty)} × ₹${DecimalUtils.format(item.rate, minDecimals: 2)}',
                                     style: const TextStyle(fontSize: 10, fontFamily: 'monospace', color: AppTheme.primaryBlue),
                                   ),
                                 ],
@@ -1291,7 +1292,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                             Expanded(
                               flex: 2,
                               child: Text(
-                                '₹ ${NumberFormat('#,##,##0.00').format(item.amount)}',
+                                '₹ ${NumberFormat('#,##,##0.00##').format(item.amount)}',
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w900,
@@ -1346,7 +1347,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                           item.isPaid
                                               ? AppStrings.t(lang, en: 'Paid to Supplier', gu: 'સપ્લાયરને ચૂકતે', hi: 'सप्लायर को भुगतान')
                                               : item.isPartiallyPaid
-                                                  ? 'Part: ₹${item.paidAmount.toStringAsFixed(0)}'
+                                                  ? 'Part: ₹${DecimalUtils.format(item.paidAmount, minDecimals: 2)}'
                                                   : AppStrings.t(lang, en: 'Payable / Due', gu: 'ચૂકવવાનું બાકી', hi: 'देय / बाकी'),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
@@ -1419,7 +1420,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context), letterSpacing: 0.5),
                     ),
                     Text(
-                      '${liveItems.length} Products  •  ${NumberFormat('#,##,##0.00').format(totalQty)} Units Total',
+                      '${liveItems.length} Products  •  ${NumberFormat('#,##,##0.00##').format(totalQty)} Units Total',
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
                     ),
                   ],
@@ -1432,7 +1433,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
                     ),
                     Text(
-                      '₹ ${NumberFormat('#,##,##0.00').format(totalAmount)}',
+                      '₹ ${NumberFormat('#,##,##0.00##').format(totalAmount)}',
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w900,
@@ -1534,7 +1535,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
             stepTitle: 'Total Material Quantity',
             formula: 'Total Qty = ∑ Item.Quantity',
             detail: 'Cumulative units across all product lines',
-            result: '${NumberFormat('#,##,##0.00').format(totalQty)} units',
+            result: '${NumberFormat('#,##,##0.00##').format(totalQty)} units',
             accentColor: const Color(0xFF7C3AED),
             isDark: isDark,
           ),
@@ -1560,7 +1561,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
             stepTitle: 'Cumulative Gross Subtotal',
             formula: 'Grand Total = ∑ Line Amounts',
             detail: 'Sum of all individual product amounts',
-            result: '₹ ${NumberFormat('#,##,##0.00').format(totalAmount)}',
+            result: '₹ ${NumberFormat('#,##,##0.00##').format(totalAmount)}',
             accentColor: AppTheme.successGreenDark,
             isDark: isDark,
           ),
@@ -1631,7 +1632,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '₹ ${NumberFormat('#,##,##0.00').format(totalAmount)}',
+                  '₹ ${NumberFormat('#,##,##0.00##').format(totalAmount)}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 26,
@@ -1900,7 +1901,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
               Text(AppStrings.t(lang, en: 'Total Items', gu: 'કુલ માલ', hi: 'कुल वस्तुएं'), style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
               const SizedBox(height: 2),
               Text(
-                '${liveItems.length} Products (${NumberFormat('#,##,##0.00').format(totalQty)} units)',
+                '${liveItems.length} Products (${NumberFormat('#,##,##0.00##').format(totalQty)} units)',
                 style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
               ),
             ],
@@ -1911,7 +1912,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
               Text(AppStrings.t(lang, en: 'Challan Grand Total', gu: 'કુલ રકમ', hi: 'कुल राशि'), style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
               const SizedBox(height: 2),
               Text(
-                '₹ ${NumberFormat('#,##,##0.00').format(totalAmount)}',
+                '₹ ${NumberFormat('#,##,##0.00##').format(totalAmount)}',
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w900,
@@ -2032,7 +2033,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${item.qty.toStringAsFixed(2)} ${item.itemType}  ×  ₹${item.rate.toStringAsFixed(2)}',
+                      '${DecimalUtils.format(item.qty)} ${item.itemType}  ×  ₹${DecimalUtils.format(item.rate, minDecimals: 2)}',
                       style: TextStyle(
                         fontSize: 12.5,
                         color: AppTheme.textSecondary(context),
@@ -2046,7 +2047,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
 
               // Amount
               Text(
-                '₹ ${NumberFormat('#,##,##0.00').format(item.amount)}',
+                '₹ ${NumberFormat('#,##,##0.00##').format(item.amount)}',
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w900,

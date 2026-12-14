@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
+import '../../core/utils/decimal_utils.dart';
 import '../../data/excel_exporter.dart';
 import '../../data/pdf_exporter.dart';
 import '../../models/account_model.dart';
@@ -158,7 +159,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
       return;
     }
     final fmtNum = NumberFormat('#,##,##0', 'en_IN');
-    final fmtAmt = NumberFormat('#,##,##0.00', 'en_IN');
+    final fmtAmt = NumberFormat('#,##,##0.00##', 'en_IN');
     final cur = provider.settings.currencySymbol;
     final byDept = <String, List<ProductionRecord>>{};
     for (final r in target) {
@@ -1033,7 +1034,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                     ),
                                     const SizedBox(width: 16),
                                     Text(
-                                      'Total Amount: $currency${NumberFormat('#,##,##0.00', 'en_IN').format(baseFiltered.fold<double>(0.0, (s, r) => s + r.finalAmount))}',
+                                      'Total Amount: $currency${NumberFormat('#,##,##0.00##', 'en_IN').format(baseFiltered.fold<double>(0.0, (s, r) => s + r.finalAmount))}',
                                       style: const TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w800,
@@ -1224,7 +1225,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
       }
     }
 
-    final fmtAmt = NumberFormat('#,##,##0.00');
+    final fmtAmt = NumberFormat('#,##,##0.00##');
     final fmtNum = NumberFormat('#,##,##0');
 
     return Column(
@@ -2315,7 +2316,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                           child: Text(
                             () {
                               final mStr = r.meter > 0
-                                  ? '${r.meter == r.meter.roundToDouble() ? r.meter.toStringAsFixed(0) : r.meter.toStringAsFixed(2)}m'
+                                  ? '${DecimalUtils.format(r.meter)}m'
                                   : '-';
                               final pStr = r.pieces > 0 ? '${r.pieces}p' : '-';
                               final itemSuffix = r.itemType.isNotEmpty ? ' • ${r.itemType}' : '';
@@ -2349,7 +2350,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                         Expanded(
                           flex: 6,
                           child: Text(
-                            r.rate.toStringAsFixed(2),
+                            DecimalUtils.format(r.rate, minDecimals: 2),
                             textAlign: TextAlign.right,
                             style: TextStyle(color: AppTheme.textSecondary(context), fontSize: 12),
                             overflow: TextOverflow.ellipsis,
@@ -2364,7 +2365,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                NumberFormat('#,##,##0.00').format(r.finalAmount),
+                                NumberFormat('#,##,##0.00##').format(r.finalAmount),
                                 textAlign: TextAlign.right,
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
@@ -2475,7 +2476,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                         const SizedBox(width: 10),
                         if (dateSummary != null)
                           Text(
-                            '${dateSummary.count} ${dateSummary.count == 1 ? 'Entry' : 'Entries'} • ${NumberFormat('#,##,##0').format(dateSummary.stitch)} st • $currency${NumberFormat('#,##,##0.00').format(dateSummary.amt)}',
+                            '${dateSummary.count} ${dateSummary.count == 1 ? 'Entry' : 'Entries'} • ${NumberFormat('#,##,##0').format(dateSummary.stitch)} st • $currency${NumberFormat('#,##,##0.00##').format(dateSummary.amt)}',
                             style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
                           ),
                       ],
@@ -2867,8 +2868,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                   stepNum: '2',
                   stepTitle: 'Stitch Rate Calculation',
                   formula: 'Final Stitch × Rate ($currency) = Base Amount',
-                  detail: '${NumberFormat('#,##,###').format(r.finalStitch.toInt())} × $currency${r.rate.toStringAsFixed(2)}',
-                  result: '$currency${NumberFormat('#,##,##0.00').format(r.amount)}',
+                  detail: '${NumberFormat('#,##,###').format(r.finalStitch.toInt())} × $currency${DecimalUtils.format(r.rate, minDecimals: 2)}',
+                  result: '$currency${NumberFormat('#,##,##0.00##').format(r.amount)}',
                   accentColor: AppTheme.purpleAccent,
                   context: context,
                 ),
@@ -2879,8 +2880,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                   stepNum: '3',
                   stepTitle: 'Machine Heads Multiplier',
                   formula: 'Base Amount × Machine Heads = Final Amount',
-                  detail: '$currency${NumberFormat('#,##,##0.00').format(r.amount)} × ${r.heads} Heads',
-                  result: '$currency${NumberFormat('#,##,##0.00').format(r.finalAmount)}',
+                  detail: '$currency${NumberFormat('#,##,##0.00##').format(r.amount)} × ${r.heads} Heads',
+                  result: '$currency${NumberFormat('#,##,##0.00##').format(r.finalAmount)}',
                   accentColor: AppTheme.successGreenDark,
                   context: context,
                 ),
@@ -2913,7 +2914,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '$currency${NumberFormat('#,##,##0.00').format(r.finalAmount)}',
+                        '$currency${NumberFormat('#,##,##0.00##').format(r.finalAmount)}',
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w900,

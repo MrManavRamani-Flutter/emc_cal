@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../providers/production_provider.dart';
+import '../widgets/app_logo_image.dart';
 import 'main_layout.dart';
 
 /// OM MAVTAR GROUP — Enterprise Animated Splash Screen
@@ -318,12 +319,11 @@ class _SplashScreenState extends State<SplashScreen>
                                           child: ClipRRect(
                                             borderRadius:
                                                 BorderRadius.circular(26),
-                                            child: Image.asset(
-                                              'assets/images/om_logo.jpg',
+                                            child: AppLogoImage(
+                                              logoPath: context.watch<ProductionProvider>().settings.appLogoPath,
                                               width: 136,
                                               height: 136,
                                               fit: BoxFit.cover,
-                                              filterQuality: FilterQuality.high,
                                             ),
                                           ),
                                         ),

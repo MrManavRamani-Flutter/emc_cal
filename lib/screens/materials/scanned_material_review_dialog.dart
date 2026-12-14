@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../../core/app_theme.dart';
+import '../../core/utils/decimal_utils.dart';
 import '../../models/supplier.dart';
 import '../../utils/material_challan_parser.dart';
 import '../../widgets/app_autocomplete_field.dart';
@@ -54,16 +55,16 @@ class _DraftRowControllers {
     double qty = 0.0,
     double rate = 0.0,
   })  : productCtrl = TextEditingController(text: productName),
-        mtrCtrl = TextEditingController(text: mtr > 0 ? mtr.toStringAsFixed(2) : ''),
-        mmCtrl = TextEditingController(text: mm > 0 ? mm.toStringAsFixed(2) : ''),
-        qtyCtrl = TextEditingController(text: qty > 0 ? qty.toStringAsFixed(2) : ''),
-        rateCtrl = TextEditingController(text: rate > 0 ? rate.toStringAsFixed(2) : '');
+        mtrCtrl = TextEditingController(text: DecimalUtils.formatInput(mtr)),
+        mmCtrl = TextEditingController(text: DecimalUtils.formatInput(mm)),
+        qtyCtrl = TextEditingController(text: DecimalUtils.formatInput(qty)),
+        rateCtrl = TextEditingController(text: DecimalUtils.formatInput(rate));
 
-  double get qty => double.tryParse(qtyCtrl.text.trim()) ?? 0.0;
-  double get rate => double.tryParse(rateCtrl.text.trim()) ?? 0.0;
-  double get mtr => double.tryParse(mtrCtrl.text.trim()) ?? 0.0;
-  double get mm => double.tryParse(mmCtrl.text.trim()) ?? 0.0;
-  double get amount => qty * rate;
+  double get qty => DecimalUtils.parse4(qtyCtrl.text);
+  double get rate => DecimalUtils.parse4(rateCtrl.text);
+  double get mtr => DecimalUtils.parse4(mtrCtrl.text);
+  double get mm => DecimalUtils.parse4(mmCtrl.text);
+  double get amount => DecimalUtils.round4(qty * rate);
 
   void dispose() {
     productCtrl.dispose();
@@ -466,7 +467,7 @@ class _ScannedMaterialReviewDialogState
                                   ),
                                   const SizedBox(width: 10),
                                   Text(
-                                    '₹ ${row.amount.toStringAsFixed(0)}',
+                                    '₹ ${DecimalUtils.format(row.amount, minDecimals: 2)}',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
                                       color: AppTheme.successGreenDark,

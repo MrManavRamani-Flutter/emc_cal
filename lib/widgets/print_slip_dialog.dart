@@ -65,7 +65,7 @@ class PrintSlipDialog extends StatelessWidget {
   }
 
   static String generateTextReceipt(PrintSlipData d) {
-    final currencyFmt = NumberFormat('#,##,##0.00', 'en_IN');
+    final currencyFmt = NumberFormat('#,##,##0.00##', 'en_IN');
     final dateStr = DateFormat('dd-MM-yyyy hh:mm a').format(d.dateTime);
 
     return '''
@@ -101,7 +101,7 @@ Worker Sign / Thumb        Authorized Manager
   }
 
   static String generateHtmlReceipt(PrintSlipData d, [String lang = 'en']) {
-    final currencyFmt = NumberFormat('#,##,##0.00', 'en_IN');
+    final currencyFmt = NumberFormat('#,##,##0.00##', 'en_IN');
     final dateStr = DateFormat('dd-MM-yyyy hh:mm a').format(d.dateTime);
 
     return '''
@@ -263,7 +263,7 @@ Worker Sign / Thumb        Authorized Manager
     final textSecondary = isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569);
     final textMuted = isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B);
     final borderColor = isDark ? AppTheme.darkBorder : const Color(0xFFCBD5E1);
-    final currencyFmt = NumberFormat('#,##,##0.00', 'en_IN');
+    final currencyFmt = NumberFormat('#,##,##0.00##', 'en_IN');
     final dateStr = DateFormat('dd-MM-yyyy hh:mm a').format(data.dateTime);
 
     return Dialog(

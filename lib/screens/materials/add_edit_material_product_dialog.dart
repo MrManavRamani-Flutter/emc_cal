@@ -3,8 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
+import '../../core/utils/decimal_utils.dart';
 import '../../models/material_product.dart';
+import '../../models/supplier.dart';
+import '../../models/supplier_product.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/app_autocomplete_field.dart';
 import '../../widgets/app_snack_bar.dart';
 import '../../widgets/app_svg_icon.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
@@ -33,6 +37,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
   final _formKey = GlobalKey<FormState>();
 
   late TextEditingController _nameCtrl;
+  late TextEditingController _supplierCtrl;
   late TextEditingController _rateCtrl;
   late TextEditingController _mtrCtrl;
   late TextEditingController _mmCtrl;
@@ -54,14 +59,28 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
     _category = initCat;
     _unit = p?.unit ?? 'piece';
     _nameCtrl = TextEditingController(text: p?.name ?? '');
-    _rateCtrl = TextEditingController(text: p != null ? p.defaultRate.toStringAsFixed(2) : '');
-    _mtrCtrl = TextEditingController(text: p != null && p.defaultMtr > 0 ? p.defaultMtr.toStringAsFixed(2) : '');
-    _mmCtrl = TextEditingController(text: p != null && p.defaultMm > 0 ? p.defaultMm.toStringAsFixed(2) : '');
+    String initialSupplier = '';
+    if (p != null) {
+      final provider = context.read<ProductionProvider>();
+      final linked = provider.supplierProducts.where(
+        (sp) =>
+            (p.id != null && sp.productId == p.id) ||
+            sp.productName.trim().toLowerCase() == p.name.trim().toLowerCase(),
+      );
+      if (linked.isNotEmpty) {
+        initialSupplier = linked.first.supplierName;
+      }
+    }
+    _supplierCtrl = TextEditingController(text: initialSupplier);
+    _rateCtrl = TextEditingController(text: p != null ? DecimalUtils.formatInput(p.defaultRate) : '');
+    _mtrCtrl = TextEditingController(text: p != null ? DecimalUtils.formatInput(p.defaultMtr) : '');
+    _mmCtrl = TextEditingController(text: p != null ? DecimalUtils.formatInput(p.defaultMm) : '');
   }
 
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _supplierCtrl.dispose();
     _rateCtrl.dispose();
     _mtrCtrl.dispose();
     _mmCtrl.dispose();
@@ -72,9 +91,18 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
     if (!AppSnackBar.validateFormOrShowError(context, _formKey)) return;
 
     final provider = context.read<ProductionProvider>();
-    final rate = double.tryParse(_rateCtrl.text.trim()) ?? 0.0;
-    final mtr = double.tryParse(_mtrCtrl.text.trim()) ?? 0.0;
-    final mm = double.tryParse(_mmCtrl.text.trim()) ?? 0.0;
+    final supplierName = _supplierCtrl.text.trim();
+    if (supplierName.isEmpty) {
+      AppSnackBar.showWarning(
+        context,
+        message: 'Please select or enter a Supplier for this product.',
+      );
+      return;
+    }
+
+    final rate = DecimalUtils.parse4(_rateCtrl.text);
+    final mtr = DecimalUtils.parse4(_mtrCtrl.text);
+    final mm = DecimalUtils.parse4(_mmCtrl.text);
 
     final product = MaterialProduct(
       id: widget.initialProduct?.id,
@@ -92,6 +120,29 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
     } else {
       await provider.updateMaterialProduct(product);
     }
+
+    // Ensure Supplier exists and link this product in supplier_products so no product has no supplier
+    final hasSupplier = provider.suppliers.any(
+      (s) => s.name.trim().toLowerCase() == supplierName.toLowerCase(),
+    );
+    if (!hasSupplier) {
+      await provider.insertSupplier(Supplier(name: supplierName));
+    }
+    final savedProd = provider.materialProducts.where(
+      (p) => p.name.trim().toLowerCase() == product.name.trim().toLowerCase(),
+    ).firstOrNull;
+    await provider.upsertSupplierProduct(SupplierProduct(
+      supplierName: supplierName,
+      productId: savedProd?.id ?? product.id,
+      productName: product.name,
+      category: product.category,
+      rate: product.defaultRate,
+      mtr: product.defaultMtr,
+      mm: product.defaultMm,
+      unit: product.unit,
+      isActive: true,
+      rateUpdatedAt: DateTime.now(),
+    ));
 
     if (mounted) {
       if (widget.onSaved != null) {
@@ -413,6 +464,34 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                     prefixIcon: const Icon(Icons.style_rounded, size: 18),
                     isDense: true,
                   ),
+                ),
+                const SizedBox(height: 16),
+
+                // Supplier (Required)
+                Text(
+                  AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Supplier *', gu: 'સપ્લાયર *', hi: 'सप्लायर *'),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                ),
+                const SizedBox(height: 6),
+                AppAutocompleteField<String>(
+                  controller: _supplierCtrl,
+                  optionsBuilder: (query) {
+                    final all = context.read<ProductionProvider>().suppliers.map((s) => s.name).toList();
+                    final q = query.trim().toLowerCase();
+                    if (q.isEmpty) return all;
+                    return all.where((s) => s.toLowerCase().contains(q)).toList();
+                  },
+                  displayStringForOption: (s) => s,
+                  onSelected: (s) {
+                    _supplierCtrl.text = s;
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Select or enter Supplier name',
+                    hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
+                    prefixIcon: const Icon(Icons.storefront_rounded, size: 18),
+                    isDense: true,
+                  ),
+                  validator: (v) => v == null || v.trim().isEmpty ? 'Supplier is required for every product' : null,
                 ),
                 const SizedBox(height: 16),
 

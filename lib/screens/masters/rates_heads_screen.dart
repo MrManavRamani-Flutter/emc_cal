@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/utils/decimal_utils.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/widgets.dart';
 
@@ -34,7 +35,7 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
       return;
     }
 
-    final val = double.parse(text);
+    final val = DecimalUtils.parse4(text);
     final provider = context.read<ProductionProvider>();
     if (provider.settings.availableRates.contains(val)) {
       setState(() => _rateError = 'Rate already exists');
@@ -71,7 +72,7 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
     final confirm = await ConfirmDeleteDialog.show(
       context: context,
       title: 'Confirm Removal',
-      message: 'Are you sure you want to remove rate $currency${rate.toStringAsFixed(2)} from available options?',
+      message: 'Are you sure you want to remove rate $currency${DecimalUtils.format(rate, minDecimals: 2)} from available options?',
       confirmLabel: 'Remove',
     );
     if (confirm && mounted) {
@@ -144,7 +145,7 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
 
                       // List of rates
                       ...settings.availableRates.map((r) {
-                        final isSelected = (settings.defaultRate - r).abs() < 0.001;
+                        final isSelected = (settings.defaultRate - r).abs() < 0.00005;
                         return AppListCard(
                           margin: const EdgeInsets.only(bottom: 8),
                           isSelected: isSelected,
@@ -152,7 +153,7 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
                           dense: true,
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                           title: Text(
-                            r.toStringAsFixed(2),
+                            DecimalUtils.format(r, minDecimals: 2),
                             style: TextStyle(
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                               color: isSelected ? accent : primaryTextColor,

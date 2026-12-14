@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/app_theme.dart';
+import '../core/utils/decimal_utils.dart';
 import '../models/material_product.dart';
 
 class SearchableProductPicker extends StatefulWidget {
@@ -91,7 +92,7 @@ class _SearchableProductPickerState extends State<SearchableProductPicker> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         Text(
-                          'Default Rate: ₹ ${sel.defaultRate.toStringAsFixed(2)} / ${sel.unit}',
+                          'Default Rate: ₹ ${DecimalUtils.format(sel.defaultRate, minDecimals: 2)} / ${sel.unit}',
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -579,7 +580,7 @@ class _ProductSearchDialogState extends State<_ProductSearchDialog> {
                                             ),
                                           ),
                                           child: Text(
-                                            '₹ ${prod.defaultRate.toStringAsFixed(2)}',
+                                            '₹ ${DecimalUtils.format(prod.defaultRate, minDecimals: 2)}',
                                             style: const TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.bold,

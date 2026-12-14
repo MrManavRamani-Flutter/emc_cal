@@ -152,7 +152,7 @@ class _EmployeeKhataStatementDialogState extends State<EmployeeKhataStatementDia
     final company = provider.settings.companyName.trim().isNotEmpty
         ? provider.settings.companyName.trim()
         : 'OM MAVTAR GROUP';
-    final fmt = NumberFormat('#,##,##0.00', 'en_IN');
+    final fmt = NumberFormat('#,##,##0.00##', 'en_IN');
 
     String message;
     if (lang == 'gu') {

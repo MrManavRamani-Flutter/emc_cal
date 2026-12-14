@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
+import '../../core/utils/decimal_utils.dart';
 import '../../core/utils/safe_range_utils.dart';
 import '../../data/pdf_exporter.dart';
 import '../../models/expense_model.dart';
@@ -48,7 +49,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     final isEdit = existing != null;
     final titleController = TextEditingController(text: existing?.title ?? '');
     final amountController = TextEditingController(
-      text: existing != null ? existing.amount.toStringAsFixed(2) : '',
+      text: existing != null ? DecimalUtils.formatInput(existing.amount, blankIfZero: false) : '',
     );
     final notesController = TextEditingController(text: existing?.notes ?? '');
     final paidByController = TextEditingController(text: existing?.paidBy ?? '');
@@ -665,7 +666,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${currentFiltered.length} records selected  •  Total: ₹${NumberFormat("#,##,##0.00").format(totalAmount)}',
+                      '${currentFiltered.length} records selected  •  Total: ₹${NumberFormat("#,##,##0.00##").format(totalAmount)}',
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
@@ -1535,7 +1536,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                     Expanded(
                                       flex: 2,
                                       child: Text(
-                                        '₹${NumberFormat('#,##,##0.00').format(exp.amount)}',
+                                        '₹${NumberFormat('#,##,##0.00##').format(exp.amount)}',
                                         style: const TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.bold,
@@ -1599,7 +1600,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                'Showing ${pageItems.length} of $totalRecords records (Total: ₹${NumberFormat('#,##,##0.00').format(totalFilteredAmount)})',
+                                'Showing ${pageItems.length} of $totalRecords records (Total: ₹${NumberFormat('#,##,##0.00##').format(totalFilteredAmount)})',
                                 style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
                               ),
                               Row(
@@ -1742,7 +1743,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '₹${NumberFormat('#,##,##0.00').format(amount)}',
+                  '₹${NumberFormat('#,##,##0.00##').format(amount)}',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,

@@ -6,10 +6,12 @@ import '../core/app_theme.dart';
 import '../core/app_version.dart';
 import '../core/localization/app_strings.dart';
 import '../providers/production_provider.dart';
+import '../widgets/app_logo_image.dart';
 import 'masters/accounts_screen.dart';
 import 'masters/bank_accounts_screen.dart';
 import 'analytics/analytics_hub_screen.dart';
 import 'backup_restore/backup_restore_screen.dart';
+import 'demo/entry_demo_screen.dart';
 import 'production/calculation_details_screen.dart';
 import 'production/dashboard_screen.dart';
 import 'customers/customers_screen.dart';
@@ -189,10 +191,9 @@ class _MainLayoutState extends State<MainLayout> {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(8.5),
-                  child: Image.asset(
-                    'assets/images/om_logo.jpg',
+                  child: AppLogoImage(
+                    logoPath: provider.settings.appLogoPath,
                     fit: BoxFit.cover,
-                    filterQuality: FilterQuality.high,
                   ),
                 ),
               ),
@@ -734,6 +735,16 @@ class _MainLayoutState extends State<MainLayout> {
                     isDark: isDark,
                     onTap: () => provider.setActiveNavIndex(7),
                   ),
+                  _sidebarItem(
+                    context: context,
+                    index: 17,
+                    label: 'Entry Demo (Grid)',
+                    icon: (color) => Icon(Icons.grid_view_rounded, size: 20, color: color),
+                    currentIndex: provider.activeNavIndex,
+                    accentColor: accent,
+                    isDark: isDark,
+                    onTap: () => provider.setActiveNavIndex(17),
+                  ),
                 ],
               ],
             ),
@@ -1001,6 +1012,8 @@ class _MainLayoutState extends State<MainLayout> {
         return const BankAccountsScreen();
       case 16:
         return const FinancialSummaryScreen();
+      case 17:
+        return const EntryDemoScreen();
       default:
         return const DashboardScreen();
     }

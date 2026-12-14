@@ -1933,19 +1933,108 @@ class ProductionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _syncCatalogFromMaterialItem(MaterialItem item) async {
+    final suppName = item.supplierName.trim();
+    final prodName = item.productName.trim();
+    if (prodName.isEmpty) return;
+
+    final normCat = (item.category.trim().toLowerCase() == 'dhaga' ||
+            item.category.trim().toLowerCase() == 'daga')
+        ? 'Thread'
+        : (item.category.trim().isEmpty ? 'Sequence' : item.category.trim());
+    final unit = item.itemType.trim().isEmpty ? 'piece' : item.itemType.trim();
+
+    // 1. Ensure Supplier exists in Master if non-empty
+    if (suppName.isNotEmpty) {
+      final hasSupplier = _suppliers.any(
+        (s) => s.name.trim().toLowerCase() == suppName.toLowerCase(),
+      );
+      if (!hasSupplier) {
+        await _db.insertSupplier(Supplier(name: suppName));
+      }
+    }
+
+    // 2. Ensure Master Product exists (or add if new)
+    int? matchedProductId;
+    final existingProd = _materialProducts.where(
+      (p) => p.name.trim().toLowerCase() == prodName.toLowerCase(),
+    ).firstOrNull;
+    if (existingProd == null) {
+      final newId = await _db.insertMaterialProduct(MaterialProduct(
+        name: prodName.toUpperCase(),
+        category: normCat,
+        defaultRate: item.rate,
+        unit: unit,
+        defaultMtr: item.mtr,
+        defaultMm: item.mm,
+      ));
+      matchedProductId = newId;
+    } else {
+      matchedProductId = existingProd.id;
+    }
+
+    // 3. Auto-sync into Supplier Catalog so user doesn't have to enter twice
+    if (suppName.isNotEmpty) {
+      final existingSp = _supplierProducts.where(
+        (sp) =>
+            sp.supplierName.trim().toLowerCase() == suppName.toLowerCase() &&
+            sp.productName.trim().toLowerCase() == prodName.toLowerCase(),
+      ).firstOrNull;
+
+      final double? prevRate = (existingSp != null &&
+              item.rate > 0 &&
+              (existingSp.rate - item.rate).abs() > 0.00005)
+          ? existingSp.rate
+          : existingSp?.previousRate;
+
+      await _db.upsertSupplierProductByKey(SupplierProduct(
+        id: existingSp?.id,
+        supplierName: suppName,
+        productId: matchedProductId ?? existingSp?.productId,
+        productName: prodName.toUpperCase(),
+        category: normCat,
+        rate: item.rate > 0 ? item.rate : (existingSp?.rate ?? 0.0),
+        mtr: item.mtr > 0 ? item.mtr : (existingSp?.mtr ?? 0.0),
+        mm: item.mm > 0 ? item.mm : (existingSp?.mm ?? 0.0),
+        defaultQty: item.qty > 0 ? item.qty : (existingSp?.defaultQty ?? 0.0),
+        unit: unit,
+        notes: existingSp?.notes ?? item.notes,
+        isActive: true,
+        createdAt: existingSp?.createdAt ?? DateTime.now(),
+        rateUpdatedAt: DateTime.now(),
+        previousRate: prevRate,
+      ));
+    }
+  }
+
   Future<void> insertMaterialItem(MaterialItem item) async {
     await _db.insertMaterialItem(item);
+    await _syncCatalogFromMaterialItem(item);
+    _suppliers = await _db.getSuppliers();
+    _materialProducts = await _db.getMaterialProducts();
+    _supplierProducts = await _db.getSupplierProducts();
     await loadMaterials();
   }
 
   Future<void> insertMaterialItems(List<MaterialItem> items) async {
     if (items.isEmpty) return;
     await _db.insertMaterialItems(items);
+    for (final item in items) {
+      await _syncCatalogFromMaterialItem(item);
+      // Refresh local caches between items so duplicate products in same challan don't re-insert
+      _suppliers = await _db.getSuppliers();
+      _materialProducts = await _db.getMaterialProducts();
+      _supplierProducts = await _db.getSupplierProducts();
+    }
     await loadMaterials();
   }
 
   Future<void> updateMaterialItem(MaterialItem item) async {
     await _db.updateMaterialItem(item);
+    await _syncCatalogFromMaterialItem(item);
+    _suppliers = await _db.getSuppliers();
+    _materialProducts = await _db.getMaterialProducts();
+    _supplierProducts = await _db.getSupplierProducts();
     await loadMaterials();
   }
 
@@ -2000,6 +2089,26 @@ class ProductionProvider extends ChangeNotifier {
 
   Future<void> updateMaterialProduct(MaterialProduct product) async {
     await _db.updateMaterialProduct(product);
+    // Sync matching supplier catalog entries in one shot
+    final matchingSps = _supplierProducts.where((sp) =>
+        (product.id != null && sp.productId == product.id) ||
+        sp.productName.trim().toLowerCase() == product.name.trim().toLowerCase());
+    for (final sp in matchingSps) {
+      await _db.upsertSupplierProductByKey(sp.copyWith(
+        productId: product.id ?? sp.productId,
+        productName: product.name,
+        category: product.category,
+        unit: product.unit,
+        mtr: product.defaultMtr > 0 ? product.defaultMtr : sp.mtr,
+        mm: product.defaultMm > 0 ? product.defaultMm : sp.mm,
+        rate: product.defaultRate > 0 ? product.defaultRate : sp.rate,
+        previousRate: (product.defaultRate > 0 && (sp.rate - product.defaultRate).abs() > 0.00005)
+            ? sp.rate
+            : sp.previousRate,
+        rateUpdatedAt: DateTime.now(),
+      ));
+    }
+    _supplierProducts = await _db.getSupplierProducts();
     await loadMaterialProducts();
   }
 

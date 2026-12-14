@@ -561,21 +561,21 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(AppStrings.t(lang, en: 'Total Invoiced', gu: 'કુલ બિલ રકમ', hi: 'कुल बिल राशि'), style: const TextStyle(fontSize: 10, color: Colors.grey)),
-                                Text('₹${NumberFormat('#,##,##0.00').format(totalAmt)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                Text('₹${NumberFormat('#,##,##0.00##').format(totalAmt)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                               ],
                             ),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 Text(AppStrings.t(lang, en: 'Received Now', gu: 'જમા રકમ', hi: 'प्राप्त राशि'), style: const TextStyle(fontSize: 10, color: Color(0xFF10B981))),
-                                Text('₹${NumberFormat('#,##,##0.00').format(paidAmt)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
+                                Text('₹${NumberFormat('#,##,##0.00##').format(paidAmt)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
                               ],
                             ),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 Text(AppStrings.t(lang, en: 'Remaining Due', gu: 'બાકી રકમ', hi: 'बकाया राशि'), style: TextStyle(fontSize: 10, color: dueAmt > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
-                                Text('₹${NumberFormat('#,##,##0.00').format(dueAmt)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: dueAmt > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
+                                Text('₹${NumberFormat('#,##,##0.00##').format(dueAmt)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: dueAmt > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
                               ],
                             ),
                           ],
@@ -928,21 +928,21 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(AppStrings.t(lang, en: 'Total Invoiced', gu: 'કુલ બિલ રકમ', hi: 'कुल बिल राशि'), style: const TextStyle(fontSize: 10, color: Colors.grey)),
-                                Text('₹${NumberFormat('#,##,##0.00').format(totalAmt)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                Text('₹${NumberFormat('#,##,##0.00##').format(totalAmt)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                               ],
                             ),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 Text(AppStrings.t(lang, en: 'Received', gu: 'જમા રકમ', hi: 'प्राप्त राशि'), style: const TextStyle(fontSize: 10, color: Color(0xFF10B981))),
-                                Text('₹${NumberFormat('#,##,##0.00').format(currentPaid)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
+                                Text('₹${NumberFormat('#,##,##0.00##').format(currentPaid)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
                               ],
                             ),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 Text(AppStrings.t(lang, en: 'Pending Due', gu: 'બાકી રકમ', hi: 'बकाया राशि'), style: TextStyle(fontSize: 10, color: currentDue > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
-                                Text('₹${NumberFormat('#,##,##0.00').format(currentDue)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: currentDue > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
+                                Text('₹${NumberFormat('#,##,##0.00##').format(currentDue)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: currentDue > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
                               ],
                             ),
                           ],
@@ -1105,21 +1105,21 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(AppStrings.t(lang, en: 'Total Bill', gu: 'કુલ બિલ', hi: 'कुल बिल'), style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
-                            Text('₹${NumberFormat('#,##,##0.00').format(bill.totalAmount)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                            Text('₹${NumberFormat('#,##,##0.00##').format(bill.totalAmount)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
                           ],
                         ),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text(AppStrings.t(lang, en: 'Received', gu: 'જમા રકમ', hi: 'प्राप्त'), style: const TextStyle(fontSize: 11, color: Color(0xFF10B981))),
-                            Text('₹${NumberFormat('#,##,##0.00').format(bill.paidAmount)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
+                            Text('₹${NumberFormat('#,##,##0.00##').format(bill.paidAmount)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
                           ],
                         ),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(AppStrings.t(lang, en: 'Remaining Due', gu: 'બાકી રકમ', hi: 'बकाया राशि'), style: TextStyle(fontSize: 11, color: remaining > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
-                            Text('₹${NumberFormat('#,##,##0.00').format(remaining)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: remaining > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
+                            Text('₹${NumberFormat('#,##,##0.00##').format(remaining)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: remaining > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
                           ],
                         ),
                       ],
@@ -1521,14 +1521,14 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           Text('#${b.billNo}', style: const TextStyle(fontFamily: 'monospace', fontSize: 12, color: Color(0xFF0284C7))),
                         ],
                       ),
-                      subtitle: Text('Date: ${DateFormat('dd-MM-yyyy').format(b.date)} • Total: ₹${NumberFormat('#,##,##0.00').format(b.totalAmount)}'),
+                      subtitle: Text('Date: ${DateFormat('dd-MM-yyyy').format(b.date)} • Total: ₹${NumberFormat('#,##,##0.00##').format(b.totalAmount)}'),
                       trailing: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           const Text('Remaining Due', style: TextStyle(fontSize: 10, color: Color(0xFFEF4444))),
                           Text(
-                            '₹${NumberFormat('#,##,##0.00').format(b.remainingAmount)}',
+                            '₹${NumberFormat('#,##,##0.00##').format(b.remainingAmount)}',
                             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFEF4444)),
                           ),
                         ],
@@ -1776,7 +1776,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       final isWide = constraints.maxWidth > 900;
                       final kpi1 = _buildKpiCard(
                         title: AppStrings.t(lang, en: 'Total Billed (Revenue)', gu: 'કુલ બિલ રકમ (આવક)', hi: 'कुल बिल राशि (आय)'),
-                        value: '₹${NumberFormat('#,##,##0.00').format(totalBilled)}',
+                        value: '₹${NumberFormat('#,##,##0.00##').format(totalBilled)}',
                         icon: Icons.receipt_long_rounded,
                         color: const Color(0xFF3B82F6),
                         bgColor: isDark ? const Color(0xFF1E3A8A).withValues(alpha: 0.3) : const Color(0xFFEFF6FF),
@@ -1784,7 +1784,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       );
                       final kpi2 = _buildKpiCard(
                         title: AppStrings.t(lang, en: 'Total Received / Paid', gu: 'કુલ જમા મળેલ રકમ', hi: 'कुल प्राप्त भुगतान'),
-                        value: '₹${NumberFormat('#,##,##0.00').format(totalReceived)}',
+                        value: '₹${NumberFormat('#,##,##0.00##').format(totalReceived)}',
                         icon: Icons.check_circle_rounded,
                         color: const Color(0xFF10B981),
                         bgColor: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.3) : const Color(0xFFECFDF5),
@@ -1792,7 +1792,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       );
                       final kpi3 = _buildKpiCard(
                         title: AppStrings.t(lang, en: 'Total Remaining Due', gu: 'કુલ બાકી ઉઘરાણી', hi: 'कुल बकाया बाकी'),
-                        value: '₹${NumberFormat('#,##,##0.00').format(totalDue)}',
+                        value: '₹${NumberFormat('#,##,##0.00##').format(totalDue)}',
                         icon: Icons.pending_actions_rounded,
                         color: const Color(0xFFEF4444),
                         bgColor: isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.3) : const Color(0xFFFEF2F2),
@@ -2018,21 +2018,21 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('Total Invoiced', style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
-                          Text('₹${NumberFormat('#,##,##0.00').format(totalBilled)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                          Text('₹${NumberFormat('#,##,##0.00##').format(totalBilled)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                         ],
                       ),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
                           const Text('Received', style: TextStyle(fontSize: 11, color: Color(0xFF10B981))),
-                          Text('₹${NumberFormat('#,##,##0.00').format(totalPaid)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
+                          Text('₹${NumberFormat('#,##,##0.00##').format(totalPaid)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
                         ],
                       ),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text('Pending Due', style: TextStyle(fontSize: 11, color: pendingDue > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
-                          Text('₹${NumberFormat('#,##,##0.00').format(pendingDue)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: pendingDue > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
+                          Text('₹${NumberFormat('#,##,##0.00##').format(pendingDue)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: pendingDue > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
                         ],
                       ),
                     ],
@@ -2330,21 +2330,21 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       Expanded(
                         flex: 2,
                         child: Text(
-                          '₹${NumberFormat('#,##,##0.00').format(bill.totalAmount)}',
+                          '₹${NumberFormat('#,##,##0.00##').format(bill.totalAmount)}',
                           style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
                         ),
                       ),
                       Expanded(
                         flex: 2,
                         child: Text(
-                          '₹${NumberFormat('#,##,##0.00').format(bill.paidAmount)}',
+                          '₹${NumberFormat('#,##,##0.00##').format(bill.paidAmount)}',
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
                         ),
                       ),
                       Expanded(
                         flex: 2,
                         child: Text(
-                          '₹${NumberFormat('#,##,##0.00').format(bill.remainingAmount)}',
+                          '₹${NumberFormat('#,##,##0.00##').format(bill.remainingAmount)}',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
@@ -2405,7 +2405,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Showing ${pageItems.length} of $totalRecords bills (Total: ₹${NumberFormat('#,##,##0.00').format(totalFilteredAmt)} • Due: ₹${NumberFormat('#,##,##0.00').format(totalFilteredDue)})',
+                  'Showing ${pageItems.length} of $totalRecords bills (Total: ₹${NumberFormat('#,##,##0.00##').format(totalFilteredAmt)} • Due: ₹${NumberFormat('#,##,##0.00##').format(totalFilteredDue)})',
                   style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
                 ),
                 Row(
@@ -2523,7 +2523,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     Expanded(
                       flex: 3,
                       child: Text(
-                        '₹${NumberFormat('#,##,##0.00').format(p.amount)}',
+                        '₹${NumberFormat('#,##,##0.00##').format(p.amount)}',
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
                       ),
                     ),
@@ -2549,7 +2549,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                                     Text('Delete Payment Receipt?'),
                                   ],
                                 ),
-                                content: Text('Are you sure you want to delete payment receipt of ₹${NumberFormat('#,##,##0.00').format(p.amount)} from ${bill?.customerName ?? 'customer'}?\n\nThis payment will be safely reversed from the bill and the pending due amount will increase accordingly.'),
+                                content: Text('Are you sure you want to delete payment receipt of ₹${NumberFormat('#,##,##0.00##').format(p.amount)} from ${bill?.customerName ?? 'customer'}?\n\nThis payment will be safely reversed from the bill and the pending due amount will increase accordingly.'),
                                 actions: [
                                   TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
                                   ElevatedButton(
@@ -2586,7 +2586,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text('Total Payments Recorded: ${payments.length}', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
-                Text('Total Collected: ₹${NumberFormat('#,##,##0.00').format(totalCollected)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
+                Text('Total Collected: ₹${NumberFormat('#,##,##0.00##').format(totalCollected)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
               ],
             ),
           ),

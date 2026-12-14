@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
+import '../../core/utils/decimal_utils.dart';
 import '../../models/material_item.dart';
 import '../../models/material_product.dart';
 import '../../models/supplier.dart';
@@ -53,10 +54,10 @@ class ChallanItemDraft {
                 (rate == null || rate <= 0 || rate < 5.0)) {
     productNameCtrl = TextEditingController(text: productName ?? '');
     itemTypeCtrl = TextEditingController(text: itemType ?? 'piece');
-    mtrCtrl = TextEditingController(text: (mtr != null && mtr > 0) ? mtr.toStringAsFixed(2) : '');
-    mmCtrl = TextEditingController(text: (mm != null && mm > 0) ? mm.toStringAsFixed(2) : '');
-    qtyCtrl = TextEditingController(text: (qty != null && qty > 0) ? qty.toStringAsFixed(2) : '');
-    rateCtrl = TextEditingController(text: (rate != null && rate > 0) ? rate.toStringAsFixed(2) : '');
+    mtrCtrl = TextEditingController(text: (mtr != null && mtr > 0) ? DecimalUtils.formatInput(mtr) : '');
+    mmCtrl = TextEditingController(text: (mm != null && mm > 0) ? DecimalUtils.formatInput(mm) : '');
+    qtyCtrl = TextEditingController(text: (qty != null && qty > 0) ? DecimalUtils.formatInput(qty) : '');
+    rateCtrl = TextEditingController(text: (rate != null && rate > 0) ? DecimalUtils.formatInput(rate) : '');
 
     qtyCtrl.addListener(_notify);
     rateCtrl.addListener(_notify);
@@ -67,13 +68,13 @@ class ChallanItemDraft {
     if (onUpdate != null) onUpdate!();
   }
 
-  double get qty => double.tryParse(qtyCtrl.text.trim()) ?? 0.0;
-  double get rate => double.tryParse(rateCtrl.text.trim()) ?? 0.0;
-  double get mtr => double.tryParse(mtrCtrl.text.trim()) ?? 0.0;
-  double get mm => double.tryParse(mmCtrl.text.trim()) ?? 0.0;
+  double get qty => DecimalUtils.parse4(qtyCtrl.text);
+  double get rate => DecimalUtils.parse4(rateCtrl.text);
+  double get mtr => DecimalUtils.parse4(mtrCtrl.text);
+  double get mm => DecimalUtils.parse4(mmCtrl.text);
   double get effectiveUnitRate =>
-      (isPerMeterRate && category == 'Sequence' && mtr > 0) ? (rate * mtr) : rate;
-  double get amount => qty * effectiveUnitRate;
+      (isPerMeterRate && category == 'Sequence' && mtr > 0) ? DecimalUtils.round4(rate * mtr) : rate;
+  double get amount => DecimalUtils.round4(qty * effectiveUnitRate);
 
   void dispose() {
     qtyCtrl.removeListener(_notify);
@@ -117,8 +118,8 @@ class AddEditMaterialDialog extends StatefulWidget {
 class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
   final _formKey = GlobalKey<FormState>();
 
-  static final NumberFormat currencyFormatter = NumberFormat('#,##,##0.00');
-  static final NumberFormat qtyFormatter = NumberFormat('#,##,##0.##');
+  static final NumberFormat currencyFormatter = NumberFormat('#,##,##0.00##');
+  static final NumberFormat qtyFormatter = NumberFormat('#,##,##0.####');
 
   late TextEditingController _challanNoCtrl;
   late TextEditingController _supplierNameCtrl;
@@ -213,22 +214,22 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
     draft.productNameCtrl.text = sp.productName.toUpperCase();
     draft.itemTypeCtrl.text = sp.unit;
     if (sp.rate > 0) {
-      draft.rateCtrl.text = sp.rate.toStringAsFixed(2);
+      draft.rateCtrl.text = DecimalUtils.formatInput(sp.rate);
     } else {
       draft.rateCtrl.clear();
     }
     if (sp.mtr > 0) {
-      draft.mtrCtrl.text = sp.mtr.toStringAsFixed(2);
+      draft.mtrCtrl.text = DecimalUtils.formatInput(sp.mtr);
     } else {
       draft.mtrCtrl.clear();
     }
     if (sp.mm > 0) {
-      draft.mmCtrl.text = sp.mm.toStringAsFixed(2);
+      draft.mmCtrl.text = DecimalUtils.formatInput(sp.mm);
     } else {
       draft.mmCtrl.clear();
     }
     if (sp.defaultQty > 0) {
-      draft.qtyCtrl.text = sp.defaultQty.toStringAsFixed(2);
+      draft.qtyCtrl.text = DecimalUtils.formatInput(sp.defaultQty);
     }
     draft.isPerMeterRate = sp.category == 'Sequence' && sp.rate > 0 && sp.rate < 5.0;
   }
@@ -1690,9 +1691,9 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                           return ActionChip(
                             avatar: Icon(Icons.add_circle_outline_rounded, size: 14, color: accent),
                             label: Text(
-                              '${sp.productName} (${sp.category}) • ₹${sp.rate.toStringAsFixed(2)}/${sp.unit}'
-                              '${sp.mm > 0 ? " • ${sp.mm.toStringAsFixed(1)}mm" : ""}'
-                              '${sp.mtr > 0 ? " • ${sp.mtr.toStringAsFixed(1)}m" : ""}',
+                              '${sp.productName} (${sp.category}) • ₹${DecimalUtils.format(sp.rate, minDecimals: 2)}/${sp.unit}'
+                              '${sp.mm > 0 ? " • ${DecimalUtils.format(sp.mm)}mm" : ""}'
+                              '${sp.mtr > 0 ? " • ${DecimalUtils.format(sp.mtr)}m" : ""}',
                               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                             ),
                             backgroundColor: AppTheme.cardBg(context),
@@ -1999,15 +2000,15 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                 item.productNameCtrl.text = prod.name.toUpperCase();
                                 item.itemTypeCtrl.text = prod.unit;
                                 if (prod.defaultRate > 0) {
-                                  item.rateCtrl.text = prod.defaultRate.toStringAsFixed(2);
+                                  item.rateCtrl.text = DecimalUtils.formatInput(prod.defaultRate);
                                 }
                                 if (prod.defaultMtr > 0) {
-                                  item.mtrCtrl.text = prod.defaultMtr.toStringAsFixed(2);
+                                  item.mtrCtrl.text = DecimalUtils.formatInput(prod.defaultMtr);
                                 } else {
                                   item.mtrCtrl.clear();
                                 }
                                 if (prod.defaultMm > 0) {
-                                  item.mmCtrl.text = prod.defaultMm.toStringAsFixed(2);
+                                  item.mmCtrl.text = DecimalUtils.formatInput(prod.defaultMm);
                                 } else {
                                   item.mmCtrl.clear();
                                 }
@@ -2373,7 +2374,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                   sp.supplierName.trim().toLowerCase();
                               return ChoiceChip(
                                 label: Text(
-                                  '${sp.supplierName} • ₹${sp.rate.toStringAsFixed(2)}/${sp.unit}',
+                                  '${sp.supplierName} • ₹${DecimalUtils.format(sp.rate, minDecimals: 2)}/${sp.unit}',
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,

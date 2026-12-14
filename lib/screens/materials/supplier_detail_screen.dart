@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/utils/decimal_utils.dart';
 import '../../data/pdf_exporter.dart';
 import '../../models/material_item.dart';
 import '../../models/supplier.dart';
@@ -31,8 +32,8 @@ class SupplierDetailScreen extends StatefulWidget {
 class _SupplierDetailScreenState extends State<SupplierDetailScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final NumberFormat _currFmt = NumberFormat('#,##,##0.00');
-  final NumberFormat _qtyFmt = NumberFormat('#,##,##0.###');
+  final NumberFormat _currFmt = NumberFormat('#,##,##0.00##');
+  final NumberFormat _qtyFmt = NumberFormat('#,##,##0.####');
 
   @override
   void initState() {
@@ -381,8 +382,8 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                     const SizedBox(height: 2),
                     Text(
                       'Rate: ₹${_currFmt.format(sp.rate)} / ${sp.unit}'
-                      '${sp.mtr > 0 ? "  •  Mtr: ${sp.mtr.toStringAsFixed(2)}" : ""}'
-                      '${sp.mm > 0 ? "  •  MM: ${sp.mm.toStringAsFixed(2)}" : ""}'
+                      '${sp.mtr > 0 ? "  •  Mtr: ${DecimalUtils.format(sp.mtr)}" : ""}'
+                      '${sp.mm > 0 ? "  •  MM: ${DecimalUtils.format(sp.mm)}" : ""}'
                       '${sp.defaultQty > 0 ? "  •  Def. Qty: ${_qtyFmt.format(sp.defaultQty)}" : ""}',
                       style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
                     ),
@@ -464,7 +465,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${item.productName}${item.mm > 0 ? " (${item.mm.toStringAsFixed(0)}mm)" : ""}',
+                      '${item.productName}${item.mm > 0 ? " (${DecimalUtils.format(item.mm)}mm)" : ""}',
                       style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 2),

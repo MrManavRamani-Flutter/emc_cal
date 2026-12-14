@@ -224,7 +224,7 @@ void main() {
     expect(find.text('Qty × Rate = Amount'), findsOneWidget);
     expect(find.text('CALCULATION DETAILS'), findsOneWidget);
     expect(find.textContaining('Total Purchase Bill Payable to Supplier'), findsOneWidget);
-    expect(find.text('150.0 × ₹87.40'), findsOneWidget);
+    expect(find.text('150 × ₹87.40'), findsOneWidget);
 
     // Click Back to Challan Register
     await tester.tap(find.byTooltip(AppStrings.get('back', provider.settings.appLanguage)));

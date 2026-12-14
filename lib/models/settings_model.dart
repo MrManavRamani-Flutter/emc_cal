@@ -28,6 +28,7 @@ class SettingsModel {
   final String pdfFooterNote;
   final String uiDensity; // 'comfortable' or 'compact'
   final int lowProductionStitchThreshold;
+  final String appLogoPath;
 
   static const List<String> defaultRoles = [
     'MACHINE OPERATOR',
@@ -90,6 +91,7 @@ class SettingsModel {
     this.pdfFooterNote = '',
     this.uiDensity = 'comfortable',
     this.lowProductionStitchThreshold = 300000,
+    this.appLogoPath = '',
   });
 
   SettingsModel copyWith({
@@ -119,6 +121,7 @@ class SettingsModel {
     String? pdfFooterNote,
     String? uiDensity,
     int? lowProductionStitchThreshold,
+    String? appLogoPath,
   }) {
     return SettingsModel(
       companyName: companyName ?? this.companyName,
@@ -151,6 +154,7 @@ class SettingsModel {
       pdfFooterNote: pdfFooterNote ?? this.pdfFooterNote,
       uiDensity: uiDensity ?? this.uiDensity,
       lowProductionStitchThreshold: lowProductionStitchThreshold ?? this.lowProductionStitchThreshold,
+      appLogoPath: appLogoPath ?? this.appLogoPath,
     );
   }
 
@@ -182,6 +186,7 @@ class SettingsModel {
       'pdf_footer_note': pdfFooterNote,
       'ui_density': uiDensity,
       'low_production_stitch_threshold': lowProductionStitchThreshold,
+      'app_logo_path': appLogoPath,
     };
   }
 
@@ -267,6 +272,7 @@ class SettingsModel {
       pdfFooterNote: map['pdf_footer_note'] as String? ?? '',
       uiDensity: map['ui_density'] as String? ?? 'comfortable',
       lowProductionStitchThreshold: (map['low_production_stitch_threshold'] as num?)?.toInt() ?? 300000,
+      appLogoPath: map['app_logo_path'] as String? ?? '',
     );
   }
 }

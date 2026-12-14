@@ -1,6 +1,7 @@
 import '../models/calculation_result.dart';
 import '../models/production_record.dart';
 import '../models/settings_model.dart';
+import 'utils/decimal_utils.dart';
 export '../models/calculation_result.dart';
 
 
@@ -43,26 +44,28 @@ class CalculationEngine {
     final safeDivider = stitchDivider <= 0 ? defaultStitchDivider : stitchDivider;
     final safeHeadDivisor = headMultiplier <= 0 ? 1.0 : headMultiplier;
     final effectiveHeads = heads / safeHeadDivisor;
+    final safeRate = DecimalUtils.round4(rate);
+    final safeMeter = DecimalUtils.round4(meter);
 
     if (calculationMethod == ProductionRecord.methodRateMeter) {
-      final finalAmount = rate * meter;
+      final finalAmount = DecimalUtils.round4(safeRate * safeMeter);
       return CalculationResult(
         totalStitch: totalStitch,
-        finalStitch: totalStitch > 0 ? totalStitch / safeDivider : 0.0,
-        rate: rate,
-        amount: rate,
+        finalStitch: totalStitch > 0 ? DecimalUtils.round4(totalStitch / safeDivider) : 0.0,
+        rate: safeRate,
+        amount: safeRate,
         heads: effectiveHeads.round(),
         finalAmount: finalAmount,
       );
     }
 
     if (calculationMethod == ProductionRecord.methodRatePieces) {
-      final finalAmount = rate * pieces;
+      final finalAmount = DecimalUtils.round4(safeRate * pieces);
       return CalculationResult(
         totalStitch: totalStitch,
-        finalStitch: totalStitch > 0 ? totalStitch / safeDivider : 0.0,
-        rate: rate,
-        amount: rate,
+        finalStitch: totalStitch > 0 ? DecimalUtils.round4(totalStitch / safeDivider) : 0.0,
+        rate: safeRate,
+        amount: safeRate,
         heads: effectiveHeads.round(),
         finalAmount: finalAmount,
       );
@@ -71,37 +74,34 @@ class CalculationEngine {
     if (formulaMode == SettingsModel.formulaImageHeadFirst) {
       final totalHeadStitches = totalStitch * effectiveHeads;
       final finalStitch = totalHeadStitches / safeDivider;
-      final finalAmount = finalStitch * rate;
-      final perHeadAmount = (totalStitch / safeDivider) * rate;
+      final finalAmount = DecimalUtils.round4(finalStitch * safeRate);
+      final perHeadAmount = DecimalUtils.round4((totalStitch / safeDivider) * safeRate);
       return CalculationResult(
         totalStitch: totalStitch,
-        finalStitch: totalStitch / safeDivider,
-        rate: rate,
+        finalStitch: DecimalUtils.round4(totalStitch / safeDivider),
+        rate: safeRate,
         amount: perHeadAmount,
         heads: effectiveHeads.round(),
         finalAmount: finalAmount,
       );
     }
 
-    final finalStitch = calculateFinalStitch(totalStitch, stitchDivider: safeDivider);
-    final amount = calculateAmount(finalStitch, rate);
-    final finalAmount = amount * effectiveHeads;
+    final finalStitch = DecimalUtils.round4(calculateFinalStitch(totalStitch, stitchDivider: safeDivider));
+    final amount = DecimalUtils.round4(calculateAmount(finalStitch, safeRate));
+    final finalAmount = DecimalUtils.round4(amount * effectiveHeads);
 
     return CalculationResult(
       totalStitch: totalStitch,
       finalStitch: finalStitch,
-      rate: rate,
+      rate: safeRate,
       amount: amount,
       heads: effectiveHeads.round(),
       finalAmount: finalAmount,
     );
   }
 
-  /// Formats rate preserving up to 3 decimal places (e.g. 0.125 or 1.25)
+  /// Formats rate preserving up to 4 decimal places (e.g. 0.1234, 0.125, or 1.25)
   static String formatRate(double rate) {
-    if ((rate * 100).truncateToDouble() != rate * 100) {
-      return rate.toStringAsFixed(3);
-    }
-    return rate.toStringAsFixed(2);
+    return DecimalUtils.format(rate, minDecimals: 2, maxDecimals: 4);
   }
 }

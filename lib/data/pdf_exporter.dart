@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import '../core/utils/decimal_utils.dart';
 import '../models/challan_summary.dart';
 import '../models/material_item.dart';
 import '../models/expense_model.dart';
@@ -351,7 +352,7 @@ class PdfExporter {
                       ),
                       if (paidAmount > 0 || remainingAmount > 0)
                         pw.Text(
-                          'Paid: Rs. ${NumberFormat("#,##,##0.00").format(paidAmount)}   |   Balance Due: Rs. ${NumberFormat("#,##,##0.00").format(remainingAmount)}',
+                          'Paid: Rs. ${NumberFormat("#,##,##0.00##").format(paidAmount)}   |   Balance Due: Rs. ${NumberFormat("#,##,##0.00##").format(remainingAmount)}',
                           style: pw.TextStyle(font: fontBold, fontSize: 8.5, fontWeight: pw.FontWeight.bold),
                         )
                       else if (challan.isPaid)
@@ -513,9 +514,9 @@ class PdfExporter {
     // Data Rows
     for (int i = 0; i < items.length; i++) {
       final item = items[i];
-      final qtyStr = item.qty.toStringAsFixed(3);
-      final rateStr = item.rate.toStringAsFixed(2);
-      final amtStr = NumberFormat('#,##,##0.00').format(item.amount);
+      final qtyStr = DecimalUtils.format(item.qty);
+      final rateStr = DecimalUtils.format(item.rate, minDecimals: 2);
+      final amtStr = NumberFormat('#,##,##0.00##').format(item.amount);
 
       if (hasMtrOrMm) {
         rows.add(
@@ -524,8 +525,8 @@ class PdfExporter {
               _cell('${i + 1}', font: fontRegular, align: pw.TextAlign.center),
               _cell(item.productName.toUpperCase(), font: fontBold, align: pw.TextAlign.left),
               _cell(item.itemType, font: fontRegular, align: pw.TextAlign.center),
-              _cell(item.mtr > 0 ? item.mtr.toStringAsFixed(2) : '—', font: fontRegular, align: pw.TextAlign.right),
-              _cell(item.mm > 0 ? item.mm.toStringAsFixed(2) : '—', font: fontRegular, align: pw.TextAlign.right),
+              _cell(item.mtr > 0 ? DecimalUtils.format(item.mtr) : '—', font: fontRegular, align: pw.TextAlign.right),
+              _cell(item.mm > 0 ? DecimalUtils.format(item.mm) : '—', font: fontRegular, align: pw.TextAlign.right),
               _cell(qtyStr, font: fontRegular, align: pw.TextAlign.right),
               _cell(rateStr, font: fontRegular, align: pw.TextAlign.right),
               _cell(amtStr, font: fontRegular, align: pw.TextAlign.right),
@@ -567,8 +568,8 @@ class PdfExporter {
     }
 
     // Totals Row
-    final totalQtyStr = totalQty.toStringAsFixed(3);
-    final totalAmtStr = NumberFormat('#,##,##0.00').format(totalAmount);
+    final totalQtyStr = DecimalUtils.format(totalQty);
+    final totalAmtStr = NumberFormat('#,##,##0.00##').format(totalAmount);
 
     if (hasMtrOrMm) {
       rows.add(
@@ -702,7 +703,7 @@ class PdfExporter {
       });
     }
 
-    final amountFormatter = NumberFormat('#,##,##0.00');
+    final amountFormatter = NumberFormat('#,##,##0.00##');
     final dateFormatter = DateFormat('dd/MM/yyyy');
 
     const columnWidths = <int, pw.TableColumnWidth>{
@@ -805,9 +806,9 @@ class PdfExporter {
               ledgerCell(''),
               ledgerCell(dateFormatter.format(item.date), align: pw.TextAlign.center),
               ledgerCell(item.challanNo.trim().isEmpty ? '—' : item.challanNo.trim(), align: pw.TextAlign.center),
-              ledgerCell(item.qty.toStringAsFixed(3), align: pw.TextAlign.right),
-              ledgerCell(item.rate.toStringAsFixed(2), align: pw.TextAlign.right),
-              ledgerCell(item.amount.toStringAsFixed(2), align: pw.TextAlign.right, padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 3.5)),
+              ledgerCell(DecimalUtils.format(item.qty), align: pw.TextAlign.right),
+              ledgerCell(DecimalUtils.format(item.rate, minDecimals: 2), align: pw.TextAlign.right),
+              ledgerCell(DecimalUtils.format(item.amount, minDecimals: 2), align: pw.TextAlign.right, padding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 3.5)),
             ],
           ),
         );
@@ -827,7 +828,7 @@ class PdfExporter {
             ledgerCell(''),
             ledgerCell('Product Total', cellFont: fontBold, fontSize: 8.5, align: pw.TextAlign.right),
             ledgerCell(
-              groupQty.toStringAsFixed(3),
+              DecimalUtils.format(groupQty),
               cellFont: fontBold,
               fontSize: 8.5,
               align: pw.TextAlign.right,
@@ -840,7 +841,7 @@ class PdfExporter {
             ),
             ledgerCell(''),
             ledgerCell(
-              groupAmount.toStringAsFixed(2),
+              DecimalUtils.format(groupAmount, minDecimals: 2),
               cellFont: fontBold,
               fontSize: 8.5,
               align: pw.TextAlign.right,
@@ -1048,7 +1049,7 @@ class PdfExporter {
                         padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                       ),
                       ledgerCell(
-                        totalQty.toStringAsFixed(3),
+                        DecimalUtils.format(totalQty),
                         cellFont: fontBold,
                         fontSize: 9.5,
                         align: pw.TextAlign.right,
@@ -1471,7 +1472,7 @@ class PdfExporter {
                         pw.Text('Total Filtered Expenses', style: const pw.TextStyle(fontSize: 8, color: PdfColors.red800)),
                         pw.SizedBox(height: 3),
                         pw.Text(
-                          'Rs. ${NumberFormat("#,##,##0.00").format(totalAmount)}',
+                          'Rs. ${NumberFormat("#,##,##0.00##").format(totalAmount)}',
                           style: pw.TextStyle(font: fontBold, fontSize: 11, color: PdfColors.red900),
                         ),
                       ],
@@ -1577,7 +1578,7 @@ class PdfExporter {
                     (idx + 1).toString(),
                     cat.replaceAll('_', ' '),
                     items.length.toString(),
-                    'Rs. ${NumberFormat("#,##,##0.00").format(catSum)}',
+                    'Rs. ${NumberFormat("#,##,##0.00##").format(catSum)}',
                     '$pct %',
                   ];
                 }),
@@ -1626,7 +1627,7 @@ class PdfExporter {
                               style: pw.TextStyle(font: fontBold, fontSize: 8.5, color: PdfColors.white),
                             ),
                             pw.Text(
-                              '${catItems.length} Records  |  Subtotal: Rs. ${NumberFormat("#,##,##0.00").format(catSum)}',
+                              '${catItems.length} Records  |  Subtotal: Rs. ${NumberFormat("#,##,##0.00##").format(catSum)}',
                               style: pw.TextStyle(font: fontBold, fontSize: 8, color: PdfColors.amber200),
                             ),
                           ],
@@ -1642,7 +1643,7 @@ class PdfExporter {
                             e.title,
                             e.paymentMode,
                             e.notes.isNotEmpty ? e.notes : (e.paidBy.isNotEmpty ? 'To: ${e.paidBy}' : '-'),
-                            NumberFormat('#,##,##0.00').format(e.amount),
+                            NumberFormat('#,##,##0.00##').format(e.amount),
                           ];
                         }),
                         border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
@@ -1696,7 +1697,7 @@ class PdfExporter {
                     e.category.replaceAll('_', ' '),
                     e.paymentMode,
                     e.notes.isNotEmpty ? e.notes : (e.paidBy.isNotEmpty ? 'To: ${e.paidBy}' : '-'),
-                    NumberFormat('#,##,##0.00').format(e.amount),
+                    NumberFormat('#,##,##0.00##').format(e.amount),
                   ];
                 }),
                 border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
@@ -1747,7 +1748,7 @@ class PdfExporter {
                         style: pw.TextStyle(font: fontBold, fontSize: 9.5, color: PdfColors.blueGrey900),
                       ),
                       pw.Text(
-                        'Rs. ${NumberFormat("#,##,##0.00").format(totalAmount)}',
+                        'Rs. ${NumberFormat("#,##,##0.00##").format(totalAmount)}',
                         style: pw.TextStyle(font: fontBold, fontSize: 12, color: PdfColors.red900),
                       ),
                     ],
@@ -1921,7 +1922,7 @@ class PdfExporter {
 
     final sortedDepts = keysByDept.keys.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
-    final fmtAmt = NumberFormat('#,##,##0.00');
+    final fmtAmt = NumberFormat('#,##,##0.00##');
     final fmtNum = NumberFormat('#,##,##0');
 
     String joinVals(List<ProductionRecord> list, String Function(ProductionRecord) pick) =>
@@ -2244,7 +2245,7 @@ class PdfExporter {
                         final p = list.fold<int>(0, (s, r) => s + r.pieces);
                         final items = list.map((r) => r.itemType.trim()).where((e) => e.isNotEmpty).toSet().join(', ');
                         if (m <= 0 && p <= 0 && items.isEmpty) return '';
-                        final mPart = m > 0 ? '${m == m.roundToDouble() ? m.toStringAsFixed(0) : m.toStringAsFixed(2)}m' : '-';
+                        final mPart = m > 0 ? '${DecimalUtils.format(m)}m' : '-';
                         final pPart = p > 0 ? '${p}p' : '-';
                         final base = (m > 0 || p > 0) ? '$mPart/$pPart' : '';
                         if (items.isNotEmpty) {
@@ -2392,7 +2393,7 @@ class PdfExporter {
   }) async {
     final pdf = pw.Document();
     final comp = (companyName.trim().isNotEmpty) ? companyName.trim() : 'OM MAVTAR GROUP';
-    final fmtAmt = NumberFormat('#,##,##0.00');
+    final fmtAmt = NumberFormat('#,##,##0.00##');
     final fmtNum = NumberFormat('#,##,##0');
 
     final totalIncome = avoidDoubleCountIncome && productionIncome > 0 && customerBilled > 0

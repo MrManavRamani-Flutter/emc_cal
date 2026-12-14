@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:excel/excel.dart';
 import 'package:intl/intl.dart';
+import '../core/utils/decimal_utils.dart';
 import '../models/material_item.dart';
 import '../models/production_record.dart';
 
@@ -134,17 +135,17 @@ class ExcelExporter {
         if (incEmbTime) rowCells.add(TextCellValue(r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime));
         if (incNote) rowCells.add(TextCellValue(r.notes));
         rowCells.add(TextCellValue(r.isRateMeterMethod ? 'Rate x Meter' : (r.isRatePiecesMethod ? 'Rate x Pieces' : 'Stitch')));
-        rowCells.add(TextCellValue(r.meter > 0 ? (r.meter == r.meter.roundToDouble() ? r.meter.toStringAsFixed(0) : r.meter.toStringAsFixed(2)) : '-'));
+        rowCells.add(TextCellValue(r.meter > 0 ? DecimalUtils.format(r.meter) : '-'));
         rowCells.add(TextCellValue(
           r.pieces > 0
               ? (r.itemType.isNotEmpty ? '${r.pieces} (${r.itemType})' : '${r.pieces}')
               : (r.itemType.isNotEmpty ? r.itemType : '-'),
         ));
-        if (incFinalStitch) rowCells.add(DoubleCellValue(double.parse(r.finalStitch.toStringAsFixed(2))));
+        if (incFinalStitch) rowCells.add(DoubleCellValue(double.parse(r.finalStitch.toStringAsFixed(4))));
         if (incHeads) rowCells.add(IntCellValue(r.heads));
-        if (incRate) rowCells.add(DoubleCellValue(double.parse(r.rate.toStringAsFixed(2))));
-        if (incAmount) rowCells.add(DoubleCellValue(double.parse(r.amount.toStringAsFixed(2))));
-        if (incFinalAmount) rowCells.add(DoubleCellValue(double.parse(r.finalAmount.toStringAsFixed(2))));
+        if (incRate) rowCells.add(DoubleCellValue(double.parse(r.rate.toStringAsFixed(4))));
+        if (incAmount) rowCells.add(DoubleCellValue(double.parse(r.amount.toStringAsFixed(4))));
+        if (incFinalAmount) rowCells.add(DoubleCellValue(double.parse(r.finalAmount.toStringAsFixed(4))));
 
         sheet.appendRow(rowCells);
         if (incTotalStitch && stitchColIndex >= 0 && !r.isCustomCalcMethod && r.totalStitch < lowStitchThreshold) {
@@ -154,7 +155,7 @@ class ExcelExporter {
 
       sheet.appendRow([
         TextCellValue('$dept Subtotal:'),
-        TextCellValue('${deptList.length} Records | Stitch: $deptStitch | Amount: $currencySymbol${deptFinalAmt.toStringAsFixed(2)}'),
+        TextCellValue('${deptList.length} Records | Stitch: $deptStitch | Amount: $currencySymbol${deptFinalAmt.toStringAsFixed(4)}'),
       ]);
       sheet.appendRow([]);
     }
@@ -182,8 +183,8 @@ class ExcelExporter {
     if (incFinalStitch) totalRowCells.add(TextCellValue(''));
     if (incHeads) totalRowCells.add(TextCellValue(''));
     if (incRate) totalRowCells.add(TextCellValue(''));
-    if (incAmount) totalRowCells.add(DoubleCellValue(double.parse(grandTotalAmount.toStringAsFixed(2))));
-    if (incFinalAmount) totalRowCells.add(DoubleCellValue(double.parse(grandFinalAmount.toStringAsFixed(2))));
+    if (incAmount) totalRowCells.add(DoubleCellValue(double.parse(grandTotalAmount.toStringAsFixed(4))));
+    if (incFinalAmount) totalRowCells.add(DoubleCellValue(double.parse(grandFinalAmount.toStringAsFixed(4))));
 
     sheet.appendRow(totalRowCells);
 
@@ -246,9 +247,9 @@ class ExcelExporter {
 
     // Summary Metric Row
     final summaryText = 'Challans: $uniqueChallans | Total Items: ${items.length} | '
-        'Total Purchases: $currencySymbol ${totalAmount.toStringAsFixed(2)} | '
-        'Paid to Supplier: $currencySymbol ${paidAmount.toStringAsFixed(2)} | '
-        'Payable Due to Supplier: $currencySymbol ${pendingAmount.toStringAsFixed(2)}';
+        'Total Purchases: $currencySymbol ${totalAmount.toStringAsFixed(4)} | '
+        'Paid to Supplier: $currencySymbol ${paidAmount.toStringAsFixed(4)} | '
+        'Payable Due to Supplier: $currencySymbol ${pendingAmount.toStringAsFixed(4)}';
     sheet.appendRow([TextCellValue(summaryText)]);
     sheet.appendRow([]); // Blank row
 
@@ -282,9 +283,9 @@ class ExcelExporter {
         TextCellValue(item.itemType),
         DoubleCellValue(item.mm),
         DoubleCellValue(item.mtr),
-        DoubleCellValue(double.parse(item.qty.toStringAsFixed(2))),
-        DoubleCellValue(double.parse(item.rate.toStringAsFixed(2))),
-        DoubleCellValue(double.parse(item.amount.toStringAsFixed(2))),
+        DoubleCellValue(double.parse(item.qty.toStringAsFixed(4))),
+        DoubleCellValue(double.parse(item.rate.toStringAsFixed(4))),
+        DoubleCellValue(double.parse(item.amount.toStringAsFixed(4))),
         TextCellValue(item.isPaid ? 'PAID TO SUPPLIER' : 'PAYABLE / DUE'),
         TextCellValue(item.formattedPaymentDate ?? '—'),
         TextCellValue(item.notes),
@@ -304,10 +305,10 @@ class ExcelExporter {
       TextCellValue(''),
       TextCellValue(''),
       TextCellValue(''),
-      DoubleCellValue(double.parse(totalQty.toStringAsFixed(2))),
+      DoubleCellValue(double.parse(totalQty.toStringAsFixed(4))),
       TextCellValue(''),
-      DoubleCellValue(double.parse(totalAmount.toStringAsFixed(2))),
-      TextCellValue('Paid: $currencySymbol ${paidAmount.toStringAsFixed(2)} | Pending: $currencySymbol ${pendingAmount.toStringAsFixed(2)}'),
+      DoubleCellValue(double.parse(totalAmount.toStringAsFixed(4))),
+      TextCellValue('Paid: $currencySymbol ${paidAmount.toStringAsFixed(4)} | Pending: $currencySymbol ${pendingAmount.toStringAsFixed(4)}'),
       TextCellValue(''),
       TextCellValue(''),
     ]);
@@ -520,22 +521,22 @@ class ExcelExporter {
           IntCellValue(dStitch),
           TextCellValue(dDesign),
           TextCellValue(dTime),
-          TextCellValue(dMtr > 0 ? (dMtr == dMtr.roundToDouble() ? dMtr.toStringAsFixed(0) : dMtr.toStringAsFixed(2)) : '-'),
+          TextCellValue(dMtr > 0 ? DecimalUtils.format(dMtr) : '-'),
           TextCellValue(dPcs > 0 ? '$dPcs' : '-'),
           TextCellValue(dNote),
-          DoubleCellValue(double.parse(dAmt.toStringAsFixed(2))),
+          DoubleCellValue(double.parse(dAmt.toStringAsFixed(4))),
           TextCellValue(nOp),
           TextCellValue(nFrame),
           IntCellValue(nTb),
           IntCellValue(nStitch),
           TextCellValue(nDesign),
           TextCellValue(nTime),
-          TextCellValue(nMtr > 0 ? (nMtr == nMtr.roundToDouble() ? nMtr.toStringAsFixed(0) : nMtr.toStringAsFixed(2)) : '-'),
+          TextCellValue(nMtr > 0 ? DecimalUtils.format(nMtr) : '-'),
           TextCellValue(nPcs > 0 ? '$nPcs' : '-'),
           TextCellValue(nNote),
-          DoubleCellValue(double.parse(nAmt.toStringAsFixed(2))),
+          DoubleCellValue(double.parse(nAmt.toStringAsFixed(4))),
           IntCellValue(dStitch + nStitch),
-          DoubleCellValue(double.parse((dAmt + nAmt).toStringAsFixed(2))),
+          DoubleCellValue(double.parse((dAmt + nAmt).toStringAsFixed(4))),
         ]);
 
         final rowIdx = sheet.maxRows - 1;
@@ -582,7 +583,7 @@ class ExcelExporter {
         TextCellValue(''),
         TextCellValue(''),
         TextCellValue(''),
-        DoubleCellValue(double.parse(deptDayAmt.toStringAsFixed(2))),
+        DoubleCellValue(double.parse(deptDayAmt.toStringAsFixed(4))),
         TextCellValue(''),
         TextCellValue(''),
         TextCellValue(''),
@@ -590,9 +591,9 @@ class ExcelExporter {
         TextCellValue(''),
         TextCellValue(''),
         TextCellValue(''),
-        DoubleCellValue(double.parse(deptNightAmt.toStringAsFixed(2))),
+        DoubleCellValue(double.parse(deptNightAmt.toStringAsFixed(4))),
         IntCellValue(deptDaySt + deptNightSt),
-        DoubleCellValue(double.parse((deptDayAmt + deptNightAmt).toStringAsFixed(2))),
+        DoubleCellValue(double.parse((deptDayAmt + deptNightAmt).toStringAsFixed(4))),
       ]);
       sheet.appendRow([]);
     }
@@ -608,7 +609,7 @@ class ExcelExporter {
       TextCellValue(''),
       TextCellValue(''),
       TextCellValue(''),
-      DoubleCellValue(double.parse(totalDayAmt.toStringAsFixed(2))),
+      DoubleCellValue(double.parse(totalDayAmt.toStringAsFixed(4))),
       TextCellValue(''),
       TextCellValue(''),
       TextCellValue(''),
@@ -616,9 +617,9 @@ class ExcelExporter {
       TextCellValue(''),
       TextCellValue(''),
       TextCellValue(''),
-      DoubleCellValue(double.parse(totalNightAmt.toStringAsFixed(2))),
+      DoubleCellValue(double.parse(totalNightAmt.toStringAsFixed(4))),
       IntCellValue(totalDayStitch + totalNightStitch),
-      DoubleCellValue(double.parse((totalDayAmt + totalNightAmt).toStringAsFixed(2))),
+      DoubleCellValue(double.parse((totalDayAmt + totalNightAmt).toStringAsFixed(4))),
     ]);
 
     // Sheet 2: All itemized records
@@ -656,8 +657,8 @@ class ExcelExporter {
         TextCellValue(r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime),
         TextCellValue(r.notes),
         IntCellValue(r.heads),
-        DoubleCellValue(double.parse(r.rate.toStringAsFixed(2))),
-        DoubleCellValue(double.parse(r.finalAmount.toStringAsFixed(2))),
+        DoubleCellValue(double.parse(r.rate.toStringAsFixed(4))),
+        DoubleCellValue(double.parse(r.finalAmount.toStringAsFixed(4))),
       ]);
       if (r.totalStitch < lowStitchThreshold) {
         allSheet.cell(CellIndex.indexByColumnRow(columnIndex: 8, rowIndex: allSheet.maxRows - 1)).cellStyle = _redAlertCellStyle;

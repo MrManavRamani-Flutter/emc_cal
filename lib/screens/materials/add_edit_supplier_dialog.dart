@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
+import '../../core/utils/decimal_utils.dart';
 import '../../models/material_product.dart';
 import '../../models/supplier.dart';
 import '../../models/supplier_product.dart';
@@ -107,10 +108,10 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
       return;
     }
 
-    final rate = double.tryParse(_draftRateCtrl.text.trim()) ?? 0.0;
-    final mtr = double.tryParse(_draftMtrCtrl.text.trim()) ?? 0.0;
-    final mm = double.tryParse(_draftMmCtrl.text.trim()) ?? 0.0;
-    final qty = double.tryParse(_draftQtyCtrl.text.trim()) ?? 0.0;
+    final rate = DecimalUtils.parse4(_draftRateCtrl.text);
+    final mtr = DecimalUtils.parse4(_draftMtrCtrl.text);
+    final mm = DecimalUtils.parse4(_draftMmCtrl.text);
+    final qty = DecimalUtils.parse4(_draftQtyCtrl.text);
     final now = DateTime.now();
 
     setState(() {
@@ -667,9 +668,9 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                       _draftMasterProduct = prod;
                       _draftProductNameCtrl.text = prod.name.toUpperCase();
                       _draftUnit = _units.contains(prod.unit.toLowerCase()) ? prod.unit.toLowerCase() : 'piece';
-                      if (prod.defaultRate > 0) _draftRateCtrl.text = prod.defaultRate.toStringAsFixed(2);
-                      if (prod.defaultMtr > 0) _draftMtrCtrl.text = prod.defaultMtr.toStringAsFixed(2);
-                      if (prod.defaultMm > 0) _draftMmCtrl.text = prod.defaultMm.toStringAsFixed(2);
+                      if (prod.defaultRate > 0) _draftRateCtrl.text = DecimalUtils.formatInput(prod.defaultRate);
+                      if (prod.defaultMtr > 0) _draftMtrCtrl.text = DecimalUtils.formatInput(prod.defaultMtr);
+                      if (prod.defaultMm > 0) _draftMmCtrl.text = DecimalUtils.formatInput(prod.defaultMm);
                     });
                   },
                   onCleared: () {
@@ -906,12 +907,12 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    '₹${item.rate.toStringAsFixed(2)}',
+                                    '₹${DecimalUtils.format(item.rate, minDecimals: 2)}',
                                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isRowEditing ? Colors.white : AppTheme.textPrimary(context)),
                                   ),
-                                  if (item.previousRate != null && (item.previousRate! - item.rate).abs() > 0.0001)
+                                  if (item.previousRate != null && (item.previousRate! - item.rate).abs() > 0.00005)
                                     Text(
-                                      'Prev: ₹${item.previousRate!.toStringAsFixed(2)}',
+                                      'Prev: ₹${DecimalUtils.format(item.previousRate!, minDecimals: 2)}',
                                       style: TextStyle(fontSize: 9.5, color: isRowEditing ? Colors.white.withValues(alpha: 0.85) : AppTheme.textMuted(context)),
                                     ),
                                 ],
@@ -920,7 +921,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                             Expanded(
                               flex: 1,
                               child: Text(
-                                item.mtr > 0 ? item.mtr.toStringAsFixed(1) : '-',
+                                item.mtr > 0 ? DecimalUtils.format(item.mtr) : '-',
                                 textAlign: TextAlign.right,
                                 style: TextStyle(fontSize: 11.5, color: isRowEditing ? Colors.white : AppTheme.textMuted(context)),
                               ),
@@ -928,7 +929,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                             Expanded(
                               flex: 1,
                               child: Text(
-                                item.mm > 0 ? item.mm.toStringAsFixed(1) : '-',
+                                item.mm > 0 ? DecimalUtils.format(item.mm) : '-',
                                 textAlign: TextAlign.right,
                                 style: TextStyle(fontSize: 11.5, color: isRowEditing ? Colors.white : AppTheme.textMuted(context)),
                               ),
@@ -936,7 +937,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                             Expanded(
                               flex: 1,
                               child: Text(
-                                item.defaultQty > 0 ? item.defaultQty.toStringAsFixed(0) : '-',
+                                item.defaultQty > 0 ? DecimalUtils.format(item.defaultQty) : '-',
                                 textAlign: TextAlign.right,
                                 style: TextStyle(fontSize: 11.5, color: isRowEditing ? Colors.white : AppTheme.textMuted(context)),
                               ),
@@ -969,10 +970,10 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                                         _editingCatalogIndex = idx;
                                         _draftCategory = item.category;
                                         _draftProductNameCtrl.text = item.productName;
-                                        _draftRateCtrl.text = item.rate > 0 ? item.rate.toStringAsFixed(2) : '';
-                                        _draftMtrCtrl.text = item.mtr > 0 ? item.mtr.toStringAsFixed(2) : '';
-                                        _draftMmCtrl.text = item.mm > 0 ? item.mm.toStringAsFixed(2) : '';
-                                        _draftQtyCtrl.text = item.defaultQty > 0 ? item.defaultQty.toStringAsFixed(2) : '';
+                                        _draftRateCtrl.text = DecimalUtils.formatInput(item.rate);
+                                        _draftMtrCtrl.text = DecimalUtils.formatInput(item.mtr);
+                                        _draftMmCtrl.text = DecimalUtils.formatInput(item.mm);
+                                        _draftQtyCtrl.text = DecimalUtils.formatInput(item.defaultQty);
                                         _draftUnit = _units.contains(item.unit) ? item.unit : 'piece';
                                       });
                                     },
@@ -983,10 +984,32 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                                   ),
                                   const SizedBox(width: 4),
                                   InkWell(
-                                    onTap: () => setState(() {
-                                      if (_editingCatalogIndex == idx) _editingCatalogIndex = null;
-                                      _catalogItems.removeAt(idx);
-                                    }),
+                                    onTap: () async {
+                                      final confirm = await showDialog<bool>(
+                                        context: context,
+                                        builder: (ctx) => AlertDialog(
+                                          title: const Text('Remove Product?'),
+                                          content: Text('Are you sure you want to remove "${item.productName}" from this supplier\'s catalog?'),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () => Navigator.pop(ctx, false),
+                                              child: const Text('Cancel'),
+                                            ),
+                                            ElevatedButton(
+                                              style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                                              onPressed: () => Navigator.pop(ctx, true),
+                                              child: const Text('Remove'),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                      if (confirm == true && mounted) {
+                                        setState(() {
+                                          if (_editingCatalogIndex == idx) _editingCatalogIndex = null;
+                                          _catalogItems.removeAt(idx);
+                                        });
+                                      }
+                                    },
                                     child: const Padding(
                                       padding: EdgeInsets.all(4),
                                       child: Icon(Icons.delete_outline_rounded, size: 16, color: Colors.redAccent),

@@ -176,6 +176,10 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     final accCount = (data['accounts'] as List?)?.length ??
         (data['Accounts'] as List?)?.length ??
         0;
+    final empCount = (data['employees'] as List?)?.length ?? 0;
+    final custCount = (data['customers'] as List?)?.length ?? 0;
+    final suppCount = (data['suppliers'] as List?)?.length ?? 0;
+    final expCount = (data['expenses'] as List?)?.length ?? 0;
     final exportedAt = data['exported_at'] as String? ??
         (data['backup_timestamp'] as String? ?? 'Previous version backup');
 
@@ -198,7 +202,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               Text(
                 AppStrings.t(
                   lang,
-                  en: 'Backup Summary: $prodCount production records, $matCount materials, $machineCount machines, $accCount accounts ($exportedAt).',
+                  en: 'Backup Summary: $prodCount production, $matCount materials, $suppCount suppliers, $empCount employees, $custCount customers, $expCount expenses, $machineCount machines, $accCount accounts ($exportedAt).',
                   gu: 'બેકઅપ સારાંશ: $prodCount પ્રોડક્શન રેકોર્ડ્સ, $matCount મટિરિયલ્સ ($exportedAt).',
                   hi: 'बैकअप सारांश: $prodCount उत्पादन रिकॉर्ड, $matCount सामग्री ($exportedAt)।',
                 ),

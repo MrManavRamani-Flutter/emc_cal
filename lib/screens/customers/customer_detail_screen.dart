@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/utils/decimal_utils.dart';
 import '../../models/customer_bill_model.dart';
 import '../../models/customer_model.dart';
 import '../../models/customer_order_model.dart';
@@ -33,8 +34,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
   late TabController _tabController;
   String _orderStatusFilter = 'All'; // 'All', 'Pending', 'Completed'
 
-  final NumberFormat _currFmt = NumberFormat('#,##,##0.00');
-  final NumberFormat _qtyFmt = NumberFormat('#,##,##0.##');
+  final NumberFormat _currFmt = NumberFormat('#,##,##0.00##');
+  final NumberFormat _qtyFmt = NumberFormat('#,##,##0.####');
 
   @override
   void initState() {
@@ -55,16 +56,16 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
 
     final designCtrl = TextEditingController(text: existing?.designNo ?? '');
     final totalQtyCtrl = TextEditingController(
-      text: existing != null && existing.totalQty > 0 ? existing.totalQty.toStringAsFixed(0) : '',
+      text: existing != null && existing.totalQty > 0 ? DecimalUtils.formatInput(existing.totalQty) : '',
     );
     final completedQtyCtrl = TextEditingController(
-      text: existing != null ? existing.completedQty.toStringAsFixed(0) : '0',
+      text: existing != null ? DecimalUtils.formatInput(existing.completedQty, blankIfZero: false) : '0',
     );
     final rateCtrl = TextEditingController(
-      text: existing != null && existing.rate > 0 ? existing.rate.toStringAsFixed(2) : '',
+      text: existing != null && existing.rate > 0 ? DecimalUtils.formatInput(existing.rate) : '',
     );
     final budgetCtrl = TextEditingController(
-      text: existing != null && existing.budget > 0 ? existing.budget.toStringAsFixed(2) : '',
+      text: existing != null && existing.budget > 0 ? DecimalUtils.formatInput(existing.budget) : '',
     );
     final notesCtrl = TextEditingController(text: existing?.notes ?? '');
     String selectedUnit = existing?.unit ?? 'pcs';
@@ -78,10 +79,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setDialogState) {
             void autoCalcBudget() {
-            final q = double.tryParse(totalQtyCtrl.text.trim()) ?? 0.0;
-            final r = double.tryParse(rateCtrl.text.trim()) ?? 0.0;
+            final q = DecimalUtils.parse4(totalQtyCtrl.text);
+            final r = DecimalUtils.parse4(rateCtrl.text);
             if (q > 0 && r > 0) {
-              budgetCtrl.text = (q * r).toStringAsFixed(2);
+              budgetCtrl.text = DecimalUtils.formatInput(q * r, blankIfZero: false);
             }
           }
 
@@ -540,7 +541,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final formKey = GlobalKey<FormState>();
     final amountCtrl = TextEditingController(
-      text: bill.remainingAmount > 0 ? bill.remainingAmount.toStringAsFixed(2) : bill.totalAmount.toStringAsFixed(2),
+      text: bill.remainingAmount > 0 ? DecimalUtils.formatInput(bill.remainingAmount, blankIfZero: false) : DecimalUtils.formatInput(bill.totalAmount, blankIfZero: false),
     );
     final refCtrl = TextEditingController();
     String selectedMode = 'Bank / UPI';

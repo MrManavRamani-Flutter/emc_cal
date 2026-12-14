@@ -508,7 +508,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                     ),
                     _buildStatChip(
                       icon: Icons.currency_rupee_rounded,
-                      label: '$currency${NumberFormat('#,##,##0.00').format(summary.finalAmount)}',
+                      label: '$currency${NumberFormat('#,##,##0.00##').format(summary.finalAmount)}',
                       color: AppTheme.successGreenDark,
                       isDark: isDark,
                       isBold: true,
@@ -882,7 +882,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                 // Base Amount
                                 DataCell(
                                   Text(
-                                    '$currency${NumberFormat('#,##,##0.00').format(r.amount)}',
+                                    '$currency${NumberFormat('#,##,##0.00##').format(r.amount)}',
                                     style: TextStyle(fontSize: 12.5, color: textPrimary),
                                   ),
                                 ),
@@ -918,7 +918,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                 // Final Amount (Bold Green)
                                 DataCell(
                                   Text(
-                                    '$currency${NumberFormat('#,##,##0.00').format(r.finalAmount)}',
+                                    '$currency${NumberFormat('#,##,##0.00##').format(r.finalAmount)}',
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.bold,

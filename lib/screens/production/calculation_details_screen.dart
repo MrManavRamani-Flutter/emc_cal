@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/utils/decimal_utils.dart';
 import '../../providers/production_provider.dart';
 
 class CalculationDetailsScreen extends StatelessWidget {
@@ -93,7 +94,7 @@ class CalculationDetailsScreen extends StatelessWidget {
                           _infoItem(
                             'Meter',
                             record.meter > 0
-                                ? '${record.meter == record.meter.roundToDouble() ? record.meter.toStringAsFixed(0) : record.meter.toStringAsFixed(2)} m'
+                                ? '${DecimalUtils.format(record.meter)} m'
                                 : '-',
                           ),
                           _infoItem('Pieces', record.pieces > 0 ? '${record.pieces}' : '-'),
@@ -139,20 +140,20 @@ class CalculationDetailsScreen extends StatelessWidget {
                     const SizedBox(height: 14),
 
                     if (record.isRateMeterMethod) ...[
-                      _calcStep(1, 'Meter', '= ${record.meter == record.meter.roundToDouble() ? record.meter.toStringAsFixed(0) : record.meter.toStringAsFixed(2)} m'),
-                      _calcStep(2, 'Rate per Meter', '= $currency${record.rate.toStringAsFixed(2)}'),
-                      _calcStep(3, 'Final Amount', '= ${record.rate.toStringAsFixed(2)} × ${record.meter} = $currency${NumberFormat('#,##,##0.00').format(record.finalAmount)}'),
+                      _calcStep(1, 'Meter', '= ${DecimalUtils.format(record.meter)} m'),
+                      _calcStep(2, 'Rate per Meter', '= $currency${DecimalUtils.format(record.rate, minDecimals: 2)}'),
+                      _calcStep(3, 'Final Amount', '= ${DecimalUtils.format(record.rate, minDecimals: 2)} × ${DecimalUtils.format(record.meter)} = $currency${NumberFormat('#,##,##0.00##').format(record.finalAmount)}'),
                     ] else if (record.isRatePiecesMethod) ...[
                       _calcStep(1, 'Pieces', '= ${record.pieces} pcs'),
-                      _calcStep(2, 'Rate per Piece', '= $currency${record.rate.toStringAsFixed(2)}'),
-                      _calcStep(3, 'Final Amount', '= ${record.rate.toStringAsFixed(2)} × ${record.pieces} = $currency${NumberFormat('#,##,##0.00').format(record.finalAmount)}'),
+                      _calcStep(2, 'Rate per Piece', '= $currency${DecimalUtils.format(record.rate, minDecimals: 2)}'),
+                      _calcStep(3, 'Final Amount', '= ${DecimalUtils.format(record.rate, minDecimals: 2)} × ${record.pieces} = $currency${NumberFormat('#,##,##0.00##').format(record.finalAmount)}'),
                     ] else ...[
                       _calcStep(1, 'Total Stitch', '= ${NumberFormat('#,##,###').format(record.totalStitch)}'),
-                      _calcStep(2, 'Final Stitch', '= ${NumberFormat('#,##,###').format(record.totalStitch)} ÷ 1,000 = ${NumberFormat('#,##,###').format(record.finalStitch.toInt())}'),
-                      _calcStep(3, 'Rate', '= $currency${record.rate.toStringAsFixed(2)} (Selected)'),
-                      _calcStep(4, 'Amount', '= ${record.finalStitch.toInt()} × ${record.rate.toStringAsFixed(2)} = $currency${NumberFormat('#,##,##0.00').format(record.amount)}'),
+                      _calcStep(2, 'Final Stitch', '= ${NumberFormat('#,##,###').format(record.totalStitch)} ÷ 1,000 = ${DecimalUtils.formatNumber(record.finalStitch)}'),
+                      _calcStep(3, 'Rate', '= $currency${DecimalUtils.format(record.rate, minDecimals: 2)} (Selected)'),
+                      _calcStep(4, 'Amount', '= ${DecimalUtils.formatNumber(record.finalStitch)} × ${DecimalUtils.format(record.rate, minDecimals: 2)} = $currency${NumberFormat('#,##,##0.00##').format(record.amount)}'),
                       _calcStep(5, 'Heads', '= ${record.heads} (Selected)'),
-                      _calcStep(6, 'Final Amount', '= ${NumberFormat('#,##,##0.00').format(record.amount)} × ${record.heads} = $currency${NumberFormat('#,##,##0.00').format(record.finalAmount)}'),
+                      _calcStep(6, 'Final Amount', '= ${NumberFormat('#,##,##0.00##').format(record.amount)} × ${record.heads} = $currency${NumberFormat('#,##,##0.00##').format(record.finalAmount)}'),
                     ],
 
                     const SizedBox(height: 24),
@@ -174,7 +175,7 @@ class CalculationDetailsScreen extends StatelessWidget {
                             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF166534)),
                           ),
                           Text(
-                            '$currency${NumberFormat('#,##,##0.00').format(record.finalAmount)}',
+                            '$currency${NumberFormat('#,##,##0.00##').format(record.finalAmount)}',
                             style: const TextStyle(
                               fontWeight: FontWeight.w900,
                               fontSize: 24,

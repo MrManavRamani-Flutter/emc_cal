@@ -48,7 +48,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
     final isDark = AppTheme.isDark(context);
     final cardBg = isDark ? AppTheme.darkCardBg : Colors.white;
     final borderColor = isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0);
-    final currencyFmt = NumberFormat('#,##,##0.00', 'en_IN');
+    final currencyFmt = NumberFormat('#,##,##0.00##', 'en_IN');
     final lang = provider.settings.appLanguage;
 
     // Filter logs in memory

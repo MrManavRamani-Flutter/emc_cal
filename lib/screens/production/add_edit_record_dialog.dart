@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/app_theme.dart';
 import '../../core/calculation_engine.dart';
 import '../../core/localization/app_strings.dart';
+import '../../core/utils/decimal_utils.dart';
 import '../../models/machine_model.dart';
 import '../../models/production_record.dart';
 import '../../models/settings_model.dart';
@@ -82,7 +83,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     );
     _meterController = TextEditingController(
       text: (rec != null && rec.meter > 0)
-          ? (rec.meter == rec.meter.roundToDouble() ? rec.meter.toStringAsFixed(0) : rec.meter.toString())
+          ? DecimalUtils.formatInput(rec.meter)
           : '',
     );
     _piecesController = TextEditingController(
@@ -376,8 +377,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
   }
 
   double get _parsedRate {
-    final cleaned = _rateController.text.replaceAll(',', '').trim();
-    return double.tryParse(cleaned) ?? 0.0;
+    return DecimalUtils.parse4(_rateController.text);
   }
 
   int get _parsedHeads {
@@ -386,8 +386,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
   }
 
   double get _parsedMeter {
-    final cleaned = _meterController.text.replaceAll(',', '').trim();
-    return double.tryParse(cleaned) ?? 0.0;
+    return DecimalUtils.parse4(_meterController.text);
   }
 
   int get _parsedPieces {
@@ -982,10 +981,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                               const SizedBox(width: 8),
                               Text(
                                 _calculationMethod == ProductionRecord.methodRateMeter
-                                    ? 'Mode: Rate × Meter (${_parsedMeter.toStringAsFixed(2)} m × ${CalculationEngine.formatRate(_parsedRate)})'
+                                    ? 'Mode: Rate × Meter (${DecimalUtils.format(_parsedMeter, minDecimals: 2)} m × ${CalculationEngine.formatRate(_parsedRate)})'
                                     : (_calculationMethod == ProductionRecord.methodRatePieces
                                         ? 'Mode: Rate × Pieces ($_parsedPieces pcs × ${CalculationEngine.formatRate(_parsedRate)})'
-                                        : 'Final Stitch: ${calc.finalStitch > 0 ? NumberFormat('#,##,##0.##').format(calc.finalStitch) : '0'}'),
+                                        : 'Final Stitch: ${calc.finalStitch > 0 ? NumberFormat('#,##,##0.####').format(calc.finalStitch) : '0'}'),
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
@@ -1786,7 +1785,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                           border: Border.all(color: AppTheme.successGreenDark.withValues(alpha: 0.45)),
                                         ),
                                         child: Text(
-                                          '$currency${NumberFormat('#,##,##0.00').format(calc.finalAmount)}',
+                                          '$currency${NumberFormat('#,##,##0.00##').format(calc.finalAmount)}',
                                           style: TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w800,

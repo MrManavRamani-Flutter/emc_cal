@@ -658,7 +658,7 @@ class MaterialChallanParser {
       final qty = i < qtys.length ? qtys[i] : 0.0;
       var rate = i < rates.length ? rates[i] : 0.0;
       if (rate == 0.0 && qty > 0 && i < amounts.length && amounts[i] > 0) {
-        rate = double.parse((amounts[i] / qty).toStringAsFixed(2));
+        rate = double.parse((amounts[i] / qty).toStringAsFixed(4));
       }
 
       result.add(ParsedMaterialRow(

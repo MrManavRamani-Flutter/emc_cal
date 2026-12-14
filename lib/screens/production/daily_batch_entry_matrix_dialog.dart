@@ -9,6 +9,7 @@ import '../../providers/production_provider.dart';
 import '../../widgets/keyboard_dialog_shortcuts.dart';
 import '../../core/app_theme.dart';
 import '../../core/calculation_engine.dart';
+import '../../core/utils/decimal_utils.dart';
 import '../../widgets/app_autocomplete_field.dart';
 import '../../widgets/app_svg_icon.dart';
 import '../../widgets/app_snack_bar.dart';
@@ -178,13 +179,16 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
 
   double get _totalAmount {
     final provider = context.read<ProductionProvider>();
-    final fallbackRate = double.tryParse(_globalRateController.text) ?? provider.settings.defaultRate;
+    final fallbackRate = _globalRateController.text.trim().isNotEmpty
+        ? DecimalUtils.parse4(_globalRateController.text, fallback: provider.settings.defaultRate)
+        : provider.settings.defaultRate;
     double sum = 0;
     for (final row in _visibleRows(provider.getMachinesForAccount(_selectedAccount))) {
       if (_breakdownFlags[row.key] == true) continue;
       final text = _stitchControllers[row.key]?.text.replaceAll(',', '').trim() ?? '';
       final stitches = int.tryParse(text) ?? 0;
-      final rate = double.tryParse(_rateControllers[row.key]?.text ?? '') ?? fallbackRate;
+      final rateText = _rateControllers[row.key]?.text.trim() ?? '';
+      final rate = rateText.isNotEmpty ? DecimalUtils.parse4(rateText, fallback: fallbackRate) : fallbackRate;
       final heads = int.tryParse(_headsControllers[row.key]?.text ?? '') ?? row.machine.headCapacity;
       final calc = CalculationEngine.calculate(
         totalStitch: stitches,
@@ -246,8 +250,11 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
         }
       }
 
-      final fallbackRate = double.tryParse(_globalRateController.text) ?? provider.settings.defaultRate;
-      final rate = double.tryParse(_rateControllers[rowKey]?.text ?? '') ?? fallbackRate;
+      final fallbackRate = _globalRateController.text.trim().isNotEmpty
+          ? DecimalUtils.parse4(_globalRateController.text, fallback: provider.settings.defaultRate)
+          : provider.settings.defaultRate;
+      final rateText = _rateControllers[rowKey]?.text.trim() ?? '';
+      final rate = rateText.isNotEmpty ? DecimalUtils.parse4(rateText, fallback: fallbackRate) : fallbackRate;
       final heads = int.tryParse(_headsControllers[rowKey]?.text ?? '') ?? machine.headCapacity;
       final frame = _frameControllers[rowKey]?.text.trim() ?? '';
       final threadBreak = int.tryParse(_threadBreakControllers[rowKey]?.text.trim() ?? '0') ?? 0;
@@ -741,8 +748,11 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                       final isNight = row.shift == 'Night';
                       final isBreakdown = _breakdownFlags[rowKey] ?? false;
                       final stitches = int.tryParse(_stitchControllers[rowKey]?.text.replaceAll(',', '') ?? '') ?? 0;
-                      final fallbackRate = double.tryParse(_globalRateController.text) ?? provider.settings.defaultRate;
-                      final rate = double.tryParse(_rateControllers[rowKey]?.text ?? '') ?? fallbackRate;
+                      final fallbackRate = _globalRateController.text.trim().isNotEmpty
+                          ? DecimalUtils.parse4(_globalRateController.text, fallback: provider.settings.defaultRate)
+                          : provider.settings.defaultRate;
+                      final rateText = _rateControllers[rowKey]?.text.trim() ?? '';
+                      final rate = rateText.isNotEmpty ? DecimalUtils.parse4(rateText, fallback: fallbackRate) : fallbackRate;
                       final heads = int.tryParse(_headsControllers[rowKey]?.text ?? '') ?? machine.headCapacity;
 
                       final calc = CalculationEngine.calculate(
@@ -996,7 +1006,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                             Expanded(
                               flex: 9,
                               child: Text(
-                                '₹${NumberFormat('#,##,##0.00').format(calc.finalAmount)}',
+                                '₹${NumberFormat('#,##,##0.00##').format(calc.finalAmount)}',
                                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: isBreakdown ? Colors.red : AppTheme.textPrimary(context)),
                                 textAlign: TextAlign.right,
                                 overflow: TextOverflow.ellipsis,
@@ -1019,7 +1029,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('Total Shift Stitches: ${NumberFormat('#,##,###').format(_totalStitches)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                    Text('Total Shift Value: ₹${NumberFormat('#,##,##0.00').format(_totalAmount)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: accent)),
+                    Text('Total Shift Value: ₹${NumberFormat('#,##,##0.00##').format(_totalAmount)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: accent)),
                   ],
                 ),
                 const Spacer(),
