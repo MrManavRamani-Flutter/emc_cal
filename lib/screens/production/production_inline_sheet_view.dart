@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/calculation_engine.dart';
+import '../../core/utils/date_parse_utils.dart';
 import '../../core/utils/decimal_utils.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
@@ -20,6 +21,7 @@ class _InlineRowDraft {
   bool isBreakdown;
   bool isDirty;
 
+  final TextEditingController dateCtrl;
   final TextEditingController operatorCtrl;
   final TextEditingController frameCtrl;
   final TextEditingController tBreakCtrl;
@@ -54,6 +56,7 @@ class _InlineRowDraft {
     String rate = '',
     String notes = '',
   })  : isDirty = existingId == null,
+        dateCtrl = TextEditingController(text: DateParseUtils.formatDmy(date)),
         operatorCtrl = TextEditingController(text: operatorName),
         frameCtrl = TextEditingController(text: frame),
         tBreakCtrl = TextEditingController(text: tBreak),
@@ -120,6 +123,7 @@ class _InlineRowDraft {
   }
 
   void dispose() {
+    dateCtrl.dispose();
     operatorCtrl.dispose();
     frameCtrl.dispose();
     tBreakCtrl.dispose();
@@ -145,23 +149,85 @@ class ProductionInlineSheetView extends StatefulWidget {
 
 class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   final TextEditingController _searchCtrl = TextEditingController();
+  final TextEditingController _filterDateCtrl = TextEditingController();
+  final TextEditingController _defaultEntryDateCtrl = TextEditingController(
+    text: DateParseUtils.formatDmy(DateTime.now()),
+  );
   final ScrollController _horizontalCtrl = ScrollController();
 
   String _activeKhata = '';
   String _machineFilter = 'All Machines';
   String _shiftFilter = 'All Shifts';
   DateTime? _selectedDate; // null = All Dates (shows all records immediately, or filter by date)
+  DateTime _defaultEntryDate = DateTime.now();
   List<_InlineRowDraft> _drafts = [];
   String _lastSyncSignature = '';
 
   @override
   void dispose() {
     _searchCtrl.dispose();
+    _filterDateCtrl.dispose();
+    _defaultEntryDateCtrl.dispose();
     _horizontalCtrl.dispose();
     for (final d in _drafts) {
       d.dispose();
     }
     super.dispose();
+  }
+
+  void _normalizeDraftDate(_InlineRowDraft d) {
+    final parsed = DateParseUtils.parseFlexibleDmy(d.dateCtrl.text);
+    if (parsed != null) {
+      final formatted = DateParseUtils.formatDmy(parsed);
+      final changed = d.date.year != parsed.year ||
+          d.date.month != parsed.month ||
+          d.date.day != parsed.day;
+      setState(() {
+        d.date = parsed;
+        if (d.dateCtrl.text != formatted) {
+          d.dateCtrl.text = formatted;
+        }
+        if (changed) d.isDirty = true;
+      });
+    }
+  }
+
+  void _applyFilterDateInput(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) {
+      setState(() {
+        _selectedDate = null;
+        _filterDateCtrl.clear();
+        _lastSyncSignature = '';
+      });
+      return;
+    }
+    final parsed = DateParseUtils.parseFlexibleDmy(trimmed);
+    if (parsed != null) {
+      final fmt = DateParseUtils.formatDmy(parsed);
+      setState(() {
+        _selectedDate = parsed;
+        _defaultEntryDate = parsed;
+        _filterDateCtrl.text = fmt;
+        _defaultEntryDateCtrl.text = fmt;
+        _lastSyncSignature = '';
+      });
+    }
+  }
+
+  void _applyDefaultEntryDateInput(String raw) {
+    final parsed = DateParseUtils.parseFlexibleDmy(raw);
+    if (parsed != null) {
+      final fmt = DateParseUtils.formatDmy(parsed);
+      setState(() {
+        _defaultEntryDate = parsed;
+        _defaultEntryDateCtrl.text = fmt;
+      });
+    } else {
+      setState(() {
+        _defaultEntryDateCtrl.text = DateParseUtils.formatDmy(_defaultEntryDate);
+      });
+    }
   }
 
   void _syncDraftsIfNeeded(ProductionProvider provider) {
@@ -199,7 +265,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           final autoOp = provider.singleAutoOperatorForMachine(_activeKhata, m, fallbackDefault: machineObj?.defaultOperator ?? '') ?? '';
           _drafts.add(_InlineRowDraft(
             khata: _activeKhata,
-            date: _selectedDate ?? DateTime.now(),
+            date: _selectedDate ?? _defaultEntryDate,
             shift: 'Day',
             machineNo: m,
             operatorName: autoOp,
@@ -380,6 +446,17 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       }
       draft.operatorCtrl.text = exactMatch;
     }
+
+    final parsedRowDate = DateParseUtils.parseFlexibleDmy(draft.dateCtrl.text);
+    if (parsedRowDate == null) {
+      AppSnackBar.showWarning(
+        context,
+        message: 'Please enter a valid Date (DD-MM-YYYY), e.g. 22-01-2026 or 1-12-26.',
+      );
+      return;
+    }
+    draft.date = parsedRowDate;
+    draft.dateCtrl.text = DateParseUtils.formatDmy(parsedRowDate);
 
     if (draft.rate <= 0 && !draft.isBreakdown) {
       AppSnackBar.showWarning(context, message: 'Please enter a valid Rate (> 0).');
@@ -994,40 +1071,70 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       }),
                     );
                   }),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final picked = await showDatePicker(
-                        context: context,
-                        initialDate: _selectedDate ?? DateTime.now(),
-                        firstDate: DateTime(2020),
-                        lastDate: DateTime(2035),
-                      );
-                      if (picked != null) {
-                        setState(() {
-                          _selectedDate = picked;
-                          _lastSyncSignature = '';
-                        });
-                      }
-                    },
-                    icon: Icon(Icons.calendar_today_rounded, size: 14, color: accent),
-                    label: Text(
-                      _selectedDate != null ? DateFormat('dd-MM-yyyy').format(_selectedDate!) : 'All Dates',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: AppTheme.cardBg(context),
-                      side: BorderSide(color: _selectedDate != null ? accent : AppTheme.border(context)),
+                  // Editable Filter Date (DD-MM-YYYY) + Calendar Picker + Clear
+                  SizedBox(
+                    width: 175,
+                    height: 36,
+                    child: Focus(
+                      skipTraversal: true,
+                      onFocusChange: (hasFocus) {
+                        if (!hasFocus) _applyFilterDateInput(_filterDateCtrl.text);
+                      },
+                      child: TextField(
+                        controller: _filterDateCtrl,
+                        onSubmitted: _applyFilterDateInput,
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                        decoration: InputDecoration(
+                          hintText: 'All Dates (DD-MM-YYYY)',
+                          hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                          filled: true,
+                          fillColor: AppTheme.cardBg(context),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: _selectedDate != null ? accent : AppTheme.border(context))),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: _selectedDate != null ? accent : AppTheme.border(context))),
+                          suffixIconConstraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                          suffixIcon: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (_selectedDate != null || _filterDateCtrl.text.isNotEmpty)
+                                InkWell(
+                                  onTap: () => _applyFilterDateInput(''),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                                    child: Icon(Icons.close_rounded, size: 14, color: AppTheme.textMuted(context)),
+                                  ),
+                                ),
+                              InkWell(
+                                onTap: () async {
+                                  final picked = await showDatePicker(
+                                    context: context,
+                                    initialDate: _selectedDate ?? _defaultEntryDate,
+                                    firstDate: DateTime(2015),
+                                    lastDate: DateTime(2050),
+                                  );
+                                  if (picked != null) {
+                                    final fmt = DateParseUtils.formatDmy(picked);
+                                    setState(() {
+                                      _selectedDate = picked;
+                                      _defaultEntryDate = picked;
+                                      _filterDateCtrl.text = fmt;
+                                      _defaultEntryDateCtrl.text = fmt;
+                                      _lastSyncSignature = '';
+                                    });
+                                  }
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.only(left: 2, right: 6),
+                                  child: Icon(Icons.calendar_today_rounded, size: 14, color: accent),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  if (_selectedDate != null)
-                    IconButton(
-                      tooltip: 'Show All Dates',
-                      icon: Icon(Icons.clear_rounded, size: 16, color: AppTheme.textMuted(context)),
-                      onPressed: () => setState(() {
-                        _selectedDate = null;
-                        _lastSyncSignature = '';
-                      }),
-                    ),
                   OutlinedButton.icon(
                     onPressed: () => _openDesignItemsManager(provider),
                     icon: Icon(Icons.category_rounded, size: 16, color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706)),
@@ -1116,8 +1223,63 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       onSelected: (_) => setState(() => _shiftFilter = sh),
                     );
                   }),
+                  // Default Entry Date (DD-MM-YYYY) for new rows — direct type or pick calendar
+                  SizedBox(
+                    width: 155,
+                    height: 36,
+                    child: Focus(
+                      skipTraversal: true,
+                      onFocusChange: (hasFocus) {
+                        if (!hasFocus) _applyDefaultEntryDateInput(_defaultEntryDateCtrl.text);
+                      },
+                      child: Tooltip(
+                        message: 'Default Entry Date (DD-MM-YYYY) — type e.g. 22/01/2026 or 1-12-26, or click calendar',
+                        child: TextField(
+                          controller: _defaultEntryDateCtrl,
+                          onSubmitted: _applyDefaultEntryDateInput,
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                          decoration: InputDecoration(
+                            labelText: 'Entry Date',
+                            hintText: 'DD-MM-YYYY',
+                            filled: true,
+                            fillColor: AppTheme.cardBg(context),
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
+                            suffixIconConstraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                            suffixIcon: InkWell(
+                              onTap: () async {
+                                final picked = await showDatePicker(
+                                  context: context,
+                                  initialDate: _defaultEntryDate,
+                                  firstDate: DateTime(2015),
+                                  lastDate: DateTime(2050),
+                                );
+                                if (picked != null) {
+                                  setState(() {
+                                    _defaultEntryDate = picked;
+                                    _defaultEntryDateCtrl.text = DateParseUtils.formatDmy(picked);
+                                  });
+                                }
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 6),
+                                child: Icon(Icons.edit_calendar_rounded, size: 15, color: accent),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                   ElevatedButton.icon(
                     onPressed: () {
+                      final parsedDefault = DateParseUtils.parseFlexibleDmy(_defaultEntryDateCtrl.text);
+                      if (parsedDefault != null) {
+                        _defaultEntryDate = parsedDefault;
+                        _defaultEntryDateCtrl.text = DateParseUtils.formatDmy(parsedDefault);
+                      }
                       final targetKhata = _activeKhata.isNotEmpty
                           ? _activeKhata
                           : (khatas.isNotEmpty ? khatas.first : '400 Area');
@@ -1128,7 +1290,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       setState(() {
                         _drafts.insert(0, _InlineRowDraft(
                           khata: targetKhata,
-                          date: _selectedDate ?? DateTime.now(),
+                          date: _selectedDate ?? _defaultEntryDate,
                           shift: targetShift,
                           machineNo: targetM,
                           rate: DecimalUtils.formatInput(provider.settings.defaultRate, blankIfZero: false),
@@ -1168,7 +1330,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                 controller: _horizontalCtrl,
                 scrollDirection: Axis.horizontal,
                 child: SizedBox(
-                  width: 1755,
+                  width: 1785,
                   child: Column(
                     children: [
                       // Header
@@ -1181,7 +1343,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
                         child: Row(
                           children: [
-                            _hdr('Date', 90),
+                            _hdr('Date (DD-MM-YYYY)', 118),
                             _hdr('M.No', 68),
                             _hdr('Shift', 64),
                             _hdr('Operator (A-Z)', 155),
@@ -1242,43 +1404,82 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                           padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
                           child: Row(
                             children: [
-                              // Date cell (clickable to edit row date)
-                              SizedBox(
-                                width: 90,
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                                  child: InkWell(
-                                    onTap: () async {
-                                      final picked = await showDatePicker(
-                                        context: context,
-                                        initialDate: d.date,
-                                        firstDate: DateTime(2015),
-                                        lastDate: DateTime(2050),
-                                      );
-                                      if (picked != null) {
-                                        setState(() {
-                                          d.date = picked;
-                                          d.isDirty = true;
-                                        });
-                                      }
-                                    },
-                                    borderRadius: BorderRadius.circular(5),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
-                                      decoration: BoxDecoration(
-                                        color: AppTheme.surfaceSubtle(context),
-                                        borderRadius: BorderRadius.circular(5),
-                                        border: Border.all(color: AppTheme.border(context)),
-                                      ),
-                                      child: Text(
-                                        DateFormat('dd-MM-yyyy').format(d.date),
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                              // Date cell (direct editable DD-MM-YYYY + optional calendar picker)
+                              Builder(builder: (context) {
+                                final isDateInvalid = d.dateCtrl.text.trim().isEmpty ||
+                                    DateParseUtils.parseFlexibleDmy(d.dateCtrl.text) == null;
+                                return SizedBox(
+                                  width: 118,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                                    child: Focus(
+                                      skipTraversal: true,
+                                      onFocusChange: (hasFocus) {
+                                        if (!hasFocus) _normalizeDraftDate(d);
+                                      },
+                                      child: TextField(
+                                        controller: d.dateCtrl,
+                                        textInputAction: TextInputAction.next,
+                                        onChanged: (_) => setState(() => d.isDirty = true),
+                                        onSubmitted: (_) {
+                                          _normalizeDraftDate(d);
+                                          FocusScope.of(context).nextFocus();
+                                        },
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: isDateInvalid ? AppTheme.dangerRed : AppTheme.textPrimary(context),
+                                        ),
+                                        decoration: InputDecoration(
+                                          hintText: 'DD-MM-YYYY',
+                                          hintStyle: TextStyle(fontSize: 10.5, color: AppTheme.textMuted(context)),
+                                          filled: true,
+                                          fillColor: isDateInvalid
+                                              ? AppTheme.dangerRed.withValues(alpha: 0.08)
+                                              : AppTheme.surfaceSubtle(context),
+                                          isDense: true,
+                                          contentPadding: const EdgeInsets.only(left: 6, top: 6.5, bottom: 6.5, right: 2),
+                                          border: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(5),
+                                            borderSide: BorderSide(color: isDateInvalid ? AppTheme.dangerRed : AppTheme.border(context)),
+                                          ),
+                                          enabledBorder: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(5),
+                                            borderSide: BorderSide(color: isDateInvalid ? AppTheme.dangerRed : AppTheme.border(context)),
+                                          ),
+                                          suffixIconConstraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                                          suffixIcon: Tooltip(
+                                            message: 'Pick Date from Calendar',
+                                            child: InkWell(
+                                              onTap: () async {
+                                                final initial = DateParseUtils.parseFlexibleDmy(d.dateCtrl.text) ?? d.date;
+                                                final picked = await showDatePicker(
+                                                  context: context,
+                                                  initialDate: initial,
+                                                  firstDate: DateTime(2015),
+                                                  lastDate: DateTime(2050),
+                                                );
+                                                if (picked != null) {
+                                                  setState(() {
+                                                    d.date = picked;
+                                                    d.dateCtrl.text = DateParseUtils.formatDmy(picked);
+                                                    d.isDirty = true;
+                                                  });
+                                                }
+                                              },
+                                              borderRadius: BorderRadius.circular(4),
+                                              child: Padding(
+                                                padding: const EdgeInsets.symmetric(horizontal: 4),
+                                                child: Icon(Icons.calendar_month_rounded, size: 13.5, color: accent),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                              ),
+                                );
+                              }),
                               // M.No selector (unique Khata machines)
                               SizedBox(
                                 width: 68,
