@@ -254,6 +254,70 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         : _selectedOperator;
 
     if (isEdit) {
+      final passCtrl = TextEditingController();
+      String? passError;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDlgState) => AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.lock_outline_rounded, size: 20, color: AppTheme.primaryBlue),
+                SizedBox(width: 8),
+                Text('Confirm Update'),
+              ],
+            ),
+            content: SizedBox(
+              width: 340,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Enter Edit Confirmation Password to update this saved record:',
+                    style: TextStyle(fontSize: 12.5),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: passCtrl,
+                    autofocus: true,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: 'Password',
+                      errorText: passError,
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    onSubmitted: (_) {
+                      if (passCtrl.text.trim() == provider.settings.editPassword) {
+                        Navigator.pop(ctx, true);
+                      } else {
+                        setDlgState(() => passError = 'Incorrect password');
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              ElevatedButton(
+                onPressed: () {
+                  if (passCtrl.text.trim() == provider.settings.editPassword) {
+                    Navigator.pop(ctx, true);
+                  } else {
+                    setDlgState(() => passError = 'Incorrect password');
+                  }
+                },
+                child: const Text('Confirm & Update'),
+              ),
+            ],
+          ),
+        ),
+      );
+      passCtrl.dispose();
+      if (confirmed != true || !mounted) return;
+
       await provider.updateRecord(
         id: widget.existingRecord!.id!,
         date: entryDate,

@@ -16,6 +16,7 @@ import '../../providers/production_provider.dart';
 import '../../widgets/app_snack_bar.dart';
 import 'add_edit_record_dialog.dart';
 import 'daily_batch_entry_matrix_dialog.dart';
+import 'production_inline_sheet_view.dart';
 import '../../widgets/widgets.dart';
 
 class ProductionEntryScreen extends StatefulWidget {
@@ -763,6 +764,24 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                       ),
                                     ),
                                   ),
+                                  InkWell(
+                                    onTap: () => setState(() => _viewMode = 3),
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: _viewMode == 3 ? accent : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.grid_on_rounded, size: 14, color: _viewMode == 3 ? Colors.white : AppTheme.textMuted(context)),
+                                          const SizedBox(width: 4),
+                                          Text('Inline Sheet', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _viewMode == 3 ? Colors.white : AppTheme.textMuted(context))),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -990,6 +1009,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             accent: accent,
                             isDark: isDark,
                           )
+                        else if (_viewMode == 3)
+                          const ProductionInlineSheetView()
                         else
                           _buildFullWidthRecordsTable(
                             context: context,

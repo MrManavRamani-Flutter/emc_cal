@@ -50,6 +50,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late TextEditingController _companyGstCtrl;
   late TextEditingController _pdfFooterCtrl;
   late TextEditingController _lowStitchThresholdCtrl;
+  late TextEditingController _editPasswordCtrl;
 
   // Calculation Sandbox Controllers
   final TextEditingController _testStitchCtrl = TextEditingController(text: '300000');
@@ -93,6 +94,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _companyGstCtrl = TextEditingController(text: settings.companyGst);
     _pdfFooterCtrl = TextEditingController(text: settings.pdfFooterNote);
     _lowStitchThresholdCtrl = TextEditingController(text: settings.lowProductionStitchThreshold.toString());
+    _editPasswordCtrl = TextEditingController(text: settings.editPassword);
 
     if (!['₹', 'Rs.', 'INR'].contains(_currencySymbol)) {
       _currencySymbol = '₹';
@@ -110,6 +112,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _companyGstCtrl.dispose();
     _pdfFooterCtrl.dispose();
     _lowStitchThresholdCtrl.dispose();
+    _editPasswordCtrl.dispose();
     _testStitchCtrl.dispose();
     _testRateCtrl.dispose();
     _testHeadsCtrl.dispose();
@@ -137,6 +140,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       companyGst: _companyGstCtrl.text.trim(),
       pdfFooterNote: _pdfFooterCtrl.text.trim(),
       lowProductionStitchThreshold: int.tryParse(_lowStitchThresholdCtrl.text.replaceAll(',', '').trim()) ?? 300000,
+      editPassword: _editPasswordCtrl.text.trim().isEmpty ? '1234' : _editPasswordCtrl.text.trim(),
     );
     provider.saveSettings(updated);
 
@@ -2676,6 +2680,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            width: 380,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.lock_outline_rounded, size: 16, color: accent),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        'Edit Confirmation Password',
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _editPasswordCtrl,
+                  obscureText: true,
+                  style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.bold),
+                  decoration: inputDecor().copyWith(
+                    hintText: '1234',
+                    helperText: 'Required when updating existing saved Production records',
+                    helperStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 28),
 

@@ -167,7 +167,9 @@ class DatabaseHelper {
             pdf_footer_note TEXT DEFAULT '',
             ui_density TEXT DEFAULT 'comfortable',
             low_production_stitch_threshold INTEGER DEFAULT 300000,
-            app_logo_path TEXT DEFAULT ''
+            app_logo_path TEXT DEFAULT '',
+            edit_password TEXT DEFAULT '1234',
+            design_items TEXT DEFAULT 'TOP,SLEEV,KALI,LACE'
           )
         ''');
 
@@ -385,42 +387,8 @@ class DatabaseHelper {
           batch.insert('accounts', account.toMap());
         }
 
-        if (!Platform.environment.containsKey('FLUTTER_TEST')) {
-          for (final record in SampleData.getDefaultBackupRecords()) {
-            final map = record.toMap()..remove('id');
-            batch.insert('production_records', map);
-          }
-
-          for (final material in SampleData.getDefaultBackupMaterials()) {
-            final map = material.toMap()..remove('id');
-            batch.insert('material_items', map);
-          }
-
-          for (final emp in SampleData.getDefaultBackupEmployees()) {
-            batch.insert('employees', emp.toMap());
-          }
-
-          for (final upad in SampleData.getDefaultBackupUpads()) {
-            batch.insert('employee_upads', upad.toMap());
-          }
-
-          for (final cust in SampleData.getDefaultBackupCustomers()) {
-            batch.insert('customers', cust.toMap());
-          }
-
-          for (final ord in SampleData.getDefaultBackupCustomerOrders()) {
-            final map = ord.toMap()..remove('id');
-            batch.insert('customer_orders', map);
-          }
-
-          for (final bill in SampleData.getDefaultBackupCustomerBills()) {
-            batch.insert('customer_bills', bill.toMap());
-          }
-
-          for (final pay in SampleData.getDefaultBackupCustomerPayments()) {
-            batch.insert('customer_payments', pay.toMap());
-          }
-        }
+        // Clean start: no dummy transactional/employee/customer/material records seeded on fresh install.
+        // Only starter Khatas, Machines, and default Settings are initialized.
 
         final defaultSettings = SettingsModel();
         final settingsMap = defaultSettings.toMap();
@@ -784,6 +752,12 @@ class DatabaseHelper {
       await db.execute("ALTER TABLE settings ADD COLUMN app_logo_path TEXT DEFAULT ''");
     } catch (_) {}
     try {
+      await db.execute("ALTER TABLE settings ADD COLUMN edit_password TEXT DEFAULT '1234'");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN design_items TEXT DEFAULT 'TOP,SLEEV,KALI,LACE'");
+    } catch (_) {}
+    try {
       await db.execute("ALTER TABLE settings ADD COLUMN app_language TEXT DEFAULT 'en'");
     } catch (_) {}
     try {
@@ -797,6 +771,12 @@ class DatabaseHelper {
     } catch (_) {}
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN app_logo_path TEXT DEFAULT ''");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN edit_password TEXT DEFAULT '1234'");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN design_items TEXT DEFAULT 'TOP,SLEEV,KALI,LACE'");
     } catch (_) {}
     try {
       await db.execute("ALTER TABLE production_records ADD COLUMN calculation_method TEXT NOT NULL DEFAULT 'stitch'");
@@ -1211,6 +1191,12 @@ class DatabaseHelper {
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN app_logo_path TEXT DEFAULT ''");
     } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN edit_password TEXT DEFAULT '1234'");
+    } catch (_) {}
+    try {
+      await db.execute("ALTER TABLE settings ADD COLUMN design_items TEXT DEFAULT 'TOP,SLEEV,KALI,LACE'");
+    } catch (_) {}
     final List<Map<String, dynamic>> maps = await db.query('settings', where: 'id = 1');
     if (maps.isNotEmpty) {
       final s = SettingsModel.fromMap(maps.first);
@@ -1319,7 +1305,7 @@ class DatabaseHelper {
     'customer_payments': {'id', 'bill_id', 'customer_id', 'customer_name', 'amount', 'date', 'payment_mode', 'notes', 'created_at'},
     'bank_accounts': {'id', 'bank_name', 'holder_name', 'account_number', 'upi_id', 'is_active', 'created_at'},
     'activity_logs': {'id', 'timestamp', 'action', 'module', 'title', 'details'},
-    'settings': {'id', 'company_name', 'operator_name', 'currency_symbol', 'stitch_divider', 'stitch_formula_mode', 'available_rates', 'available_heads', 'default_rate', 'default_heads', 'date_format', 'auto_refresh_seconds', 'is_dark_mode', 'theme_color_hex', 'employee_roles', 'expense_categories', 'sender_phone', 'whatsapp_auto_send', 'whatsapp_message_language', 'app_language', 'font_scale', 'company_address', 'company_phone', 'company_gst', 'pdf_footer_note', 'ui_density', 'low_production_stitch_threshold', 'app_logo_path'},
+    'settings': {'id', 'company_name', 'operator_name', 'currency_symbol', 'stitch_divider', 'stitch_formula_mode', 'available_rates', 'available_heads', 'default_rate', 'default_heads', 'date_format', 'auto_refresh_seconds', 'is_dark_mode', 'theme_color_hex', 'employee_roles', 'expense_categories', 'sender_phone', 'whatsapp_auto_send', 'whatsapp_message_language', 'app_language', 'font_scale', 'company_address', 'company_phone', 'company_gst', 'pdf_footer_note', 'ui_density', 'low_production_stitch_threshold', 'app_logo_path', 'edit_password', 'design_items'},
   };
 
   static const _integerColumns = {

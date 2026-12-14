@@ -1,0 +1,917 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/app_theme.dart';
+import '../../core/calculation_engine.dart';
+import '../../core/utils/decimal_utils.dart';
+import '../../models/production_record.dart';
+import '../../providers/production_provider.dart';
+import '../../widgets/app_autocomplete_field.dart';
+import '../../widgets/app_snack_bar.dart';
+
+class _InlineRowDraft {
+  final int? existingId;
+  final String khata;
+  DateTime date;
+  String shift;
+  String machineNo;
+  String calculationMethod;
+  bool isBreakdown;
+  bool isDirty;
+
+  final TextEditingController operatorCtrl;
+  final TextEditingController frameCtrl;
+  final TextEditingController tBreakCtrl;
+  final TextEditingController designCtrl;
+  final TextEditingController embTimeCtrl;
+  final TextEditingController itemCtrl;
+  final TextEditingController metricCtrl; // Stitch / Meter / Pieces
+  final TextEditingController headsCtrl;
+  final TextEditingController rateCtrl;
+  final TextEditingController notesCtrl;
+
+  _InlineRowDraft({
+    this.existingId,
+    required this.khata,
+    required this.date,
+    required this.shift,
+    required this.machineNo,
+    this.calculationMethod = ProductionRecord.methodStitch,
+    this.isBreakdown = false,
+    String operatorName = '',
+    String frame = '',
+    String tBreak = '',
+    String designNo = '',
+    String embTime = '',
+    String itemType = '',
+    String metric = '',
+    String heads = '12',
+    String rate = '',
+    String notes = '',
+  })  : isDirty = existingId == null,
+        operatorCtrl = TextEditingController(text: operatorName),
+        frameCtrl = TextEditingController(text: frame),
+        tBreakCtrl = TextEditingController(text: tBreak),
+        designCtrl = TextEditingController(text: designNo),
+        embTimeCtrl = TextEditingController(text: embTime),
+        itemCtrl = TextEditingController(text: itemType),
+        metricCtrl = TextEditingController(text: metric),
+        headsCtrl = TextEditingController(text: heads),
+        rateCtrl = TextEditingController(text: rate),
+        notesCtrl = TextEditingController(text: notes);
+
+  factory _InlineRowDraft.fromRecord(ProductionRecord r) {
+    final metricText = r.isRateMeterMethod
+        ? DecimalUtils.formatInput(r.meter, blankIfZero: false)
+        : (r.isRatePiecesMethod ? '${r.pieces}' : '${r.totalStitch}');
+    return _InlineRowDraft(
+      existingId: r.id,
+      khata: r.accountName,
+      date: r.date,
+      shift: r.shift,
+      machineNo: r.machineNo,
+      calculationMethod: r.calculationMethod,
+      isBreakdown: !r.isCustomCalcMethod && r.totalStitch == 0,
+      operatorName: r.operatorName,
+      frame: r.frame,
+      tBreak: r.threadBreakingCount > 0 ? '${r.threadBreakingCount}' : '',
+      designNo: r.designNo,
+      embTime: r.embDesignTime,
+      itemType: r.itemType,
+      metric: metricText,
+      heads: '${r.heads}',
+      rate: DecimalUtils.formatInput(r.rate, blankIfZero: false),
+      notes: r.notes,
+    );
+  }
+
+  int get totalStitch => calculationMethod == ProductionRecord.methodStitch && !isBreakdown
+      ? (int.tryParse(metricCtrl.text.replaceAll(',', '').trim()) ?? 0)
+      : 0;
+
+  double get meter => calculationMethod == ProductionRecord.methodRateMeter && !isBreakdown
+      ? DecimalUtils.parse4(metricCtrl.text)
+      : 0.0;
+
+  int get pieces => calculationMethod == ProductionRecord.methodRatePieces && !isBreakdown
+      ? (int.tryParse(metricCtrl.text.replaceAll(',', '').trim()) ?? 0)
+      : 0;
+
+  int get heads => int.tryParse(headsCtrl.text.trim()) ?? 12;
+  double get rate => DecimalUtils.parse4(rateCtrl.text);
+
+  CalculationResult compute(ProductionProvider provider) {
+    return CalculationEngine.calculate(
+      totalStitch: totalStitch,
+      rate: rate,
+      heads: heads,
+      stitchDivider: provider.settings.stitchDivider,
+      formulaMode: provider.settings.stitchFormulaMode,
+      calculationMethod: calculationMethod,
+      meter: meter,
+      pieces: pieces,
+    );
+  }
+
+  void dispose() {
+    operatorCtrl.dispose();
+    frameCtrl.dispose();
+    tBreakCtrl.dispose();
+    designCtrl.dispose();
+    embTimeCtrl.dispose();
+    itemCtrl.dispose();
+    metricCtrl.dispose();
+    headsCtrl.dispose();
+    rateCtrl.dispose();
+    notesCtrl.dispose();
+  }
+}
+
+/// Khata-wise Excel-style Inline Production Entry & Edit Sheet.
+class ProductionInlineSheetView extends StatefulWidget {
+  const ProductionInlineSheetView({super.key});
+
+  @override
+  State<ProductionInlineSheetView> createState() => _ProductionInlineSheetViewState();
+}
+
+class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
+  final TextEditingController _searchCtrl = TextEditingController();
+  final ScrollController _horizontalCtrl = ScrollController();
+
+  String _activeKhata = '';
+  String _machineFilter = 'All Machines';
+  String _shiftFilter = 'All Shifts';
+  DateTime _selectedDate = DateTime.now();
+  List<_InlineRowDraft> _drafts = [];
+  String _lastSyncSignature = '';
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    _horizontalCtrl.dispose();
+    for (final d in _drafts) {
+      d.dispose();
+    }
+    super.dispose();
+  }
+
+  void _syncDraftsIfNeeded(ProductionProvider provider) {
+    final khatas = provider.accounts.map((a) => a.name).toList();
+    if (khatas.isEmpty) return;
+    if (_activeKhata.isEmpty || !khatas.contains(_activeKhata)) {
+      _activeKhata = khatas.first;
+      _machineFilter = 'All Machines';
+    }
+
+    final dateKey = DateFormat('yyyy-MM-dd').format(_selectedDate);
+    final matchingRecords = provider.allRecords.where((r) {
+      return r.accountName.trim().toLowerCase() == _activeKhata.trim().toLowerCase() &&
+          DateFormat('yyyy-MM-dd').format(r.date) == dateKey;
+    }).toList();
+
+    final sig = '${_activeKhata}_${dateKey}_${matchingRecords.length}_${matchingRecords.map((e) => '${e.id}:${e.finalAmount}:${e.operatorName}').join(',')}';
+    if (sig == _lastSyncSignature) return;
+    _lastSyncSignature = sig;
+
+    for (final d in _drafts) {
+      d.dispose();
+    }
+    _drafts = matchingRecords.map(_InlineRowDraft.fromRecord).toList();
+
+    // Ensure every machine in this Khata has at least a quick blank entry row if none exists for Day
+    final khataMachines = _uniqueMachinesForKhata(provider, _activeKhata);
+    for (final m in khataMachines) {
+      final hasRow = _drafts.any((d) => d.machineNo.toLowerCase() == m.toLowerCase());
+      if (!hasRow) {
+        final machineObj = provider.getMachinesForAccount(_activeKhata).where((x) => x.machineNo == m).firstOrNull;
+        final autoOp = provider.singleAutoOperatorForMachine(_activeKhata, m, fallbackDefault: machineObj?.defaultOperator ?? '') ?? '';
+        _drafts.add(_InlineRowDraft(
+          khata: _activeKhata,
+          date: _selectedDate,
+          shift: 'Day',
+          machineNo: m,
+          operatorName: autoOp,
+          heads: '${machineObj?.headCapacity ?? provider.settings.defaultHeads}',
+          rate: DecimalUtils.formatInput(provider.settings.defaultRate, blankIfZero: false),
+        ));
+      }
+    }
+  }
+
+  List<String> _uniqueMachinesForKhata(ProductionProvider provider, String khata) {
+    final seen = <String>{};
+    final result = <String>[];
+    for (final m in provider.getMachinesForAccount(khata)) {
+      final no = m.machineNo.trim().toUpperCase();
+      if (no.isNotEmpty && seen.add(no)) {
+        result.add(no);
+      }
+    }
+    result.sort();
+    return result;
+  }
+
+  void _autoFillFromDesign(_InlineRowDraft draft, ProductionProvider provider) {
+    final dNo = draft.designCtrl.text.trim();
+    if (dNo.isEmpty) return;
+    final match = provider.latestRecordForDesign(
+      dNo,
+      accountName: draft.khata,
+      itemType: draft.itemCtrl.text.trim(),
+    );
+    if (match != null) {
+      setState(() {
+        if (match.rate > 0) {
+          draft.rateCtrl.text = DecimalUtils.formatInput(match.rate, blankIfZero: false);
+        }
+        if (match.heads > 0) {
+          draft.headsCtrl.text = '${match.heads}';
+        }
+        if (match.embDesignTime.isNotEmpty && draft.embTimeCtrl.text.trim().isEmpty) {
+          draft.embTimeCtrl.text = match.embDesignTime;
+        }
+        if (match.itemType.isNotEmpty && draft.itemCtrl.text.trim().isEmpty) {
+          draft.itemCtrl.text = match.itemType;
+        }
+        draft.isDirty = true;
+      });
+    }
+  }
+
+  Future<bool> _confirmEditWithPassword(ProductionProvider provider, _InlineRowDraft draft) async {
+    final passCtrl = TextEditingController();
+    String? errorMsg;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.lock_outline_rounded, size: 20, color: AppTheme.primaryBlue),
+              SizedBox(width: 8),
+              Text('Confirm Record Update'),
+            ],
+          ),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Updating ${draft.khata} • ${draft.machineNo} (${draft.shift}). Enter Edit Confirmation Password:',
+                  style: const TextStyle(fontSize: 12.5),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: passCtrl,
+                  autofocus: true,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: 'Password',
+                    errorText: errorMsg,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                  onSubmitted: (_) {
+                    if (passCtrl.text.trim() == provider.settings.editPassword) {
+                      Navigator.pop(ctx, true);
+                    } else {
+                      setDialogState(() => errorMsg = 'Incorrect password');
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () {
+                if (passCtrl.text.trim() == provider.settings.editPassword) {
+                  Navigator.pop(ctx, true);
+                } else {
+                  setDialogState(() => errorMsg = 'Incorrect password');
+                }
+              },
+              child: const Text('Confirm & Update'),
+            ),
+          ],
+        ),
+      ),
+    );
+    return ok == true;
+  }
+
+  Future<void> _saveRow(_InlineRowDraft draft, ProductionProvider provider) async {
+    final allowedOps = provider
+        .operatorsForMachine(draft.khata, draft.machineNo)
+        .map((e) => e.name)
+        .toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+
+    final enteredOp = draft.operatorCtrl.text.trim();
+    if (!draft.isBreakdown && enteredOp.isNotEmpty) {
+      final exactMatch = allowedOps.where((op) => op.toLowerCase() == enteredOp.toLowerCase()).firstOrNull;
+      if (exactMatch == null) {
+        AppSnackBar.showWarning(
+          context,
+          message: 'Please select a valid Operator assigned to ${draft.khata} • ${draft.machineNo}. Extra custom text is not allowed.',
+        );
+        return;
+      }
+      draft.operatorCtrl.text = exactMatch;
+    }
+
+    if (draft.rate <= 0 && !draft.isBreakdown) {
+      AppSnackBar.showWarning(context, message: 'Please enter a valid Rate (> 0).');
+      return;
+    }
+
+    // Require Confirmation + Password when updating an existing saved record
+    if (draft.existingId != null) {
+      final confirmed = await _confirmEditWithPassword(provider, draft);
+      if (!confirmed || !mounted) return;
+    }
+
+    if (draft.existingId != null) {
+      final existing = provider.allRecords.where((r) => r.id == draft.existingId).firstOrNull;
+      if (existing != null) {
+        await provider.updateRecord(
+          id: existing.id!,
+          date: draft.date,
+          createdAt: existing.createdAt,
+          designNo: draft.designCtrl.text.trim().toUpperCase(),
+          machineNo: draft.machineNo,
+          totalStitch: draft.totalStitch,
+          rate: draft.rate,
+          heads: draft.heads,
+          notes: draft.notesCtrl.text.trim(),
+          accountName: draft.khata,
+          shift: draft.shift,
+          operatorName: draft.operatorCtrl.text.trim(),
+          frame: draft.frameCtrl.text.trim(),
+          threadBreakingCount: int.tryParse(draft.tBreakCtrl.text.trim()) ?? 0,
+          embDesignTime: draft.embTimeCtrl.text.trim(),
+          calculationMethod: draft.calculationMethod,
+          meter: draft.meter,
+          pieces: draft.pieces,
+          itemType: draft.itemCtrl.text.trim().toUpperCase(),
+        );
+      }
+    } else {
+      await provider.addRecord(
+        date: draft.date,
+        designNo: draft.designCtrl.text.trim().toUpperCase(),
+        machineNo: draft.machineNo,
+        totalStitch: draft.totalStitch,
+        rate: draft.rate,
+        heads: draft.heads,
+        notes: draft.notesCtrl.text.trim(),
+        accountName: draft.khata,
+        shift: draft.shift,
+        operatorName: draft.operatorCtrl.text.trim(),
+        frame: draft.frameCtrl.text.trim(),
+        threadBreakingCount: int.tryParse(draft.tBreakCtrl.text.trim()) ?? 0,
+        embDesignTime: draft.embTimeCtrl.text.trim(),
+        calculationMethod: draft.calculationMethod,
+        meter: draft.meter,
+        pieces: draft.pieces,
+        itemType: draft.itemCtrl.text.trim().toUpperCase(),
+      );
+    }
+
+    if (mounted) {
+      setState(() {
+        draft.isDirty = false;
+        _lastSyncSignature = '';
+      });
+      AppSnackBar.showSuccess(
+        context,
+        message: draft.existingId != null
+            ? 'Updated ${draft.khata} • ${draft.machineNo}!'
+            : 'Saved ${draft.khata} • ${draft.machineNo}!',
+      );
+    }
+  }
+
+  Future<void> _openDesignItemsManager(ProductionProvider provider) async {
+    final addCtrl = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final items = provider.settings.designItems;
+          return AlertDialog(
+            title: const Text('Design Items Master (TOP, SLEEV, KALI...)'),
+            content: SizedBox(
+              width: 400,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: addCtrl,
+                          textCapitalization: TextCapitalization.characters,
+                          decoration: const InputDecoration(
+                            labelText: 'New Item Name (e.g. DUPATTA)',
+                            isDense: true,
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: () async {
+                          final val = addCtrl.text.trim().toUpperCase();
+                          if (val.isEmpty) return;
+                          await provider.saveSettings(
+                            provider.settings.copyWith(designItems: [...items, val]),
+                          );
+                          addCtrl.clear();
+                          setDialogState(() {});
+                        },
+                        child: const Text('Add'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: items.map((it) {
+                      return Chip(
+                        label: Text(it, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                        onDeleted: items.length <= 1
+                            ? null
+                            : () async {
+                                final next = items.where((x) => x != it).toList();
+                                await provider.saveSettings(provider.settings.copyWith(designItems: next));
+                                setDialogState(() {});
+                              },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<ProductionProvider>();
+    _syncDraftsIfNeeded(provider);
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final highlight = AppTheme.boldHighlight(context, AppTheme.parseColor(provider.settings.themeColorHex));
+    final khatas = provider.accounts.map((a) => a.name).toList();
+    final uniqueMachines = _uniqueMachinesForKhata(provider, _activeKhata);
+
+    final q = _searchCtrl.text.trim().toLowerCase();
+    final visibleDrafts = _drafts.where((d) {
+      if (_machineFilter != 'All Machines' && d.machineNo != _machineFilter) return false;
+      if (_shiftFilter != 'All Shifts' && d.shift != _shiftFilter) return false;
+      if (q.isNotEmpty) {
+        return d.machineNo.toLowerCase().contains(q) ||
+            d.operatorCtrl.text.toLowerCase().contains(q) ||
+            d.designCtrl.text.toLowerCase().contains(q) ||
+            d.itemCtrl.text.toLowerCase().contains(q) ||
+            d.notesCtrl.text.toLowerCase().contains(q);
+      }
+      return true;
+    }).toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 1. Khata-wise Separate Sheet Tabs
+        Container(
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            color: AppTheme.cardBg(context),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.border(context)),
+          ),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              ...khatas.map((k) {
+                final isSel = _activeKhata == k;
+                final mCount = _uniqueMachinesForKhata(provider, k).length;
+                return ChoiceChip(
+                  label: Text('$k ($mCount M)', style: const TextStyle(fontSize: 12)),
+                  selected: isSel,
+                  onSelected: (_) => setState(() {
+                    _activeKhata = k;
+                    _machineFilter = 'All Machines';
+                    _lastSyncSignature = '';
+                  }),
+                );
+              }),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _selectedDate,
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime(2035),
+                  );
+                  if (picked != null) {
+                    setState(() {
+                      _selectedDate = picked;
+                      _lastSyncSignature = '';
+                    });
+                  }
+                },
+                icon: const Icon(Icons.calendar_today_rounded, size: 14),
+                label: Text(DateFormat('dd-MM-yyyy').format(_selectedDate), style: const TextStyle(fontSize: 12)),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _openDesignItemsManager(provider),
+                icon: const Icon(Icons.category_outlined, size: 15),
+                label: const Text('Design Items', style: TextStyle(fontSize: 12)),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // 2. Khata-wise Machine Filter (No Duplicates) + Shift + Search
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: AppTheme.cardBg(context),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppTheme.border(context)),
+          ),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: 210,
+                child: TextField(
+                  controller: _searchCtrl,
+                  onChanged: (_) => setState(() {}),
+                  style: const TextStyle(fontSize: 12),
+                  decoration: InputDecoration(
+                    hintText: 'Search M.No, Operator, D.No...',
+                    prefixIcon: const Icon(Icons.search_rounded, size: 16),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+              ),
+              DropdownButton<String>(
+                value: ['All Machines', ...uniqueMachines].contains(_machineFilter) ? _machineFilter : 'All Machines',
+                items: ['All Machines', ...uniqueMachines]
+                    .map((m) => DropdownMenuItem(value: m, child: Text(m, style: const TextStyle(fontSize: 12))))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => _machineFilter = v);
+                },
+              ),
+              ...['All Shifts', 'Day', 'Night'].map((sh) {
+                return ChoiceChip(
+                  label: Text(sh, style: const TextStyle(fontSize: 11.5)),
+                  selected: _shiftFilter == sh,
+                  onSelected: (_) => setState(() => _shiftFilter = sh),
+                );
+              }),
+              ElevatedButton.icon(
+                onPressed: () {
+                  final targetM = _machineFilter != 'All Machines'
+                      ? _machineFilter
+                      : (uniqueMachines.isNotEmpty ? uniqueMachines.first : 'M-01');
+                  final targetShift = _shiftFilter == 'Night' ? 'Night' : 'Day';
+                  setState(() {
+                    _drafts.add(_InlineRowDraft(
+                      khata: _activeKhata,
+                      date: _selectedDate,
+                      shift: targetShift,
+                      machineNo: targetM,
+                      rate: DecimalUtils.formatInput(provider.settings.defaultRate, blankIfZero: false),
+                      heads: '${provider.settings.defaultHeads}',
+                    ));
+                  });
+                },
+                icon: const Icon(Icons.add_rounded, size: 15),
+                label: const Text('Add Row', style: TextStyle(fontSize: 12)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: highlight,
+                  foregroundColor: AppTheme.contrastText(highlight),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // 3. Inline Spreadsheet Table
+        FocusTraversalGroup(
+          policy: OrderedTraversalPolicy(),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppTheme.cardBg(context),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppTheme.border(context)),
+            ),
+            child: Scrollbar(
+              controller: _horizontalCtrl,
+              thumbVisibility: true,
+              child: SingleChildScrollView(
+                controller: _horizontalCtrl,
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: 1460,
+                  child: Column(
+                    children: [
+                      // Header
+                      Container(
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+                        child: Row(
+                          children: [
+                            _hdr('M.No', 75),
+                            _hdr('Shift', 70),
+                            _hdr('Operator (A-Z)', 170),
+                            _hdr('Frame', 70),
+                            _hdr('T.Break', 65),
+                            _hdr('D.No', 95),
+                            _hdr('Item', 90),
+                            _hdr('Time', 70),
+                            _hdr('Stitch / Mtr / Pcs', 115),
+                            _hdr('Heads', 65),
+                            _hdr('₹ Rate (4 dec)', 100),
+                            _hdr('Amt (₹)', 110),
+                            _hdr('Bandh', 55),
+                            _hdr('Notes', 110),
+                            _hdr('Action', 95),
+                          ],
+                        ),
+                      ),
+                      ...visibleDrafts.map((d) {
+                        final calc = d.compute(provider);
+                        final allowedOps = provider
+                            .operatorsForMachine(d.khata, d.machineNo)
+                            .map((e) => e.name)
+                            .toList()
+                          ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+
+                        return Container(
+                          decoration: BoxDecoration(
+                            color: d.existingId == null
+                                ? (isDark ? Colors.blue.withValues(alpha: 0.06) : Colors.blue.withValues(alpha: 0.03))
+                                : null,
+                            border: Border(top: BorderSide(color: AppTheme.border(context).withValues(alpha: 0.5))),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+                          child: Row(
+                            children: [
+                              // M.No selector (unique Khata machines)
+                              SizedBox(
+                                width: 75,
+                                child: DropdownButton<String>(
+                                  value: uniqueMachines.contains(d.machineNo)
+                                      ? d.machineNo
+                                      : (uniqueMachines.isNotEmpty ? uniqueMachines.first : null),
+                                  isExpanded: true,
+                                  isDense: true,
+                                  underline: const SizedBox.shrink(),
+                                  items: uniqueMachines
+                                      .map((m) => DropdownMenuItem(value: m, child: Text(m, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))))
+                                      .toList(),
+                                  onChanged: (v) {
+                                    if (v == null) return;
+                                    setState(() {
+                                      d.machineNo = v;
+                                      final validOps = provider.operatorsForMachine(d.khata, v).map((e) => e.name).toList();
+                                      if (!validOps.any((op) => op.toLowerCase() == d.operatorCtrl.text.trim().toLowerCase())) {
+                                        d.operatorCtrl.clear();
+                                      }
+                                      d.isDirty = true;
+                                    });
+                                  },
+                                ),
+                              ),
+                              // Shift toggle
+                              SizedBox(
+                                width: 70,
+                                child: Center(
+                                  child: InkWell(
+                                    onTap: () => setState(() {
+                                      d.shift = d.shift == 'Day' ? 'Night' : 'Day';
+                                      d.isDirty = true;
+                                    }),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: d.shift == 'Day' ? Colors.amber.withValues(alpha: 0.2) : Colors.indigo.withValues(alpha: 0.25),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(d.shift, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              // Strict Operator Autocomplete (A-Z, Up/Down/Enter, shows all when empty)
+                              SizedBox(
+                                width: 170,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                                  child: AppAutocompleteField<String>(
+                                    controller: d.operatorCtrl,
+                                    optionsBuilder: (q) {
+                                      final t = q.trim().toLowerCase();
+                                      if (t.isEmpty) return allowedOps;
+                                      return allowedOps.where((op) => op.toLowerCase().contains(t)).toList();
+                                    },
+                                    displayStringForOption: (op) => op,
+                                    onSelected: (op) {
+                                      setState(() {
+                                        d.operatorCtrl.text = op;
+                                        d.isDirty = true;
+                                      });
+                                    },
+                                    onChanged: (_) => setState(() => d.isDirty = true),
+                                    decoration: InputDecoration(
+                                      hintText: allowedOps.isEmpty ? 'No op assigned' : 'Select Operator',
+                                      isDense: true,
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              _cellInput(d.frameCtrl, 70, d, hint: 'Frame'),
+                              _cellInput(d.tBreakCtrl, 65, d, hint: '0', numeric: true),
+                              // Design No. with auto-fill on blur/submit
+                              SizedBox(
+                                width: 95,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                                  child: TextField(
+                                    controller: d.designCtrl,
+                                    textInputAction: TextInputAction.next,
+                                    onChanged: (_) => setState(() => d.isDirty = true),
+                                    onSubmitted: (_) {
+                                      _autoFillFromDesign(d, provider);
+                                      FocusScope.of(context).nextFocus();
+                                    },
+                                    style: const TextStyle(fontSize: 11.5),
+                                    decoration: InputDecoration(
+                                      hintText: 'D.No',
+                                      isDense: true,
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              // Item selector from Settings.designItems
+                              SizedBox(
+                                width: 90,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                                  child: AppAutocompleteField<String>(
+                                    controller: d.itemCtrl,
+                                    optionsBuilder: (q) {
+                                      final all = provider.settings.designItems;
+                                      final t = q.trim().toLowerCase();
+                                      if (t.isEmpty) return all;
+                                      return all.where((it) => it.toLowerCase().contains(t)).toList();
+                                    },
+                                    displayStringForOption: (it) => it,
+                                    onSelected: (it) {
+                                      d.itemCtrl.text = it;
+                                      _autoFillFromDesign(d, provider);
+                                    },
+                                    onChanged: (_) => setState(() => d.isDirty = true),
+                                    decoration: InputDecoration(
+                                      hintText: 'Item',
+                                      isDense: true,
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              _cellInput(d.embTimeCtrl, 70, d, hint: '08:30'),
+                              _cellInput(d.metricCtrl, 115, d, hint: '0', numeric: true, bold: true),
+                              _cellInput(d.headsCtrl, 65, d, hint: '12', numeric: true),
+                              _cellInput(d.rateCtrl, 100, d, hint: '0.0000', numeric: true),
+                              SizedBox(
+                                width: 110,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  child: Text(
+                                    d.isBreakdown ? '₹0.00' : '₹${DecimalUtils.formatAmount(calc.finalAmount)}',
+                                    textAlign: TextAlign.right,
+                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFF059669)),
+                                  ),
+                                ),
+                              ),
+                              SizedBox(
+                                width: 55,
+                                child: Checkbox(
+                                  value: d.isBreakdown,
+                                  onChanged: (v) => setState(() {
+                                    d.isBreakdown = v ?? false;
+                                    d.isDirty = true;
+                                  }),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              ),
+                              _cellInput(d.notesCtrl, 110, d, hint: 'Notes'),
+                              SizedBox(
+                                width: 95,
+                                child: ElevatedButton(
+                                  onPressed: () => _saveRow(d, provider),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: d.existingId == null ? const Color(0xFF10B981) : highlight,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                  ),
+                                  child: Text(
+                                    d.existingId == null ? 'Save' : 'Update',
+                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _hdr(String label, double w) {
+    return SizedBox(
+      width: w,
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+
+  Widget _cellInput(
+    TextEditingController ctrl,
+    double width,
+    _InlineRowDraft draft, {
+    String hint = '',
+    bool numeric = false,
+    bool bold = false,
+  }) {
+    return SizedBox(
+      width: width,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3),
+        child: TextField(
+          controller: ctrl,
+          onChanged: (_) => setState(() => draft.isDirty = true),
+          textInputAction: TextInputAction.next,
+          onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+          keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+          textAlign: numeric ? TextAlign.right : TextAlign.left,
+          style: TextStyle(fontSize: 11.5, fontWeight: bold ? FontWeight.w700 : FontWeight.w500),
+          decoration: InputDecoration(
+            hintText: hint,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
+          ),
+        ),
+      ),
+    );
+  }
+}

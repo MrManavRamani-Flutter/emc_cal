@@ -29,6 +29,15 @@ class SettingsModel {
   final String uiDensity; // 'comfortable' or 'compact'
   final int lowProductionStitchThreshold;
   final String appLogoPath;
+  final String editPassword;
+  final List<String> designItems;
+
+  static const List<String> defaultDesignItems = [
+    'TOP',
+    'SLEEV',
+    'KALI',
+    'LACE',
+  ];
 
   static const List<String> defaultRoles = [
     'MACHINE OPERATOR',
@@ -92,6 +101,8 @@ class SettingsModel {
     this.uiDensity = 'comfortable',
     this.lowProductionStitchThreshold = 300000,
     this.appLogoPath = '',
+    this.editPassword = '1234',
+    this.designItems = defaultDesignItems,
   });
 
   SettingsModel copyWith({
@@ -122,6 +133,8 @@ class SettingsModel {
     String? uiDensity,
     int? lowProductionStitchThreshold,
     String? appLogoPath,
+    String? editPassword,
+    List<String>? designItems,
   }) {
     return SettingsModel(
       companyName: companyName ?? this.companyName,
@@ -155,6 +168,10 @@ class SettingsModel {
       uiDensity: uiDensity ?? this.uiDensity,
       lowProductionStitchThreshold: lowProductionStitchThreshold ?? this.lowProductionStitchThreshold,
       appLogoPath: appLogoPath ?? this.appLogoPath,
+      editPassword: editPassword ?? this.editPassword,
+      designItems: designItems != null
+          ? designItems.map((e) => e.trim().toUpperCase()).where((e) => e.isNotEmpty).toSet().toList()
+          : this.designItems,
     );
   }
 
@@ -187,6 +204,8 @@ class SettingsModel {
       'ui_density': uiDensity,
       'low_production_stitch_threshold': lowProductionStitchThreshold,
       'app_logo_path': appLogoPath,
+      'edit_password': editPassword,
+      'design_items': designItems.join(','),
     };
   }
 
@@ -231,6 +250,19 @@ class SettingsModel {
       return SettingsModel.defaultExpenseCategories;
     }
 
+    List<String> parseDesignItems(dynamic val) {
+      if (val is String && val.trim().isNotEmpty) {
+        final list = val
+            .split(',')
+            .map((e) => e.trim().toUpperCase())
+            .where((e) => e.isNotEmpty)
+            .toSet()
+            .toList();
+        if (list.isNotEmpty) return list;
+      }
+      return SettingsModel.defaultDesignItems;
+    }
+
     return SettingsModel(
       companyName: map['company_name'] as String? ?? 'OM MAVTAR GROUP',
       operatorName: map['operator_name'] as String? ?? 'Single User',
@@ -273,6 +305,8 @@ class SettingsModel {
       uiDensity: map['ui_density'] as String? ?? 'comfortable',
       lowProductionStitchThreshold: (map['low_production_stitch_threshold'] as num?)?.toInt() ?? 300000,
       appLogoPath: map['app_logo_path'] as String? ?? '',
+      editPassword: (map['edit_password'] as String?)?.isNotEmpty == true ? map['edit_password'] as String : '1234',
+      designItems: parseDesignItems(map['design_items']),
     );
   }
 }
