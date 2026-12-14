@@ -151,13 +151,20 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 11));
 
-      // View mode toggle buttons ('Table', 'Inline Sheet', 'Day vs Night', 'Ranking') are removed
+      // View mode toggle buttons and Summary button are removed
       expect(find.text('Table'), findsNothing);
       expect(find.text('Inline Sheet'), findsNothing);
+      expect(find.text('Summary'), findsNothing);
 
       // Inline Sheet is rendered directly with All Khatas filter and Add Row button
       expect(find.textContaining('All Khatas'), findsWidgets);
       expect(find.text('Add Row'), findsOneWidget);
+
+      // Open PDF menu and verify Custom Filtered PDF options are present
+      await tester.tap(find.text('PDF'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Custom Filtered PDF (Active Filters • With Amt)'), findsOneWidget);
+      expect(find.text('Custom Filtered PDF (Active Filters • No Amt)'), findsOneWidget);
     });
   });
 }

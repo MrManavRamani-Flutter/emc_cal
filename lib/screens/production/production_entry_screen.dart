@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -26,6 +25,9 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   String _inlineKhata = '';
   String? _inlineMonthKey;
   DateTime? _inlineDate;
+  String _inlineMachine = 'All Machines';
+  String _inlineShift = 'All Shifts';
+  String _inlineSearch = '';
 
   void _openMatrixDialog() {
     Navigator.of(context).push(
@@ -65,11 +67,49 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     return 'All Records';
   }
 
+  List<ProductionRecord> _resolveCustomFilteredRecords(ProductionProvider provider) {
+    final base = _resolveInlineScopedRecords(
+      provider,
+      allKhatas: _inlineKhata.isEmpty || _inlineKhata == 'All Khatas',
+    );
+    final q = _inlineSearch.trim().toLowerCase();
+    return base.where((r) {
+      if (_inlineMachine != 'All Machines' && r.machineNo.toLowerCase() != _inlineMachine.toLowerCase()) {
+        return false;
+      }
+      if (_inlineShift != 'All Shifts' && r.shift.toLowerCase() != _inlineShift.toLowerCase()) {
+        return false;
+      }
+      if (q.isNotEmpty) {
+        final match = r.machineNo.toLowerCase().contains(q) ||
+            r.operatorName.toLowerCase().contains(q) ||
+            r.designNo.toLowerCase().contains(q) ||
+            r.itemType.toLowerCase().contains(q) ||
+            r.notes.toLowerCase().contains(q) ||
+            r.accountName.toLowerCase().contains(q);
+        if (!match) return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  String _customFilterLabel() {
+    final parts = <String>[
+      _inlineKhata.isEmpty ? 'All Khatas' : _inlineKhata,
+      _inlinePeriodLabel(),
+      if (_inlineMachine != 'All Machines') _inlineMachine,
+      if (_inlineShift != 'All Shifts') _inlineShift,
+      if (_inlineSearch.trim().isNotEmpty) 'Search: ${_inlineSearch.trim()}',
+    ];
+    return parts.join(' | ');
+  }
+
   Future<void> _exportProductionPdf(
     ProductionProvider provider, {
     bool includeRateAndAmount = true,
     bool allKhatasCombined = false,
     bool separateKhataFiles = false,
+    bool customFiltered = false,
   }) async {
     if (separateKhataFiles) {
       final targetRecords = _resolveInlineScopedRecords(provider, allKhatas: true);
@@ -101,17 +141,28 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
       return;
     }
 
-    final targetRecords = _resolveInlineScopedRecords(provider, allKhatas: allKhatasCombined);
+    final List<ProductionRecord> targetRecords;
+    final String scopeLabel;
+    final String filenameTag;
     final period = _inlinePeriodLabel();
     final activeKhata = _inlineKhata.isNotEmpty
         ? _inlineKhata
         : (provider.accounts.isNotEmpty ? provider.accounts.first.name : 'All');
-    final scopeLabel = allKhatasCombined
-        ? '${targetRecords.length} Records (All Khatas • $period)'
-        : '${targetRecords.length} Records ($activeKhata • $period)';
+
+    if (customFiltered) {
+      targetRecords = _resolveCustomFilteredRecords(provider);
+      scopeLabel = '${targetRecords.length} Records (Custom: ${_customFilterLabel()})';
+      filenameTag = 'Custom_${activeKhata}_$period';
+    } else {
+      targetRecords = _resolveInlineScopedRecords(provider, allKhatas: allKhatasCombined);
+      scopeLabel = allKhatasCombined
+          ? '${targetRecords.length} Records (All Khatas • $period)'
+          : '${targetRecords.length} Records ($activeKhata • $period)';
+      filenameTag = allKhatasCombined ? 'All_Khatas_$period' : '${activeKhata}_$period';
+    }
 
     if (targetRecords.isEmpty) {
-      AppSnackBar.showWarning(context, title: 'No Records', message: 'No production records to export.');
+      AppSnackBar.showWarning(context, title: 'No Records', message: 'No production records match the selected filters.');
       return;
     }
     try {
@@ -122,7 +173,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
         includeRateAndAmount: includeRateAndAmount,
         lowStitchThreshold: provider.settings.lowProductionStitchThreshold,
         separatePagePerDepartment: true,
-        filenameTag: allKhatasCombined ? 'All_Khatas_$period' : '${activeKhata}_$period',
+        filenameTag: filenameTag,
       );
       if (!mounted) return;
       if (savedPath != null) {
@@ -177,44 +228,6 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     }
   }
 
-  Future<void> _copyWhatsAppSummary(ProductionProvider provider) async {
-    final target = _resolveInlineScopedRecords(provider, allKhatas: _inlineKhata == 'All Khatas');
-    if (target.isEmpty) {
-      AppSnackBar.showWarning(context, title: 'No Records', message: 'No production records to summarize.');
-      return;
-    }
-    final fmtNum = NumberFormat('#,##,##0', 'en_IN');
-    final fmtAmt = NumberFormat('#,##,##0.00##', 'en_IN');
-    final cur = provider.settings.currencySymbol;
-    final byDept = <String, List<ProductionRecord>>{};
-    for (final r in target) {
-      final dept = r.accountName.trim().isEmpty ? 'General' : r.accountName.trim();
-      byDept.putIfAbsent(dept, () => []).add(r);
-    }
-    final buf = StringBuffer();
-    buf.writeln('*${provider.settings.companyName} — Production Summary*');
-    buf.writeln('Scope: ${_inlineKhata.isEmpty ? "All Khatas" : _inlineKhata} • ${_inlinePeriodLabel()}');
-    buf.writeln('Batches: ${target.length}');
-    buf.writeln('─────────────────────');
-    for (final entry in byDept.entries) {
-      final st = entry.value.fold<int>(0, (s, r) => s + r.totalStitch);
-      final amt = entry.value.fold<double>(0.0, (s, r) => s + r.finalAmount);
-      buf.writeln('• *${entry.key}* (${entry.value.length} b): ${fmtNum.format(st)} st | $cur${fmtAmt.format(amt)}');
-    }
-    final grandSt = target.fold<int>(0, (s, r) => s + r.totalStitch);
-    final grandAmt = target.fold<double>(0.0, (s, r) => s + r.finalAmount);
-    buf.writeln('─────────────────────');
-    buf.writeln('*TOTAL: ${fmtNum.format(grandSt)} st | $cur${fmtAmt.format(grandAmt)}*');
-
-    await Clipboard.setData(ClipboardData(text: buf.toString()));
-    if (!mounted) return;
-    AppSnackBar.showSuccess(
-      context,
-      title: 'Summary Copied',
-      message: 'WhatsApp-ready summary (${target.length} records) copied to clipboard!',
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<ProductionProvider>();
@@ -242,7 +255,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Top Action Toolbar: Batch Matrix | PDF | Excel | Summary
+                // Top Action Toolbar: Batch Matrix | PDF | Excel
                 Row(
                   children: [
                     Expanded(
@@ -291,6 +304,12 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                   break;
                                 case 'all_no_amt':
                                   _exportProductionPdf(provider, includeRateAndAmount: false, allKhatasCombined: true);
+                                  break;
+                                case 'custom_with_amt':
+                                  _exportProductionPdf(provider, includeRateAndAmount: true, customFiltered: true);
+                                  break;
+                                case 'custom_no_amt':
+                                  _exportProductionPdf(provider, includeRateAndAmount: false, customFiltered: true);
                                   break;
                               }
                             },
@@ -369,6 +388,31 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                   ],
                                 ),
                               ),
+                              PopupMenuDivider(),
+                              PopupMenuItem<String>(
+                                value: 'custom_with_amt',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.filter_alt_rounded, size: 16, color: Color(0xFFD97706)),
+                                    SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text('Custom Filtered PDF (Active Filters • With Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              PopupMenuItem<String>(
+                                value: 'custom_no_amt',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.filter_alt_outlined, size: 16, color: Color(0xFFD97706)),
+                                    SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text('Custom Filtered PDF (Active Filters • No Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ],
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -404,19 +448,6 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             ),
                           ),
-                          OutlinedButton.icon(
-                            onPressed: () => _copyWhatsAppSummary(provider),
-                            icon: Icon(Icons.copy_rounded, size: 15, color: accent),
-                            label: Text(
-                              'Summary',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                              side: BorderSide(color: accent.withValues(alpha: 0.45)),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            ),
-                          ),
                         ],
                       ),
                     ),
@@ -432,6 +463,14 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                       _inlineKhata = khata;
                       _inlineMonthKey = monthKey;
                       _inlineDate = date;
+                    });
+                  },
+                  onFiltersChanged: (machine, shift, search) {
+                    if (!mounted) return;
+                    setState(() {
+                      _inlineMachine = machine;
+                      _inlineShift = shift;
+                      _inlineSearch = search;
                     });
                   },
                 ),

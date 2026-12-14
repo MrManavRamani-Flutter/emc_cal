@@ -192,8 +192,9 @@ class _InlineRowDraft {
 /// Khata-wise Excel-style Inline Production Entry & Edit Sheet.
 class ProductionInlineSheetView extends StatefulWidget {
   final void Function(String activeKhata, String? selectedMonthKey, DateTime? selectedDate)? onScopeChanged;
+  final void Function(String machineFilter, String shiftFilter, String searchQuery)? onFiltersChanged;
 
-  const ProductionInlineSheetView({super.key, this.onScopeChanged});
+  const ProductionInlineSheetView({super.key, this.onScopeChanged, this.onFiltersChanged});
 
   @override
   State<ProductionInlineSheetView> createState() => _ProductionInlineSheetViewState();
@@ -218,6 +219,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
 
   void _notifyScope() {
     widget.onScopeChanged?.call(_activeKhata, _selectedMonthKey, _selectedDate);
+    widget.onFiltersChanged?.call(_machineFilter, _shiftFilter, _searchCtrl.text.trim());
   }
 
   @override
@@ -1484,7 +1486,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     height: 36,
                     child: TextField(
                       controller: _searchCtrl,
-                      onChanged: (_) => setState(() {}),
+                      onChanged: (_) {
+                        setState(() {});
+                        _notifyScope();
+                      },
                       style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
                       decoration: InputDecoration(
                         hintText: 'Search M.No, Operator, D.No...',
@@ -1517,7 +1522,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                             .map((m) => DropdownMenuItem(value: m, child: Text(m, style: const TextStyle(fontSize: 12))))
                             .toList(),
                         onChanged: (v) {
-                          if (v != null) setState(() => _machineFilter = v);
+                          if (v != null) {
+                            setState(() => _machineFilter = v);
+                            _notifyScope();
+                          }
                         },
                       ),
                     ),
@@ -1538,7 +1546,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       selectedColor: highlight,
                       checkmarkColor: AppTheme.contrastText(highlight),
                       side: BorderSide(color: sel ? highlight : AppTheme.border(context)),
-                      onSelected: (_) => setState(() => _shiftFilter = sh),
+                      onSelected: (_) {
+                        setState(() => _shiftFilter = sh);
+                        _notifyScope();
+                      },
                     );
                   }),
                   // Default Entry Date (DD-MM-YYYY) for new rows — direct type or pick calendar
