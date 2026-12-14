@@ -567,6 +567,7 @@ class ProductionProvider extends ChangeNotifier {
         _activityLogs = [];
       }
       _settings = await _db.getSettings();
+      await AppLogoImage.applyNativeDesktopIcon(_settings.appLogoPath);
 
       // Auto-provision 8 Khata-wise machines per account if user has default 8 shared machines + 3+ Khatas
       if (_accounts.length >= 3 && _machines.length == 8 && _machines.every((m) => m.accountName.trim().isEmpty)) {

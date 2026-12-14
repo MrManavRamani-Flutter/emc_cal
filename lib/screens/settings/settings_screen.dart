@@ -2222,7 +2222,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required VoidCallback onTap,
   }) {
     final isDark = AppTheme.isDark(context);
-    final accent = Theme.of(context).primaryColor;
+    final highlight = AppTheme.boldHighlight(context, Theme.of(context).primaryColor);
     final border = AppTheme.border(context);
 
     return InkWell(
@@ -2233,12 +2233,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
           color: isSelected
-              ? (isDark ? accent.withValues(alpha: 0.25) : accent.withValues(alpha: 0.1))
+              ? (isDark ? highlight.withValues(alpha: 0.28) : highlight.withValues(alpha: 0.12))
               : AppTheme.cardBg(context),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? accent : border,
-            width: isSelected ? 1.8 : 1.0,
+            color: isSelected ? highlight : border,
+            width: isSelected ? 2.0 : 1.0,
           ),
         ),
         child: Row(
@@ -2246,7 +2246,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Icon(
               icon,
               size: 20,
-              color: isSelected ? accent : AppTheme.textSecondary(context),
+              color: isSelected ? (isDark ? Colors.white : highlight) : AppTheme.textMuted(context),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -2259,7 +2259,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                      color: isSelected ? accent : AppTheme.textPrimary(context),
+                      color: isSelected ? (isDark ? Colors.white : highlight) : AppTheme.textPrimary(context),
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -2269,7 +2269,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     subtitle,
                     style: TextStyle(
                       fontSize: 10.5,
-                      color: AppTheme.textMuted(context),
+                      color: isSelected
+                          ? (isDark ? Colors.white.withValues(alpha: 0.85) : AppTheme.textSecondary(context))
+                          : AppTheme.textMuted(context),
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -2278,7 +2280,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
             if (isSelected)
-              Icon(Icons.check_circle_rounded, size: 16, color: accent),
+              Icon(Icons.check_circle_rounded, size: 16, color: isDark ? Colors.white : highlight),
           ],
         ),
       ),

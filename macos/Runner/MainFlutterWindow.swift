@@ -82,7 +82,15 @@ class MainFlutterWindow: NSWindow {
         }
 
         NSApplication.shared.applicationIconImage = newImage
-        NSWorkspace.shared.setIcon(newImage, forFile: Bundle.main.bundlePath, options: [])
+        var targets: Set<String> = [Bundle.main.bundlePath]
+        let desktopApp = (NSHomeDirectory() as NSString).appendingPathComponent("Desktop/OM MAVTAR GROUP.app")
+        let appsApp = "/Applications/OM MAVTAR GROUP.app"
+        if FileManager.default.fileExists(atPath: desktopApp) { targets.insert(desktopApp) }
+        if FileManager.default.fileExists(atPath: appsApp) { targets.insert(appsApp) }
+        for targetPath in targets {
+          NSWorkspace.shared.setIcon(newImage, forFile: targetPath, options: [])
+          NSWorkspace.shared.noteFileSystemChanged(targetPath)
+        }
         result(true)
       }
     }
