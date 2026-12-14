@@ -244,7 +244,9 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     List<ProductionRecord> filteredRecords,
     ProductionProvider provider,
   ) async {
-    final target = _resolveExportRecords(filteredRecords, provider);
+    final target = _viewMode == 3
+        ? _resolveInlineScopedRecords(provider, allKhatas: _inlineKhata == 'All Khatas')
+        : _resolveExportRecords(filteredRecords, provider);
     if (target.isEmpty) {
       AppSnackBar.showWarning(context, title: 'No Records', message: 'No production records to summarize.');
       return;
@@ -259,7 +261,9 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     }
     final buf = StringBuffer();
     buf.writeln('*${provider.settings.companyName} — Production Summary*');
-    if (_filterDate != null) {
+    if (_viewMode == 3) {
+      buf.writeln('Scope: ${_inlineKhata.isEmpty ? "All Khatas" : _inlineKhata} • ${_inlinePeriodLabel()}');
+    } else if (_filterDate != null) {
       buf.writeln('Date: ${DateFormat('dd-MM-yyyy').format(_filterDate!)}');
     } else if (_isMonthFilter) {
       buf.writeln('Period: ${DateFormat('MMMM yyyy').format(DateTime.now())}');

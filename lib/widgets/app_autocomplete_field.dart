@@ -342,7 +342,8 @@ class _AppAutocompleteFieldState<T extends Object> extends State<AppAutocomplete
         child: TextFormField(
           controller: _ctrl,
           focusNode: _focusNode,
-          textInputAction: TextInputAction.next,
+          textInputAction: widget.onFieldSubmitted != null ? TextInputAction.done : TextInputAction.next,
+          onEditingComplete: widget.onFieldSubmitted != null ? () {} : null,
           textCapitalization: widget.textCapitalization,
           style: widget.style ??
               TextStyle(

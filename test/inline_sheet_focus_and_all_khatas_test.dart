@@ -41,7 +41,7 @@ void main() {
       );
     });
 
-    tester.view.physicalSize = const Size(1600, 900);
+    tester.view.physicalSize = const Size(2000, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -89,5 +89,25 @@ void main() {
     final tfWidget = tester.widget<TextField>(stitchTextField);
     expect(tfWidget.controller?.text, '5');
     expect(tfWidget.focusNode?.hasFocus, isTrue);
+
+    // 3. Pressing Enter on Total Stitch moves focus strictly 1 box to D.No (does NOT skip to Item!)
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    final designSizedBox = find.byWidgetPredicate((w) {
+      return w is SizedBox && w.width == 88 && w.child is Padding;
+    }).first;
+    final designTextField = find.descendant(of: designSizedBox, matching: find.byType(TextField));
+    final designTfWidget = tester.widget<TextField>(designTextField);
+    expect(designTfWidget.focusNode?.hasFocus, isTrue);
+
+    // 4. Clicking Delete icon on an unsaved row shows Confirm Row Delete dialog first
+    final deleteIconBtn = find.byIcon(Icons.delete_outline_rounded).first;
+    await tester.tap(deleteIconBtn);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Confirm Row Delete'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Confirm Row Delete'), findsNothing);
+    expect(tfWidget.controller?.text, '5');
   });
 }

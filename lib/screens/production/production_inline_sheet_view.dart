@@ -730,6 +730,31 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
 
   Future<void> _deleteRow(_InlineRowDraft draft, ProductionProvider provider) async {
     if (draft.existingId == null) {
+      final confirmDiscard = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.delete_outline_rounded, size: 20, color: Colors.red),
+              SizedBox(width: 8),
+              Text('Confirm Row Delete'),
+            ],
+          ),
+          content: Text(
+            'Are you sure you want to delete this unsaved row for ${draft.khata} • ${draft.machineNo} (${draft.shift})?',
+            style: const TextStyle(fontSize: 12.5),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Confirm & Delete'),
+            ),
+          ],
+        ),
+      );
+      if (confirmDiscard != true || !mounted) return;
       setState(() => _drafts.remove(draft));
       draft.dispose();
       return;
@@ -1733,20 +1758,76 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   width: 82,
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 3),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                                      decoration: BoxDecoration(
-                                        color: accent.withValues(alpha: 0.14),
-                                        borderRadius: BorderRadius.circular(5),
-                                        border: Border.all(color: accent.withValues(alpha: 0.35)),
-                                      ),
-                                      child: Text(
-                                        d.khata,
-                                        textAlign: TextAlign.center,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
-                                      ),
-                                    ),
+                                    child: d.existingId == null
+                                        ? Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                            decoration: BoxDecoration(
+                                              color: accent.withValues(alpha: 0.14),
+                                              borderRadius: BorderRadius.circular(5),
+                                              border: Border.all(color: accent.withValues(alpha: 0.35)),
+                                            ),
+                                            child: DropdownButton<String>(
+                                              value: khatas.contains(d.khata) ? d.khata : (khatas.isNotEmpty ? khatas.first : null),
+                                              isExpanded: true,
+                                              isDense: true,
+                                              underline: const SizedBox.shrink(),
+                                              items: khatas
+                                                  .map((k) => DropdownMenuItem(
+                                                        value: k,
+                                                        child: Text(k, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                                                      ))
+                                                  .toList(),
+                                              onChanged: (newKhata) {
+                                                if (newKhata == null) return;
+                                                final newMachines = _uniqueMachinesForKhata(provider, newKhata);
+                                                final nextM = newMachines.isNotEmpty ? newMachines.first : d.machineNo;
+                                                final machineObj = provider.getMachinesForAccount(newKhata).where((x) => x.machineNo == nextM).firstOrNull;
+                                                final autoOp = provider.singleAutoOperatorForMachine(newKhata, nextM, fallbackDefault: machineObj?.defaultOperator ?? '') ?? '';
+                                                setState(() {
+                                                  final idx = _drafts.indexOf(d);
+                                                  if (idx >= 0) {
+                                                    final updated = _InlineRowDraft(
+                                                      khata: newKhata,
+                                                      date: d.date,
+                                                      shift: d.shift,
+                                                      machineNo: nextM,
+                                                      calculationMethod: d.calculationMethod,
+                                                      isBreakdown: d.isBreakdown,
+                                                      isUserDraft: d.isUserDraft,
+                                                      operatorName: autoOp,
+                                                      frame: d.frameCtrl.text,
+                                                      tBreak: d.tBreakCtrl.text,
+                                                      designNo: d.designCtrl.text,
+                                                      embTime: d.embTimeCtrl.text,
+                                                      itemType: d.itemCtrl.text,
+                                                      stitch: d.stitchCtrl.text,
+                                                      meter: d.meterCtrl.text,
+                                                      pieces: d.piecesCtrl.text,
+                                                      heads: '${machineObj?.headCapacity ?? provider.settings.defaultHeads}',
+                                                      rate: d.rateCtrl.text,
+                                                      notes: d.notesCtrl.text,
+                                                    );
+                                                    _drafts[idx] = updated;
+                                                    d.dispose();
+                                                  }
+                                                });
+                                              },
+                                            ),
+                                          )
+                                        : Container(
+                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                            decoration: BoxDecoration(
+                                              color: accent.withValues(alpha: 0.14),
+                                              borderRadius: BorderRadius.circular(5),
+                                              border: Border.all(color: accent.withValues(alpha: 0.35)),
+                                            ),
+                                            child: Text(
+                                              d.khata,
+                                              textAlign: TextAlign.center,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                                            ),
+                                          ),
                                   ),
                                 ),
                               // Date cell (direct editable DD-MM-YYYY + optional calendar picker)
@@ -1765,7 +1846,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                       child: TextField(
                                         controller: d.dateCtrl,
                                         focusNode: d.dateFocus,
-                                        textInputAction: TextInputAction.next,
+                                        textInputAction: TextInputAction.done,
+                                        onEditingComplete: () {},
                                         onChanged: (_) => setState(() {
                                           d.isDirty = true;
                                           d.missingFields.remove('date');
@@ -1829,32 +1911,39 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   ),
                                 );
                               }),
-                              // M.No selector (unique Khata machines)
-                              SizedBox(
-                                width: 68,
-                                child: DropdownButton<String>(
-                                  value: uniqueMachines.contains(d.machineNo)
-                                      ? d.machineNo
-                                      : (uniqueMachines.isNotEmpty ? uniqueMachines.first : null),
-                                  isExpanded: true,
-                                  isDense: true,
-                                  underline: const SizedBox.shrink(),
-                                  items: uniqueMachines
-                                      .map((m) => DropdownMenuItem(value: m, child: Text(m, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))))
-                                      .toList(),
-                                  onChanged: (v) {
-                                    if (v == null) return;
-                                    setState(() {
-                                      d.machineNo = v;
-                                      final validOps = provider.operatorsForMachine(d.khata, v).map((e) => e.name).toList();
-                                      if (!validOps.any((op) => op.toLowerCase() == d.operatorCtrl.text.trim().toLowerCase())) {
-                                        d.operatorCtrl.clear();
-                                      }
-                                      d.isDirty = true;
-                                    });
-                                  },
-                                ),
-                              ),
+                              // M.No selector (unique machines for this row's Khata)
+                              Builder(builder: (context) {
+                                final rowMachines = _uniqueMachinesForKhata(provider, d.khata);
+                                return SizedBox(
+                                  width: 68,
+                                  child: DropdownButton<String>(
+                                    value: rowMachines.contains(d.machineNo)
+                                        ? d.machineNo
+                                        : (rowMachines.isNotEmpty ? rowMachines.first : null),
+                                    isExpanded: true,
+                                    isDense: true,
+                                    underline: const SizedBox.shrink(),
+                                    items: rowMachines
+                                        .map((m) => DropdownMenuItem(value: m, child: Text(m, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))))
+                                        .toList(),
+                                    onChanged: (v) {
+                                      if (v == null) return;
+                                      setState(() {
+                                        d.machineNo = v;
+                                        final machineObj = provider.getMachinesForAccount(d.khata).where((x) => x.machineNo == v).firstOrNull;
+                                        if (machineObj != null && machineObj.headCapacity > 0) {
+                                          d.headsCtrl.text = '${machineObj.headCapacity}';
+                                        }
+                                        final validOps = provider.operatorsForMachine(d.khata, v).map((e) => e.name).toList();
+                                        if (!validOps.any((op) => op.toLowerCase() == d.operatorCtrl.text.trim().toLowerCase())) {
+                                          d.operatorCtrl.text = provider.singleAutoOperatorForMachine(d.khata, v, fallbackDefault: machineObj?.defaultOperator ?? '') ?? '';
+                                        }
+                                        d.isDirty = true;
+                                      });
+                                    },
+                                  ),
+                                );
+                              }),
                               // Shift toggle
                               SizedBox(
                                 width: 64,
@@ -1965,7 +2054,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   child: TextField(
                                     controller: d.designCtrl,
                                     focusNode: d.designFocus,
-                                    textInputAction: TextInputAction.next,
+                                    textInputAction: TextInputAction.done,
+                                    onEditingComplete: () {},
                                     onChanged: (_) => setState(() {
                                       d.isDirty = true;
                                       d.missingFields.remove('design');
@@ -2133,7 +2223,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                         d.calculationMethod = ProductionRecord.methodStitch;
                                       }
                                     }),
-                                    textInputAction: TextInputAction.next,
+                                    textInputAction: TextInputAction.done,
+                                    onEditingComplete: () {},
                                     onSubmitted: (_) => FocusScope.of(context).requestFocus(d.piecesFocus),
                                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                     textAlign: TextAlign.right,
@@ -2191,7 +2282,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                         d.calculationMethod = ProductionRecord.methodStitch;
                                       }
                                     }),
-                                    textInputAction: TextInputAction.next,
+                                    textInputAction: TextInputAction.done,
+                                    onEditingComplete: () {},
                                     onSubmitted: (_) => FocusScope.of(context).requestFocus(d.headsFocus),
                                     keyboardType: TextInputType.number,
                                     textAlign: TextAlign.right,
@@ -2304,6 +2396,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   d,
                                   hint: 'Notes',
                                   focusNode: d.notesFocus,
+                                  onEnterSubmit: () => _saveRow(d, provider),
                                 ),
                               ),
                               SizedBox(
@@ -2326,11 +2419,13 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                       ),
                                     ),
                                     const SizedBox(width: 4),
-                                    IconButton(
-                                      tooltip: d.existingId == null ? 'Discard Row' : 'Delete Record',
-                                      icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Colors.redAccent),
-                                      onPressed: () => _deleteRow(d, provider),
-                                      visualDensity: VisualDensity.compact,
+                                    ExcludeFocus(
+                                      child: IconButton(
+                                        tooltip: d.existingId == null ? 'Delete Row' : 'Delete Record',
+                                        icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Colors.redAccent),
+                                        onPressed: () => _deleteRow(d, provider),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -2387,6 +2482,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     bool isWarning = false,
     FocusNode? focusNode,
     FocusNode? nextFocus,
+    VoidCallback? onEnterSubmit,
     String? fieldKey,
   }) {
     final warnColor = AppTheme.dangerRed;
@@ -2401,10 +2497,13 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
             draft.isDirty = true;
             if (fieldKey != null) draft.missingFields.remove(fieldKey);
           }),
-          textInputAction: nextFocus != null ? TextInputAction.next : TextInputAction.done,
+          textInputAction: TextInputAction.done,
+          onEditingComplete: () {},
           onSubmitted: (_) {
             if (nextFocus != null) {
               FocusScope.of(context).requestFocus(nextFocus);
+            } else if (onEnterSubmit != null) {
+              onEnterSubmit();
             }
           },
           keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
