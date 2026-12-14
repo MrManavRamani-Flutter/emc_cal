@@ -860,6 +860,14 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             // Export/Share PDF (Current Khata, Separate Khata-Wise PDFs, or Combined Page-Per-Khata)
                             PopupMenuButton<String>(
                               tooltip: 'Share / Export PDF',
+                              color: AppTheme.cardBg(context),
+                              surfaceTintColor: Colors.transparent,
+                              elevation: 10,
+                              constraints: const BoxConstraints(minWidth: 340, maxWidth: 420),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                side: BorderSide(color: AppTheme.border(context)),
+                              ),
                               onSelected: (choice) {
                                 switch (choice) {
                                   case 'current_with_amt':
@@ -888,8 +896,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                   child: Row(
                                     children: [
                                       Icon(Icons.picture_as_pdf_rounded, size: 16, color: Color(0xFFDC2626)),
-                                      SizedBox(width: 8),
-                                      Text('Current Khata PDF (With Rate & Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text('Current Khata PDF (With Rate & Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -898,8 +908,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                   child: Row(
                                     children: [
                                       Icon(Icons.visibility_off_outlined, size: 16, color: Color(0xFFDC2626)),
-                                      SizedBox(width: 8),
-                                      Text('Current Khata PDF (No Rate & Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text('Current Khata PDF (No Rate & Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -909,8 +921,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                   child: Row(
                                     children: [
                                       Icon(Icons.file_copy_rounded, size: 16, color: Color(0xFF059669)),
-                                      SizedBox(width: 8),
-                                      Text('Separate Khata PDFs (All Khatas • 1 File/Khata • With Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text('Separate Khata PDFs (All Khatas • With Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -919,8 +933,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                   child: Row(
                                     children: [
                                       Icon(Icons.file_copy_outlined, size: 16, color: Color(0xFF059669)),
-                                      SizedBox(width: 8),
-                                      Text('Separate Khata PDFs (All Khatas • 1 File/Khata • No Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text('Separate Khata PDFs (All Khatas • No Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -930,8 +946,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                   child: Row(
                                     children: [
                                       Icon(Icons.layers_rounded, size: 16, color: Color(0xFF4F46E5)),
-                                      SizedBox(width: 8),
-                                      Text('All Khatas Combined PDF (1 Page/Khata • With Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text('All Khatas Combined PDF (With Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -940,8 +958,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                   child: Row(
                                     children: [
                                       Icon(Icons.layers_outlined, size: 16, color: Color(0xFF4F46E5)),
-                                      SizedBox(width: 8),
-                                      Text('All Khatas Combined PDF (1 Page/Khata • No Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text('All Khatas Combined PDF (No Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      ),
                                     ],
                                   ),
                                 ),

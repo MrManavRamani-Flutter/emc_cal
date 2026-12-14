@@ -1926,11 +1926,25 @@ class PdfExporter {
     final fmtAmt = NumberFormat('#,##,##0.00##');
     final fmtNum = NumberFormat('#,##,##0');
 
+    String _pdfSafe(String input) {
+      return input
+          .replaceAll('•', '|')
+          .replaceAll('₹', 'Rs.')
+          .replaceAll('—', '-')
+          .replaceAll('–', '-')
+          .replaceAll('“', '"')
+          .replaceAll('”', '"')
+          .replaceAll('‘', "'")
+          .replaceAll('’', "'")
+          .replaceAll(RegExp(r'[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]'), '')
+          .trim();
+    }
+
     String fmtQtySummary(int st, double mtr, int pcs) {
       final parts = <String>['${fmtNum.format(st)} st'];
       if (mtr > 0) parts.add('${DecimalUtils.format(mtr)}m');
       if (pcs > 0) parts.add('${fmtNum.format(pcs)}p');
-      return parts.join(' • ');
+      return parts.join(' / ');
     }
 
     int combinedStitchFor(String key) {
@@ -1955,12 +1969,12 @@ class PdfExporter {
     pw.Widget cell(String text, {bool bold = false, PdfColor? textColor, PdfColor? bgColor, pw.TextAlign align = pw.TextAlign.left, double fontSize = 6.8}) {
       return pw.Container(
         color: bgColor,
-        padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 3.5),
+        padding: const pw.EdgeInsets.symmetric(horizontal: 2.5, vertical: 2.5),
         alignment: align == pw.TextAlign.right
             ? pw.Alignment.centerRight
             : (align == pw.TextAlign.center ? pw.Alignment.center : pw.Alignment.centerLeft),
         child: pw.Text(
-          text,
+          _pdfSafe(text),
           textAlign: align,
           softWrap: true,
           style: pw.TextStyle(
@@ -2030,76 +2044,93 @@ class PdfExporter {
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4.landscape,
-        margin: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-        header: (ctx) => pw.Column(
-          crossAxisAlignment: pw.CrossAxisAlignment.start,
-          children: [
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              children: [
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+        margin: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        header: (ctx) => ctx.pageNumber > 1
+            ? pw.Padding(
+                padding: const pw.EdgeInsets.only(bottom: 4),
+                child: pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
                     pw.Text(
-                      comp,
-                      style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
+                      '${_pdfSafe(comp)} - Day vs Night Register',
+                      style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
                     ),
                     pw.Text(
-                      'Day vs Night Production Comparison Register (Department-Wise & Stitch Ranked)',
-                      style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800),
+                      '${_pdfSafe(filterInfo ?? "${records.length} Records")} | Page ${ctx.pageNumber} of ${ctx.pagesCount}',
+                      style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700),
                     ),
                   ],
                 ),
-                pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.end,
-                  children: [
-                    pw.Text(
-                      filterInfo ?? '${records.length} Records',
-                      style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
-                    ),
-                    pw.Text(
-                      'Red Alert: < ${fmtNum.format(lowStitchThreshold)} Stitches  |  Generated: ${DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now())}',
-                      style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey600),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            pw.SizedBox(height: 6),
-            pw.Container(
-              padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: pw.BoxDecoration(
-                color: PdfColors.grey100,
-                border: pw.Border.all(color: PdfColors.grey400, width: 0.7),
-                borderRadius: pw.BorderRadius.circular(4),
-              ),
-              child: pw.Row(
-                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              )
+            : pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
-                  pw.Text(
-                    includeRateAndAmount
-                        ? 'DAY: ${fmtQtySummary(totalDayStitch, totalDayMeter, totalDayPieces)} | $currencyPrefix${fmtAmt.format(totalDayAmt)}'
-                        : 'DAY: ${fmtQtySummary(totalDayStitch, totalDayMeter, totalDayPieces)}',
-                    style: pw.TextStyle(fontSize: 8.2, fontWeight: pw.FontWeight.bold, color: PdfColors.amber900),
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text(
+                            _pdfSafe(comp),
+                            style: pw.TextStyle(fontSize: 13.5, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
+                          ),
+                          pw.Text(
+                            'Day vs Night Production Comparison Register (Department-Wise & Stitch Ranked)',
+                            style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800),
+                          ),
+                        ],
+                      ),
+                      pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.end,
+                        children: [
+                          pw.Text(
+                            _pdfSafe(filterInfo ?? '${records.length} Records'),
+                            style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
+                          ),
+                          pw.Text(
+                            'Red Alert: < ${fmtNum.format(lowStitchThreshold)} Stitches | Generated: ${DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now())} | Page ${ctx.pageNumber}/${ctx.pagesCount}',
+                            style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey600),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  pw.Text(
-                    includeRateAndAmount
-                        ? 'NIGHT: ${fmtQtySummary(totalNightStitch, totalNightMeter, totalNightPieces)} | $currencyPrefix${fmtAmt.format(totalNightAmt)}'
-                        : 'NIGHT: ${fmtQtySummary(totalNightStitch, totalNightMeter, totalNightPieces)}',
-                    style: pw.TextStyle(fontSize: 8.2, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
+                  pw.SizedBox(height: 4),
+                  pw.Container(
+                    padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: pw.BoxDecoration(
+                      color: PdfColors.grey100,
+                      border: pw.Border.all(color: PdfColors.grey400, width: 0.6),
+                      borderRadius: pw.BorderRadius.circular(3),
+                    ),
+                    child: pw.Row(
+                      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                      children: [
+                        pw.Text(
+                          includeRateAndAmount
+                              ? 'DAY: ${fmtQtySummary(totalDayStitch, totalDayMeter, totalDayPieces)} | ${_pdfSafe(currencyPrefix)}${fmtAmt.format(totalDayAmt)}'
+                              : 'DAY: ${fmtQtySummary(totalDayStitch, totalDayMeter, totalDayPieces)}',
+                          style: pw.TextStyle(fontSize: 7.8, fontWeight: pw.FontWeight.bold, color: PdfColors.amber900),
+                        ),
+                        pw.Text(
+                          includeRateAndAmount
+                              ? 'NIGHT: ${fmtQtySummary(totalNightStitch, totalNightMeter, totalNightPieces)} | ${_pdfSafe(currencyPrefix)}${fmtAmt.format(totalNightAmt)}'
+                              : 'NIGHT: ${fmtQtySummary(totalNightStitch, totalNightMeter, totalNightPieces)}',
+                          style: pw.TextStyle(fontSize: 7.8, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
+                        ),
+                        pw.Text(
+                          includeRateAndAmount
+                              ? 'COMBINED: ${fmtQtySummary(totalDayStitch + totalNightStitch, totalDayMeter + totalNightMeter, totalDayPieces + totalNightPieces)} | ${_pdfSafe(currencyPrefix)}${fmtAmt.format(totalDayAmt + totalNightAmt)}'
+                              : 'COMBINED: ${fmtQtySummary(totalDayStitch + totalNightStitch, totalDayMeter + totalNightMeter, totalDayPieces + totalNightPieces)}',
+                          style: pw.TextStyle(fontSize: 7.8, fontWeight: pw.FontWeight.bold, color: PdfColors.green900),
+                        ),
+                      ],
+                    ),
                   ),
-                  pw.Text(
-                    includeRateAndAmount
-                        ? 'COMBINED: ${fmtQtySummary(totalDayStitch + totalNightStitch, totalDayMeter + totalNightMeter, totalDayPieces + totalNightPieces)} | $currencyPrefix${fmtAmt.format(totalDayAmt + totalNightAmt)}'
-                        : 'COMBINED: ${fmtQtySummary(totalDayStitch + totalNightStitch, totalDayMeter + totalNightMeter, totalDayPieces + totalNightPieces)}',
-                    style: pw.TextStyle(fontSize: 8.2, fontWeight: pw.FontWeight.bold, color: PdfColors.green900),
-                  ),
+                  pw.SizedBox(height: 5),
                 ],
               ),
-            ),
-            pw.SizedBox(height: 8),
-          ],
-        ),
         build: (ctx) {
           final widgets = <pw.Widget>[];
           for (int deptIdx = 0; deptIdx < sortedDepts.length; deptIdx++) {
@@ -2199,18 +2230,18 @@ class PdfExporter {
                         7: pw.FlexColumnWidth(0.68), // D.No
                         8: pw.FlexColumnWidth(0.54), // Time
                         9: pw.FlexColumnWidth(0.84), // DAY Amt
-                        10: pw.FlexColumnWidth(0.80), // DAY Mtr/Pcs
-                        11: pw.FlexColumnWidth(1.80), // DAY Note (wide full wrap)
-                        12: pw.FlexColumnWidth(0.50), // NIGHT M#
-                        13: pw.FlexColumnWidth(0.94), // NIGHT Op
-                        14: pw.FlexColumnWidth(0.38), // Fr
-                        15: pw.FlexColumnWidth(0.38), // TB
-                        16: pw.FlexColumnWidth(0.88), // NIGHT Stitch
-                        17: pw.FlexColumnWidth(0.68), // D.No
-                        18: pw.FlexColumnWidth(0.54), // Time
-                        19: pw.FlexColumnWidth(0.82), // NIGHT Amt
-                        20: pw.FlexColumnWidth(0.80), // NIGHT Mtr/Pcs
-                        21: pw.FlexColumnWidth(1.80), // NIGHT Note (wide full wrap)
+                        10: pw.FlexColumnWidth(0.76), // DAY Mtr/Pcs
+                        11: pw.FlexColumnWidth(2.15), // DAY Note (wraps 2-3+ lines cleanly)
+                        12: pw.FlexColumnWidth(0.48), // NIGHT M#
+                        13: pw.FlexColumnWidth(0.90), // NIGHT Op
+                        14: pw.FlexColumnWidth(0.36), // Fr
+                        15: pw.FlexColumnWidth(0.36), // TB
+                        16: pw.FlexColumnWidth(0.86), // NIGHT Stitch
+                        17: pw.FlexColumnWidth(0.66), // D.No
+                        18: pw.FlexColumnWidth(0.52), // Time
+                        19: pw.FlexColumnWidth(0.80), // NIGHT Amt
+                        20: pw.FlexColumnWidth(0.76), // NIGHT Mtr/Pcs
+                        21: pw.FlexColumnWidth(2.15), // NIGHT Note (wraps 2-3+ lines cleanly)
                       }
                     : const {
                         0: pw.FlexColumnWidth(0.58), // Rank
@@ -2372,53 +2403,6 @@ class PdfExporter {
                 ],
               ),
             );
-
-            // Full Notes & Machine Remarks Summary for this Department (ensures 100% full note readability)
-            final deptNoteLines = <String>[];
-            for (final key in deptKeys) {
-              final parts = key.split('|');
-              final dFmt = DateFormat('dd-MM-yyyy').format(DateTime.parse(parts[1]));
-              final mNo = parts[2];
-              for (final r in [...(dayByKey[key] ?? const []), ...(nightByKey[key] ?? const [])]) {
-                final fullNote = r.notes.trim();
-                if (fullNote.isNotEmpty) {
-                  final opPart = r.operatorName.trim().isNotEmpty ? ' - ${r.operatorName.trim()}' : '';
-                  deptNoteLines.add('$dFmt • $mNo (${r.shift}$opPart): $fullNote');
-                }
-              }
-            }
-            if (deptNoteLines.isNotEmpty) {
-              widgets.add(
-                pw.Container(
-                  margin: const pw.EdgeInsets.only(top: 5, bottom: 4),
-                  padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  decoration: pw.BoxDecoration(
-                    color: PdfColors.amber50,
-                    border: pw.Border.all(color: PdfColors.amber300, width: 0.6),
-                    borderRadius: pw.BorderRadius.circular(4),
-                  ),
-                  child: pw.Column(
-                    crossAxisAlignment: pw.CrossAxisAlignment.start,
-                    children: [
-                      pw.Text(
-                        'Full Notes & Machine Remarks ($dept):',
-                        style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.amber900),
-                      ),
-                      pw.SizedBox(height: 3),
-                      for (final line in deptNoteLines)
-                        pw.Padding(
-                          padding: const pw.EdgeInsets.only(bottom: 1.5),
-                          child: pw.Text(
-                            '• $line',
-                            softWrap: true,
-                            style: const pw.TextStyle(fontSize: 7.2, color: PdfColors.grey900),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              );
-            }
           }
           return widgets;
         },
