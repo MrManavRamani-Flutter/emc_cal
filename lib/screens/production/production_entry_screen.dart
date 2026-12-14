@@ -253,7 +253,69 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
       confirmLabel: AppStrings.t(lang, en: 'Move to Bin', gu: '$binName માં મોકલો', hi: '$binName में भेजें'),
     );
 
-    if (confirmed) {
+    if (confirmed && mounted) {
+      final passCtrl = TextEditingController();
+      String? passError;
+      final passOk = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDlgState) => AlertDialog(
+            title: const Row(
+              children: [
+                Icon(Icons.lock_outline_rounded, size: 20, color: Colors.red),
+                SizedBox(width: 8),
+                Text('Confirm Delete Password'),
+              ],
+            ),
+            content: SizedBox(
+              width: 340,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Enter confirmation password to move record(s) to Recycle Bin:', style: TextStyle(fontSize: 12.5)),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: passCtrl,
+                    autofocus: true,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: 'Password',
+                      errorText: passError,
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    onSubmitted: (_) {
+                      if (passCtrl.text.trim() == provider.settings.editPassword) {
+                        Navigator.pop(ctx, true);
+                      } else {
+                        setDlgState(() => passError = 'Incorrect password');
+                      }
+                    },
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                onPressed: () {
+                  if (passCtrl.text.trim() == provider.settings.editPassword) {
+                    Navigator.pop(ctx, true);
+                  } else {
+                    setDlgState(() => passError = 'Incorrect password');
+                  }
+                },
+                child: const Text('Confirm & Delete'),
+              ),
+            ],
+          ),
+        ),
+      );
+      passCtrl.dispose();
+      if (passOk != true || !mounted) return;
+
       final count = selectedCount > 0 ? selectedCount : 1;
       if (selectedCount > 0) {
         await provider.deleteSelectedRecords();

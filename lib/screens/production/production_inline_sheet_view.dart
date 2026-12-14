@@ -244,18 +244,26 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     }
   }
 
-  Future<bool> _confirmEditWithPassword(ProductionProvider provider, _InlineRowDraft draft) async {
+  Future<bool> _confirmActionWithPassword(
+    ProductionProvider provider,
+    _InlineRowDraft draft, {
+    bool isDelete = false,
+  }) async {
     final passCtrl = TextEditingController();
     String? errorMsg;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Row(
+          title: Row(
             children: [
-              Icon(Icons.lock_outline_rounded, size: 20, color: AppTheme.primaryBlue),
-              SizedBox(width: 8),
-              Text('Confirm Record Update'),
+              Icon(
+                isDelete ? Icons.delete_forever_rounded : Icons.lock_outline_rounded,
+                size: 20,
+                color: isDelete ? Colors.red : AppTheme.primaryBlue,
+              ),
+              const SizedBox(width: 8),
+              Text(isDelete ? 'Confirm Record Delete' : 'Confirm Record Update'),
             ],
           ),
           content: SizedBox(
@@ -265,7 +273,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Updating ${draft.khata} • ${draft.machineNo} (${draft.shift}). Enter Edit Confirmation Password:',
+                  isDelete
+                      ? 'Deleting ${draft.khata} • ${draft.machineNo} (${draft.shift}) will move it to Recycle Bin. Enter Confirmation Password:'
+                      : 'Updating ${draft.khata} • ${draft.machineNo} (${draft.shift}). Enter Confirmation Password:',
                   style: const TextStyle(fontSize: 12.5),
                 ),
                 const SizedBox(height: 12),
@@ -293,6 +303,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
             ElevatedButton(
+              style: isDelete
+                  ? ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white)
+                  : null,
               onPressed: () {
                 if (passCtrl.text.trim() == provider.settings.editPassword) {
                   Navigator.pop(ctx, true);
@@ -300,12 +313,13 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                   setDialogState(() => errorMsg = 'Incorrect password');
                 }
               },
-              child: const Text('Confirm & Update'),
+              child: Text(isDelete ? 'Confirm & Delete' : 'Confirm & Update'),
             ),
           ],
         ),
       ),
     );
+    passCtrl.dispose();
     return ok == true;
   }
 
@@ -336,7 +350,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
 
     // Require Confirmation + Password when updating an existing saved record
     if (draft.existingId != null) {
-      final confirmed = await _confirmEditWithPassword(provider, draft);
+      final confirmed = await _confirmActionWithPassword(provider, draft);
       if (!confirmed || !mounted) return;
     }
 
@@ -407,24 +421,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       draft.dispose();
       return;
     }
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Move Record to Recycle Bin?'),
-        content: Text(
-          'Are you sure you want to delete ${draft.khata} • ${draft.machineNo} (${draft.shift})? It will be moved safely to Recycle Bin.',
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirm != true || !mounted) return;
+    final confirm = await _confirmActionWithPassword(provider, draft, isDelete: true);
+    if (!confirm || !mounted) return;
     await provider.deleteRecord(draft.existingId!);
     setState(() => _lastSyncSignature = '');
     if (mounted) {
