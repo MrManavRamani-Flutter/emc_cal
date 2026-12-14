@@ -235,7 +235,7 @@ class ExcelExporter {
 
     // Title Row
     sheet.appendRow([
-      TextCellValue('${companyName ?? "OM MAVTAR GROUP"} (BUYER) - SUPPLIER RAW MATERIAL PURCHASES & PAYMENT LEDGER')
+      TextCellValue('${companyName ?? "All Over Task"} (BUYER) - SUPPLIER RAW MATERIAL PURCHASES & PAYMENT LEDGER')
     ]);
 
     // Supplier Info Subtitle
@@ -356,7 +356,7 @@ class ExcelExporter {
     final sheet = excel[compareSheetName];
 
     sheet.appendRow([
-      TextCellValue(title ?? 'OM MAVTAR GROUP - Day vs Night Production Comparison'),
+      TextCellValue(title ?? 'All Over Task - Day vs Night Production Comparison'),
     ]);
     sheet.appendRow([
       TextCellValue('${filterInfo ?? 'Generated on ${DateFormat('dd-MMM-yyyy hh:mm a').format(DateTime.now())}'} | Red Alert: < $lowStitchThreshold Stitches'),
@@ -712,7 +712,7 @@ class ExcelExporter {
           return a.machineNo.compareTo(b.machineNo);
         });
 
-      khataSheet.appendRow([TextCellValue('${title ?? "OM MAVTAR GROUP"} — KHATA: $dept')]);
+      khataSheet.appendRow([TextCellValue('${title ?? "All Over Task"} — KHATA: $dept')]);
       khataSheet.appendRow([TextCellValue(filterInfo ?? '${khataRecords.length} Records')]);
       khataSheet.appendRow([]);
       khataSheet.appendRow([

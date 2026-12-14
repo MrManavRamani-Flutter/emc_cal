@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "OM Mavtar Group" "\0"
-            VALUE "FileDescription", "OM Mavtar Group - Embroidery Production Calculator" "\0"
+            VALUE "CompanyName", "All Over Task" "\0"
+            VALUE "FileDescription", "All Over Task - Embroidery Production Calculator" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "emb_cal" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 OM Mavtar Group. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 All Over Task. All rights reserved." "\0"
             VALUE "OriginalFilename", "emb_cal.exe" "\0"
-            VALUE "ProductName", "OM Mavtar Group Embroidery Calculator" "\0"
+            VALUE "ProductName", "All Over Task" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

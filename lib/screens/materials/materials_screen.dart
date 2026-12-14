@@ -202,7 +202,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     try {
       final savedPath = await PdfExporter.exportAndOpenMaterialItemPdf(
         item: item,
-        companyName: provider.settings.companyName.isEmpty ? 'OM MAVTAR GROUP' : provider.settings.companyName,
+        companyName: provider.settings.companyName.isEmpty ? 'All Over Task' : provider.settings.companyName,
         buyerAddress: provider.settings.companyAddress,
         buyerPhone: provider.settings.companyPhone,
         supplierPhone: supp?.phone,
@@ -319,7 +319,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                     const SizedBox(height: 4),
                     Text(
                       AppStrings.t(lang,
-                        en: 'Note: OM MAVTAR GROUP purchases material from this supplier and pays this bill amount.',
+                        en: 'Note: All Over Task purchases material from this supplier and pays this bill amount.',
                         gu: 'નોંધ: કંપની આ વેપારી પાસેથી કાચો માલ ખરીદે છે અને આ રકમ વેપારીને ચૂકવવાની થાય છે.',
                         hi: 'नोट: कंपनी इस सप्लायर से कच्चा माल खरीदती है और यह बिल सप्लायर को भुगतान करना होता है।'),
                       style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
@@ -498,7 +498,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           ],
         ),
         content: Text(AppStrings.t(provider.settings.appLanguage,
-          en: 'Confirm payment to supplier "$supplierName" for all pending raw material purchase challans? This marks all purchase bills as paid by OM MAVTAR GROUP.',
+          en: 'Confirm payment to supplier "$supplierName" for all pending raw material purchase challans? This marks all purchase bills as paid by All Over Task.',
           gu: 'શું તમે વેપારી "$supplierName" ના કાચા માલ ખરીદીના તમામ પેન્ડિંગ ચલણ કંપની દ્વારા ચૂકતે (Paid to Supplier) કરવા માંગો છો?',
           hi: 'क्या आप सप्लायर "$supplierName" के कच्चे माल खरीद के सभी लंबित चालान कंपनी द्वारा भुगतान किए गए (Paid to Supplier) चिह्नित करना चाहते हैं?')),
         actions: [

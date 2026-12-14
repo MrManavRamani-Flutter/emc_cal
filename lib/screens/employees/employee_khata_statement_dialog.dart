@@ -151,7 +151,7 @@ class _EmployeeKhataStatementDialogState extends State<EmployeeKhataStatementDia
 
     final company = provider.settings.companyName.trim().isNotEmpty
         ? provider.settings.companyName.trim()
-        : 'OM MAVTAR GROUP';
+        : 'All Over Task';
     final fmt = NumberFormat('#,##,##0.00##', 'en_IN');
 
     String message;
@@ -261,7 +261,7 @@ Please find below the complete up-to-date statement of your salary and advance a
       title: AppStrings.t(lang, en: 'Advance Voucher', gu: 'ઉપાડ પાવતી', hi: 'उपाड वाउचर'),
       voucherNo: 'UPD-${upad.id ?? DateTime.now().millisecondsSinceEpoch % 10000}',
       dateTime: upad.date,
-      companyName: provider.settings.companyName.isEmpty ? 'OM MAVTAR GROUP' : provider.settings.companyName,
+      companyName: provider.settings.companyName.isEmpty ? 'All Over Task' : provider.settings.companyName,
       employeeName: emp.name,
       employeeId: emp.id,
       role: emp.role,
@@ -285,7 +285,7 @@ Please find below the complete up-to-date statement of your salary and advance a
       title: AppStrings.t(lang, en: 'Statement Voucher', gu: 'ખાતાવહી સ્ટેટમેન્ટ પાવતી', hi: 'खाताबही विवरण वाउचर'),
       voucherNo: 'STMT-${emp.id ?? 1}-${DateFormat('MMyy').format(DateTime.now())}',
       dateTime: DateTime.now(),
-      companyName: provider.settings.companyName.isEmpty ? 'OM MAVTAR GROUP' : provider.settings.companyName,
+      companyName: provider.settings.companyName.isEmpty ? 'All Over Task' : provider.settings.companyName,
       employeeName: emp.name,
       employeeId: emp.id,
       role: emp.role,

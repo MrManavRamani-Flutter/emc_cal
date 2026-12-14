@@ -158,7 +158,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   String _getStatusText(double progress) {
     if (progress < 0.22) {
-      return 'Initializing OM MAVTAR Database Engine...';
+      return 'Initializing All Over Task Database Engine...';
     } else if (progress < 0.48) {
       return 'Loading Khatas (Beads, 250 Area, 400 Area)...';
     } else if (progress < 0.72) {
@@ -166,7 +166,7 @@ class _SplashScreenState extends State<SplashScreen>
     } else if (progress < 0.92) {
       return 'Preparing Factory Production Dashboard...';
     } else {
-      return 'Welcome to OM MAVTAR GROUP!';
+      return 'Welcome to All Over Task!';
     }
   }
 
@@ -395,7 +395,7 @@ class _SplashScreenState extends State<SplashScreen>
                                           ).createShader(bounds);
                                         },
                                         child: const Text(
-                                          'OM MAVTAR GROUP',
+                                          'ALL OVER TASK',
                                           textAlign: TextAlign.center,
                                           style: TextStyle(
                                             color: Colors.white,

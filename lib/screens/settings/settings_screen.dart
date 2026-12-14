@@ -131,7 +131,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       whatsappMessageLanguage: _whatsappMessageLanguage,
       appLanguage: _appLanguage,
       fontScale: _fontScale,
-      companyName: _companyNameCtrl.text.trim().isEmpty ? 'OM MAVTAR GROUP' : _companyNameCtrl.text.trim(),
+      companyName: _companyNameCtrl.text.trim().isEmpty ? 'All Over Task' : _companyNameCtrl.text.trim(),
       companyAddress: _companyAddressCtrl.text.trim(),
       companyPhone: _companyPhoneCtrl.text.trim(),
       companyGst: _companyGstCtrl.text.trim(),
@@ -2041,7 +2041,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'OM MAVTAR GROUP — Animated Splash Screen',
+                        'All Over Task — Animated Splash Screen',
                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                       ),
                       const SizedBox(height: 2),

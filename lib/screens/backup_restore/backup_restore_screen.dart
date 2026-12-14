@@ -136,7 +136,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         final uri = await FilePicker.saveFile(
           fileName: defaultFilename,
           bytes: bytes,
-          dialogTitle: 'Save Database Backup (OM MAVTAR GROUP)',
+          dialogTitle: 'Save Database Backup (All Over Task)',
         );
         if (uri != null) {
           targetPath = uri.toFilePath();
@@ -649,7 +649,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 ? 'બધા રેકોર્ડ્સ પુનઃસ્થાપિત કરવા માટે અસ્તિત્વમાં રહેલી બેકઅપ ફાઈલ (.json અથવા .db) પસંદ કરો.'
                 : (lang == 'hi'
                     ? 'सभी रिकॉर्ड्स पुनर्स्थापित करने के लिए मौजूदा बैकअप फाइल (.json या .db) चुनें।'
-                    : 'Select an existing OM MAVTAR GROUP backup file (.json or .db) to restore all records.'),
+                    : 'Select an existing All Over Task backup file (.json or .db) to restore all records.'),
             style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
           ),
           const SizedBox(height: 12),
@@ -927,7 +927,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                'OM MAVTAR GROUP',
+                'All Over Task',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: primaryTextColor),
                 textAlign: TextAlign.center,
               ),

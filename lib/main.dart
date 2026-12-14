@@ -37,7 +37,7 @@ class EmbroideryCalculatorApp extends StatelessWidget {
           final accent = AppTheme.parseColor(provider.settings.themeColorHex);
 
             return MaterialApp(
-              title: 'OM MAVTAR GROUP',
+              title: 'All Over Task',
               debugShowCheckedModeBanner: false,
               theme: AppTheme.getTheme(isDark: false, accentColor: accent),
               darkTheme: AppTheme.getTheme(isDark: true, accentColor: accent),

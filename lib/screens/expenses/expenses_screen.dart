@@ -850,7 +850,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       final savedPath = await PdfExporter.exportAndOpenExpenseReportPdf(
         expenses: filtered,
         isGroupedByCategory: isGrouped,
-        companyName: provider.settings.companyName.isEmpty ? 'OM MAVTAR GROUP' : provider.settings.companyName,
+        companyName: provider.settings.companyName.isEmpty ? 'All Over Task' : provider.settings.companyName,
         periodTitle: periodText,
         searchKeyword: _searchController.text.trim().isNotEmpty ? _searchController.text.trim() : null,
       );

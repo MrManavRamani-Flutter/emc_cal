@@ -99,7 +99,7 @@ void main() {
 
       // Verify settings
       final settings = await dbHelper.getSettings();
-      expect(settings.companyName, 'OM MAVTAR GROUP');
+      expect(settings.companyName, 'All Over Task');
       expect(settings.isDarkMode, isTrue);
       expect(settings.appLanguage, 'en'); // Default fallback preserved as English
       expect(settings.fontScale, 1.0); // Default fallback preserved
@@ -254,7 +254,7 @@ void main() {
       final exportedJson = await dbHelper.exportBackupJson();
       final decoded = jsonDecode(exportedJson) as Map<String, dynamic>;
 
-      expect(decoded['app'], 'OM MAVTAR GROUP');
+      expect(decoded['app'], 'All Over Task');
       expect(decoded['version'], isNotEmpty);
       expect(decoded['exported_at'], isNotEmpty);
       expect(decoded['accounts'], isA<List>());

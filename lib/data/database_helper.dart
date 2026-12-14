@@ -1202,8 +1202,8 @@ class DatabaseHelper {
       final s = SettingsModel.fromMap(maps.first);
       SettingsModel current = s;
       bool needSave = false;
-      if (current.companyName == 'Embroidery Production Calculator' || current.companyName == 'OM Mavtar Group') {
-        current = current.copyWith(companyName: 'OM MAVTAR GROUP');
+      if (current.companyName == 'Embroidery Production Calculator' || current.companyName == 'OM Mavtar Group' || current.companyName == 'OM MAVTAR GROUP') {
+        current = current.copyWith(companyName: 'All Over Task');
         needSave = true;
       }
       if (current.appLanguage != 'en') {
@@ -1256,7 +1256,7 @@ class DatabaseHelper {
     final settings = await getSettings();
 
     final data = {
-      'app': 'OM MAVTAR GROUP',
+      'app': 'All Over Task',
       'version': AppVersion.version,
       'exported_at': DateTime.now().toIso8601String(),
       'backup_timestamp': DateTime.now().toIso8601String(),
@@ -2111,8 +2111,8 @@ class DatabaseHelper {
 
       // Modernize company name if default legacy
       final compName = mergedSettings['company_name'] as String? ?? '';
-      if (compName == 'Embroidery Production Calculator' || compName == 'Om Mavtar Group' || compName.isEmpty) {
-        mergedSettings['company_name'] = 'OM MAVTAR GROUP';
+      if (compName == 'Embroidery Production Calculator' || compName == 'Om Mavtar Group' || compName == 'OM MAVTAR GROUP' || compName.isEmpty) {
+        mergedSettings['company_name'] = 'All Over Task';
       }
       mergedSettings['id'] = 1;
       if (mergedSettings['app_language'] == null ||
@@ -2416,7 +2416,7 @@ class DatabaseHelper {
             final hName = (row['holder_name'] as String? ?? '').trim();
             if (bName.isEmpty && hName.isEmpty) continue;
             row['bank_name'] = bName.isEmpty ? 'Bank' : bName;
-            row['holder_name'] = hName.isEmpty ? 'OM MAVTAR GROUP' : hName;
+            row['holder_name'] = hName.isEmpty ? 'All Over Task' : hName;
             row.putIfAbsent('account_number', () => '');
             row.putIfAbsent('upi_id', () => '');
             row.putIfAbsent('is_active', () => 1);

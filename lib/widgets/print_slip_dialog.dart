@@ -35,7 +35,7 @@ class PrintSlipData {
     required this.title,
     required this.voucherNo,
     required this.dateTime,
-    this.companyName = 'OM MAVTAR GROUP',
+    this.companyName = 'All Over Task',
     this.companyAddress = 'Embroidery Jobwork • Surat, Gujarat',
     required this.employeeName,
     this.employeeId,
@@ -95,7 +95,7 @@ SIGNATURES:
 ____________________      ____________________
 Worker Sign / Thumb        Authorized Manager
 ========================================
-     THANK YOU • OM MAVTAR GROUP
+     THANK YOU • All Over Task
 ========================================
 '''.trim();
   }
@@ -206,7 +206,7 @@ Worker Sign / Thumb        Authorized Manager
     </div>
     <div class="divider"></div>
     <div class="center" style="font-size:9.5px; color:#64748b;">
-      System Generated Voucher • OM MAVTAR GROUP
+      System Generated Voucher • All Over Task
     </div>
   </div>
 
@@ -487,7 +487,7 @@ Worker Sign / Thumb        Authorized Manager
                       const SizedBox(height: 4),
                       Center(
                         child: Text(
-                          'OM MAVTAR GROUP • 100% Computerized Slip',
+                          'All Over Task • 100% Computerized Slip',
                           style: TextStyle(fontSize: 9.5, color: textMuted),
                         ),
                       ),

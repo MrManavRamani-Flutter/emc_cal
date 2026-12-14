@@ -114,7 +114,7 @@ class PdfExporter {
 
     final buyerTitle = (companyName != null && companyName.trim().isNotEmpty)
         ? companyName.trim()
-        : 'OM MAVTAR GROUP';
+        : 'All Over Task';
 
     final buyerAddr = (buyerAddress != null && buyerAddress.trim().isNotEmpty)
         ? buyerAddress.trim()
@@ -219,7 +219,7 @@ class PdfExporter {
                   child: pw.Row(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
-                      // Left: M/s. OM MAVTAR GROUP
+                      // Left: M/s. All Over Task
                       pw.Expanded(
                         flex: 6,
                         child: pw.Container(
@@ -679,7 +679,7 @@ class PdfExporter {
         : supplierName.trim().toUpperCase();
     final displayBuyer = (companyName != null && companyName.trim().isNotEmpty)
         ? companyName.trim().toUpperCase()
-        : 'OM MAVTAR GROUP';
+        : 'All Over Task';
     final displayBuyerPhone = (buyerPhone != null && buyerPhone.trim().isNotEmpty)
         ? buyerPhone.trim()
         : '';
@@ -1370,7 +1370,7 @@ class PdfExporter {
       });
 
     final effectivePeriod = periodTitle ?? 'All Records';
-    final orgName = (companyName ?? 'OM MAVTAR GROUP').toUpperCase();
+    final orgName = (companyName ?? 'All Over Task').toUpperCase();
 
     pdf.addPage(
       pw.MultiPage(
@@ -1442,7 +1442,7 @@ class PdfExporter {
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text(
-                  'OM MAVTAR GROUP - Offline Production & Accounts Management System',
+                  'All Over Task - Offline Production & Accounts Management System',
                   style: pw.TextStyle(font: fontOblique, fontSize: 7.5, color: PdfColors.grey600),
                 ),
                 pw.Text(
@@ -1885,7 +1885,7 @@ class PdfExporter {
     bool separatePagePerDepartment = true,
   }) async {
     final pdf = pw.Document();
-    final comp = (companyName ?? 'OM MAVTAR GROUP').trim();
+    final comp = (companyName ?? 'All Over Task').trim();
 
     final Map<String, List<ProductionRecord>> dayByKey = {};
     final Map<String, List<ProductionRecord>> nightByKey = {};
@@ -2827,7 +2827,7 @@ class PdfExporter {
     bool avoidDoubleCountIncome = true,
   }) async {
     final pdf = pw.Document();
-    final comp = (companyName.trim().isNotEmpty) ? companyName.trim() : 'OM MAVTAR GROUP';
+    final comp = (companyName.trim().isNotEmpty) ? companyName.trim() : 'All Over Task';
     final fmtAmt = NumberFormat('#,##,##0.00##');
     final fmtNum = NumberFormat('#,##,##0');
 

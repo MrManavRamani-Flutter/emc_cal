@@ -87,7 +87,7 @@ void main() {
       expect(msg, contains(senderPhone));
     });
 
-    test('defaults company name to OM MAVTAR GROUP if empty', () {
+    test('defaults company name to All Over Task if empty', () {
       final msg = WhatsAppService.generateUpadMessage(
         language: 'Hindi',
         companyName: '',
@@ -103,7 +103,7 @@ void main() {
         senderPhone: senderPhone,
       );
 
-      expect(msg, contains('OM MAVTAR GROUP'));
+      expect(msg, contains('All Over Task'));
     });
 
     test('builds comprehensive English receipt message with OM MAVTAR GROUP and Dear [Name] ji', () {

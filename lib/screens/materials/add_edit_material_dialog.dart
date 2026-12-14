@@ -2532,7 +2532,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                 const SizedBox(height: 2),
                 Text(
                   AppStrings.t(context.read<ProductionProvider>().settings.appLanguage,
-                    en: 'Raw material purchase bill payable by OM MAVTAR GROUP to supplier',
+                    en: 'Raw material purchase bill payable by All Over Task to supplier',
                     gu: 'કંપની દ્વારા વેપારીને ચૂકવવાપાત્ર કાચા માલનું ખરીદી બિલ',
                     hi: 'कच्चे माल का खरीद बिल जो कंपनी द्वारा सप्लायर को देय है'),
                   style: TextStyle(

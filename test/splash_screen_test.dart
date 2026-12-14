@@ -32,7 +32,7 @@ void main() {
     await tester.pumpWidget(buildTestableSplash());
     await tester.pump(const Duration(milliseconds: 100));
 
-    expect(find.text('OM MAVTAR GROUP'), findsOneWidget);
+    expect(find.text('ALL OVER TASK'), findsOneWidget);
     expect(find.text('PREMIUM EMBROIDERY FACTORY SUITE'), findsOneWidget);
     expect(find.text('Track  •  Calculate  •  Manage  •  Grow'), findsOneWidget);
     expect(find.text('Beads'), findsOneWidget);

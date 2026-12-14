@@ -327,7 +327,7 @@ void main() {
       final data = jsonDecode(jsonString) as Map<String, dynamic>;
 
       expect(data.containsKey('app'), isTrue);
-      expect(data['app'], 'OM MAVTAR GROUP');
+      expect(data['app'], 'All Over Task');
       expect(data.containsKey('backup_timestamp'), isTrue);
 
       // Verify all tables are present

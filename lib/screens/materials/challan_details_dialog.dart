@@ -132,7 +132,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
     try {
       final savedPath = await PdfExporter.exportAndOpenChallanInvoicePdf(
         challan: summary,
-        companyName: prov.settings.companyName.isEmpty ? 'OM MAVTAR GROUP' : prov.settings.companyName,
+        companyName: prov.settings.companyName.isEmpty ? 'All Over Task' : prov.settings.companyName,
         buyerAddress: prov.settings.companyAddress,
         buyerPhone: prov.settings.companyPhone,
         supplierPhone: supp?.phone,
@@ -161,7 +161,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
     try {
       final savedPath = await PdfExporter.exportAndOpenMaterialItemPdf(
         item: item,
-        companyName: prov.settings.companyName.isEmpty ? 'OM MAVTAR GROUP' : prov.settings.companyName,
+        companyName: prov.settings.companyName.isEmpty ? 'All Over Task' : prov.settings.companyName,
         buyerAddress: prov.settings.companyAddress,
         buyerPhone: prov.settings.companyPhone,
         supplierPhone: supp?.phone,

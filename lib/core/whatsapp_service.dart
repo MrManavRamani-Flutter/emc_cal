@@ -70,7 +70,7 @@ class WhatsAppService {
     required double remainingSalary,
     required String senderPhone,
   }) {
-    final company = companyName.trim().isNotEmpty ? companyName.trim() : 'OM MAVTAR GROUP';
+    final company = companyName.trim().isNotEmpty ? companyName.trim() : 'All Over Task';
     final salutation = getHindiSalutation(gender, employeeName);
     final currencyFormat = NumberFormat('#,##,##0.00##', 'en_IN');
     final formattedUpad = currencyFormat.format(upadAmount);
@@ -119,7 +119,7 @@ class WhatsAppService {
     required double remainingSalary,
     required String senderPhone,
   }) {
-    final company = companyName.trim().isNotEmpty ? companyName.trim() : 'OM MAVTAR GROUP';
+    final company = companyName.trim().isNotEmpty ? companyName.trim() : 'All Over Task';
     final salutation = getHindiSalutation(gender, employeeName);
     final currencyFormat = NumberFormat('#,##,##0.00##', 'en_IN');
     final formattedUpad = currencyFormat.format(upadAmount);
@@ -168,7 +168,7 @@ class WhatsAppService {
     required double remainingSalary,
     required String senderPhone,
   }) {
-    final company = companyName.trim().isNotEmpty ? companyName.trim() : 'OM MAVTAR GROUP';
+    final company = companyName.trim().isNotEmpty ? companyName.trim() : 'All Over Task';
     final salutation = getEnglishSalutation(gender, employeeName);
     final currencyFormat = NumberFormat('#,##,##0.00##', 'en_IN');
     final formattedUpad = currencyFormat.format(upadAmount);

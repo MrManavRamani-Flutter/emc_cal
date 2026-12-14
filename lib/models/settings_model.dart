@@ -77,7 +77,7 @@ class SettingsModel {
   ];
 
   SettingsModel({
-    this.companyName = 'OM MAVTAR GROUP',
+    this.companyName = 'All Over Task',
     this.operatorName = 'Single User',
     this.currencySymbol = '₹',
     this.stitchDivider = 1000.0,
@@ -305,7 +305,7 @@ class SettingsModel {
     }
 
     return SettingsModel(
-      companyName: map['company_name'] as String? ?? 'OM MAVTAR GROUP',
+      companyName: map['company_name'] as String? ?? 'All Over Task',
       operatorName: map['operator_name'] as String? ?? 'Single User',
       currencySymbol: map['currency_symbol'] as String? ?? '₹',
       stitchDivider: (map['stitch_divider'] as num?)?.toDouble() ?? 1000.0,
