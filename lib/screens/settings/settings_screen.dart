@@ -573,12 +573,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final act in const ['All', 'ADD', 'UPDATE', 'DELETE', 'RESTORE', 'SETTINGS'])
-                ChoiceChip(
-                  label: Text(act, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
-                  selected: _logActionFilter == act,
-                  selectedColor: accent.withValues(alpha: 0.16),
-                  onSelected: (_) => setState(() => _logActionFilter = act),
-                ),
+                Builder(builder: (context) {
+                  final sel = _logActionFilter == act;
+                  final hl = AppTheme.boldHighlight(context, accent);
+                  return ChoiceChip(
+                    label: Text(
+                      act,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: sel ? FontWeight.w800 : FontWeight.w600,
+                        color: sel ? AppTheme.contrastText(hl) : AppTheme.textPrimary(context),
+                      ),
+                    ),
+                    selected: sel,
+                    selectedColor: hl,
+                    checkmarkColor: AppTheme.contrastText(hl),
+                    onSelected: (_) => setState(() => _logActionFilter = act),
+                  );
+                }),
               SizedBox(
                 width: 240,
                 height: 36,
@@ -2293,12 +2305,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _fontPresetChip(String label, double scale, ProductionProvider provider) {
     final isSelected = (_fontScale - scale).abs() < 0.03;
-    final accent = Theme.of(context).primaryColor;
+    final hl = AppTheme.boldHighlight(context, Theme.of(context).primaryColor);
 
     return ChoiceChip(
-      label: Text(label, style: TextStyle(fontSize: 11.5, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+      label: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11.5,
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          color: isSelected ? AppTheme.contrastText(hl) : AppTheme.textPrimary(context),
+        ),
+      ),
       selected: isSelected,
-      selectedColor: accent.withValues(alpha: 0.2),
+      selectedColor: hl,
+      checkmarkColor: AppTheme.contrastText(hl),
       onSelected: (_) {
         setState(() => _fontScale = scale);
         provider.setFontScale(scale);

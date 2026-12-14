@@ -761,10 +761,19 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     final isSel = _activeKhata == k;
                     final mCount = _uniqueMachinesForKhata(provider, k).length;
                     return ChoiceChip(
-                      label: Text('$k ($mCount M)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      label: Text(
+                        '$k ($mCount M)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
+                          color: isSel ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                        ),
+                      ),
                       selected: isSel,
-                      selectedColor: accent.withValues(alpha: 0.22),
-                      side: BorderSide(color: isSel ? accent : AppTheme.border(context)),
+                      backgroundColor: AppTheme.cardBg(context),
+                      selectedColor: highlight,
+                      checkmarkColor: AppTheme.contrastText(highlight),
+                      side: BorderSide(color: isSel ? highlight : AppTheme.border(context)),
                       onSelected: (_) => setState(() {
                         _activeKhata = k;
                         _machineFilter = 'All Machines';
@@ -878,10 +887,19 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                   ...['All Shifts', 'Day', 'Night'].map((sh) {
                     final sel = _shiftFilter == sh;
                     return ChoiceChip(
-                      label: Text(sh, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                      label: Text(
+                        sh,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: sel ? FontWeight.w800 : FontWeight.w600,
+                          color: sel ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                        ),
+                      ),
                       selected: sel,
-                      selectedColor: accent.withValues(alpha: 0.22),
-                      side: BorderSide(color: sel ? accent : AppTheme.border(context)),
+                      backgroundColor: AppTheme.cardBg(context),
+                      selectedColor: highlight,
+                      checkmarkColor: AppTheme.contrastText(highlight),
+                      side: BorderSide(color: sel ? highlight : AppTheme.border(context)),
                       onSelected: (_) => setState(() => _shiftFilter = sh),
                     );
                   }),

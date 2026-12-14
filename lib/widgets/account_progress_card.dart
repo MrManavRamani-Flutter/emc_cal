@@ -134,25 +134,29 @@ class AccountProgressCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          // Revenue & Stitches
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                '$currency${NumberFormat('#,##,##0.00##').format(totalRevenue)}',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? const Color(0xFF4ADE80) : AppTheme.successGreenDark,
+          // Revenue & Stitches (Wrap prevents overflow on narrow cards with 4-decimal numbers)
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text(
+                  '$currency${NumberFormat('#,##,##0.00##').format(totalRevenue)}',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? const Color(0xFF4ADE80) : AppTheme.successGreenDark,
+                  ),
                 ),
-              ),
-              Text(
-                '${NumberFormat('#,##,###').format(totalStitches)} st',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textMuted),
-              ),
-            ],
+                Text(
+                  '${NumberFormat('#,##,###').format(totalStitches)} st',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textMuted),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
 
