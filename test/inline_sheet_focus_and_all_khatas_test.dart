@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -109,5 +110,28 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Confirm Row Delete'), findsNothing);
     expect(tfWidget.controller?.text, '5');
+
+    // 5. Notes -> Enter focuses Save button -> Tab focuses Delete button -> Enter opens Confirm Row Delete
+    final notesSizedBox = find.byWidgetPredicate((w) {
+      return w is SizedBox && w.width == 142 && w.child is Padding;
+    }).first;
+    final notesTextField = find.descendant(of: notesSizedBox, matching: find.byType(TextField));
+    await tester.tap(notesTextField);
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    final saveBtn = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Save').first);
+    expect(saveBtn.focusNode?.hasFocus, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    final delBtn = tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.delete_outline_rounded).first);
+    expect(delBtn.focusNode?.hasFocus, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Confirm Row Delete'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pump(const Duration(milliseconds: 200));
   });
 }

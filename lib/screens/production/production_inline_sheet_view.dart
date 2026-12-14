@@ -51,6 +51,8 @@ class _InlineRowDraft {
   final FocusNode headsFocus = FocusNode();
   final FocusNode rateFocus = FocusNode();
   final FocusNode notesFocus = FocusNode();
+  final FocusNode saveBtnFocus = FocusNode();
+  final FocusNode deleteBtnFocus = FocusNode();
 
   _InlineRowDraft({
     this.existingId,
@@ -182,6 +184,8 @@ class _InlineRowDraft {
     headsFocus.dispose();
     rateFocus.dispose();
     notesFocus.dispose();
+    saveBtnFocus.dispose();
+    deleteBtnFocus.dispose();
   }
 }
 
@@ -2396,7 +2400,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   d,
                                   hint: 'Notes',
                                   focusNode: d.notesFocus,
-                                  onEnterSubmit: () => _saveRow(d, provider),
+                                  nextFocus: d.saveBtnFocus,
                                 ),
                               ),
                               SizedBox(
@@ -2405,13 +2409,24 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     ElevatedButton(
+                                      focusNode: d.saveBtnFocus,
                                       onPressed: () => _saveRow(d, provider),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: d.existingId == null
-                                            ? const Color(0xFF10B981)
-                                            : (d.isDirty ? const Color(0xFFD97706) : highlight),
-                                        foregroundColor: Colors.white,
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      style: ButtonStyle(
+                                        backgroundColor: WidgetStatePropertyAll(
+                                          d.existingId == null
+                                              ? const Color(0xFF10B981)
+                                              : (d.isDirty ? const Color(0xFFD97706) : highlight),
+                                        ),
+                                        foregroundColor: const WidgetStatePropertyAll(Colors.white),
+                                        padding: const WidgetStatePropertyAll(
+                                          EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        ),
+                                        side: WidgetStateProperty.resolveWith((states) {
+                                          if (states.contains(WidgetState.focused)) {
+                                            return const BorderSide(color: Colors.white, width: 2.2);
+                                          }
+                                          return BorderSide.none;
+                                        }),
                                       ),
                                       child: Text(
                                         d.existingId == null ? 'Save' : (d.isDirty ? 'Update*' : 'Update'),
@@ -2419,13 +2434,20 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                       ),
                                     ),
                                     const SizedBox(width: 4),
-                                    ExcludeFocus(
-                                      child: IconButton(
-                                        tooltip: d.existingId == null ? 'Delete Row' : 'Delete Record',
-                                        icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Colors.redAccent),
-                                        onPressed: () => _deleteRow(d, provider),
-                                        visualDensity: VisualDensity.compact,
+                                    IconButton(
+                                      focusNode: d.deleteBtnFocus,
+                                      tooltip: d.existingId == null ? 'Delete Row' : 'Delete Record',
+                                      icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Colors.redAccent),
+                                      style: ButtonStyle(
+                                        side: WidgetStateProperty.resolveWith((states) {
+                                          if (states.contains(WidgetState.focused)) {
+                                            return const BorderSide(color: Colors.redAccent, width: 1.8);
+                                          }
+                                          return BorderSide.none;
+                                        }),
                                       ),
+                                      onPressed: () => _deleteRow(d, provider),
+                                      visualDensity: VisualDensity.compact,
                                     ),
                                   ],
                                 ),
