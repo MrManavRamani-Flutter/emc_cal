@@ -468,45 +468,164 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   Future<void> _openDesignItemsManager(ProductionProvider provider) async {
     final addCtrl = TextEditingController();
     final rateCtrl = TextEditingController();
+    final rateFocus = FocusNode();
+    String? editingOriginalItem;
+    String? feedbackMsg;
+
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
+          final isDark = Theme.of(ctx).brightness == Brightness.dark;
           final items = provider.settings.designItems;
           final rates = provider.settings.designItemRates;
           final typedName = addCtrl.text.trim().toUpperCase();
-          final isUpdating = typedName.isNotEmpty && items.contains(typedName);
+          final isUpdating = editingOriginalItem != null ||
+              (typedName.isNotEmpty && items.contains(typedName));
+          final activeEditTarget = editingOriginalItem ?? (isUpdating ? typedName : null);
 
           Future<void> saveItem() async {
             final val = addCtrl.text.trim().toUpperCase();
             if (val.isEmpty) return;
             final parsedRate = DecimalUtils.parse4(rateCtrl.text);
-            final nextItems = items.contains(val) ? items : [...items, val];
+            final wasUpdating = isUpdating;
+            final prevName = editingOriginalItem;
+
+            List<String> nextItems;
+            if (prevName != null && items.contains(prevName)) {
+              if (prevName == val) {
+                nextItems = List<String>.from(items);
+              } else {
+                // Rename in place (avoid duplicates if renamed to another existing item)
+                nextItems = items
+                    .map((x) => x == prevName ? val : x)
+                    .toSet()
+                    .toList();
+              }
+            } else {
+              nextItems = items.contains(val) ? List<String>.from(items) : [...items, val];
+            }
+
             final nextRates = Map<String, double>.from(rates);
+            if (prevName != null && prevName != val) {
+              nextRates.remove(prevName);
+            }
             if (parsedRate > 0) {
               nextRates[val] = parsedRate;
             } else {
               nextRates.remove(val);
             }
+
             await provider.saveSettings(
               provider.settings.copyWith(
                 designItems: nextItems,
                 designItemRates: nextRates,
               ),
             );
+            final rateLabel = parsedRate > 0
+                ? ' (Default Rate: ₹${DecimalUtils.format(parsedRate, minDecimals: 2)})'
+                : ' (No default rate)';
             addCtrl.clear();
             rateCtrl.clear();
-            setDialogState(() {});
+            setDialogState(() {
+              editingOriginalItem = null;
+              feedbackMsg = wasUpdating
+                  ? (prevName != null && prevName != val
+                      ? 'Updated "$prevName" → "$val"$rateLabel'
+                      : 'Updated "$val"$rateLabel')
+                  : 'Added new item "$val"$rateLabel';
+            });
           }
 
           return AlertDialog(
-            title: const Text('Design Items Master & Default Rates'),
+            title: Row(
+              children: [
+                Icon(
+                  isUpdating ? Icons.edit_note_rounded : Icons.category_rounded,
+                  color: isUpdating ? const Color(0xFFF59E0B) : AppTheme.primaryBlue,
+                  size: 22,
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text('Design Items Master & Default Rates'),
+                ),
+              ],
+            ),
             content: SizedBox(
-              width: 480,
+              width: 510,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (isUpdating) ...[
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.20 : 0.14),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.75)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.edit_rounded, size: 16, color: Color(0xFFF59E0B)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Editing "$activeEditTarget" — modify Name or Rate and click Update',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              addCtrl.clear();
+                              rateCtrl.clear();
+                              setDialogState(() {
+                                editingOriginalItem = null;
+                              });
+                            },
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            ),
+                            child: const Text('Cancel Edit', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else if (feedbackMsg != null) ...[
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.18 : 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.6)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF10B981)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              feedbackMsg!,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF065F46),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   Row(
                     children: [
                       Expanded(
@@ -514,11 +633,19 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         child: TextField(
                           controller: addCtrl,
                           textCapitalization: TextCapitalization.characters,
-                          onChanged: (_) => setDialogState(() {}),
-                          decoration: const InputDecoration(
-                            labelText: 'Item Name (e.g. DUPATTA)',
+                          onChanged: (_) => setDialogState(() {
+                            feedbackMsg = null;
+                          }),
+                          decoration: InputDecoration(
+                            labelText: isUpdating ? 'Updating Item Name' : 'New Item Name (e.g. DUPATTA)',
                             isDense: true,
-                            border: OutlineInputBorder(),
+                            border: const OutlineInputBorder(),
+                            enabledBorder: OutlineInputBorder(
+                              borderSide: BorderSide(
+                                color: isUpdating ? const Color(0xFFF59E0B) : AppTheme.border(ctx),
+                                width: isUpdating ? 1.5 : 1.0,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -527,20 +654,39 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         flex: 2,
                         child: TextField(
                           controller: rateCtrl,
+                          focusNode: rateFocus,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          onChanged: (_) => setDialogState(() {
+                            feedbackMsg = null;
+                          }),
                           onSubmitted: (_) => saveItem(),
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             labelText: 'Default ₹ Rate',
                             hintText: '0.0000',
                             isDense: true,
-                            border: OutlineInputBorder(),
+                            border: const OutlineInputBorder(),
+                            enabledBorder: OutlineInputBorder(
+                              borderSide: BorderSide(
+                                color: isUpdating ? const Color(0xFFF59E0B) : AppTheme.border(ctx),
+                                width: isUpdating ? 1.5 : 1.0,
+                              ),
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
-                      ElevatedButton(
+                      ElevatedButton.icon(
                         onPressed: saveItem,
-                        child: Text(isUpdating ? 'Update' : 'Add'),
+                        icon: Icon(isUpdating ? Icons.check_rounded : Icons.add_rounded, size: 16),
+                        label: Text(
+                          isUpdating ? 'Update' : 'Add',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: isUpdating ? const Color(0xFFD97706) : AppTheme.primaryBlue,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        ),
                       ),
                     ],
                   ),
@@ -554,51 +700,107 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       itemBuilder: (_, idx) {
                         final it = items[idx];
                         final r = rates[it];
-                        return ListTile(
-                          dense: true,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                          title: Text(it, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                          subtitle: Text(
-                            (r != null && r > 0)
-                                ? 'Default Rate: ₹${DecimalUtils.format(r, minDecimals: 2)}'
-                                : 'No default rate set',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              color: (r != null && r > 0) ? const Color(0xFF10B981) : Colors.grey,
-                              fontWeight: (r != null && r > 0) ? FontWeight.w600 : FontWeight.normal,
-                            ),
+                        final isRowEditing = activeEditTarget == it;
+                        return Container(
+                          decoration: BoxDecoration(
+                            color: isRowEditing
+                                ? const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.20 : 0.12)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(8),
+                            border: isRowEditing
+                                ? Border.all(color: const Color(0xFFF59E0B), width: 1.3)
+                                : null,
                           ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                tooltip: 'Edit Item / Rate',
-                                icon: const Icon(Icons.edit_outlined, size: 17),
-                                onPressed: () {
-                                  addCtrl.text = it;
-                                  rateCtrl.text = (r != null && r > 0)
-                                      ? DecimalUtils.formatInput(r, blankIfZero: false)
-                                      : '';
-                                  setDialogState(() {});
-                                },
+                          child: ListTile(
+                            dense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+                            onTap: () {
+                              addCtrl.text = it;
+                              rateCtrl.text = (r != null && r > 0)
+                                  ? DecimalUtils.formatInput(r, blankIfZero: false)
+                                  : '';
+                              setDialogState(() {
+                                editingOriginalItem = it;
+                                feedbackMsg = null;
+                              });
+                              rateFocus.requestFocus();
+                            },
+                            title: Row(
+                              children: [
+                                Text(it, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                                if (isRowEditing) ...[
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFD97706),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: const Text(
+                                      'EDITING',
+                                      style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                            subtitle: Text(
+                              (r != null && r > 0)
+                                  ? 'Default Rate: ₹${DecimalUtils.format(r, minDecimals: 2)}'
+                                  : 'No default rate set',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: (r != null && r > 0) ? const Color(0xFF10B981) : Colors.grey,
+                                fontWeight: (r != null && r > 0) ? FontWeight.w600 : FontWeight.normal,
                               ),
-                              if (items.length > 1)
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
                                 IconButton(
-                                  tooltip: 'Delete Item',
-                                  icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Colors.redAccent),
-                                  onPressed: () async {
-                                    final nextItems = items.where((x) => x != it).toList();
-                                    final nextRates = Map<String, double>.from(rates)..remove(it);
-                                    await provider.saveSettings(
-                                      provider.settings.copyWith(
-                                        designItems: nextItems,
-                                        designItemRates: nextRates,
-                                      ),
-                                    );
-                                    setDialogState(() {});
+                                  tooltip: 'Edit Item / Rate',
+                                  icon: Icon(
+                                    isRowEditing ? Icons.edit_rounded : Icons.edit_outlined,
+                                    size: 17,
+                                    color: isRowEditing ? const Color(0xFFF59E0B) : null,
+                                  ),
+                                  onPressed: () {
+                                    addCtrl.text = it;
+                                    rateCtrl.text = (r != null && r > 0)
+                                        ? DecimalUtils.formatInput(r, blankIfZero: false)
+                                        : '';
+                                    setDialogState(() {
+                                      editingOriginalItem = it;
+                                      feedbackMsg = null;
+                                    });
+                                    rateFocus.requestFocus();
                                   },
                                 ),
-                            ],
+                                if (items.length > 1)
+                                  IconButton(
+                                    tooltip: 'Delete Item',
+                                    icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Colors.redAccent),
+                                    onPressed: () async {
+                                      final nextItems = items.where((x) => x != it).toList();
+                                      final nextRates = Map<String, double>.from(rates)..remove(it);
+                                      await provider.saveSettings(
+                                        provider.settings.copyWith(
+                                          designItems: nextItems,
+                                          designItemRates: nextRates,
+                                        ),
+                                      );
+                                      if (editingOriginalItem == it) {
+                                        addCtrl.clear();
+                                        rateCtrl.clear();
+                                      }
+                                      setDialogState(() {
+                                        if (editingOriginalItem == it) editingOriginalItem = null;
+                                        feedbackMsg = 'Removed "$it"';
+                                      });
+                                    },
+                                  ),
+                              ],
+                            ),
                           ),
                         );
                       },
@@ -616,6 +818,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     );
     addCtrl.dispose();
     rateCtrl.dispose();
+    rateFocus.dispose();
   }
 
   @override
@@ -1009,12 +1212,20 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                             .toList()
                           ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
+                        final isModifiedExisting = d.existingId != null && d.isDirty;
                         return Container(
                           decoration: BoxDecoration(
                             color: d.existingId == null
                                 ? accent.withValues(alpha: isDark ? 0.12 : 0.06)
-                                : (rowIdx.isOdd ? AppTheme.surfaceSubtle(context).withValues(alpha: 0.45) : Colors.transparent),
-                            border: Border(top: BorderSide(color: AppTheme.border(context).withValues(alpha: 0.55))),
+                                : isModifiedExisting
+                                    ? const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.14 : 0.08)
+                                    : (rowIdx.isOdd ? AppTheme.surfaceSubtle(context).withValues(alpha: 0.45) : Colors.transparent),
+                            border: Border(
+                              top: BorderSide(color: AppTheme.border(context).withValues(alpha: 0.55)),
+                              left: isModifiedExisting
+                                  ? const BorderSide(color: Color(0xFFF59E0B), width: 3)
+                                  : BorderSide.none,
+                            ),
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
                           child: Row(
@@ -1233,12 +1444,14 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     ElevatedButton(
                                       onPressed: () => _saveRow(d, provider),
                                       style: ElevatedButton.styleFrom(
-                                        backgroundColor: d.existingId == null ? const Color(0xFF10B981) : highlight,
+                                        backgroundColor: d.existingId == null
+                                            ? const Color(0xFF10B981)
+                                            : (d.isDirty ? const Color(0xFFD97706) : highlight),
                                         foregroundColor: Colors.white,
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                       ),
                                       child: Text(
-                                        d.existingId == null ? 'Save' : 'Update',
+                                        d.existingId == null ? 'Save' : (d.isDirty ? 'Update*' : 'Update'),
                                         style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                                       ),
                                     ),
