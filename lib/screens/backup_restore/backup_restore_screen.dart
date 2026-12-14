@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
@@ -27,6 +28,97 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   Map<String, dynamic>? _restorePreviewData;
   bool _isBackingUp = false;
   bool _isRestoring = false;
+  List<File> _recentBackups = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecentBackups();
+  }
+
+  static String buildReadableBackupFilename(String companyName, {String kind = 'Backup'}) {
+    final now = DateTime.now();
+    final appSlug = companyName
+        .trim()
+        .toUpperCase()
+        .replaceAll(RegExp(r'[^A-Z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    final safeApp = appSlug.isEmpty ? 'OM_MAVTAR_GROUP' : appSlug;
+    final datePart = DateFormat('dd-MMM-yyyy').format(now);
+    final timePart = DateFormat('hh-mm-ss-a').format(now);
+    return '${safeApp}_${kind}_${datePart}_$timePart.json';
+  }
+
+  Future<void> _loadRecentBackups() async {
+    try {
+      final collected = <File>[];
+      try {
+        final docsDir = await getApplicationDocumentsDirectory();
+        final autoDir = Directory('${docsDir.path}${Platform.pathSeparator}OM_MAVTAR_Backups');
+        if (await autoDir.exists()) {
+          collected.addAll(
+            autoDir.listSync().whereType<File>().where((f) => f.path.endsWith('.json')),
+          );
+        }
+      } catch (_) {}
+      try {
+        final storageDir = await DatabaseHelper.getStorageDirectory();
+        final safetyDir = Directory('${storageDir.path}${Platform.pathSeparator}AutoSafetyBackups');
+        if (await safetyDir.exists()) {
+          collected.addAll(
+            safetyDir.listSync().whereType<File>().where((f) => f.path.endsWith('.json')),
+          );
+        }
+      } catch (_) {}
+
+      collected.sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
+      if (mounted) {
+        setState(() => _recentBackups = collected.take(8).toList());
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _openBackupsFolder() async {
+    try {
+      final docsDir = await getApplicationDocumentsDirectory();
+      final autoDir = Directory('${docsDir.path}${Platform.pathSeparator}OM_MAVTAR_Backups');
+      if (!await autoDir.exists()) {
+        await autoDir.create(recursive: true);
+      }
+      if (Platform.isMacOS) {
+        await Process.run('open', [autoDir.path]);
+      } else if (Platform.isWindows) {
+        await Process.run('explorer', [autoDir.path]);
+      }
+    } catch (e) {
+      if (mounted) {
+        AppSnackBar.showError(context, message: 'Could not open folder: $e');
+      }
+    }
+  }
+
+  Future<void> _loadBackupFromFile(File file) async {
+    try {
+      final content = await file.readAsString();
+      final decoded = jsonDecode(content);
+      if (decoded is! Map) {
+        throw Exception('Invalid backup format.');
+      }
+      final name = file.uri.pathSegments.isNotEmpty ? file.uri.pathSegments.last : file.path;
+      setState(() {
+        _selectedRestoreFileName = name;
+        _selectedRestoreContent = content;
+        _restorePreviewData = Map<String, dynamic>.from(decoded);
+      });
+      if (mounted) {
+        AppSnackBar.showSuccess(context, message: 'Loaded "$name" — ready to restore!');
+      }
+    } catch (e) {
+      if (mounted) {
+        AppSnackBar.showError(context, message: 'Failed to load backup: $e');
+      }
+    }
+  }
 
   Future<void> _createBackup() async {
     setState(() => _isBackingUp = true);
@@ -34,8 +126,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       final provider = context.read<ProductionProvider>();
       final jsonString = await provider.exportBackupJson();
 
-      final timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-      final defaultFilename = 'OM_MAVTAR_Backup_$timestamp.json';
+      final defaultFilename = buildReadableBackupFilename(provider.settings.companyName, kind: 'Backup');
       final bytes = Uint8List.fromList(utf8.encode(jsonString));
 
       String? targetPath;
@@ -76,7 +167,18 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         return;
       }
 
-      final timeDisplay = DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now());
+      // Also keep a copy in Documents/OM_MAVTAR_Backups for 1-click quick restore
+      try {
+        final docsDir = await getApplicationDocumentsDirectory();
+        final autoDir = Directory('${docsDir.path}${Platform.pathSeparator}OM_MAVTAR_Backups');
+        if (!await autoDir.exists()) {
+          await autoDir.create(recursive: true);
+        }
+        await File('${autoDir.path}${Platform.pathSeparator}$defaultFilename').writeAsBytes(bytes);
+      } catch (_) {}
+      await _loadRecentBackups();
+
+      final timeDisplay = DateFormat('dd-MMM-yyyy hh:mm:ss a').format(DateTime.now());
       setState(() {
         _lastBackupInfo = '$timeDisplay ($defaultFilename)\nSaved: $targetPath';
       });
@@ -334,9 +436,10 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             if (!await safetyDir.exists()) {
               await safetyDir.create(recursive: true);
             }
-            final timestamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
-            final safetyFile = File('${safetyDir.path}/AutoBackup_BeforeRestore_$timestamp.json');
+            final safetyName = buildReadableBackupFilename(provider.settings.companyName, kind: 'BeforeRestore');
+            final safetyFile = File('${safetyDir.path}/$safetyName');
             await safetyFile.writeAsString(safetyJson);
+            await _loadRecentBackups();
           } catch (_) {}
         }
 
@@ -688,6 +791,70 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
           ),
+
+          if (_recentBackups.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Divider(color: AppTheme.border(context)),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Recent Auto & Saved Backups (${_recentBackups.length})',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: primaryTextColor),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _openBackupsFolder,
+                  icon: const Icon(Icons.folder_open_rounded, size: 15),
+                  label: const Text('Open Backups Folder', style: TextStyle(fontSize: 12)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ..._recentBackups.map((file) {
+              final name = file.uri.pathSegments.isNotEmpty ? file.uri.pathSegments.last : file.path;
+              final stat = file.statSync();
+              final kb = (stat.size / 1024).toStringAsFixed(1);
+              final modified = DateFormat('dd-MMM-yyyy hh:mm a').format(stat.modified);
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white.withValues(alpha: 0.03) : const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppTheme.border(context)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.description_outlined, size: 18, color: accent),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: primaryTextColor),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            '$modified  •  $kb KB',
+                            style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton.icon(
+                      onPressed: () => _loadBackupFromFile(file),
+                      icon: const Icon(Icons.upload_file_rounded, size: 15),
+                      label: const Text('Load', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
           const SizedBox(height: 24),
 
           // Footnote

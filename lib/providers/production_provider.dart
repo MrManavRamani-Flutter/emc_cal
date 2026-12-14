@@ -1743,9 +1743,25 @@ class ProductionProvider extends ChangeNotifier {
       if (!await backupDir.exists()) {
         await backupDir.create(recursive: true);
       }
-      final todayName = 'auto_backup_${DateFormat('yyyy-MM-dd').format(DateTime.now())}.json';
-      final todayFile = File('${backupDir.path}${Platform.pathSeparator}$todayName');
-      if (!await todayFile.exists()) {
+      final now = DateTime.now();
+      final appSlug = _settings.companyName
+          .trim()
+          .toUpperCase()
+          .replaceAll(RegExp(r'[^A-Z0-9]+'), '_')
+          .replaceAll(RegExp(r'^_+|_+$'), '');
+      final safeApp = appSlug.isEmpty ? 'OM_MAVTAR_GROUP' : appSlug;
+      final datePart = DateFormat('dd-MMM-yyyy').format(now);
+      final timePart = DateFormat('hh-mm-ss-a').format(now);
+      final legacyToday = 'auto_backup_${DateFormat('yyyy-MM-dd').format(now)}.json';
+
+      final existingToday = backupDir.listSync().whereType<File>().any((f) {
+        final name = f.uri.pathSegments.isNotEmpty ? f.uri.pathSegments.last : '';
+        return name == legacyToday ||
+            (name.contains('AutoBackup_') && name.contains(datePart));
+      });
+      if (!existingToday) {
+        final todayName = '${safeApp}_AutoBackup_${datePart}_$timePart.json';
+        final todayFile = File('${backupDir.path}${Platform.pathSeparator}$todayName');
         final jsonStr = await _db.exportBackupJson();
         await todayFile.writeAsString(jsonStr);
       }
