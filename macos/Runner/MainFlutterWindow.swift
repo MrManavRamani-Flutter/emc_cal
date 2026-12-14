@@ -55,6 +55,38 @@ class MainFlutterWindow: NSWindow {
       }
     }
 
+    let iconChannel = FlutterMethodChannel(
+      name: "emb_cal/app_icon",
+      binaryMessenger: flutterViewController.engine.binaryMessenger
+    )
+    iconChannel.setMethodCallHandler { call, result in
+      guard call.method == "setAppIcon",
+            let args = call.arguments as? [String: Any],
+            let logoPath = args["path"] as? String else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      DispatchQueue.main.async {
+        let trimmed = logoPath.trimmingCharacters(in: .whitespacesAndNewlines)
+        var newImage: NSImage? = nil
+        if trimmed.hasPrefix("asset:") {
+          let assetRel = String(trimmed.dropFirst("asset:".count))
+          if let bundlePath = Bundle.main.path(forResource: "flutter_assets/\(assetRel)", ofType: nil, inDirectory: nil) {
+            newImage = NSImage(contentsOfFile: bundlePath)
+          } else {
+            let fwAssets = (Bundle.main.bundlePath as NSString).appendingPathComponent("Contents/Frameworks/App.framework/Resources/flutter_assets/\(assetRel)")
+            newImage = NSImage(contentsOfFile: fwAssets)
+          }
+        } else if !trimmed.isEmpty {
+          newImage = NSImage(contentsOfFile: trimmed)
+        }
+
+        NSApplication.shared.applicationIconImage = newImage
+        NSWorkspace.shared.setIcon(newImage, forFile: Bundle.main.bundlePath, options: [])
+        result(true)
+      }
+    }
+
     super.awakeFromNib()
   }
 }

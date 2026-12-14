@@ -9,6 +9,7 @@ import '../core/localization/app_strings.dart';
 import '../data/database_helper.dart';
 import '../models/activity_log_model.dart';
 import '../models/models.dart';
+import '../widgets/app_logo_image.dart';
 export '../models/trend_summary.dart';
 export '../models/account_summary.dart';
 export '../models/machine_summary.dart';
@@ -1692,8 +1693,12 @@ class ProductionProvider extends ChangeNotifier {
 
   // Settings
   Future<void> saveSettings(SettingsModel newSettings) async {
+    final logoChanged = _settings.appLogoPath != newSettings.appLogoPath;
     _settings = newSettings;
     await _db.saveSettings(newSettings);
+    if (logoChanged) {
+      await AppLogoImage.applyNativeDesktopIcon(newSettings.appLogoPath);
+    }
     notifyListeners();
     await logActivity(
       action: 'SETTINGS',

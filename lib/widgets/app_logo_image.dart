@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Displays the active app logo:
 /// - `''` or `'asset:assets/images/om_logo.jpg'` -> Default MAVTAR Mandala logo
@@ -23,6 +24,19 @@ class AppLogoImage extends StatelessWidget {
   static const String defaultAssetPath = 'assets/images/om_logo.jpg';
   static const String classicAssetPath = 'assets/images/om_logo_classic.jpg';
   static const String classicKey = 'asset:$classicAssetPath';
+  static const MethodChannel _iconChannel = MethodChannel('emb_cal/app_icon');
+
+  /// Updates the native macOS Dock & .app bundle icon when the user switches logos.
+  static Future<void> applyNativeDesktopIcon(String logoPath) async {
+    if (kIsWeb || !Platform.isMacOS || Platform.environment.containsKey('FLUTTER_TEST')) {
+      return;
+    }
+    try {
+      await _iconChannel.invokeMethod('setAppIcon', {'path': logoPath});
+    } catch (_) {
+      // Ignore if running on an unsupported runner or test environment
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
