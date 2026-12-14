@@ -140,7 +140,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   final TextEditingController _searchCtrl = TextEditingController();
   final ScrollController _horizontalCtrl = ScrollController();
 
-  String _activeKhata = 'All Khatas';
+  String _activeKhata = '';
   String _machineFilter = 'All Machines';
   String _shiftFilter = 'All Shifts';
   DateTime? _selectedDate; // null = All Dates (shows all records immediately, or filter by date)
@@ -159,14 +159,14 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
 
   void _syncDraftsIfNeeded(ProductionProvider provider) {
     final khatas = provider.accounts.map((a) => a.name).toList();
-    if (_activeKhata != 'All Khatas' && !khatas.contains(_activeKhata)) {
-      _activeKhata = 'All Khatas';
+    if (_activeKhata.isEmpty || !khatas.contains(_activeKhata)) {
+      _activeKhata = khatas.isNotEmpty ? khatas.first : '';
       _machineFilter = 'All Machines';
     }
 
     final dateKey = _selectedDate != null ? DateFormat('yyyy-MM-dd').format(_selectedDate!) : 'ALL';
     final matchingRecords = provider.allRecords.where((r) {
-      final khataOk = _activeKhata == 'All Khatas' ||
+      final khataOk = _activeKhata.isNotEmpty &&
           r.accountName.trim().toLowerCase() == _activeKhata.trim().toLowerCase();
       final dateOk = _selectedDate == null ||
           DateFormat('yyyy-MM-dd').format(r.date) == dateKey;
@@ -182,8 +182,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     }
     _drafts = matchingRecords.map(_InlineRowDraft.fromRecord).toList();
 
-    // When a specific Khata is selected, ensure every unique machine in this Khata has a quick blank row if none exists
-    if (_activeKhata != 'All Khatas') {
+    // Ensure every unique machine in the active Khata has a quick blank row if none exists
+    if (_activeKhata.isNotEmpty) {
       final khataMachines = _uniqueMachinesForKhata(provider, _activeKhata);
       for (final m in khataMachines) {
         final hasRow = _drafts.any((d) => d.machineNo.toLowerCase() == m.toLowerCase());
@@ -514,9 +514,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
     final highlight = AppTheme.boldHighlight(context, accent);
     final khatas = provider.accounts.map((a) => a.name).toList();
-    final uniqueMachines = _activeKhata == 'All Khatas'
-        ? (khatas.isNotEmpty ? _uniqueMachinesForKhata(provider, khatas.first) : <String>[])
-        : _uniqueMachinesForKhata(provider, _activeKhata);
+    final uniqueMachines = _activeKhata.isNotEmpty
+        ? _uniqueMachinesForKhata(provider, _activeKhata)
+        : <String>[];
 
     // Grand Summary calculations across all Khatas (filtered by selectedDate if set)
     final dateScopedRecords = _selectedDate == null
@@ -644,17 +644,6 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  ChoiceChip(
-                    label: const Text('All Khatas', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                    selected: _activeKhata == 'All Khatas',
-                    selectedColor: accent.withValues(alpha: 0.22),
-                    side: BorderSide(color: _activeKhata == 'All Khatas' ? accent : AppTheme.border(context)),
-                    onSelected: (_) => setState(() {
-                      _activeKhata = 'All Khatas';
-                      _machineFilter = 'All Machines';
-                      _lastSyncSignature = '';
-                    }),
-                  ),
                   ...khatas.map((k) {
                     final isSel = _activeKhata == k;
                     final mCount = _uniqueMachinesForKhata(provider, k).length;
@@ -776,9 +765,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                   }),
                   ElevatedButton.icon(
                     onPressed: () {
-                      final targetKhata = _activeKhata == 'All Khatas'
-                          ? (khatas.isNotEmpty ? khatas.first : '400 Area')
-                          : _activeKhata;
+                      final targetKhata = _activeKhata.isNotEmpty
+                          ? _activeKhata
+                          : (khatas.isNotEmpty ? khatas.first : '400 Area');
                       final targetM = _machineFilter != 'All Machines'
                           ? _machineFilter
                           : (uniqueMachines.isNotEmpty ? uniqueMachines.first : 'M-01');
