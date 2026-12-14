@@ -167,8 +167,8 @@ class _MainLayoutState extends State<MainLayout> {
                       border: Border.all(color: AppTheme.border(context)),
                     ),
                     child: _isSidebarCollapsed
-                        ? AppSvgIcon.expand(size: 18, color: accent)
-                        : AppSvgIcon.collapse(size: 18, color: accent),
+                        ? AppSvgIcon.expand(size: 18, color: isDark ? Colors.white : AppTheme.boldHighlight(context, accent))
+                        : AppSvgIcon.collapse(size: 18, color: isDark ? Colors.white : AppTheme.boldHighlight(context, accent)),
                   ),
                 ),
               ),
