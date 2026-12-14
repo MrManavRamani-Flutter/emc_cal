@@ -30,7 +30,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   final TextEditingController _searchCtrl = TextEditingController();
   DateTime? _filterDate;
   bool _isMonthFilter = false;
-  int _viewMode = 0; // 0: Table, 1: Day vs Night, 2: Ranking
+  int _viewMode = 3; // 0: Table, 1: Day vs Night, 2: Ranking, 3: Inline Sheet
   String _filterMachine = 'All Machines';
   String _filterOperator = 'All Operators';
 
@@ -698,7 +698,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                               ),
                             ),
 
-                            // View Toggle: Table | Day vs Night | Ranking
+                            // View Toggle: Inline Sheet | Table | Day vs Night | Ranking
                             Container(
                               height: 40,
                               padding: const EdgeInsets.all(3),
@@ -710,6 +710,24 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
+                                  InkWell(
+                                    onTap: () => setState(() => _viewMode = 3),
+                                    borderRadius: BorderRadius.circular(6),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                      decoration: BoxDecoration(
+                                        color: _viewMode == 3 ? accent : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.grid_on_rounded, size: 14, color: _viewMode == 3 ? Colors.white : AppTheme.textMuted(context)),
+                                          const SizedBox(width: 4),
+                                          Text('Inline Sheet', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _viewMode == 3 ? Colors.white : AppTheme.textMuted(context))),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                                   InkWell(
                                     onTap: () => setState(() => _viewMode = 0),
                                     borderRadius: BorderRadius.circular(6),
@@ -760,24 +778,6 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                           Icon(Icons.leaderboard_rounded, size: 14, color: _viewMode == 2 ? Colors.white : AppTheme.textMuted(context)),
                                           const SizedBox(width: 4),
                                           Text('Ranking', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _viewMode == 2 ? Colors.white : AppTheme.textMuted(context))),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  InkWell(
-                                    onTap: () => setState(() => _viewMode = 3),
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                      decoration: BoxDecoration(
-                                        color: _viewMode == 3 ? accent : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.grid_on_rounded, size: 14, color: _viewMode == 3 ? Colors.white : AppTheme.textMuted(context)),
-                                          const SizedBox(width: 4),
-                                          Text('Inline Sheet', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _viewMode == 3 ? Colors.white : AppTheme.textMuted(context))),
                                         ],
                                       ),
                                     ),
