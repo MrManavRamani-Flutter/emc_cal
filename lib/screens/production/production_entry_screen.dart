@@ -420,8 +420,9 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Top Category Overview Cards (Dynamically reflects Beads, 250 Area, 400 Area, etc.)
-          _buildCategoryOverviewCards(context, provider, accent, isDark),
+          // Top Category Overview Cards (hidden in Inline Sheet since Grand Summary shows all Khatas)
+          if (_viewMode != 3)
+            _buildCategoryOverviewCards(context, provider, accent, isDark),
 
           // Main Body: Records Table (Full Screen Width, Dynamic Height with Full-Page Scroll)
           Container(
@@ -454,20 +455,6 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             runSpacing: 8,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                            // + Add Record
-                            ElevatedButton.icon(
-                              onPressed: _openAddDialog,
-                              icon: AppSvgIcon.add(size: 16, color: Colors.white),
-                              label: const Text('Add Record'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: accent,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-
                             // ⚡ Batch Matrix Entry (M01-08)
                             ElevatedButton.icon(
                               onPressed: _openMatrixDialog,
@@ -475,6 +462,21 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                               label: const Text('Batch Matrix (M01-08)'),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF10B981),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+
+                            if (_viewMode != 3) ...[
+                            // + Add Record
+                            ElevatedButton.icon(
+                              onPressed: _openAddDialog,
+                              icon: AppSvgIcon.add(size: 16, color: Colors.white),
+                              label: const Text('Add Record'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: accent,
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -759,6 +761,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                 ),
                               ),
                             ),
+                            ],
 
                             // View Toggle: Inline Sheet | Table | Day vs Night | Ranking
                             Container(
@@ -967,7 +970,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                           ],
                                   ),
                                 ),
-                                if (hasAnyFilter) ...[
+                                if (_viewMode != 3 && hasAnyFilter) ...[
                                   const SizedBox(width: 8),
                                   OutlinedButton.icon(
                                     onPressed: () {
@@ -1000,7 +1003,9 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                         const SizedBox(height: 16),
 
                         // Production Grid Table (Dynamic Height — grows with data)
-                        if (records.isEmpty)
+                        if (_viewMode == 3)
+                          const ProductionInlineSheetView()
+                        else if (records.isEmpty)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 40),
                             child: Center(
@@ -1071,8 +1076,6 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             accent: accent,
                             isDark: isDark,
                           )
-                        else if (_viewMode == 3)
-                          const ProductionInlineSheetView()
                         else
                           _buildFullWidthRecordsTable(
                             context: context,

@@ -151,6 +151,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 11));
 
+      // Switch to Table view to verify Table-specific headers and dropdown
+      await tester.tap(find.text('Table'));
+      await tester.pumpAndSettle();
+
       // 'No.' header must NOT exist in the whole screen
       expect(find.text('No.'), findsNothing);
 

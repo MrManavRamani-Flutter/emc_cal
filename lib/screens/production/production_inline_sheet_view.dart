@@ -511,7 +511,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     _syncDraftsIfNeeded(provider);
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final highlight = AppTheme.boldHighlight(context, AppTheme.parseColor(provider.settings.themeColorHex));
+    final accent = AppTheme.parseColor(provider.settings.themeColorHex);
+    final highlight = AppTheme.boldHighlight(context, accent);
     final khatas = provider.accounts.map((a) => a.name).toList();
     final uniqueMachines = _activeKhata == 'All Khatas'
         ? (khatas.isNotEmpty ? _uniqueMachinesForKhata(provider, khatas.first) : <String>[])
@@ -545,20 +546,20 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 0. Grand Summary (All Khatas) Card matching Excel Demo Format
+        // 0. Grand Summary (All Khatas) Card — Theme-Aligned Excel Format
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: AppTheme.cardBg(context),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.35)),
+            border: Border.all(color: accent.withValues(alpha: 0.35)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  const Icon(Icons.grid_on_rounded, color: Color(0xFF10B981), size: 17),
+                  Icon(Icons.grid_on_rounded, color: accent, size: 17),
                   const SizedBox(width: 8),
                   Text(
                     'Grand Summary (All Khatas${_selectedDate != null ? " • ${DateFormat('dd-MM-yyyy').format(_selectedDate!)}" : " • All Dates"})',
@@ -568,7 +569,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
               ),
               const SizedBox(height: 10),
               Table(
-                border: TableBorder.all(color: const Color(0xFF10B981).withValues(alpha: 0.35), width: 1),
+                border: TableBorder.all(color: accent.withValues(alpha: 0.28), width: 1),
                 columnWidths: const {
                   0: FlexColumnWidth(2.2),
                   1: FlexColumnWidth(2),
@@ -579,7 +580,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                 children: [
                   TableRow(
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.45) : const Color(0xFFECFDF5),
+                      color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
                     ),
                     children: [
                       _sumCell(context, 'Khata', bold: true, align: TextAlign.left),
@@ -610,7 +611,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                   }),
                   TableRow(
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF065F46).withValues(alpha: 0.55) : const Color(0xFFD1FAE5),
+                      color: accent.withValues(alpha: isDark ? 0.28 : 0.16),
                     ),
                     children: [
                       _sumCell(context, 'TOTAL', bold: true, align: TextAlign.left),
@@ -627,166 +628,196 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         ),
         const SizedBox(height: 12),
 
-        // 1. Khata-wise Separate Sheet Tabs
+        // 1. Unified Khata, Date, Machine, Shift & Search Bar
         Container(
-          padding: const EdgeInsets.all(6),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppTheme.cardBg(context),
+            color: AppTheme.surfaceSubtle(context),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AppTheme.border(context)),
           ),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ChoiceChip(
-                label: const Text('All Khatas', style: TextStyle(fontSize: 12)),
-                selected: _activeKhata == 'All Khatas',
-                onSelected: (_) => setState(() {
-                  _activeKhata = 'All Khatas';
-                  _machineFilter = 'All Machines';
-                  _lastSyncSignature = '';
-                }),
-              ),
-              ...khatas.map((k) {
-                final isSel = _activeKhata == k;
-                final mCount = _uniqueMachinesForKhata(provider, k).length;
-                return ChoiceChip(
-                  label: Text('$k ($mCount M)', style: const TextStyle(fontSize: 12)),
-                  selected: isSel,
-                  onSelected: (_) => setState(() {
-                    _activeKhata = k;
-                    _machineFilter = 'All Machines';
-                    _lastSyncSignature = '';
-                  }),
-                );
-              }),
-              const SizedBox(width: 8),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final picked = await showDatePicker(
-                    context: context,
-                    initialDate: _selectedDate ?? DateTime.now(),
-                    firstDate: DateTime(2020),
-                    lastDate: DateTime(2035),
-                  );
-                  if (picked != null) {
-                    setState(() {
-                      _selectedDate = picked;
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  ChoiceChip(
+                    label: const Text('All Khatas', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    selected: _activeKhata == 'All Khatas',
+                    selectedColor: accent.withValues(alpha: 0.22),
+                    side: BorderSide(color: _activeKhata == 'All Khatas' ? accent : AppTheme.border(context)),
+                    onSelected: (_) => setState(() {
+                      _activeKhata = 'All Khatas';
+                      _machineFilter = 'All Machines';
                       _lastSyncSignature = '';
-                    });
-                  }
-                },
-                icon: const Icon(Icons.calendar_today_rounded, size: 14),
-                label: Text(
-                  _selectedDate != null ? DateFormat('dd-MM-yyyy').format(_selectedDate!) : 'All Dates',
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ),
-              if (_selectedDate != null)
-                IconButton(
-                  tooltip: 'Show All Dates',
-                  icon: const Icon(Icons.clear_rounded, size: 16),
-                  onPressed: () => setState(() {
-                    _selectedDate = null;
-                    _lastSyncSignature = '';
-                  }),
-                ),
-              OutlinedButton.icon(
-                onPressed: () => _openDesignItemsManager(provider),
-                icon: const Icon(Icons.category_outlined, size: 15),
-                label: const Text('Design Items', style: TextStyle(fontSize: 12)),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-
-        // 2. Khata-wise Machine Filter (No Duplicates) + Shift + Search
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: AppTheme.cardBg(context),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppTheme.border(context)),
-          ),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              SizedBox(
-                width: 210,
-                child: TextField(
-                  controller: _searchCtrl,
-                  onChanged: (_) => setState(() {}),
-                  style: const TextStyle(fontSize: 12),
-                  decoration: InputDecoration(
-                    hintText: 'Search M.No, Operator, D.No...',
-                    prefixIcon: const Icon(Icons.search_rounded, size: 16),
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                    }),
                   ),
-                ),
+                  ...khatas.map((k) {
+                    final isSel = _activeKhata == k;
+                    final mCount = _uniqueMachinesForKhata(provider, k).length;
+                    return ChoiceChip(
+                      label: Text('$k ($mCount M)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                      selected: isSel,
+                      selectedColor: accent.withValues(alpha: 0.22),
+                      side: BorderSide(color: isSel ? accent : AppTheme.border(context)),
+                      onSelected: (_) => setState(() {
+                        _activeKhata = k;
+                        _machineFilter = 'All Machines';
+                        _lastSyncSignature = '';
+                      }),
+                    );
+                  }),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _selectedDate ?? DateTime.now(),
+                        firstDate: DateTime(2020),
+                        lastDate: DateTime(2035),
+                      );
+                      if (picked != null) {
+                        setState(() {
+                          _selectedDate = picked;
+                          _lastSyncSignature = '';
+                        });
+                      }
+                    },
+                    icon: Icon(Icons.calendar_today_rounded, size: 14, color: accent),
+                    label: Text(
+                      _selectedDate != null ? DateFormat('dd-MM-yyyy').format(_selectedDate!) : 'All Dates',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: AppTheme.cardBg(context),
+                      side: BorderSide(color: _selectedDate != null ? accent : AppTheme.border(context)),
+                    ),
+                  ),
+                  if (_selectedDate != null)
+                    IconButton(
+                      tooltip: 'Show All Dates',
+                      icon: Icon(Icons.clear_rounded, size: 16, color: AppTheme.textMuted(context)),
+                      onPressed: () => setState(() {
+                        _selectedDate = null;
+                        _lastSyncSignature = '';
+                      }),
+                    ),
+                  OutlinedButton.icon(
+                    onPressed: () => _openDesignItemsManager(provider),
+                    icon: Icon(Icons.category_outlined, size: 15, color: accent),
+                    label: Text('Design Items', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context))),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: AppTheme.cardBg(context),
+                      side: BorderSide(color: AppTheme.border(context)),
+                    ),
+                  ),
+                ],
               ),
-              DropdownButton<String>(
-                value: ['All Machines', ...uniqueMachines].contains(_machineFilter) ? _machineFilter : 'All Machines',
-                items: ['All Machines', ...uniqueMachines]
-                    .map((m) => DropdownMenuItem(value: m, child: Text(m, style: const TextStyle(fontSize: 12))))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setState(() => _machineFilter = v);
-                },
-              ),
-              ...['All Shifts', 'Day', 'Night'].map((sh) {
-                return ChoiceChip(
-                  label: Text(sh, style: const TextStyle(fontSize: 11.5)),
-                  selected: _shiftFilter == sh,
-                  onSelected: (_) => setState(() => _shiftFilter = sh),
-                );
-              }),
-              ElevatedButton.icon(
-                onPressed: () {
-                  final targetKhata = _activeKhata == 'All Khatas'
-                      ? (khatas.isNotEmpty ? khatas.first : '400 Area')
-                      : _activeKhata;
-                  final targetM = _machineFilter != 'All Machines'
-                      ? _machineFilter
-                      : (uniqueMachines.isNotEmpty ? uniqueMachines.first : 'M-01');
-                  final targetShift = _shiftFilter == 'Night' ? 'Night' : 'Day';
-                  setState(() {
-                    _drafts.insert(0, _InlineRowDraft(
-                      khata: targetKhata,
-                      date: _selectedDate ?? DateTime.now(),
-                      shift: targetShift,
-                      machineNo: targetM,
-                      rate: DecimalUtils.formatInput(provider.settings.defaultRate, blankIfZero: false),
-                      heads: '${provider.settings.defaultHeads}',
-                    ));
-                  });
-                },
-                icon: const Icon(Icons.add_rounded, size: 15),
-                label: const Text('Add Row', style: TextStyle(fontSize: 12)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: highlight,
-                  foregroundColor: AppTheme.contrastText(highlight),
-                ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 220,
+                    height: 36,
+                    child: TextField(
+                      controller: _searchCtrl,
+                      onChanged: (_) => setState(() {}),
+                      style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
+                      decoration: InputDecoration(
+                        hintText: 'Search M.No, Operator, D.No...',
+                        hintStyle: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                        prefixIcon: Icon(Icons.search_rounded, size: 16, color: AppTheme.textMuted(context)),
+                        filled: true,
+                        fillColor: AppTheme.cardBg(context),
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
+                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 1.5)),
+                      ),
+                    ),
+                  ),
+                  Container(
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.cardBg(context),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppTheme.border(context)),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: ['All Machines', ...uniqueMachines].contains(_machineFilter) ? _machineFilter : 'All Machines',
+                        dropdownColor: AppTheme.cardBg(context),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                        items: ['All Machines', ...uniqueMachines]
+                            .map((m) => DropdownMenuItem(value: m, child: Text(m, style: const TextStyle(fontSize: 12))))
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) setState(() => _machineFilter = v);
+                        },
+                      ),
+                    ),
+                  ),
+                  ...['All Shifts', 'Day', 'Night'].map((sh) {
+                    final sel = _shiftFilter == sh;
+                    return ChoiceChip(
+                      label: Text(sh, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
+                      selected: sel,
+                      selectedColor: accent.withValues(alpha: 0.22),
+                      side: BorderSide(color: sel ? accent : AppTheme.border(context)),
+                      onSelected: (_) => setState(() => _shiftFilter = sh),
+                    );
+                  }),
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      final targetKhata = _activeKhata == 'All Khatas'
+                          ? (khatas.isNotEmpty ? khatas.first : '400 Area')
+                          : _activeKhata;
+                      final targetM = _machineFilter != 'All Machines'
+                          ? _machineFilter
+                          : (uniqueMachines.isNotEmpty ? uniqueMachines.first : 'M-01');
+                      final targetShift = _shiftFilter == 'Night' ? 'Night' : 'Day';
+                      setState(() {
+                        _drafts.insert(0, _InlineRowDraft(
+                          khata: targetKhata,
+                          date: _selectedDate ?? DateTime.now(),
+                          shift: targetShift,
+                          machineNo: targetM,
+                          rate: DecimalUtils.formatInput(provider.settings.defaultRate, blankIfZero: false),
+                          heads: '${provider.settings.defaultHeads}',
+                        ));
+                      });
+                    },
+                    icon: const Icon(Icons.add_rounded, size: 15),
+                    label: const Text('Add Row', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: highlight,
+                      foregroundColor: AppTheme.contrastText(highlight),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
 
-        // 3. Inline Spreadsheet Table
+        // 2. Theme-Aligned Excel Inline Spreadsheet Table
         FocusTraversalGroup(
           policy: OrderedTraversalPolicy(),
           child: Container(
             decoration: BoxDecoration(
               color: AppTheme.cardBg(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.border(context)),
+              border: Border.all(color: accent.withValues(alpha: 0.35)),
             ),
             child: Scrollbar(
               controller: _horizontalCtrl,
@@ -795,14 +826,15 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                 controller: _horizontalCtrl,
                 scrollDirection: Axis.horizontal,
                 child: SizedBox(
-                  width: 1510,
+                  width: 1520,
                   child: Column(
                     children: [
                       // Header
                       Container(
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF065F46).withValues(alpha: 0.55) : const Color(0xFFD1FAE5),
+                          color: accent.withValues(alpha: isDark ? 0.22 : 0.12),
                           borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+                          border: Border(bottom: BorderSide(color: accent.withValues(alpha: 0.40), width: 1.5)),
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
                         child: Row(
@@ -819,13 +851,23 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                             _hdr('Heads', 65),
                             _hdr('₹ Rate (4 dec)', 100),
                             _hdr('Amt (₹)', 110),
-                            _hdr('Bandh', 55),
+                            _hdr('Bandh', 62),
                             _hdr('Notes', 110),
                             _hdr('Action', 145),
                           ],
                         ),
                       ),
-                      ...visibleDrafts.map((d) {
+                      if (visibleDrafts.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 28),
+                          child: Text(
+                            'No rows match the current filter. Click "+ Add Row" above to add an entry.',
+                            style: TextStyle(fontSize: 13, color: AppTheme.textMuted(context)),
+                          ),
+                        ),
+                      ...visibleDrafts.asMap().entries.map((entry) {
+                        final rowIdx = entry.key;
+                        final d = entry.value;
                         final calc = d.compute(provider);
                         final allowedOps = provider
                             .operatorsForMachine(d.khata, d.machineNo)
@@ -836,9 +878,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         return Container(
                           decoration: BoxDecoration(
                             color: d.existingId == null
-                                ? (isDark ? Colors.blue.withValues(alpha: 0.06) : Colors.blue.withValues(alpha: 0.03))
-                                : null,
-                            border: Border(top: BorderSide(color: AppTheme.border(context).withValues(alpha: 0.5))),
+                                ? accent.withValues(alpha: isDark ? 0.12 : 0.06)
+                                : (rowIdx.isOdd ? AppTheme.surfaceSubtle(context).withValues(alpha: 0.45) : Colors.transparent),
+                            border: Border(top: BorderSide(color: AppTheme.border(context).withValues(alpha: 0.55))),
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
                           child: Row(
@@ -987,9 +1029,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                 ),
                               ),
                               SizedBox(
-                                width: 55,
+                                width: 62,
                                 child: Checkbox(
                                   value: d.isBreakdown,
+                                  activeColor: accent,
                                   onChanged: (v) => setState(() {
                                     d.isBreakdown = v ?? false;
                                     d.isDirty = true;
@@ -1086,12 +1129,16 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           onSubmitted: (_) => FocusScope.of(context).nextFocus(),
           keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
           textAlign: numeric ? TextAlign.right : TextAlign.left,
-          style: TextStyle(fontSize: 11.5, fontWeight: bold ? FontWeight.w700 : FontWeight.w500),
+          style: TextStyle(fontSize: 11.5, fontWeight: bold ? FontWeight.w700 : FontWeight.w500, color: AppTheme.textPrimary(context)),
           decoration: InputDecoration(
             hintText: hint,
+            hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+            filled: true,
+            fillColor: AppTheme.surfaceSubtle(context),
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide(color: AppTheme.border(context))),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide(color: AppTheme.border(context))),
           ),
         ),
       ),
