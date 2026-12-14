@@ -132,7 +132,7 @@ void main() {
       expect(records.last.finalAmount, 450.0);
     });
 
-    testWidgets('ProductionEntryScreen renders Category, dropdown, and no No./Heads', (tester) async {
+    testWidgets('ProductionEntryScreen renders Inline Sheet directly without Table view toggle', (tester) async {
       await tester.binding.setSurfaceSize(const Size(1400, 900));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -151,21 +151,13 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(seconds: 11));
 
-      // Switch to Table view to verify Table-specific headers and dropdown
-      await tester.tap(find.text('Table'));
-      await tester.pumpAndSettle();
+      // View mode toggle buttons ('Table', 'Inline Sheet', 'Day vs Night', 'Ranking') are removed
+      expect(find.text('Table'), findsNothing);
+      expect(find.text('Inline Sheet'), findsNothing);
 
-      // 'No.' header must NOT exist in the whole screen
-      expect(find.text('No.'), findsNothing);
-
-      // 'Heads' column header must NOT exist
-      expect(find.text('Heads'), findsNothing);
-
-      // 'Khata / Category' must NOT exist (only 'Category')
-      expect(find.text('Khata / Category'), findsNothing);
-
-      // Dropdown says 'All Categories'
-      expect(find.text('All Categories'), findsWidgets);
+      // Inline Sheet is rendered directly with All Khatas filter and Add Row button
+      expect(find.textContaining('All Khatas'), findsWidgets);
+      expect(find.text('Add Row'), findsOneWidget);
     });
   });
 }

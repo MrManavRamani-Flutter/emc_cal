@@ -76,7 +76,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
         ? _inlineKhata
         : (provider.accounts.isNotEmpty ? provider.accounts.first.name : '');
     return provider.allRecords.where((r) {
-      if (!allKhatas && activeKhata.isNotEmpty) {
+      if (!allKhatas && activeKhata.isNotEmpty && activeKhata != 'All Khatas') {
         if (r.accountName.trim().toLowerCase() != activeKhata.trim().toLowerCase()) {
           return false;
         }
@@ -852,95 +852,6 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                               ),
                             ),
                             ],
-
-                            // View Toggle: Inline Sheet | Table | Day vs Night | Ranking
-                            Container(
-                              height: 40,
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                color: AppTheme.surfaceSubtle(context),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: AppTheme.border(context)),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  InkWell(
-                                    onTap: () => setState(() => _viewMode = 3),
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                      decoration: BoxDecoration(
-                                        color: _viewMode == 3 ? accent : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.grid_on_rounded, size: 14, color: _viewMode == 3 ? Colors.white : AppTheme.textMuted(context)),
-                                          const SizedBox(width: 4),
-                                          Text('Inline Sheet', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _viewMode == 3 ? Colors.white : AppTheme.textMuted(context))),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  InkWell(
-                                    onTap: () => setState(() => _viewMode = 0),
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                      decoration: BoxDecoration(
-                                        color: _viewMode == 0 ? accent : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.table_rows_rounded, size: 14, color: _viewMode == 0 ? Colors.white : AppTheme.textMuted(context)),
-                                          const SizedBox(width: 4),
-                                          Text('Table', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _viewMode == 0 ? Colors.white : AppTheme.textMuted(context))),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  InkWell(
-                                    onTap: () => setState(() => _viewMode = 1),
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                      decoration: BoxDecoration(
-                                        color: _viewMode == 1 ? accent : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.compare_arrows_rounded, size: 14, color: _viewMode == 1 ? Colors.white : AppTheme.textMuted(context)),
-                                          const SizedBox(width: 4),
-                                          Text('Day vs Night', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _viewMode == 1 ? Colors.white : AppTheme.textMuted(context))),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  InkWell(
-                                    onTap: () => setState(() => _viewMode = 2),
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                      decoration: BoxDecoration(
-                                        color: _viewMode == 2 ? accent : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Icon(Icons.leaderboard_rounded, size: 14, color: _viewMode == 2 ? Colors.white : AppTheme.textMuted(context)),
-                                          const SizedBox(width: 4),
-                                          Text('Ranking', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _viewMode == 2 ? Colors.white : AppTheme.textMuted(context))),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
 
                             // Export/Share PDF (Current Khata, Separate Khata-Wise PDFs, or Combined Page-Per-Khata)
                             PopupMenuButton<String>(

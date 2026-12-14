@@ -289,7 +289,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
 
   void _syncDraftsIfNeeded(ProductionProvider provider) {
     final khatas = provider.accounts.map((a) => a.name).toList();
-    if (_activeKhata.isEmpty || !khatas.contains(_activeKhata)) {
+    if (_activeKhata.isEmpty || (_activeKhata != 'All Khatas' && !khatas.contains(_activeKhata))) {
       _activeKhata = khatas.isNotEmpty ? khatas.first : '';
       _machineFilter = 'All Machines';
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -297,12 +297,14 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       });
     }
 
+    final isAllKhatas = _activeKhata == 'All Khatas';
     final dateKey = _selectedDate != null
         ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
         : (_selectedMonthKey ?? 'ALL');
     final matchingRecords = provider.allRecords.where((r) {
-      final khataOk = _activeKhata.isNotEmpty &&
-          r.accountName.trim().toLowerCase() == _activeKhata.trim().toLowerCase();
+      final khataOk = isAllKhatas ||
+          (_activeKhata.isNotEmpty &&
+              r.accountName.trim().toLowerCase() == _activeKhata.trim().toLowerCase());
       final dateOk = _selectedDate != null
           ? DateFormat('yyyy-MM-dd').format(r.date) == DateFormat('yyyy-MM-dd').format(_selectedDate!)
           : (_selectedMonthKey == null || DateFormat('yyyy-MM').format(r.date) == _selectedMonthKey);
@@ -313,11 +315,11 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     if (sig == _lastSyncSignature) return;
     _lastSyncSignature = sig;
 
-    // Preserve any unsaved drafts in the active Khata that the user added or typed into!
+    // Preserve any unsaved drafts in the active Khata (or all Khatas) that the user added or typed into!
     final preservedUnsaved = <_InlineRowDraft>[];
     for (final d in _drafts) {
       if (d.existingId == null &&
-          d.khata.trim().toLowerCase() == _activeKhata.trim().toLowerCase() &&
+          (isAllKhatas || d.khata.trim().toLowerCase() == _activeKhata.trim().toLowerCase()) &&
           (d.isUserDraft || d.hasAnyUserData)) {
         preservedUnsaved.add(d);
       } else {
@@ -329,8 +331,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       ...matchingRecords.map(_InlineRowDraft.fromRecord),
     ];
 
-    // Ensure every unique machine in the active Khata has a quick blank row if none exists
-    if (_activeKhata.isNotEmpty) {
+    // Ensure every unique machine in a single active Khata has a quick blank row if none exists
+    if (_activeKhata.isNotEmpty && !isAllKhatas) {
       final khataMachines = _uniqueMachinesForKhata(provider, _activeKhata);
       for (final m in khataMachines) {
         final hasRow = _drafts.any((d) => d.machineNo.toLowerCase() == m.toLowerCase());
@@ -366,7 +368,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   List<String> _uniqueMachinesForKhata(ProductionProvider provider, String khata) {
     final seen = <String>{};
     final result = <String>[];
-    for (final m in provider.getMachinesForAccount(khata)) {
+    final source = khata == 'All Khatas'
+        ? provider.machines
+        : provider.getMachinesForAccount(khata);
+    for (final m in source) {
       final no = m.machineNo.trim().toUpperCase();
       if (no.isNotEmpty && seen.add(no)) {
         result.add(no);
@@ -550,10 +555,11 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   }
 
   Future<void> _saveAllNewRows(ProductionProvider provider) async {
+    final isAllKhatas = _activeKhata == 'All Khatas';
     final candidates = _drafts
         .where((d) =>
             d.existingId == null &&
-            d.khata.trim().toLowerCase() == _activeKhata.trim().toLowerCase() &&
+            (isAllKhatas || d.khata.trim().toLowerCase() == _activeKhata.trim().toLowerCase()) &&
             (d.isUserDraft || d.hasAnyUserData))
         .toList();
 
@@ -1263,6 +1269,29 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  ChoiceChip(
+                    label: Text(
+                      'All Khatas (${_uniqueMachinesForKhata(provider, 'All Khatas').length} M)',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: _activeKhata == 'All Khatas' ? FontWeight.w800 : FontWeight.w600,
+                        color: _activeKhata == 'All Khatas' ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                      ),
+                    ),
+                    selected: _activeKhata == 'All Khatas',
+                    backgroundColor: AppTheme.cardBg(context),
+                    selectedColor: highlight,
+                    checkmarkColor: AppTheme.contrastText(highlight),
+                    side: BorderSide(color: _activeKhata == 'All Khatas' ? highlight : AppTheme.border(context)),
+                    onSelected: (_) {
+                      setState(() {
+                        _activeKhata = 'All Khatas';
+                        _machineFilter = 'All Machines';
+                        _lastSyncSignature = '';
+                      });
+                      _notifyScope();
+                    },
+                  ),
                   ...khatas.map((k) {
                     final isSel = _activeKhata == k;
                     final mCount = _uniqueMachinesForKhata(provider, k).length;
@@ -1540,23 +1569,35 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         _defaultEntryDate = parsedDefault;
                         _defaultEntryDateCtrl.text = DateParseUtils.formatDmy(parsedDefault);
                       }
-                      final targetKhata = _activeKhata.isNotEmpty
+                      final targetKhata = (_activeKhata.isNotEmpty && _activeKhata != 'All Khatas')
                           ? _activeKhata
                           : (khatas.isNotEmpty ? khatas.first : '400 Area');
                       final targetM = _machineFilter != 'All Machines'
                           ? _machineFilter
                           : (uniqueMachines.isNotEmpty ? uniqueMachines.first : 'M-01');
                       final targetShift = _shiftFilter == 'Night' ? 'Night' : 'Day';
+                      final newDraft = _InlineRowDraft(
+                        khata: targetKhata,
+                        date: _selectedDate ?? _defaultEntryDate,
+                        shift: targetShift,
+                        machineNo: targetM,
+                        isUserDraft: true,
+                        rate: DecimalUtils.formatInput(provider.settings.defaultRate, blankIfZero: false),
+                        heads: '${provider.settings.defaultHeads}',
+                      );
                       setState(() {
-                        _drafts.insert(0, _InlineRowDraft(
-                          khata: targetKhata,
-                          date: _selectedDate ?? _defaultEntryDate,
-                          shift: targetShift,
-                          machineNo: targetM,
-                          isUserDraft: true,
-                          rate: DecimalUtils.formatInput(provider.settings.defaultRate, blankIfZero: false),
-                          heads: '${provider.settings.defaultHeads}',
-                        ));
+                        _drafts.insert(0, newDraft);
+                      });
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (!mounted) return;
+                        if (_horizontalCtrl.hasClients) {
+                          _horizontalCtrl.animateTo(
+                            0.0,
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOut,
+                          );
+                        }
+                        FocusScope.of(context).requestFocus(newDraft.dateFocus);
                       });
                     },
                     icon: const Icon(Icons.add_rounded, size: 15),
@@ -1606,7 +1647,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                 controller: _horizontalCtrl,
                 scrollDirection: Axis.horizontal,
                 child: SizedBox(
-                  width: 1785,
+                  width: _activeKhata == 'All Khatas' ? 1867 : 1785,
                   child: Column(
                     children: [
                       // Header
@@ -1619,6 +1660,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
                         child: Row(
                           children: [
+                            if (_activeKhata == 'All Khatas') _hdr('Khata', 82),
                             _hdr('Date (DD-MM-YYYY)', 118),
                             _hdr('M.No', 68),
                             _hdr('Shift', 64),
@@ -1686,6 +1728,27 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                           padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
                           child: Row(
                             children: [
+                              if (_activeKhata == 'All Khatas')
+                                SizedBox(
+                                  width: 82,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                      decoration: BoxDecoration(
+                                        color: accent.withValues(alpha: 0.14),
+                                        borderRadius: BorderRadius.circular(5),
+                                        border: Border.all(color: accent.withValues(alpha: 0.35)),
+                                      ),
+                                      child: Text(
+                                        d.khata,
+                                        textAlign: TextAlign.center,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               // Date cell (direct editable DD-MM-YYYY + optional calendar picker)
                               Builder(builder: (context) {
                                 final isDateInvalid = d.dateCtrl.text.trim().isEmpty ||
