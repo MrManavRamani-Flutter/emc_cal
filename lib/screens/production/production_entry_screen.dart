@@ -33,6 +33,9 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   int _viewMode = 3; // 0: Table, 1: Day vs Night, 2: Ranking, 3: Inline Sheet
   String _filterMachine = 'All Machines';
   String _filterOperator = 'All Operators';
+  String _inlineKhata = '';
+  String? _inlineMonthKey;
+  DateTime? _inlineDate;
 
   @override
   void dispose() {
@@ -65,24 +68,103 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     return filteredRecords;
   }
 
+  List<ProductionRecord> _resolveInlineScopedRecords(
+    ProductionProvider provider, {
+    required bool allKhatas,
+  }) {
+    final activeKhata = _inlineKhata.isNotEmpty
+        ? _inlineKhata
+        : (provider.accounts.isNotEmpty ? provider.accounts.first.name : '');
+    return provider.allRecords.where((r) {
+      if (!allKhatas && activeKhata.isNotEmpty) {
+        if (r.accountName.trim().toLowerCase() != activeKhata.trim().toLowerCase()) {
+          return false;
+        }
+      }
+      if (_inlineDate != null) {
+        if (DateFormat('yyyy-MM-dd').format(r.date) != DateFormat('yyyy-MM-dd').format(_inlineDate!)) {
+          return false;
+        }
+      } else if (_inlineMonthKey != null) {
+        if (DateFormat('yyyy-MM').format(r.date) != _inlineMonthKey) {
+          return false;
+        }
+      }
+      return true;
+    }).toList();
+  }
+
+  String _inlinePeriodLabel() {
+    if (_inlineDate != null) return DateFormat('dd-MM-yyyy').format(_inlineDate!);
+    if (_inlineMonthKey != null) return DateFormat('MMM yyyy').format(DateTime.parse('$_inlineMonthKey-01'));
+    return 'All Records';
+  }
+
   Future<void> _exportProductionPdf(
     List<ProductionRecord> filteredRecords,
     ProductionProvider provider, {
     bool includeRateAndAmount = true,
     bool allKhatasCombined = false,
+    bool separateKhataFiles = false,
   }) async {
-    final targetRecords = allKhatasCombined
-        ? provider.filteredRecordsAcrossAllKhatas
-        : _resolveExportRecords(filteredRecords, provider);
+    if (separateKhataFiles) {
+      final targetRecords = _viewMode == 3
+          ? _resolveInlineScopedRecords(provider, allKhatas: true)
+          : provider.filteredRecordsAcrossAllKhatas;
+      if (targetRecords.isEmpty) {
+        AppSnackBar.showWarning(context, title: 'No Records', message: 'No production records to export.');
+        return;
+      }
+      final periodLabel = _viewMode == 3 ? _inlinePeriodLabel() : 'Filtered';
+      try {
+        final paths = await PdfExporter.exportSeparateKhataWisePdfs(
+          records: targetRecords,
+          companyName: provider.settings.companyName,
+          periodLabel: periodLabel,
+          includeRateAndAmount: includeRateAndAmount,
+          lowStitchThreshold: provider.settings.lowProductionStitchThreshold,
+        );
+        if (!mounted) return;
+        if (paths.isNotEmpty) {
+          AppSnackBar.showSuccess(
+            context,
+            title: 'Separate Khata PDFs Ready (${paths.length} files)',
+            message: 'Exported $periodLabel separate Khata-wise PDFs:\n${paths.join('\n')}',
+          );
+        }
+      } catch (e) {
+        if (!mounted) return;
+        AppSnackBar.showError(context, title: 'PDF Export Failed', message: '$e');
+      }
+      return;
+    }
+
+    final List<ProductionRecord> targetRecords;
+    final String scopeLabel;
+    if (_viewMode == 3) {
+      targetRecords = _resolveInlineScopedRecords(provider, allKhatas: allKhatasCombined);
+      final period = _inlinePeriodLabel();
+      final activeKhata = _inlineKhata.isNotEmpty
+          ? _inlineKhata
+          : (provider.accounts.isNotEmpty ? provider.accounts.first.name : 'All');
+      scopeLabel = allKhatasCombined
+          ? '${targetRecords.length} Records (All Khatas • $period)'
+          : '${targetRecords.length} Records ($activeKhata • $period)';
+    } else {
+      targetRecords = allKhatasCombined
+          ? provider.filteredRecordsAcrossAllKhatas
+          : _resolveExportRecords(filteredRecords, provider);
+      scopeLabel = allKhatasCombined
+          ? '${targetRecords.length} Records (All Khatas Combined)'
+          : (provider.selectedIds.isNotEmpty
+              ? '${targetRecords.length} Selected Records'
+              : '${targetRecords.length} Filtered Records (${provider.selectedAccountFilter})');
+    }
+
     if (targetRecords.isEmpty) {
       AppSnackBar.showWarning(context, title: 'No Records', message: 'No production records to export.');
       return;
     }
-    final scopeLabel = allKhatasCombined
-        ? '${targetRecords.length} Records (All Khatas Combined)'
-        : (provider.selectedIds.isNotEmpty
-            ? '${targetRecords.length} Selected Records'
-            : '${targetRecords.length} Filtered Records (${provider.selectedAccountFilter})');
     try {
       final savedPath = await PdfExporter.exportAndShareDayNightComparisonPdf(
         records: targetRecords,
@@ -90,6 +172,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
         filterInfo: scopeLabel,
         includeRateAndAmount: includeRateAndAmount,
         lowStitchThreshold: provider.settings.lowProductionStitchThreshold,
+        separatePagePerDepartment: true,
+        filenameTag: _viewMode == 3
+            ? (allKhatasCombined ? 'All_Khatas_${_inlinePeriodLabel()}' : '${_inlineKhata}_${_inlinePeriodLabel()}')
+            : null,
       );
       if (!mounted) return;
       if (savedPath != null) {
@@ -109,14 +195,18 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     List<ProductionRecord> filteredRecords,
     ProductionProvider provider,
   ) async {
-    final targetRecords = _resolveExportRecords(filteredRecords, provider);
+    final targetRecords = _viewMode == 3
+        ? _resolveInlineScopedRecords(provider, allKhatas: true)
+        : _resolveExportRecords(filteredRecords, provider);
     if (targetRecords.isEmpty) {
       AppSnackBar.showWarning(context, title: 'No Records', message: 'No production records to export.');
       return;
     }
-    final scopeLabel = provider.selectedIds.isNotEmpty
-        ? '${targetRecords.length} Selected Records'
-        : '${targetRecords.length} Filtered Records (${provider.selectedAccountFilter})';
+    final scopeLabel = _viewMode == 3
+        ? '${targetRecords.length} Records (Separate Khata Sheets • ${_inlinePeriodLabel()})'
+        : (provider.selectedIds.isNotEmpty
+            ? '${targetRecords.length} Selected Records'
+            : '${targetRecords.length} Filtered Records (${provider.selectedAccountFilter})');
     try {
       final bytes = ExcelExporter.generateDayNightComparisonExcel(
         records: targetRecords,
@@ -852,7 +942,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             ),
                             const SizedBox(width: 8),
 
-                            // Export/Share PDF (Current Filter OR All 3 Khatas Combined, With/Without Rate & Amount)
+                            // Export/Share PDF (Current Khata, Separate Khata-Wise PDFs, or Combined Page-Per-Khata)
                             PopupMenuButton<String>(
                               tooltip: 'Share / Export PDF',
                               onSelected: (choice) {
@@ -862,6 +952,12 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                     break;
                                   case 'current_no_amt':
                                     _exportProductionPdf(baseFiltered, provider, includeRateAndAmount: false);
+                                    break;
+                                  case 'separate_with_amt':
+                                    _exportProductionPdf(baseFiltered, provider, includeRateAndAmount: true, separateKhataFiles: true);
+                                    break;
+                                  case 'separate_no_amt':
+                                    _exportProductionPdf(baseFiltered, provider, includeRateAndAmount: false, separateKhataFiles: true);
                                     break;
                                   case 'all_with_amt':
                                     _exportProductionPdf(baseFiltered, provider, includeRateAndAmount: true, allKhatasCombined: true);
@@ -878,7 +974,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                     children: [
                                       Icon(Icons.picture_as_pdf_rounded, size: 16, color: Color(0xFFDC2626)),
                                       SizedBox(width: 8),
-                                      Text('PDF (With Rate & Amt)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                      Text('Current Khata PDF (With Rate & Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                     ],
                                   ),
                                 ),
@@ -888,7 +984,28 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                     children: [
                                       Icon(Icons.visibility_off_outlined, size: 16, color: Color(0xFFDC2626)),
                                       SizedBox(width: 8),
-                                      Text('PDF (No Rate & Amt)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                      Text('Current Khata PDF (No Rate & Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuDivider(),
+                                PopupMenuItem<String>(
+                                  value: 'separate_with_amt',
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.file_copy_rounded, size: 16, color: Color(0xFF059669)),
+                                      SizedBox(width: 8),
+                                      Text('Separate Khata PDFs (1 File/Khata • With Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                    ],
+                                  ),
+                                ),
+                                PopupMenuItem<String>(
+                                  value: 'separate_no_amt',
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.file_copy_outlined, size: 16, color: Color(0xFF059669)),
+                                      SizedBox(width: 8),
+                                      Text('Separate Khata PDFs (1 File/Khata • No Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                     ],
                                   ),
                                 ),
@@ -899,7 +1016,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                     children: [
                                       Icon(Icons.layers_rounded, size: 16, color: Color(0xFF4F46E5)),
                                       SizedBox(width: 8),
-                                      Text('All 3 Khatas Combined PDF (With Amt)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                      Text('All Khatas Combined PDF (1 Page/Khata • With Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                     ],
                                   ),
                                 ),
@@ -909,7 +1026,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                     children: [
                                       Icon(Icons.layers_outlined, size: 16, color: Color(0xFF4F46E5)),
                                       SizedBox(width: 8),
-                                      Text('All 3 Khatas Combined PDF (No Amt)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                      Text('All Khatas Combined PDF (1 Page/Khata • No Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                     ],
                                   ),
                                 ),
@@ -1004,7 +1121,16 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
 
                         // Production Grid Table (Dynamic Height — grows with data)
                         if (_viewMode == 3)
-                          const ProductionInlineSheetView()
+                          ProductionInlineSheetView(
+                            onScopeChanged: (khata, monthKey, date) {
+                              if (!mounted) return;
+                              setState(() {
+                                _inlineKhata = khata;
+                                _inlineMonthKey = monthKey;
+                                _inlineDate = date;
+                              });
+                            },
+                          )
                         else if (records.isEmpty)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 40),

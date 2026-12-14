@@ -141,7 +141,9 @@ class _InlineRowDraft {
 
 /// Khata-wise Excel-style Inline Production Entry & Edit Sheet.
 class ProductionInlineSheetView extends StatefulWidget {
-  const ProductionInlineSheetView({super.key});
+  final void Function(String activeKhata, String? selectedMonthKey, DateTime? selectedDate)? onScopeChanged;
+
+  const ProductionInlineSheetView({super.key, this.onScopeChanged});
 
   @override
   State<ProductionInlineSheetView> createState() => _ProductionInlineSheetViewState();
@@ -158,10 +160,15 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   String _activeKhata = '';
   String _machineFilter = 'All Machines';
   String _shiftFilter = 'All Shifts';
+  String? _selectedMonthKey; // null = All Months, or 'yyyy-MM' (e.g. '2026-12')
   DateTime? _selectedDate; // null = All Dates (shows all records immediately, or filter by date)
   DateTime _defaultEntryDate = DateTime.now();
   List<_InlineRowDraft> _drafts = [];
   String _lastSyncSignature = '';
+
+  void _notifyScope() {
+    widget.onScopeChanged?.call(_activeKhata, _selectedMonthKey, _selectedDate);
+  }
 
   @override
   void dispose() {
@@ -207,11 +214,15 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       final fmt = DateParseUtils.formatDmy(parsed);
       setState(() {
         _selectedDate = parsed;
+        _selectedMonthKey = null;
         _defaultEntryDate = parsed;
         _filterDateCtrl.text = fmt;
         _defaultEntryDateCtrl.text = fmt;
         _lastSyncSignature = '';
       });
+      _notifyScope();
+    } else if (trimmed.isEmpty) {
+      _notifyScope();
     }
   }
 
@@ -235,14 +246,20 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     if (_activeKhata.isEmpty || !khatas.contains(_activeKhata)) {
       _activeKhata = khatas.isNotEmpty ? khatas.first : '';
       _machineFilter = 'All Machines';
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _notifyScope();
+      });
     }
 
-    final dateKey = _selectedDate != null ? DateFormat('yyyy-MM-dd').format(_selectedDate!) : 'ALL';
+    final dateKey = _selectedDate != null
+        ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
+        : (_selectedMonthKey ?? 'ALL');
     final matchingRecords = provider.allRecords.where((r) {
       final khataOk = _activeKhata.isNotEmpty &&
           r.accountName.trim().toLowerCase() == _activeKhata.trim().toLowerCase();
-      final dateOk = _selectedDate == null ||
-          DateFormat('yyyy-MM-dd').format(r.date) == dateKey;
+      final dateOk = _selectedDate != null
+          ? DateFormat('yyyy-MM-dd').format(r.date) == DateFormat('yyyy-MM-dd').format(_selectedDate!)
+          : (_selectedMonthKey == null || DateFormat('yyyy-MM').format(r.date) == _selectedMonthKey);
       return khataOk && dateOk;
     }).toList();
 
@@ -921,10 +938,18 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         ? _uniqueMachinesForKhata(provider, _activeKhata)
         : <String>[];
 
-    // Grand Summary calculations across all Khatas (filtered by selectedDate if set)
-    final dateScopedRecords = _selectedDate == null
-        ? provider.allRecords
-        : provider.allRecords.where((r) => DateFormat('yyyy-MM-dd').format(r.date) == DateFormat('yyyy-MM-dd').format(_selectedDate!)).toList();
+    final availableMonths = provider.allRecords
+        .map((r) => DateFormat('yyyy-MM').format(r.date))
+        .toSet()
+        .toList()
+      ..sort((a, b) => b.compareTo(a));
+
+    // Grand Summary calculations across all Khatas (filtered by selectedDate or selectedMonthKey if set)
+    final dateScopedRecords = _selectedDate != null
+        ? provider.allRecords.where((r) => DateFormat('yyyy-MM-dd').format(r.date) == DateFormat('yyyy-MM-dd').format(_selectedDate!)).toList()
+        : (_selectedMonthKey != null
+            ? provider.allRecords.where((r) => DateFormat('yyyy-MM').format(r.date) == _selectedMonthKey).toList()
+            : provider.allRecords);
     final grandStitch = dateScopedRecords.fold<int>(0, (s, r) => s + r.totalStitch);
     final grandAmt = DecimalUtils.round4(dateScopedRecords.fold<double>(0.0, (s, r) => s + r.finalAmount));
     final activeRates = dateScopedRecords.where((r) => r.rate > 0).map((r) => r.rate).toList();
@@ -965,7 +990,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                   Icon(Icons.grid_on_rounded, color: accent, size: 17),
                   const SizedBox(width: 8),
                   Text(
-                    'Grand Summary (All Khatas${_selectedDate != null ? " • ${DateFormat('dd-MM-yyyy').format(_selectedDate!)}" : " • All Dates"})',
+                    'Grand Summary (All Khatas${_selectedDate != null ? " • ${DateFormat('dd-MM-yyyy').format(_selectedDate!)}" : (_selectedMonthKey != null ? " • ${DateFormat('MMM yyyy').format(DateTime.parse('$_selectedMonthKey-01'))}" : " • All Records")})',
                     style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                   ),
                 ],
@@ -1064,13 +1089,55 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       selectedColor: highlight,
                       checkmarkColor: AppTheme.contrastText(highlight),
                       side: BorderSide(color: isSel ? highlight : AppTheme.border(context)),
-                      onSelected: (_) => setState(() {
-                        _activeKhata = k;
-                        _machineFilter = 'All Machines';
-                        _lastSyncSignature = '';
-                      }),
+                      onSelected: (_) {
+                        setState(() {
+                          _activeKhata = k;
+                          _machineFilter = 'All Machines';
+                          _lastSyncSignature = '';
+                        });
+                        _notifyScope();
+                      },
                     );
                   }),
+                  // Month Filter (All Records vs Selected Month)
+                  Container(
+                    height: 36,
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.cardBg(context),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: _selectedMonthKey != null ? accent : AppTheme.border(context)),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String?>(
+                        value: availableMonths.contains(_selectedMonthKey) ? _selectedMonthKey : null,
+                        dropdownColor: AppTheme.cardBg(context),
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text('All Months (All Records)'),
+                          ),
+                          ...availableMonths.map((ym) {
+                            final label = DateFormat('MMM yyyy').format(DateTime.parse('$ym-01'));
+                            return DropdownMenuItem<String?>(
+                              value: ym,
+                              child: Text(label),
+                            );
+                          }),
+                        ],
+                        onChanged: (ym) {
+                          setState(() {
+                            _selectedMonthKey = ym;
+                            _selectedDate = null;
+                            _filterDateCtrl.clear();
+                            _lastSyncSignature = '';
+                          });
+                          _notifyScope();
+                        },
+                      ),
+                    ),
+                  ),
                   // Editable Filter Date (DD-MM-YYYY) + Calendar Picker + Clear
                   SizedBox(
                     width: 175,
@@ -1117,11 +1184,13 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     final fmt = DateParseUtils.formatDmy(picked);
                                     setState(() {
                                       _selectedDate = picked;
+                                      _selectedMonthKey = null;
                                       _defaultEntryDate = picked;
                                       _filterDateCtrl.text = fmt;
                                       _defaultEntryDateCtrl.text = fmt;
                                       _lastSyncSignature = '';
                                     });
+                                    _notifyScope();
                                   }
                                 },
                                 child: Padding(

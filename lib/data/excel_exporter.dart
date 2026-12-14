@@ -665,6 +665,94 @@ class ExcelExporter {
       }
     }
 
+    // Separate Khata-Wise Sheets (1 dedicated tab per Khata)
+    for (final dept in sortedDepts) {
+      final safeSheetName = dept.replaceAll(RegExp(r'[:\\/?*\[\]]'), ' ').trim();
+      final tabName = safeSheetName.length > 28 ? safeSheetName.substring(0, 28) : safeSheetName;
+      final khataSheet = excel['Khata - $tabName'];
+      final khataRecords = records
+          .where((r) => (r.accountName.trim().isEmpty ? 'General' : r.accountName.trim()) == dept)
+          .toList()
+        ..sort((a, b) {
+          final dCmp = DateTime(b.date.year, b.date.month, b.date.day)
+              .compareTo(DateTime(a.date.year, a.date.month, a.date.day));
+          if (dCmp != 0) return dCmp;
+          final sA = a.shift.toLowerCase() == 'day' ? 0 : 1;
+          final sB = b.shift.toLowerCase() == 'day' ? 0 : 1;
+          if (sA != sB) return sA.compareTo(sB);
+          return a.machineNo.compareTo(b.machineNo);
+        });
+
+      khataSheet.appendRow([TextCellValue('${title ?? "OM MAVTAR GROUP"} — KHATA: $dept')]);
+      khataSheet.appendRow([TextCellValue(filterInfo ?? '${khataRecords.length} Records')]);
+      khataSheet.appendRow([]);
+      khataSheet.appendRow([
+        TextCellValue('No.'),
+        TextCellValue('Date'),
+        TextCellValue('Shift'),
+        TextCellValue('Machine'),
+        TextCellValue('Operator'),
+        TextCellValue('Frame'),
+        TextCellValue('Thread Break'),
+        TextCellValue('Total Stitch'),
+        TextCellValue('D.No'),
+        TextCellValue('Item'),
+        TextCellValue('Time'),
+        TextCellValue('Meter'),
+        TextCellValue('Pieces'),
+        TextCellValue('HEAD'),
+        TextCellValue('Rate ($currencySymbol)'),
+        TextCellValue('Final Amount ($currencySymbol)'),
+        TextCellValue('Note'),
+      ]);
+
+      int khataSt = 0;
+      double khataAmt = 0.0;
+      for (int i = 0; i < khataRecords.length; i++) {
+        final r = khataRecords[i];
+        khataSt += r.totalStitch;
+        khataAmt += r.finalAmount;
+        khataSheet.appendRow([
+          IntCellValue(i + 1),
+          TextCellValue(r.formattedDate),
+          TextCellValue(r.shift),
+          TextCellValue(r.machineNo),
+          TextCellValue(r.operatorName),
+          TextCellValue(r.frame),
+          IntCellValue(r.threadBreakingCount),
+          IntCellValue(r.totalStitch),
+          TextCellValue(r.designNo),
+          TextCellValue(r.itemType.isEmpty ? '-' : r.itemType),
+          TextCellValue(r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime),
+          TextCellValue(r.meter > 0 ? DecimalUtils.format(r.meter) : '-'),
+          TextCellValue(r.pieces > 0 ? '${r.pieces}' : '-'),
+          IntCellValue(r.heads),
+          DoubleCellValue(double.parse(r.rate.toStringAsFixed(4))),
+          DoubleCellValue(double.parse(r.finalAmount.toStringAsFixed(4))),
+          TextCellValue(r.notes),
+        ]);
+      }
+      khataSheet.appendRow([
+        TextCellValue('TOTAL ($dept)'),
+        TextCellValue('${khataRecords.length} Entries'),
+        TextCellValue(''),
+        TextCellValue(''),
+        TextCellValue(''),
+        TextCellValue(''),
+        TextCellValue(''),
+        IntCellValue(khataSt),
+        TextCellValue(''),
+        TextCellValue(''),
+        TextCellValue(''),
+        TextCellValue(''),
+        TextCellValue(''),
+        TextCellValue(''),
+        TextCellValue(''),
+        DoubleCellValue(double.parse(khataAmt.toStringAsFixed(4))),
+        TextCellValue(''),
+      ]);
+    }
+
     return excel.encode();
   }
 }

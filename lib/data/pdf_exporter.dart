@@ -1882,6 +1882,7 @@ class PdfExporter {
     String currencyPrefix = 'Rs. ',
     bool includeRateAndAmount = true,
     int lowStitchThreshold = 300000,
+    bool separatePagePerDepartment = true,
   }) async {
     final pdf = pw.Document();
     final comp = (companyName ?? 'OM MAVTAR GROUP').trim();
@@ -2085,7 +2086,11 @@ class PdfExporter {
         ),
         build: (ctx) {
           final widgets = <pw.Widget>[];
-          for (final dept in sortedDepts) {
+          for (int deptIdx = 0; deptIdx < sortedDepts.length; deptIdx++) {
+            final dept = sortedDepts[deptIdx];
+            if (separatePagePerDepartment && deptIdx > 0) {
+              widgets.add(pw.NewPage());
+            }
             // 1. Compute stitch-wise rank (#1 = highest combined stitch)
             final rankedKeys = List<String>.from(keysByDept[dept]!)
               ..sort((a, b) {
@@ -2403,6 +2408,8 @@ class PdfExporter {
     String? filterInfo,
     bool includeRateAndAmount = true,
     int lowStitchThreshold = 300000,
+    bool separatePagePerDepartment = true,
+    String? filenameTag,
   }) async {
     final pdfBytes = await generateDayNightComparisonPdf(
       records: records,
@@ -2410,13 +2417,52 @@ class PdfExporter {
       filterInfo: filterInfo,
       includeRateAndAmount: includeRateAndAmount,
       lowStitchThreshold: lowStitchThreshold,
+      separatePagePerDepartment: separatePagePerDepartment,
     );
+    final cleanTag = (filenameTag ?? '')
+        .replaceAll(RegExp(r'[^A-Za-z0-9]+'), '_')
+        .replaceAll(RegExp(r'_+'), '_')
+        .replaceAll(RegExp(r'^_|_$'), '');
+    final tagPart = cleanTag.isNotEmpty ? '_$cleanTag' : '';
     final suffix = includeRateAndAmount ? '' : '_OperatorCopy';
-    final filename = 'Day_Night_Production${suffix}_${DateFormat("yyyyMMdd_HHmmss").format(DateTime.now())}.pdf';
+    final filename = 'Production$tagPart${suffix}_${DateFormat("yyyyMMdd_HHmmss").format(DateTime.now())}.pdf';
     return await _fallbackSaveAndOpenPdf(
       pdfBytes: pdfBytes,
       filename: filename,
     );
+  }
+
+  /// Generates and opens/saves SEPARATE individual PDF files — 1 PDF file per Khata.
+  static Future<List<String>> exportSeparateKhataWisePdfs({
+    required List<ProductionRecord> records,
+    String? companyName,
+    String periodLabel = 'All Records',
+    bool includeRateAndAmount = true,
+    int lowStitchThreshold = 300000,
+  }) async {
+    final Map<String, List<ProductionRecord>> byKhata = {};
+    for (final r in records) {
+      final khata = r.accountName.trim().isEmpty ? 'General' : r.accountName.trim();
+      byKhata.putIfAbsent(khata, () => []).add(r);
+    }
+    final sortedKhatas = byKhata.keys.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    final savedPaths = <String>[];
+    for (final khata in sortedKhatas) {
+      final khataRecords = byKhata[khata]!;
+      final path = await exportAndShareDayNightComparisonPdf(
+        records: khataRecords,
+        companyName: companyName,
+        filterInfo: '$khata • $periodLabel (${khataRecords.length} Records)',
+        includeRateAndAmount: includeRateAndAmount,
+        lowStitchThreshold: lowStitchThreshold,
+        separatePagePerDepartment: false,
+        filenameTag: '${khata}_$periodLabel',
+      );
+      if (path != null) {
+        savedPaths.add(path);
+      }
+    }
+    return savedPaths;
   }
 
   /// Generates a clean English Profit & Loss & Financial Summary PDF.
