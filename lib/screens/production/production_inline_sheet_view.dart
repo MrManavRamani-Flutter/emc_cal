@@ -951,10 +951,16 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
             ? provider.allRecords.where((r) => DateFormat('yyyy-MM').format(r.date) == _selectedMonthKey).toList()
             : provider.allRecords);
     final grandStitch = dateScopedRecords.fold<int>(0, (s, r) => s + r.totalStitch);
+    final grandMeter = DecimalUtils.round4(dateScopedRecords.fold<double>(0.0, (s, r) => s + r.meter));
+    final grandPieces = dateScopedRecords.fold<int>(0, (s, r) => s + r.pieces);
     final grandAmt = DecimalUtils.round4(dateScopedRecords.fold<double>(0.0, (s, r) => s + r.finalAmount));
-    final activeRates = dateScopedRecords.where((r) => r.rate > 0).map((r) => r.rate).toList();
-    final grandAvgRate = activeRates.isNotEmpty
-        ? DecimalUtils.round4(activeRates.reduce((a, b) => a + b) / activeRates.length)
+    // Average stitch rate computed strictly on Stitch-based records (never mixed with Meter/Pieces rates)
+    final stitchRates = dateScopedRecords
+        .where((r) => !r.isCustomCalcMethod && r.rate > 0)
+        .map((r) => r.rate)
+        .toList();
+    final grandAvgStitchRate = stitchRates.isNotEmpty
+        ? DecimalUtils.round4(stitchRates.reduce((a, b) => a + b) / stitchRates.length)
         : 0.0;
 
     final q = _searchCtrl.text.trim().toLowerCase();
@@ -999,11 +1005,13 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
               Table(
                 border: TableBorder.all(color: accent.withValues(alpha: 0.28), width: 1),
                 columnWidths: const {
-                  0: FlexColumnWidth(2.2),
-                  1: FlexColumnWidth(2),
-                  2: FlexColumnWidth(1.6),
-                  3: FlexColumnWidth(2.2),
-                  4: FlexColumnWidth(1.3),
+                  0: FlexColumnWidth(2.0),
+                  1: FlexColumnWidth(1.9),
+                  2: FlexColumnWidth(1.3),
+                  3: FlexColumnWidth(1.2),
+                  4: FlexColumnWidth(1.5),
+                  5: FlexColumnWidth(2.1),
+                  6: FlexColumnWidth(1.1),
                 },
                 children: [
                   TableRow(
@@ -1013,7 +1021,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     children: [
                       _sumCell(context, 'Khata', bold: true, align: TextAlign.left),
                       _sumCell(context, 'Stitches', bold: true),
-                      _sumCell(context, 'Avg Rate', bold: true),
+                      _sumCell(context, 'Meter', bold: true),
+                      _sumCell(context, 'Pieces', bold: true),
+                      _sumCell(context, 'Avg Stitch Rate', bold: true),
                       _sumCell(context, 'Total Amt', bold: true),
                       _sumCell(context, '%', bold: true),
                     ],
@@ -1021,17 +1031,24 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                   ...khatas.map((k) {
                     final kRecs = dateScopedRecords.where((r) => r.accountName.trim().toLowerCase() == k.trim().toLowerCase()).toList();
                     final kStitch = kRecs.fold<int>(0, (s, r) => s + r.totalStitch);
+                    final kMeter = DecimalUtils.round4(kRecs.fold<double>(0.0, (s, r) => s + r.meter));
+                    final kPieces = kRecs.fold<int>(0, (s, r) => s + r.pieces);
                     final kAmt = DecimalUtils.round4(kRecs.fold<double>(0.0, (s, r) => s + r.finalAmount));
-                    final kRates = kRecs.where((r) => r.rate > 0).map((r) => r.rate).toList();
-                    final kAvg = kRates.isNotEmpty
-                        ? DecimalUtils.round4(kRates.reduce((a, b) => a + b) / kRates.length)
+                    final kStitchRates = kRecs
+                        .where((r) => !r.isCustomCalcMethod && r.rate > 0)
+                        .map((r) => r.rate)
+                        .toList();
+                    final kAvgStitch = kStitchRates.isNotEmpty
+                        ? DecimalUtils.round4(kStitchRates.reduce((a, b) => a + b) / kStitchRates.length)
                         : 0.0;
                     final pct = grandAmt > 0 ? (kAmt / grandAmt * 100) : 0.0;
                     return TableRow(
                       children: [
                         _sumCell(context, k, align: TextAlign.left, bold: true),
                         _sumCell(context, NumberFormat('#,##,##0').format(kStitch)),
-                        _sumCell(context, '₹${DecimalUtils.format(kAvg, minDecimals: 2)}'),
+                        _sumCell(context, kMeter > 0 ? '${DecimalUtils.format(kMeter)} m' : '-'),
+                        _sumCell(context, kPieces > 0 ? '${NumberFormat('#,##,##0').format(kPieces)} p' : '-'),
+                        _sumCell(context, kAvgStitch > 0 ? '₹${DecimalUtils.format(kAvgStitch, minDecimals: 2)}' : '-'),
                         _sumCell(context, '₹${DecimalUtils.formatAmount(kAmt)}'),
                         _sumCell(context, '${pct.toStringAsFixed(2)}%'),
                       ],
@@ -1044,7 +1061,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     children: [
                       _sumCell(context, 'TOTAL', bold: true, align: TextAlign.left),
                       _sumCell(context, NumberFormat('#,##,##0').format(grandStitch), bold: true),
-                      _sumCell(context, '₹${DecimalUtils.format(grandAvgRate, minDecimals: 2)}', bold: true),
+                      _sumCell(context, grandMeter > 0 ? '${DecimalUtils.format(grandMeter)} m' : '-', bold: true),
+                      _sumCell(context, grandPieces > 0 ? '${NumberFormat('#,##,##0').format(grandPieces)} p' : '-', bold: true),
+                      _sumCell(context, grandAvgStitchRate > 0 ? '₹${DecimalUtils.format(grandAvgStitchRate, minDecimals: 2)}' : '-', bold: true),
                       _sumCell(context, '₹${DecimalUtils.formatAmount(grandAmt)}', bold: true),
                       _sumCell(context, grandAmt > 0 ? '100.00%' : '0.00%', bold: true),
                     ],

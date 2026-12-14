@@ -425,8 +425,12 @@ class ExcelExporter {
     final sortedDepts = keysByDept.keys.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
     int totalDayStitch = 0;
+    double totalDayMtr = 0.0;
+    int totalDayPcs = 0;
     double totalDayAmt = 0.0;
     int totalNightStitch = 0;
+    double totalNightMtr = 0.0;
+    int totalNightPcs = 0;
     double totalNightAmt = 0.0;
     int totalRows = 0;
 
@@ -460,8 +464,12 @@ class ExcelExporter {
       sheet.cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: sheet.maxRows - 1)).cellStyle = _deptHeaderCellStyle;
 
       int deptDaySt = 0;
+      double deptDayMtr = 0.0;
+      int deptDayPcs = 0;
       double deptDayAmt = 0.0;
       int deptNightSt = 0;
+      double deptNightMtr = 0.0;
+      int deptNightPcs = 0;
       double deptNightAmt = 0.0;
 
       for (int i = 0; i < deptKeys.length; i++) {
@@ -501,12 +509,20 @@ class ExcelExporter {
         final nHasStitch = nightList.any((r) => !r.isCustomCalcMethod);
 
         deptDaySt += dStitch;
+        deptDayMtr += dMtr;
+        deptDayPcs += dPcs;
         deptDayAmt += dAmt;
         deptNightSt += nStitch;
+        deptNightMtr += nMtr;
+        deptNightPcs += nPcs;
         deptNightAmt += nAmt;
         totalDayStitch += dStitch;
+        totalDayMtr += dMtr;
+        totalDayPcs += dPcs;
         totalDayAmt += dAmt;
         totalNightStitch += nStitch;
+        totalNightMtr += nMtr;
+        totalNightPcs += nPcs;
         totalNightAmt += nAmt;
 
         final rank = rankByKey[key] ?? (i + 1);
@@ -578,18 +594,20 @@ class ExcelExporter {
         TextCellValue(''),
         TextCellValue(''),
         TextCellValue(''),
-        TextCellValue(''),
         IntCellValue(deptDaySt),
         TextCellValue(''),
         TextCellValue(''),
+        TextCellValue(deptDayMtr > 0 ? DecimalUtils.format(deptDayMtr) : '-'),
+        TextCellValue(deptDayPcs > 0 ? '$deptDayPcs' : '-'),
         TextCellValue(''),
         DoubleCellValue(double.parse(deptDayAmt.toStringAsFixed(4))),
-        TextCellValue(''),
         TextCellValue(''),
         TextCellValue(''),
         IntCellValue(deptNightSt),
         TextCellValue(''),
         TextCellValue(''),
+        TextCellValue(deptNightMtr > 0 ? DecimalUtils.format(deptNightMtr) : '-'),
+        TextCellValue(deptNightPcs > 0 ? '$deptNightPcs' : '-'),
         TextCellValue(''),
         DoubleCellValue(double.parse(deptNightAmt.toStringAsFixed(4))),
         IntCellValue(deptDaySt + deptNightSt),
@@ -604,18 +622,20 @@ class ExcelExporter {
       TextCellValue(''),
       TextCellValue(''),
       TextCellValue(''),
-      TextCellValue(''),
       IntCellValue(totalDayStitch),
       TextCellValue(''),
       TextCellValue(''),
+      TextCellValue(totalDayMtr > 0 ? DecimalUtils.format(totalDayMtr) : '-'),
+      TextCellValue(totalDayPcs > 0 ? '$totalDayPcs' : '-'),
       TextCellValue(''),
       DoubleCellValue(double.parse(totalDayAmt.toStringAsFixed(4))),
-      TextCellValue(''),
       TextCellValue(''),
       TextCellValue(''),
       IntCellValue(totalNightStitch),
       TextCellValue(''),
       TextCellValue(''),
+      TextCellValue(totalNightMtr > 0 ? DecimalUtils.format(totalNightMtr) : '-'),
+      TextCellValue(totalNightPcs > 0 ? '$totalNightPcs' : '-'),
       TextCellValue(''),
       DoubleCellValue(double.parse(totalNightAmt.toStringAsFixed(4))),
       IntCellValue(totalDayStitch + totalNightStitch),
@@ -635,7 +655,11 @@ class ExcelExporter {
       TextCellValue('Thread Break'),
       TextCellValue('Stitch'),
       TextCellValue('D.No'),
+      TextCellValue('Item'),
       TextCellValue('Time'),
+      TextCellValue('Calc Mode'),
+      TextCellValue('Meter'),
+      TextCellValue('Pieces'),
       TextCellValue('Note'),
       TextCellValue('HEAD'),
       TextCellValue('Rate ($currencySymbol)'),
@@ -643,6 +667,7 @@ class ExcelExporter {
     ]);
     for (int i = 0; i < records.length; i++) {
       final r = records[i];
+      final modeLabel = r.isRateMeterMethod ? 'Rate x Meter' : (r.isRatePiecesMethod ? 'Rate x Pieces' : 'Stitch');
       allSheet.appendRow([
         IntCellValue(i + 1),
         TextCellValue(r.formattedDate),
@@ -654,7 +679,11 @@ class ExcelExporter {
         IntCellValue(r.threadBreakingCount),
         IntCellValue(r.totalStitch),
         TextCellValue(r.designNo),
+        TextCellValue(r.itemType.isEmpty ? '-' : r.itemType),
         TextCellValue(r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime),
+        TextCellValue(modeLabel),
+        TextCellValue(r.meter > 0 ? DecimalUtils.format(r.meter) : '-'),
+        TextCellValue(r.pieces > 0 ? '${r.pieces}' : '-'),
         TextCellValue(r.notes),
         IntCellValue(r.heads),
         DoubleCellValue(double.parse(r.rate.toStringAsFixed(4))),
@@ -707,10 +736,14 @@ class ExcelExporter {
       ]);
 
       int khataSt = 0;
+      double khataMtr = 0.0;
+      int khataPcs = 0;
       double khataAmt = 0.0;
       for (int i = 0; i < khataRecords.length; i++) {
         final r = khataRecords[i];
         khataSt += r.totalStitch;
+        khataMtr += r.meter;
+        khataPcs += r.pieces;
         khataAmt += r.finalAmount;
         khataSheet.appendRow([
           IntCellValue(i + 1),
@@ -744,8 +777,8 @@ class ExcelExporter {
         TextCellValue(''),
         TextCellValue(''),
         TextCellValue(''),
-        TextCellValue(''),
-        TextCellValue(''),
+        TextCellValue(khataMtr > 0 ? DecimalUtils.format(khataMtr) : '-'),
+        TextCellValue(khataPcs > 0 ? '$khataPcs' : '-'),
         TextCellValue(''),
         TextCellValue(''),
         DoubleCellValue(double.parse(khataAmt.toStringAsFixed(4))),

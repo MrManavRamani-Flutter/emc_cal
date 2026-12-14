@@ -1892,8 +1892,12 @@ class PdfExporter {
     final Map<String, List<String>> keysByDept = {};
 
     int totalDayStitch = 0;
+    double totalDayMeter = 0.0;
+    int totalDayPieces = 0;
     double totalDayAmt = 0.0;
     int totalNightStitch = 0;
+    double totalNightMeter = 0.0;
+    int totalNightPieces = 0;
     double totalNightAmt = 0.0;
 
     for (final r in records) {
@@ -1907,12 +1911,26 @@ class PdfExporter {
       if (r.shift.toLowerCase() == 'night') {
         nightByKey.putIfAbsent(key, () => []).add(r);
         totalNightStitch += r.totalStitch;
+        totalNightMeter += r.meter;
+        totalNightPieces += r.pieces;
         totalNightAmt += r.finalAmount;
       } else {
         dayByKey.putIfAbsent(key, () => []).add(r);
         totalDayStitch += r.totalStitch;
+        totalDayMeter += r.meter;
+        totalDayPieces += r.pieces;
         totalDayAmt += r.finalAmount;
       }
+    }
+
+    final fmtAmt = NumberFormat('#,##,##0.00##');
+    final fmtNum = NumberFormat('#,##,##0');
+
+    String fmtQtySummary(int st, double mtr, int pcs) {
+      final parts = <String>['${fmtNum.format(st)} st'];
+      if (mtr > 0) parts.add('${DecimalUtils.format(mtr)}m');
+      if (pcs > 0) parts.add('${fmtNum.format(pcs)}p');
+      return parts.join(' • ');
     }
 
     int combinedStitchFor(String key) {
@@ -1922,9 +1940,6 @@ class PdfExporter {
     }
 
     final sortedDepts = keysByDept.keys.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-
-    final fmtAmt = NumberFormat('#,##,##0.00##');
-    final fmtNum = NumberFormat('#,##,##0');
 
     String joinVals(List<ProductionRecord> list, String Function(ProductionRecord) pick) =>
         list.map(pick).where((s) => s.isNotEmpty).toSet().join(', ');
@@ -2062,21 +2077,21 @@ class PdfExporter {
                 children: [
                   pw.Text(
                     includeRateAndAmount
-                        ? 'DAY SHIFT: ${fmtNum.format(totalDayStitch)} Stitches | $currencyPrefix${fmtAmt.format(totalDayAmt)}'
-                        : 'DAY SHIFT: ${fmtNum.format(totalDayStitch)} Stitches',
-                    style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.amber900),
+                        ? 'DAY: ${fmtQtySummary(totalDayStitch, totalDayMeter, totalDayPieces)} | $currencyPrefix${fmtAmt.format(totalDayAmt)}'
+                        : 'DAY: ${fmtQtySummary(totalDayStitch, totalDayMeter, totalDayPieces)}',
+                    style: pw.TextStyle(fontSize: 8.2, fontWeight: pw.FontWeight.bold, color: PdfColors.amber900),
                   ),
                   pw.Text(
                     includeRateAndAmount
-                        ? 'NIGHT SHIFT: ${fmtNum.format(totalNightStitch)} Stitches | $currencyPrefix${fmtAmt.format(totalNightAmt)}'
-                        : 'NIGHT SHIFT: ${fmtNum.format(totalNightStitch)} Stitches',
-                    style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
+                        ? 'NIGHT: ${fmtQtySummary(totalNightStitch, totalNightMeter, totalNightPieces)} | $currencyPrefix${fmtAmt.format(totalNightAmt)}'
+                        : 'NIGHT: ${fmtQtySummary(totalNightStitch, totalNightMeter, totalNightPieces)}',
+                    style: pw.TextStyle(fontSize: 8.2, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
                   ),
                   pw.Text(
                     includeRateAndAmount
-                        ? 'COMBINED: ${fmtNum.format(totalDayStitch + totalNightStitch)} Stitches | $currencyPrefix${fmtAmt.format(totalDayAmt + totalNightAmt)}'
-                        : 'COMBINED: ${fmtNum.format(totalDayStitch + totalNightStitch)} Stitches',
-                    style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.green900),
+                        ? 'COMBINED: ${fmtQtySummary(totalDayStitch + totalNightStitch, totalDayMeter + totalNightMeter, totalDayPieces + totalNightPieces)} | $currencyPrefix${fmtAmt.format(totalDayAmt + totalNightAmt)}'
+                        : 'COMBINED: ${fmtQtySummary(totalDayStitch + totalNightStitch, totalDayMeter + totalNightMeter, totalDayPieces + totalNightPieces)}',
+                    style: pw.TextStyle(fontSize: 8.2, fontWeight: pw.FontWeight.bold, color: PdfColors.green900),
                   ),
                 ],
               ),
@@ -2119,16 +2134,24 @@ class PdfExporter {
               });
 
             int deptDaySt = 0;
+            double deptDayMtr = 0.0;
+            int deptDayPcs = 0;
             double deptDayAmt = 0;
             int deptNightSt = 0;
+            double deptNightMtr = 0.0;
+            int deptNightPcs = 0;
             double deptNightAmt = 0;
             for (final k in deptKeys) {
               for (final r in (dayByKey[k] ?? const <ProductionRecord>[])) {
                 deptDaySt += r.totalStitch;
+                deptDayMtr += r.meter;
+                deptDayPcs += r.pieces;
                 deptDayAmt += r.finalAmount;
               }
               for (final r in (nightByKey[k] ?? const <ProductionRecord>[])) {
                 deptNightSt += r.totalStitch;
+                deptNightMtr += r.meter;
+                deptNightPcs += r.pieces;
                 deptNightAmt += r.finalAmount;
               }
             }
@@ -2151,9 +2174,9 @@ class PdfExporter {
                     ),
                     pw.Text(
                       includeRateAndAmount
-                          ? 'DAY: ${fmtNum.format(deptDaySt)} st ($currencyPrefix${fmtAmt.format(deptDayAmt)})  |  NIGHT: ${fmtNum.format(deptNightSt)} st ($currencyPrefix${fmtAmt.format(deptNightAmt)})'
-                          : 'DAY: ${fmtNum.format(deptDaySt)} st  |  NIGHT: ${fmtNum.format(deptNightSt)} st',
-                      style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800),
+                          ? 'DAY: ${fmtQtySummary(deptDaySt, deptDayMtr, deptDayPcs)} ($currencyPrefix${fmtAmt.format(deptDayAmt)})  |  NIGHT: ${fmtQtySummary(deptNightSt, deptNightMtr, deptNightPcs)} ($currencyPrefix${fmtAmt.format(deptNightAmt)})'
+                          : 'DAY: ${fmtQtySummary(deptDaySt, deptDayMtr, deptDayPcs)}  |  NIGHT: ${fmtQtySummary(deptNightSt, deptNightMtr, deptNightPcs)}',
+                      style: pw.TextStyle(fontSize: 8.0, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800),
                     ),
                   ],
                 ),
