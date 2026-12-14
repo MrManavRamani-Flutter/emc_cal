@@ -136,7 +136,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                           Text(
                             supp.name,
                             style: TextStyle(
-                              fontSize: 20,
+                              fontSize: 17,
                               fontWeight: FontWeight.w800,
                               color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
                             ),

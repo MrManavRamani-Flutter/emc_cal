@@ -193,7 +193,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           Text(
                             AppStrings.t(lang, en: 'Analytics & Production Reports', gu: 'એનાલિટિક્સ અને પ્રોડક્શન રિપોર્ટ્સ', hi: 'उत्पादन विश्लेषण एवं रिपोर्ट्स'),
                             style: TextStyle(
-                              fontSize: 20,
+                              fontSize: 17,
                               fontWeight: FontWeight.w800,
                               color: AppTheme.textPrimary(context),
                               letterSpacing: -0.2,

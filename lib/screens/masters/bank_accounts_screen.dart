@@ -234,7 +234,7 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
                     Text(
                       'Bank & UPI Accounts',
                       style: TextStyle(
-                        fontSize: 20,
+                        fontSize: 17,
                         fontWeight: FontWeight.w800,
                         color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
                       ),

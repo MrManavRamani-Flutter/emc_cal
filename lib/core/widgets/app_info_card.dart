@@ -91,7 +91,7 @@ class AppInfoCard extends StatelessWidget {
               Text(
                 value,
                 style: TextStyle(
-                  fontSize: 22,
+                  fontSize: 17,
                   fontWeight: FontWeight.bold,
                   color: textPrimary,
                   letterSpacing: -0.5,

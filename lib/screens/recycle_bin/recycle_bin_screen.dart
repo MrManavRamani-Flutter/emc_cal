@@ -139,7 +139,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                   Text(
                     mainTitle,
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: 17,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.textPrimary(context),
                       letterSpacing: -0.3,

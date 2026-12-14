@@ -222,7 +222,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             borderRadius: BorderRadius.circular(7),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 color: isSelected ? (isDark ? accent : Colors.white) : Colors.transparent,
                 borderRadius: BorderRadius.circular(7),
@@ -281,18 +281,18 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     final showCharts = _activeViewMode == 'all' || _activeViewMode == 'charts';
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20.0),
+      padding: const EdgeInsets.all(14.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // 1. TOP ACTION & FILTER TOOLBAR
           _buildTopToolbar(provider),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
 
           // 2. VIEW MODE SELECTOR (Segmented view toggle for un-crammed, clean UI)
           if (!isSearching) ...[
             _buildViewModeSelector(context, provider),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
           ],
 
           if (isSearching) ...[
@@ -302,15 +302,15 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             // 3. QUICK INFO CARDS (Total Factory Summary + Account Progress Cards sorted by highest production)
             if (showOverview) ...[
               _buildDetailsCardsSection(provider, currency),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
               _buildFactoryFinancialHealthCard(provider, currency, isDark, provider.settings.appLanguage),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
             ],
 
             // 4. PRODUCTION RECORDS TABLES (Sorted with highest-producing section in front & section filter)
             if (showTables) ...[
               _buildAccountTablesSection(provider),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
             ],
 
             // 5. PERFORMANCE & FINANCIAL MARKET / TREND CHART
@@ -348,7 +348,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
       children: [
         // A. Grand Total Factory Overview Banner
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: isDark
@@ -380,29 +380,29 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(10),
+                        padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
                           color: AppTheme.primaryBlue.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Icon(Icons.analytics_rounded, color: AppTheme.primaryBlue, size: 22),
+                        child: const Icon(Icons.analytics_rounded, color: AppTheme.primaryBlue, size: 18),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             AppStrings.get('factoryOverview', lang),
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: 13,
                               fontWeight: FontWeight.bold,
                               color: textPrimary,
-                              letterSpacing: 0.5,
+                              letterSpacing: 0.3,
                             ),
                           ),
                           Text(
                             'Across ${provider.accounts.length} Accounts & ${provider.machines.length} Machines',
-                            style: TextStyle(fontSize: 12, color: textMuted),
+                            style: TextStyle(fontSize: 11, color: textMuted),
                           ),
                         ],
                       ),
@@ -435,12 +435,12 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Divider(height: 1, color: borderColor),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Wrap(
-                spacing: 24,
-                runSpacing: 12,
+                spacing: 18,
+                runSpacing: 10,
                 alignment: WrapAlignment.spaceBetween,
                 children: [
                   KpiMetricCard(
@@ -574,9 +574,9 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   color: const Color(0xFF059669).withValues(alpha: isDark ? 0.25 : 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.account_balance_rounded, color: Color(0xFF059669), size: 22),
+                child: const Icon(Icons.account_balance_rounded, color: Color(0xFF059669), size: 18),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -587,7 +587,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                           gu: 'કારખાના નાણાકીય પરિસ્થિતિ & નફો હિસાબ',
                           hi: 'कारखाना वित्तीय स्थिति एवं लाभ-हानि'),
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: textPrimary,
                         letterSpacing: -0.2,
@@ -598,7 +598,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                           en: 'Consolidated overview of customer billing, raw material payables, factory expenses and net margin',
                           gu: 'ગ્રાહક બિલિંગ, કાચો માલ, કારખાના ખર્ચ અને ચોખ્ખો નફો સંપૂર્ણ હિસાબ',
                           hi: 'ग्राहक बिलिंग, कच्चा माल देयता, कारखाना खर्च और शुद्ध लाभ'),
-                      style: TextStyle(fontSize: 12, color: textMuted),
+                      style: TextStyle(fontSize: 11, color: textMuted),
                     ),
                   ],
                 ),
@@ -767,10 +767,10 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
   }) {
     final statusColor = isPositive ? const Color(0xFF10B981) : const Color(0xFFEF4444);
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: statusColor.withValues(alpha: 0.4),
           width: 1.2,
@@ -781,13 +781,13 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
         children: [
           Row(
             children: [
-              Icon(icon, color: statusColor, size: 20),
-              const SizedBox(width: 8),
+              Icon(icon, color: statusColor, size: 17),
+              const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   title,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.bold,
                     color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569),
                   ),
@@ -797,20 +797,20 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             '₹${NumberFormat('#,##,##0.00##').format(amount)}',
             style: TextStyle(
-              fontSize: 17,
+              fontSize: 15.5,
               fontWeight: FontWeight.bold,
               color: statusColor,
             ),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 2),
           Text(
             subtitle,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 10.5,
               color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8),
             ),
             maxLines: 1,
@@ -1131,12 +1131,12 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
       borderRadius: BorderRadius.circular(6),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
               ? color.withValues(alpha: isDark ? 0.25 : 0.15)
               : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9)),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isSelected ? color : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
             width: isSelected ? 1.4 : 1.0,
@@ -1147,14 +1147,17 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           children: [
             if (icon != null) ...[
               Icon(icon, size: 13, color: isSelected ? color : const Color(0xFFD97706)),
-              const SizedBox(width: 4),
+              const SizedBox(width: 5),
             ],
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                color: isSelected ? color : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                  color: isSelected ? color : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569)),
+                ),
               ),
             ),
           ],
@@ -2340,7 +2343,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                                 ? 'Performance & Trend (All Factory)'
                                 : '$_selectedTrendAccount Performance Trend',
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: 14,
                               fontWeight: FontWeight.bold,
                               color: AppTheme.textPrimary(context),
                             ),

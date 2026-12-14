@@ -8,30 +8,30 @@ class AppTypography {
 
   static TextStyle display(Color color) => TextStyle(
         fontFamily: fontFamily,
-        fontSize: 28,
+        fontSize: 19,
         fontWeight: FontWeight.bold,
         color: color,
-        letterSpacing: -0.5,
+        letterSpacing: -0.4,
       );
 
   static TextStyle heading1(Color color) => TextStyle(
         fontFamily: fontFamily,
-        fontSize: 22,
+        fontSize: 17,
         fontWeight: FontWeight.bold,
         color: color,
-        letterSpacing: -0.3,
+        letterSpacing: -0.2,
       );
 
   static TextStyle heading2(Color color) => TextStyle(
         fontFamily: fontFamily,
-        fontSize: 18,
+        fontSize: 15,
         fontWeight: FontWeight.w700,
         color: color,
       );
 
   static TextStyle heading3(Color color) => TextStyle(
         fontFamily: fontFamily,
-        fontSize: 15,
+        fontSize: 13.5,
         fontWeight: FontWeight.w600,
         color: color,
       );

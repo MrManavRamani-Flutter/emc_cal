@@ -34,14 +34,14 @@ class KpiMetricCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             color: iconBg,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(7),
           ),
-          child: Icon(icon, color: color, size: 18),
+          child: Icon(icon, color: color, size: 16),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -49,20 +49,20 @@ class KpiMetricCard extends StatelessWidget {
             Text(
               title,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w600,
                 color: textMuted,
-                letterSpacing: 0.3,
+                letterSpacing: 0.2,
               ),
             ),
             const SizedBox(height: 1),
             Text(
               value,
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 14,
                 fontWeight: FontWeight.bold,
                 color: textPrimary,
-                letterSpacing: 0.2,
+                letterSpacing: 0.1,
               ),
             ),
             if (subtitle != null && subtitle!.isNotEmpty) ...[
@@ -123,7 +123,7 @@ class ShiftSummaryPill extends StatelessWidget {
     final textDark = isDark ? Colors.white : AppTheme.darkNavy;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(8),
@@ -137,12 +137,15 @@ class ShiftSummaryPill extends StatelessWidget {
             height: 8,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color),
+          const SizedBox(width: 7),
+          Padding(
+            padding: const EdgeInsets.only(right: 5),
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color),
+            ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 5),
           Text(
             '$batches b | ${NumberFormat.compact().format(stitches)} st | $currency${NumberFormat('#,##,###').format(amount.round())}',
             style: TextStyle(

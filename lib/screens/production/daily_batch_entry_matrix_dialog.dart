@@ -390,7 +390,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                     children: [
                       Text(
                         'Fast Daily Shift Batch Entry Matrix (M-01 to M-08)',
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                       ),
                       const SizedBox(height: 4),
                       Text(
