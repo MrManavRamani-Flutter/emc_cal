@@ -231,16 +231,25 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
 
   void _autoFillFromDesign(_InlineRowDraft draft, ProductionProvider provider) {
     final dNo = draft.designCtrl.text.trim();
-    if (dNo.isEmpty) return;
-    final match = provider.latestRecordForDesign(
-      dNo,
-      accountName: draft.khata,
-      itemType: draft.itemCtrl.text.trim(),
-    );
+    final itemKey = draft.itemCtrl.text.trim();
+    final match = dNo.isNotEmpty
+        ? provider.latestRecordForDesign(
+            dNo,
+            accountName: draft.khata,
+            itemType: itemKey,
+          )
+        : null;
     if (match != null) {
       setState(() {
         if (match.rate > 0) {
           draft.rateCtrl.text = DecimalUtils.formatInput(match.rate, blankIfZero: false);
+        } else {
+          final fallbackRate = provider.settings.defaultRateForItem(
+            itemKey.isNotEmpty ? itemKey : match.itemType,
+          );
+          if (fallbackRate != null) {
+            draft.rateCtrl.text = DecimalUtils.formatInput(fallbackRate, blankIfZero: false);
+          }
         }
         if (match.heads > 0) {
           draft.headsCtrl.text = '${match.heads}';
@@ -251,6 +260,16 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         if (match.itemType.isNotEmpty && draft.itemCtrl.text.trim().isEmpty) {
           draft.itemCtrl.text = match.itemType;
         }
+        draft.isDirty = true;
+      });
+      return;
+    }
+
+    // No prior design record — apply configured Default Rate for the selected Design Item
+    final itemRate = provider.settings.defaultRateForItem(itemKey);
+    if (itemRate != null) {
+      setState(() {
+        draft.rateCtrl.text = DecimalUtils.formatInput(itemRate, blankIfZero: false);
         draft.isDirty = true;
       });
     }
@@ -448,26 +467,71 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
 
   Future<void> _openDesignItemsManager(ProductionProvider provider) async {
     final addCtrl = TextEditingController();
+    final rateCtrl = TextEditingController();
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           final items = provider.settings.designItems;
+          final rates = provider.settings.designItemRates;
+          final typedName = addCtrl.text.trim().toUpperCase();
+          final isUpdating = typedName.isNotEmpty && items.contains(typedName);
+
+          Future<void> saveItem() async {
+            final val = addCtrl.text.trim().toUpperCase();
+            if (val.isEmpty) return;
+            final parsedRate = DecimalUtils.parse4(rateCtrl.text);
+            final nextItems = items.contains(val) ? items : [...items, val];
+            final nextRates = Map<String, double>.from(rates);
+            if (parsedRate > 0) {
+              nextRates[val] = parsedRate;
+            } else {
+              nextRates.remove(val);
+            }
+            await provider.saveSettings(
+              provider.settings.copyWith(
+                designItems: nextItems,
+                designItemRates: nextRates,
+              ),
+            );
+            addCtrl.clear();
+            rateCtrl.clear();
+            setDialogState(() {});
+          }
+
           return AlertDialog(
-            title: const Text('Design Items Master (TOP, SLEEV, KALI...)'),
+            title: const Text('Design Items Master & Default Rates'),
             content: SizedBox(
-              width: 400,
+              width: 480,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
                       Expanded(
+                        flex: 3,
                         child: TextField(
                           controller: addCtrl,
                           textCapitalization: TextCapitalization.characters,
+                          onChanged: (_) => setDialogState(() {}),
                           decoration: const InputDecoration(
-                            labelText: 'New Item Name (e.g. DUPATTA)',
+                            labelText: 'Item Name (e.g. DUPATTA)',
+                            isDense: true,
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 2,
+                        child: TextField(
+                          controller: rateCtrl,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          onSubmitted: (_) => saveItem(),
+                          decoration: const InputDecoration(
+                            labelText: 'Default ₹ Rate',
+                            hintText: '0.0000',
                             isDense: true,
                             border: OutlineInputBorder(),
                           ),
@@ -475,35 +539,70 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       ),
                       const SizedBox(width: 8),
                       ElevatedButton(
-                        onPressed: () async {
-                          final val = addCtrl.text.trim().toUpperCase();
-                          if (val.isEmpty) return;
-                          await provider.saveSettings(
-                            provider.settings.copyWith(designItems: [...items, val]),
-                          );
-                          addCtrl.clear();
-                          setDialogState(() {});
-                        },
-                        child: const Text('Add'),
+                        onPressed: saveItem,
+                        child: Text(isUpdating ? 'Update' : 'Add'),
                       ),
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: items.map((it) {
-                      return Chip(
-                        label: Text(it, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                        onDeleted: items.length <= 1
-                            ? null
-                            : () async {
-                                final next = items.where((x) => x != it).toList();
-                                await provider.saveSettings(provider.settings.copyWith(designItems: next));
-                                setDialogState(() {});
-                              },
-                      );
-                    }).toList(),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 280),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: items.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (_, idx) {
+                        final it = items[idx];
+                        final r = rates[it];
+                        return ListTile(
+                          dense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                          title: Text(it, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                          subtitle: Text(
+                            (r != null && r > 0)
+                                ? 'Default Rate: ₹${DecimalUtils.format(r, minDecimals: 2)}'
+                                : 'No default rate set',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: (r != null && r > 0) ? const Color(0xFF10B981) : Colors.grey,
+                              fontWeight: (r != null && r > 0) ? FontWeight.w600 : FontWeight.normal,
+                            ),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Edit Item / Rate',
+                                icon: const Icon(Icons.edit_outlined, size: 17),
+                                onPressed: () {
+                                  addCtrl.text = it;
+                                  rateCtrl.text = (r != null && r > 0)
+                                      ? DecimalUtils.formatInput(r, blankIfZero: false)
+                                      : '';
+                                  setDialogState(() {});
+                                },
+                              ),
+                              if (items.length > 1)
+                                IconButton(
+                                  tooltip: 'Delete Item',
+                                  icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Colors.redAccent),
+                                  onPressed: () async {
+                                    final nextItems = items.where((x) => x != it).toList();
+                                    final nextRates = Map<String, double>.from(rates)..remove(it);
+                                    await provider.saveSettings(
+                                      provider.settings.copyWith(
+                                        designItems: nextItems,
+                                        designItemRates: nextRates,
+                                      ),
+                                    );
+                                    setDialogState(() {});
+                                  },
+                                ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 ],
               ),
@@ -515,6 +614,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         },
       ),
     );
+    addCtrl.dispose();
+    rateCtrl.dispose();
   }
 
   @override
@@ -707,11 +808,20 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     ),
                   OutlinedButton.icon(
                     onPressed: () => _openDesignItemsManager(provider),
-                    icon: Icon(Icons.category_outlined, size: 15, color: accent),
-                    label: Text('Design Items', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context))),
+                    icon: Icon(Icons.category_rounded, size: 16, color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706)),
+                    label: Text(
+                      'Design Items & Rates (${provider.settings.designItems.length})',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                      ),
+                    ),
                     style: OutlinedButton.styleFrom(
-                      backgroundColor: AppTheme.cardBg(context),
-                      side: BorderSide(color: AppTheme.border(context)),
+                      backgroundColor: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.20 : 0.14),
+                      side: BorderSide(color: const Color(0xFFF59E0B).withValues(alpha: 0.75), width: 1.5),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                   ),
                 ],

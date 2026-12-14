@@ -1,3 +1,5 @@
+import '../core/utils/decimal_utils.dart';
+
 class SettingsModel {
   final String companyName;
   final String operatorName;
@@ -31,6 +33,7 @@ class SettingsModel {
   final String appLogoPath;
   final String editPassword;
   final List<String> designItems;
+  final Map<String, double> designItemRates;
 
   static const List<String> defaultDesignItems = [
     'TOP',
@@ -103,7 +106,16 @@ class SettingsModel {
     this.appLogoPath = '',
     this.editPassword = '1234',
     this.designItems = defaultDesignItems,
+    this.designItemRates = const {},
   });
+
+  /// Returns the configured default rate (> 0) for a design item, or null.
+  double? defaultRateForItem(String itemType) {
+    final key = itemType.trim().toUpperCase();
+    if (key.isEmpty) return null;
+    final r = designItemRates[key];
+    return (r != null && r > 0) ? r : null;
+  }
 
   SettingsModel copyWith({
     String? companyName,
@@ -135,6 +147,7 @@ class SettingsModel {
     String? appLogoPath,
     String? editPassword,
     List<String>? designItems,
+    Map<String, double>? designItemRates,
   }) {
     return SettingsModel(
       companyName: companyName ?? this.companyName,
@@ -172,6 +185,13 @@ class SettingsModel {
       designItems: designItems != null
           ? designItems.map((e) => e.trim().toUpperCase()).where((e) => e.isNotEmpty).toSet().toList()
           : this.designItems,
+      designItemRates: designItemRates != null
+          ? Map<String, double>.unmodifiable({
+              for (final e in designItemRates.entries)
+                if (e.key.trim().isNotEmpty && e.value > 0)
+                  e.key.trim().toUpperCase(): DecimalUtils.round4(e.value),
+            })
+          : this.designItemRates,
     );
   }
 
@@ -205,7 +225,14 @@ class SettingsModel {
       'low_production_stitch_threshold': lowProductionStitchThreshold,
       'app_logo_path': appLogoPath,
       'edit_password': editPassword,
-      'design_items': designItems.join(','),
+      'design_items': designItems.map((item) {
+        final key = item.trim().toUpperCase();
+        final r = designItemRates[key];
+        if (r != null && r > 0) {
+          return '$key:${DecimalUtils.formatInput(r, blankIfZero: false)}';
+        }
+        return key;
+      }).join(','),
     };
   }
 
@@ -250,17 +277,31 @@ class SettingsModel {
       return SettingsModel.defaultExpenseCategories;
     }
 
-    List<String> parseDesignItems(dynamic val) {
-      if (val is String && val.trim().isNotEmpty) {
-        final list = val
-            .split(',')
-            .map((e) => e.trim().toUpperCase())
-            .where((e) => e.isNotEmpty)
-            .toSet()
-            .toList();
-        if (list.isNotEmpty) return list;
+    final parsedDesignItems = <String>[];
+    final parsedDesignItemRates = <String, double>{};
+    final rawDesignVal = map['design_items'];
+    if (rawDesignVal is String && rawDesignVal.trim().isNotEmpty) {
+      for (final rawToken in rawDesignVal.split(',')) {
+        final token = rawToken.trim();
+        if (token.isEmpty) continue;
+        final colonIdx = token.lastIndexOf(':');
+        if (colonIdx > 0) {
+          final name = token.substring(0, colonIdx).trim().toUpperCase();
+          final rateVal = double.tryParse(token.substring(colonIdx + 1).trim());
+          if (name.isNotEmpty) {
+            if (!parsedDesignItems.contains(name)) parsedDesignItems.add(name);
+            if (rateVal != null && rateVal > 0) {
+              parsedDesignItemRates[name] = DecimalUtils.round4(rateVal);
+            }
+            continue;
+          }
+        }
+        final upper = token.toUpperCase();
+        if (!parsedDesignItems.contains(upper)) parsedDesignItems.add(upper);
       }
-      return SettingsModel.defaultDesignItems;
+    }
+    if (parsedDesignItems.isEmpty) {
+      parsedDesignItems.addAll(SettingsModel.defaultDesignItems);
     }
 
     return SettingsModel(
@@ -306,7 +347,8 @@ class SettingsModel {
       lowProductionStitchThreshold: (map['low_production_stitch_threshold'] as num?)?.toInt() ?? 300000,
       appLogoPath: map['app_logo_path'] as String? ?? '',
       editPassword: (map['edit_password'] as String?)?.isNotEmpty == true ? map['edit_password'] as String : '1234',
-      designItems: parseDesignItems(map['design_items']),
+      designItems: parsedDesignItems,
+      designItemRates: Map<String, double>.unmodifiable(parsedDesignItemRates),
     );
   }
 }
