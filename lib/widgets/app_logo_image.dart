@@ -21,7 +21,9 @@ class AppLogoImage extends StatelessWidget {
     this.fit = BoxFit.cover,
   });
 
-  static const String defaultAssetPath = 'assets/images/om_logo.jpg';
+  static const String defaultAssetPath = 'assets/images/om_logo_classic.jpg';
+  static const String whiteMavtarAssetPath = 'assets/images/om_logo.jpg';
+  static const String whiteMavtarKey = 'asset:$whiteMavtarAssetPath';
   static const String classicAssetPath = 'assets/images/om_logo_classic.jpg';
   static const String classicKey = 'asset:$classicAssetPath';
   static const MethodChannel _iconChannel = MethodChannel('emb_cal/app_icon');
