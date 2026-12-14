@@ -26,7 +26,9 @@ class _InlineRowDraft {
   final TextEditingController designCtrl;
   final TextEditingController embTimeCtrl;
   final TextEditingController itemCtrl;
-  final TextEditingController metricCtrl; // Stitch / Meter / Pieces
+  final TextEditingController stitchCtrl;
+  final TextEditingController meterCtrl;
+  final TextEditingController piecesCtrl;
   final TextEditingController headsCtrl;
   final TextEditingController rateCtrl;
   final TextEditingController notesCtrl;
@@ -45,7 +47,9 @@ class _InlineRowDraft {
     String designNo = '',
     String embTime = '',
     String itemType = '',
-    String metric = '',
+    String stitch = '',
+    String meter = '',
+    String pieces = '',
     String heads = '12',
     String rate = '',
     String notes = '',
@@ -56,15 +60,14 @@ class _InlineRowDraft {
         designCtrl = TextEditingController(text: designNo),
         embTimeCtrl = TextEditingController(text: embTime),
         itemCtrl = TextEditingController(text: itemType),
-        metricCtrl = TextEditingController(text: metric),
+        stitchCtrl = TextEditingController(text: stitch),
+        meterCtrl = TextEditingController(text: meter),
+        piecesCtrl = TextEditingController(text: pieces),
         headsCtrl = TextEditingController(text: heads),
         rateCtrl = TextEditingController(text: rate),
         notesCtrl = TextEditingController(text: notes);
 
   factory _InlineRowDraft.fromRecord(ProductionRecord r) {
-    final metricText = r.isRateMeterMethod
-        ? DecimalUtils.formatInput(r.meter, blankIfZero: false)
-        : (r.isRatePiecesMethod ? '${r.pieces}' : '${r.totalStitch}');
     return _InlineRowDraft(
       existingId: r.id,
       khata: r.accountName,
@@ -79,23 +82,25 @@ class _InlineRowDraft {
       designNo: r.designNo,
       embTime: r.embDesignTime,
       itemType: r.itemType,
-      metric: metricText,
+      stitch: r.totalStitch > 0 ? '${r.totalStitch}' : '',
+      meter: r.meter > 0 ? DecimalUtils.formatInput(r.meter, blankIfZero: true) : '',
+      pieces: r.pieces > 0 ? '${r.pieces}' : '',
       heads: '${r.heads}',
       rate: DecimalUtils.formatInput(r.rate, blankIfZero: false),
       notes: r.notes,
     );
   }
 
-  int get totalStitch => calculationMethod == ProductionRecord.methodStitch && !isBreakdown
-      ? (int.tryParse(metricCtrl.text.replaceAll(',', '').trim()) ?? 0)
+  int get totalStitch => !isBreakdown
+      ? (int.tryParse(stitchCtrl.text.replaceAll(',', '').trim()) ?? 0)
       : 0;
 
-  double get meter => calculationMethod == ProductionRecord.methodRateMeter && !isBreakdown
-      ? DecimalUtils.parse4(metricCtrl.text)
+  double get meter => !isBreakdown
+      ? DecimalUtils.parse4(meterCtrl.text)
       : 0.0;
 
-  int get pieces => calculationMethod == ProductionRecord.methodRatePieces && !isBreakdown
-      ? (int.tryParse(metricCtrl.text.replaceAll(',', '').trim()) ?? 0)
+  int get pieces => !isBreakdown
+      ? (int.tryParse(piecesCtrl.text.replaceAll(',', '').trim()) ?? 0)
       : 0;
 
   int get heads => int.tryParse(headsCtrl.text.trim()) ?? 12;
@@ -121,7 +126,9 @@ class _InlineRowDraft {
     designCtrl.dispose();
     embTimeCtrl.dispose();
     itemCtrl.dispose();
-    metricCtrl.dispose();
+    stitchCtrl.dispose();
+    meterCtrl.dispose();
+    piecesCtrl.dispose();
     headsCtrl.dispose();
     rateCtrl.dispose();
     notesCtrl.dispose();
@@ -1158,7 +1165,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                 controller: _horizontalCtrl,
                 scrollDirection: Axis.horizontal,
                 child: SizedBox(
-                  width: 1620,
+                  width: 1830,
                   child: Column(
                     children: [
                       // Header
@@ -1177,10 +1184,13 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                             _hdr('Operator (A-Z)', 170),
                             _hdr('Frame', 70),
                             _hdr('T.Break', 65),
+                            _hdr('Total Stitch', 105),
                             _hdr('D.No', 95),
                             _hdr('Item', 90),
                             _hdr('Time', 70),
-                            _hdr('Stitch / Mtr / Pcs', 115),
+                            _hdr('Calc', 64),
+                            _hdr('Meter', 82),
+                            _hdr('Pcs', 68),
                             _hdr('Heads', 65),
                             _hdr('₹ Rate (4 dec)', 100),
                             _hdr('Amt (₹)', 110),
@@ -1202,8 +1212,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         final rowIdx = entry.key;
                         final d = entry.value;
                         final calc = d.compute(provider);
-                        final isLowStitch = d.calculationMethod == ProductionRecord.methodStitch &&
-                            !d.isBreakdown &&
+                        final isLowStitch = !d.isBreakdown &&
                             d.totalStitch > 0 &&
                             d.totalStitch < provider.settings.lowProductionStitchThreshold;
                         final allowedOps = provider
@@ -1344,6 +1353,20 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               ),
                               _cellInput(d.frameCtrl, 70, d, hint: 'Frame'),
                               _cellInput(d.tBreakCtrl, 65, d, hint: '0', numeric: true),
+                              Tooltip(
+                                message: isLowStitch
+                                    ? 'Low Production: below ${NumberFormat('#,##,##0').format(provider.settings.lowProductionStitchThreshold)} stitches'
+                                    : '',
+                                child: _cellInput(
+                                  d.stitchCtrl,
+                                  105,
+                                  d,
+                                  hint: '0',
+                                  numeric: true,
+                                  bold: true,
+                                  isWarning: isLowStitch,
+                                ),
+                              ),
                               // Design No. with auto-fill on blur/submit
                               SizedBox(
                                 width: 95,
@@ -1396,18 +1419,137 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                 ),
                               ),
                               _cellInput(d.embTimeCtrl, 70, d, hint: '08:30'),
-                              Tooltip(
-                                message: isLowStitch
-                                    ? 'Low Production: below ${NumberFormat('#,##,##0').format(provider.settings.lowProductionStitchThreshold)} stitches'
-                                    : '',
-                                child: _cellInput(
-                                  d.metricCtrl,
-                                  115,
-                                  d,
-                                  hint: '0',
-                                  numeric: true,
-                                  bold: true,
-                                  isWarning: isLowStitch,
+                              // Calc Mode selector (Stitch / Meter / Pcs)
+                              SizedBox(
+                                width: 64,
+                                child: Center(
+                                  child: InkWell(
+                                    onTap: () => setState(() {
+                                      if (d.calculationMethod == ProductionRecord.methodStitch) {
+                                        d.calculationMethod = ProductionRecord.methodRateMeter;
+                                      } else if (d.calculationMethod == ProductionRecord.methodRateMeter) {
+                                        d.calculationMethod = ProductionRecord.methodRatePieces;
+                                      } else {
+                                        d.calculationMethod = ProductionRecord.methodStitch;
+                                      }
+                                      d.isDirty = true;
+                                    }),
+                                    borderRadius: BorderRadius.circular(5),
+                                    child: Tooltip(
+                                      message: 'Click to switch Calculation Mode (Stitch / Rate×Meter / Rate×Pcs)',
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                                        decoration: BoxDecoration(
+                                          color: d.calculationMethod == ProductionRecord.methodStitch
+                                              ? accent.withValues(alpha: 0.16)
+                                              : const Color(0xFF8B5CF6).withValues(alpha: 0.22),
+                                          borderRadius: BorderRadius.circular(5),
+                                          border: Border.all(
+                                            color: d.calculationMethod == ProductionRecord.methodStitch
+                                                ? accent.withValues(alpha: 0.5)
+                                                : const Color(0xFF8B5CF6),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          d.calculationMethod == ProductionRecord.methodRateMeter
+                                              ? 'Meter'
+                                              : (d.calculationMethod == ProductionRecord.methodRatePieces ? 'Pcs' : 'Stitch'),
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              // Separate Meter column
+                              SizedBox(
+                                width: 82,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                                  child: TextField(
+                                    controller: d.meterCtrl,
+                                    onChanged: (val) => setState(() {
+                                      d.isDirty = true;
+                                      final mVal = DecimalUtils.parse4(val);
+                                      if (mVal > 0) {
+                                        d.calculationMethod = ProductionRecord.methodRateMeter;
+                                      } else if (d.pieces <= 0 && d.calculationMethod == ProductionRecord.methodRateMeter) {
+                                        d.calculationMethod = ProductionRecord.methodStitch;
+                                      }
+                                    }),
+                                    textInputAction: TextInputAction.next,
+                                    onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+                                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                    textAlign: TextAlign.right,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: d.calculationMethod == ProductionRecord.methodRateMeter ? FontWeight.w700 : FontWeight.w500,
+                                      color: AppTheme.textPrimary(context),
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: '-',
+                                      hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                                      filled: true,
+                                      fillColor: AppTheme.surfaceSubtle(context),
+                                      isDense: true,
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(5),
+                                        borderSide: BorderSide(
+                                          color: d.calculationMethod == ProductionRecord.methodRateMeter
+                                              ? const Color(0xFF8B5CF6)
+                                              : AppTheme.border(context),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              // Separate Pieces column
+                              SizedBox(
+                                width: 68,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                                  child: TextField(
+                                    controller: d.piecesCtrl,
+                                    onChanged: (val) => setState(() {
+                                      d.isDirty = true;
+                                      final pVal = int.tryParse(val.replaceAll(',', '').trim()) ?? 0;
+                                      if (pVal > 0) {
+                                        d.calculationMethod = ProductionRecord.methodRatePieces;
+                                      } else if (d.meter <= 0 && d.calculationMethod == ProductionRecord.methodRatePieces) {
+                                        d.calculationMethod = ProductionRecord.methodStitch;
+                                      }
+                                    }),
+                                    textInputAction: TextInputAction.next,
+                                    onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+                                    keyboardType: TextInputType.number,
+                                    textAlign: TextAlign.right,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: d.calculationMethod == ProductionRecord.methodRatePieces ? FontWeight.w700 : FontWeight.w500,
+                                      color: AppTheme.textPrimary(context),
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: '-',
+                                      hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                                      filled: true,
+                                      fillColor: AppTheme.surfaceSubtle(context),
+                                      isDense: true,
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(5),
+                                        borderSide: BorderSide(
+                                          color: d.calculationMethod == ProductionRecord.methodRatePieces
+                                              ? const Color(0xFF8B5CF6)
+                                              : AppTheme.border(context),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                               _cellInput(d.headsCtrl, 65, d, hint: '12', numeric: true),
