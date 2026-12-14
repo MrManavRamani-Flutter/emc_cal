@@ -1648,62 +1648,78 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Item',
+                                      'Item (Optional)',
                                       style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context)),
                                     ),
                                     const SizedBox(height: 5),
-                                    DropdownButtonFormField<String>(
-                                      value: ProductionRecord.itemTypes.contains(_selectedItemType) ? _selectedItemType : '',
-                                      isExpanded: true,
-                                      isDense: true,
-                                      dropdownColor: AppTheme.cardBg(context),
-                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
-                                      decoration: InputDecoration(
+                                    Builder(builder: (context) {
+                                      final configuredItems = <String>{
+                                        ...provider.settings.designItems,
+                                        if (_selectedItemType.isNotEmpty) _selectedItemType,
+                                      }.toList();
+                                      return DropdownButtonFormField<String>(
+                                        value: configuredItems.contains(_selectedItemType) ? _selectedItemType : '',
+                                        isExpanded: true,
                                         isDense: true,
-                                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-                                        filled: true,
-                                        fillColor: inputFill,
-                                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
-                                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
-                                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
-                                      ),
-                                      items: [
-                                        DropdownMenuItem<String>(
-                                          value: '',
-                                          child: Text('-', style: TextStyle(color: AppTheme.textMuted(context), fontSize: 12)),
+                                        dropdownColor: AppTheme.cardBg(context),
+                                        style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                        decoration: InputDecoration(
+                                          isDense: true,
+                                          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+                                          filled: true,
+                                          fillColor: inputFill,
+                                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
+                                          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
                                         ),
-                                        for (final item in ProductionRecord.itemTypes)
+                                        items: [
                                           DropdownMenuItem<String>(
-                                            value: item,
-                                            child: Text(item, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                            value: '',
+                                            child: Text('None', style: TextStyle(color: AppTheme.textMuted(context), fontSize: 12)),
                                           ),
-                                      ],
-                                      onChanged: (val) {
-                                        final nextItem = val ?? '';
-                                        setState(() {
-                                          _selectedItemType = nextItem;
-                                          if (!isEdit && _designController.text.trim().isNotEmpty) {
-                                            final match = provider.latestRecordForDesign(
-                                              _designController.text,
-                                              accountName: _selectedAccount,
-                                              itemType: nextItem,
-                                            );
-                                            if (match != null) {
-                                              _rateController.text = CalculationEngine.formatRate(match.rate);
-                                              _autoRateHint =
-                                                  'Auto${nextItem.isNotEmpty ? ' ($nextItem)' : ''}: $currency${CalculationEngine.formatRate(match.rate)}';
-                                              if ((_embTimeController.text.trim().isEmpty || _embTimeController.text.trim() == '00:00') &&
-                                                  match.embDesignTime.isNotEmpty &&
-                                                  match.embDesignTime != '00:00') {
-                                                _embTimeController.text = match.embDesignTime;
+                                          for (final item in configuredItems)
+                                            DropdownMenuItem<String>(
+                                              value: item,
+                                              child: Text(item, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                            ),
+                                        ],
+                                        onChanged: (val) {
+                                          final nextItem = val ?? '';
+                                          setState(() {
+                                            _selectedItemType = nextItem;
+                                            if (!isEdit) {
+                                              final match = _designController.text.trim().isNotEmpty
+                                                  ? provider.latestRecordForDesign(
+                                                      _designController.text,
+                                                      accountName: _selectedAccount,
+                                                      itemType: nextItem,
+                                                    )
+                                                  : null;
+                                              if (match != null) {
+                                                _rateController.text = CalculationEngine.formatRate(match.rate);
+                                                _autoRateHint =
+                                                    'Auto${nextItem.isNotEmpty ? ' ($nextItem)' : ''}: $currency${CalculationEngine.formatRate(match.rate)}';
+                                                if ((_embTimeController.text.trim().isEmpty || _embTimeController.text.trim() == '00:00') &&
+                                                    match.embDesignTime.isNotEmpty &&
+                                                    match.embDesignTime != '00:00') {
+                                                  _embTimeController.text = match.embDesignTime;
+                                                }
+                                              } else if (nextItem.isNotEmpty) {
+                                                final itemRate = provider.settings.defaultRateForItem(nextItem);
+                                                if (itemRate != null) {
+                                                  _rateController.text = DecimalUtils.formatInput(itemRate, blankIfZero: false);
+                                                  _autoRateHint = 'Default ($nextItem): $currency${DecimalUtils.format(itemRate, minDecimals: 2)}';
+                                                } else {
+                                                  _autoRateHint = null;
+                                                }
+                                              } else {
+                                                _autoRateHint = null;
                                               }
-                                            } else {
-                                              _autoRateHint = null;
                                             }
-                                          }
-                                        });
-                                      },
-                                    ),
+                                          });
+                                        },
+                                      );
+                                    }),
                                   ],
                                 ),
                               ),

@@ -1541,9 +1541,13 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                       ),
                       if (notesText.isNotEmpty) ...[
                         const SizedBox(height: 4),
-                        Text(
-                          'Note: $notesText',
-                          style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context), fontStyle: FontStyle.italic),
+                        Tooltip(
+                          message: notesText,
+                          waitDuration: const Duration(milliseconds: 120),
+                          child: Text(
+                            'Note: $notesText',
+                            style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context), fontStyle: FontStyle.italic),
+                          ),
                         ),
                       ],
                     ],
@@ -2380,17 +2384,21 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                           ),
                         ),
 
-                        // 9. Note (full wrap, no ellipsis)
+                        // 9. Note (full wrap, no ellipsis, with hover tooltip)
                         Expanded(
                           flex: 8,
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: Text(
-                              r.notes.isEmpty ? '-' : r.notes,
-                              softWrap: true,
-                              style: TextStyle(
-                                color: r.notes.isEmpty ? AppTheme.textMuted(context) : AppTheme.textSecondary(context),
-                                fontSize: 11.5,
+                            child: Tooltip(
+                              message: r.notes.trim().isNotEmpty ? r.notes.trim() : '',
+                              waitDuration: const Duration(milliseconds: 120),
+                              child: Text(
+                                r.notes.isEmpty ? '-' : r.notes,
+                                softWrap: true,
+                                style: TextStyle(
+                                  color: r.notes.isEmpty ? AppTheme.textMuted(context) : AppTheme.textSecondary(context),
+                                  fontSize: 11.5,
+                                ),
                               ),
                             ),
                           ),

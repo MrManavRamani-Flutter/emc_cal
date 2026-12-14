@@ -25,6 +25,8 @@ void main() {
       100.0,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(settingsFinder);
+    await tester.pumpAndSettle();
     await tester.tap(settingsFinder);
     await tester.pumpAndSettle();
     expect(find.text('General Settings'), findsOneWidget);

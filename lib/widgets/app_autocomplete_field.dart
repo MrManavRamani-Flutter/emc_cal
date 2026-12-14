@@ -312,7 +312,7 @@ class _AppAutocompleteFieldState<T extends Object> extends State<AppAutocomplete
                                 borderRadius: BorderRadius.circular(5),
                               ),
                               margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                               child: widget.itemBuilder != null
                                   ? widget.itemBuilder!(itemCtx, opt, isHighlighted)
                                   : Text(
@@ -321,7 +321,7 @@ class _AppAutocompleteFieldState<T extends Object> extends State<AppAutocomplete
                                       softWrap: false,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 11.5,
                                         fontWeight: isHighlighted ? FontWeight.bold : FontWeight.w600,
                                         color: isHighlighted
                                             ? Colors.white
@@ -344,7 +344,12 @@ class _AppAutocompleteFieldState<T extends Object> extends State<AppAutocomplete
           focusNode: _focusNode,
           textInputAction: TextInputAction.next,
           textCapitalization: widget.textCapitalization,
-          style: widget.style,
+          style: widget.style ??
+              TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.textPrimary(context),
+              ),
           decoration: widget.decoration,
           validator: widget.validator,
           onChanged: (val) {

@@ -2013,7 +2013,7 @@ class PdfExporter {
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4.landscape,
-        margin: const pw.EdgeInsets.all(20),
+        margin: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 18),
         header: (ctx) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
@@ -2160,48 +2160,48 @@ class PdfExporter {
                 border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
                 columnWidths: includeRateAndAmount
                     ? const {
-                        0: pw.FlexColumnWidth(0.70), // Rank
-                        1: pw.FlexColumnWidth(0.80), // Date
-                        2: pw.FlexColumnWidth(0.60), // M#
-                        3: pw.FlexColumnWidth(1.00), // DAY Op
-                        4: pw.FlexColumnWidth(0.42), // Fr
-                        5: pw.FlexColumnWidth(0.42), // TB
-                        6: pw.FlexColumnWidth(0.92), // DAY Stitch
-                        7: pw.FlexColumnWidth(0.70), // D.No
-                        8: pw.FlexColumnWidth(0.60), // Time
-                        9: pw.FlexColumnWidth(0.86), // DAY Amt
-                        10: pw.FlexColumnWidth(0.85), // DAY Mtr/Pcs
-                        11: pw.FlexColumnWidth(1.25), // DAY Note
-                        12: pw.FlexColumnWidth(1.00), // NIGHT Op
-                        13: pw.FlexColumnWidth(0.42), // Fr
-                        14: pw.FlexColumnWidth(0.42), // TB
-                        15: pw.FlexColumnWidth(0.92), // NIGHT Stitch
-                        16: pw.FlexColumnWidth(0.70), // D.No
-                        17: pw.FlexColumnWidth(0.60), // Time
-                        18: pw.FlexColumnWidth(0.86), // NIGHT Amt
-                        19: pw.FlexColumnWidth(0.85), // NIGHT Mtr/Pcs
-                        20: pw.FlexColumnWidth(1.25), // NIGHT Note
+                        0: pw.FlexColumnWidth(0.56), // Rank
+                        1: pw.FlexColumnWidth(0.74), // Date
+                        2: pw.FlexColumnWidth(0.52), // M#
+                        3: pw.FlexColumnWidth(0.96), // DAY Op
+                        4: pw.FlexColumnWidth(0.38), // Fr
+                        5: pw.FlexColumnWidth(0.38), // TB
+                        6: pw.FlexColumnWidth(0.90), // DAY Stitch
+                        7: pw.FlexColumnWidth(0.68), // D.No
+                        8: pw.FlexColumnWidth(0.54), // Time
+                        9: pw.FlexColumnWidth(0.84), // DAY Amt
+                        10: pw.FlexColumnWidth(0.82), // DAY Mtr/Pcs
+                        11: pw.FlexColumnWidth(1.95), // DAY Note (wide full wrap)
+                        12: pw.FlexColumnWidth(0.96), // NIGHT Op
+                        13: pw.FlexColumnWidth(0.38), // Fr
+                        14: pw.FlexColumnWidth(0.38), // TB
+                        15: pw.FlexColumnWidth(0.90), // NIGHT Stitch
+                        16: pw.FlexColumnWidth(0.68), // D.No
+                        17: pw.FlexColumnWidth(0.54), // Time
+                        18: pw.FlexColumnWidth(0.84), // NIGHT Amt
+                        19: pw.FlexColumnWidth(0.82), // NIGHT Mtr/Pcs
+                        20: pw.FlexColumnWidth(1.95), // NIGHT Note (wide full wrap)
                       }
                     : const {
-                        0: pw.FlexColumnWidth(0.75), // Rank
-                        1: pw.FlexColumnWidth(0.85), // Date
-                        2: pw.FlexColumnWidth(0.65), // M#
-                        3: pw.FlexColumnWidth(1.08), // DAY Op
-                        4: pw.FlexColumnWidth(0.45), // Fr
-                        5: pw.FlexColumnWidth(0.45), // TB
-                        6: pw.FlexColumnWidth(1.00), // DAY Stitch
-                        7: pw.FlexColumnWidth(0.75), // D.No
-                        8: pw.FlexColumnWidth(0.65), // Time
-                        9: pw.FlexColumnWidth(0.90), // DAY Mtr/Pcs
-                        10: pw.FlexColumnWidth(1.35), // DAY Note
-                        11: pw.FlexColumnWidth(1.08), // NIGHT Op
-                        12: pw.FlexColumnWidth(0.45), // Fr
-                        13: pw.FlexColumnWidth(0.45), // TB
-                        14: pw.FlexColumnWidth(1.00), // NIGHT Stitch
-                        15: pw.FlexColumnWidth(0.75), // D.No
-                        16: pw.FlexColumnWidth(0.65), // Time
-                        17: pw.FlexColumnWidth(0.90), // NIGHT Mtr/Pcs
-                        18: pw.FlexColumnWidth(1.35), // NIGHT Note
+                        0: pw.FlexColumnWidth(0.60), // Rank
+                        1: pw.FlexColumnWidth(0.78), // Date
+                        2: pw.FlexColumnWidth(0.56), // M#
+                        3: pw.FlexColumnWidth(1.02), // DAY Op
+                        4: pw.FlexColumnWidth(0.40), // Fr
+                        5: pw.FlexColumnWidth(0.40), // TB
+                        6: pw.FlexColumnWidth(0.96), // DAY Stitch
+                        7: pw.FlexColumnWidth(0.72), // D.No
+                        8: pw.FlexColumnWidth(0.58), // Time
+                        9: pw.FlexColumnWidth(0.86), // DAY Mtr/Pcs
+                        10: pw.FlexColumnWidth(2.20), // DAY Note (wide full wrap)
+                        11: pw.FlexColumnWidth(1.02), // NIGHT Op
+                        12: pw.FlexColumnWidth(0.40), // Fr
+                        13: pw.FlexColumnWidth(0.40), // TB
+                        14: pw.FlexColumnWidth(0.96), // NIGHT Stitch
+                        15: pw.FlexColumnWidth(0.72), // D.No
+                        16: pw.FlexColumnWidth(0.58), // Time
+                        17: pw.FlexColumnWidth(0.86), // NIGHT Mtr/Pcs
+                        18: pw.FlexColumnWidth(2.20), // NIGHT Note (wide full wrap)
                       },
                 children: [
                   pw.TableRow(
@@ -2266,8 +2266,8 @@ class PdfExporter {
                       PdfColor customTextColor(bool hasMtr) => hasMtr ? PdfColors.teal800 : PdfColors.purple800;
                       PdfColor customBgColor(bool hasMtr) => hasMtr ? PdfColors.teal50 : PdfColors.purple50;
 
-                      final dNote = joinVals(dayList, (r) => r.notes.trim());
-                      final nNote = joinVals(nightList, (r) => r.notes.trim());
+                      final dNote = dayList.map((r) => r.notes.trim()).where((s) => s.isNotEmpty).join('\n');
+                      final nNote = nightList.map((r) => r.notes.trim()).where((s) => s.isNotEmpty).join('\n');
 
                       return pw.TableRow(
                         children: [
@@ -2303,7 +2303,7 @@ class PdfExporter {
                               align: pw.TextAlign.right,
                             ),
                           cell(dMp.isEmpty ? '-' : dMp, fontSize: 6.3, align: pw.TextAlign.center),
-                          cell(dNote.isEmpty ? '-' : dNote, fontSize: 6.3),
+                          cell(dNote.isEmpty ? '-' : dNote, fontSize: 6.6),
                           cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.operatorName)),
                           cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.frame)),
                           cell(nightList.isEmpty ? '-' : '$nTb', align: pw.TextAlign.right),
@@ -2333,13 +2333,60 @@ class PdfExporter {
                               align: pw.TextAlign.right,
                             ),
                           cell(nMp.isEmpty ? '-' : nMp, fontSize: 6.3, align: pw.TextAlign.center),
-                          cell(nNote.isEmpty ? '-' : nNote, fontSize: 6.3),
+                          cell(nNote.isEmpty ? '-' : nNote, fontSize: 6.6),
                         ],
                       );
                     }(),
                 ],
               ),
             );
+
+            // Full Notes & Machine Remarks Summary for this Department (ensures 100% full note readability)
+            final deptNoteLines = <String>[];
+            for (final key in deptKeys) {
+              final parts = key.split('|');
+              final dFmt = DateFormat('dd-MM-yyyy').format(DateTime.parse(parts[1]));
+              final mNo = parts[2];
+              for (final r in [...(dayByKey[key] ?? const []), ...(nightByKey[key] ?? const [])]) {
+                final fullNote = r.notes.trim();
+                if (fullNote.isNotEmpty) {
+                  final opPart = r.operatorName.trim().isNotEmpty ? ' - ${r.operatorName.trim()}' : '';
+                  deptNoteLines.add('$dFmt • $mNo (${r.shift}$opPart): $fullNote');
+                }
+              }
+            }
+            if (deptNoteLines.isNotEmpty) {
+              widgets.add(
+                pw.Container(
+                  margin: const pw.EdgeInsets.only(top: 5, bottom: 4),
+                  padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  decoration: pw.BoxDecoration(
+                    color: PdfColors.amber50,
+                    border: pw.Border.all(color: PdfColors.amber300, width: 0.6),
+                    borderRadius: pw.BorderRadius.circular(4),
+                  ),
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        'Full Notes & Machine Remarks ($dept):',
+                        style: pw.TextStyle(fontSize: 7.5, fontWeight: pw.FontWeight.bold, color: PdfColors.amber900),
+                      ),
+                      pw.SizedBox(height: 3),
+                      for (final line in deptNoteLines)
+                        pw.Padding(
+                          padding: const pw.EdgeInsets.only(bottom: 1.5),
+                          child: pw.Text(
+                            '• $line',
+                            softWrap: true,
+                            style: const pw.TextStyle(fontSize: 7.2, color: PdfColors.grey900),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            }
           }
           return widgets;
         },

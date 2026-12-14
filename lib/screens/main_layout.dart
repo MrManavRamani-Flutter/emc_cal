@@ -753,11 +753,11 @@ class _MainLayoutState extends State<MainLayout> {
           // Bottom Sidebar Section (Collapsible mode shows compact dot, full mode shows artwork)
           if (!_isSidebarCollapsed)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const EmbroideryMachineArt(width: 80, height: 48),
+                  const EmbroideryMachineArt(width: 72, height: 38),
                   const SizedBox(height: 4),
                   Wrap(
                     alignment: WrapAlignment.center,
@@ -823,18 +823,18 @@ class _MainLayoutState extends State<MainLayout> {
         : (isDark ? const Color(0xFFCBD5E1) : AppTheme.slateDark);
 
     final content = Container(
-      margin: const EdgeInsets.only(bottom: 4),
+      margin: const EdgeInsets.only(bottom: 2.5),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         child: Container(
           padding: EdgeInsets.symmetric(
-            horizontal: _isSidebarCollapsed ? 8 : 12,
-            vertical: 7.5,
+            horizontal: _isSidebarCollapsed ? 8 : 11,
+            vertical: 6,
           ),
           decoration: BoxDecoration(
             color: isSelected ? highlight : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(8),
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -872,7 +872,7 @@ class _MainLayoutState extends State<MainLayout> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 12,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                         color: itemColor,
                       ),
@@ -921,9 +921,9 @@ class _MainLayoutState extends State<MainLayout> {
   }
 
   Widget _sectionHeader(BuildContext context, String title) {
-    if (_isSidebarCollapsed) return const SizedBox(height: 6);
+    if (_isSidebarCollapsed) return const SizedBox(height: 5);
     return Padding(
-      padding: const EdgeInsets.only(left: 10, right: 8, top: 10, bottom: 4),
+      padding: const EdgeInsets.only(left: 10, right: 8, top: 7, bottom: 3),
       child: Text(
         title,
         style: TextStyle(
