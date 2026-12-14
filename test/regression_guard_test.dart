@@ -410,10 +410,21 @@ void main() {
         assignedMachines: const ['400 Area::M-01'],
       ));
 
+      await provider.addEmployee(EmployeeModel(
+        name: 'Unassigned Op',
+        role: 'OPERATOR',
+        joiningDate: DateTime(2026, 12, 1),
+        monthlySalary: 15000,
+        allowedAccounts: const [],
+        assignedMachines: const [],
+      ));
+
       final beadsM01 = provider.operatorsForMachine('Beads', 'M-01').map((e) => e.name).toList();
       expect(beadsM01, contains('Op Beads M01'));
       expect(beadsM01, isNot(contains('Op Beads M02')));
       expect(beadsM01, isNot(contains('Op 400 M01')));
+      expect(beadsM01, isNot(contains('Unassigned Op')));
+      expect(provider.operatorsForAccount('Beads').map((e) => e.name), isNot(contains('Unassigned Op')));
     });
 
     test('Guard 11: ChallanItemDraft Sequence computes bhav * meter = unitRate and qty * unitRate = amount', () {

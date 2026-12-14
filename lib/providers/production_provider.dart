@@ -162,9 +162,17 @@ class ProductionProvider extends ChangeNotifier {
     return active;
   }
 
-  /// Active operators filtered by allowed Khata/Account (empty = allowed in all)
+  /// Active operators strictly filtered by explicitly selected Khata/Account.
+  /// Operators with no Khata selected (`allowedAccounts.isEmpty`) are excluded.
   List<EmployeeModel> operatorsForAccount(String accountName) {
-    return operatorEmployees.where((e) => e.isAllowedInAccount(accountName)).toList();
+    final targetAcc = accountName.trim().toLowerCase();
+    if (targetAcc.isEmpty || targetAcc == 'all accounts') {
+      return operatorEmployees.where((e) => e.allowedAccounts.isNotEmpty || e.assignedMachines.isNotEmpty).toList();
+    }
+    return operatorEmployees.where((e) {
+      if (e.allowedAccounts.isEmpty) return false;
+      return e.allowedAccounts.any((a) => a.trim().toLowerCase() == targetAcc);
+    }).toList();
   }
 
   /// Active operators explicitly assigned to [machineNo] in [accountName].
@@ -184,12 +192,14 @@ class ProductionProvider extends ChangeNotifier {
     }).toList();
   }
 
-  /// Operators for [machineNo] in [accountName], strictly filtered to operators
-  /// allowed in [accountName] and assigned to [machineNo] (or unrestricted).
-  /// Explicitly assigned operators appear first, followed by unrestricted ones.
+  /// Operators for [machineNo] in [accountName], strictly filtered ONLY to operators
+  /// explicitly assigned to that [accountName] and [machineNo] (or set as its defaultOperator).
+  /// Operators with no Khata or no Machine selected are never returned.
   List<EmployeeModel> operatorsForMachine(String accountName, String machineNo) {
     final khataOps = operatorsForAccount(accountName);
-    if (machineNo.trim().isEmpty) return khataOps;
+    if (machineNo.trim().isEmpty) {
+      return khataOps.where((e) => e.assignedMachines.isNotEmpty).toList();
+    }
 
     final targetNo = machineNo.trim().toLowerCase();
     final targetAcc = accountName.trim().toLowerCase();
@@ -199,21 +209,12 @@ class ProductionProvider extends ChangeNotifier {
     );
     final defaultOp = machineObj?.defaultOperator.trim().toLowerCase() ?? '';
 
-    bool isExplicitMatch(EmployeeModel e) =>
-        e.isExplicitlyAssignedToMachine(accountName, machineNo) ||
-        (defaultOp.isNotEmpty && e.name.trim().toLowerCase() == defaultOp);
-
     final filtered = khataOps.where((e) {
-      if (isExplicitMatch(e)) return true;
-      return e.assignedMachines.isEmpty;
+      return e.isExplicitlyAssignedToMachine(accountName, machineNo) ||
+          (defaultOp.isNotEmpty && e.name.trim().toLowerCase() == defaultOp);
     }).toList();
 
-    filtered.sort((a, b) {
-      final ta = isExplicitMatch(a) ? 0 : 1;
-      final tb = isExplicitMatch(b) ? 0 : 1;
-      if (ta != tb) return ta.compareTo(tb);
-      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    });
+    filtered.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return filtered;
   }
 
