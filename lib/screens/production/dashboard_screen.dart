@@ -801,7 +801,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           Text(
             '₹${NumberFormat('#,##,##0.00##').format(amount)}',
             style: TextStyle(
-              fontSize: 22,
+              fontSize: 17,
               fontWeight: FontWeight.bold,
               color: statusColor,
             ),

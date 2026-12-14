@@ -762,7 +762,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                           gu: 'કાચો માલ ખરીદી અને ચલણ હિસાબ',
                           hi: 'कच्चा माल खरीद एवं चालान लेजर'),
                         style: TextStyle(
-                          fontSize: 22,
+                          fontSize: 17,
                           fontWeight: FontWeight.w800,
                           color: AppTheme.textPrimary(context),
                           letterSpacing: -0.2,

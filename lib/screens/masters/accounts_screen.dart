@@ -386,7 +386,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   Text(
                     AppStrings.t(provider.settings.appLanguage, en: 'Accounts & Categories', gu: 'ખાતાવહી અને કેટેગરી', hi: 'खाता प्रबंधन एवं श्रेणियां'),
                     style: TextStyle(
-                      fontSize: 22,
+                      fontSize: 17,
                       fontWeight: FontWeight.bold,
                       color: textPrimary,
                     ),

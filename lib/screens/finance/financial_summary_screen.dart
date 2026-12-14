@@ -152,33 +152,26 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Header + Filters
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final isNarrow = constraints.maxWidth < 760;
-              return Flex(
-                direction: isNarrow ? Axis.vertical : Axis.horizontal,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: isNarrow ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+          Builder(
+            builder: (context) {
+              final highlight = AppTheme.boldHighlight(context, accent);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Profit & Loss & Financial Summary',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: AppTheme.textPrimary(context),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Real-time Income, Expenses, Net Profit/Loss, Cash Flow, Receivables & Payables',
-                        style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted(context)),
-                      ),
-                    ],
+                  Text(
+                    'Profit & Loss & Financial Summary',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textPrimary(context),
+                    ),
                   ),
-                  if (isNarrow) const SizedBox(height: 12),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Real-time Income, Expenses, Net Profit/Loss, Cash Flow, Receivables & Payables',
+                    style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                  ),
+                  const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -189,16 +182,17 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                           label: Text(
                             preset,
                             style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: _datePreset == preset ? accent : AppTheme.textPrimary(context),
+                              fontSize: 11.5,
+                              fontWeight: _datePreset == preset ? FontWeight.w800 : FontWeight.w600,
+                              color: _datePreset == preset ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
                             ),
                           ),
                           selected: _datePreset == preset,
-                          selectedColor: accent.withValues(alpha: 0.18),
+                          selectedColor: highlight,
+                          checkmarkColor: AppTheme.contrastText(highlight),
                           backgroundColor: AppTheme.cardBg(context),
                           side: BorderSide(
-                            color: _datePreset == preset ? accent : AppTheme.border(context),
+                            color: _datePreset == preset ? highlight : AppTheme.border(context),
                           ),
                           onSelected: (_) => setState(() => _datePreset = preset),
                         ),
@@ -677,7 +671,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
           const SizedBox(height: 8),
           Text(
             amount,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: color),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: color),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
