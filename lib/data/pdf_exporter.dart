@@ -1908,7 +1908,7 @@ class PdfExporter {
       if (!keysByDept[dept]!.contains(key)) {
         keysByDept[dept]!.add(key);
       }
-      if (r.shift.toLowerCase() == 'night') {
+      if (r.shift.toLowerCase().contains('night')) {
         nightByKey.putIfAbsent(key, () => []).add(r);
         totalNightStitch += r.totalStitch;
         totalNightMeter += r.meter;
@@ -2015,6 +2015,7 @@ class PdfExporter {
       if (includeRateAndAmount) 'DAY Amt',
       'DAY Mtr/Pcs',
       'DAY Note',
+      'M#',
       'NIGHT Op',
       'Fr',
       'TB',
@@ -2198,38 +2199,40 @@ class PdfExporter {
                         7: pw.FlexColumnWidth(0.68), // D.No
                         8: pw.FlexColumnWidth(0.54), // Time
                         9: pw.FlexColumnWidth(0.84), // DAY Amt
-                        10: pw.FlexColumnWidth(0.82), // DAY Mtr/Pcs
-                        11: pw.FlexColumnWidth(1.95), // DAY Note (wide full wrap)
-                        12: pw.FlexColumnWidth(0.96), // NIGHT Op
-                        13: pw.FlexColumnWidth(0.38), // Fr
-                        14: pw.FlexColumnWidth(0.38), // TB
-                        15: pw.FlexColumnWidth(0.90), // NIGHT Stitch
-                        16: pw.FlexColumnWidth(0.68), // D.No
-                        17: pw.FlexColumnWidth(0.54), // Time
-                        18: pw.FlexColumnWidth(0.84), // NIGHT Amt
-                        19: pw.FlexColumnWidth(0.82), // NIGHT Mtr/Pcs
-                        20: pw.FlexColumnWidth(1.95), // NIGHT Note (wide full wrap)
+                        10: pw.FlexColumnWidth(0.80), // DAY Mtr/Pcs
+                        11: pw.FlexColumnWidth(1.80), // DAY Note (wide full wrap)
+                        12: pw.FlexColumnWidth(0.50), // NIGHT M#
+                        13: pw.FlexColumnWidth(0.94), // NIGHT Op
+                        14: pw.FlexColumnWidth(0.38), // Fr
+                        15: pw.FlexColumnWidth(0.38), // TB
+                        16: pw.FlexColumnWidth(0.88), // NIGHT Stitch
+                        17: pw.FlexColumnWidth(0.68), // D.No
+                        18: pw.FlexColumnWidth(0.54), // Time
+                        19: pw.FlexColumnWidth(0.82), // NIGHT Amt
+                        20: pw.FlexColumnWidth(0.80), // NIGHT Mtr/Pcs
+                        21: pw.FlexColumnWidth(1.80), // NIGHT Note (wide full wrap)
                       }
                     : const {
-                        0: pw.FlexColumnWidth(0.60), // Rank
-                        1: pw.FlexColumnWidth(0.78), // Date
-                        2: pw.FlexColumnWidth(0.56), // M#
-                        3: pw.FlexColumnWidth(1.02), // DAY Op
+                        0: pw.FlexColumnWidth(0.58), // Rank
+                        1: pw.FlexColumnWidth(0.76), // Date
+                        2: pw.FlexColumnWidth(0.54), // M#
+                        3: pw.FlexColumnWidth(1.00), // DAY Op
                         4: pw.FlexColumnWidth(0.40), // Fr
                         5: pw.FlexColumnWidth(0.40), // TB
-                        6: pw.FlexColumnWidth(0.96), // DAY Stitch
-                        7: pw.FlexColumnWidth(0.72), // D.No
-                        8: pw.FlexColumnWidth(0.58), // Time
-                        9: pw.FlexColumnWidth(0.86), // DAY Mtr/Pcs
-                        10: pw.FlexColumnWidth(2.20), // DAY Note (wide full wrap)
-                        11: pw.FlexColumnWidth(1.02), // NIGHT Op
-                        12: pw.FlexColumnWidth(0.40), // Fr
-                        13: pw.FlexColumnWidth(0.40), // TB
-                        14: pw.FlexColumnWidth(0.96), // NIGHT Stitch
-                        15: pw.FlexColumnWidth(0.72), // D.No
-                        16: pw.FlexColumnWidth(0.58), // Time
-                        17: pw.FlexColumnWidth(0.86), // NIGHT Mtr/Pcs
-                        18: pw.FlexColumnWidth(2.20), // NIGHT Note (wide full wrap)
+                        6: pw.FlexColumnWidth(0.94), // DAY Stitch
+                        7: pw.FlexColumnWidth(0.70), // D.No
+                        8: pw.FlexColumnWidth(0.56), // Time
+                        9: pw.FlexColumnWidth(0.84), // DAY Mtr/Pcs
+                        10: pw.FlexColumnWidth(2.05), // DAY Note (wide full wrap)
+                        11: pw.FlexColumnWidth(0.52), // NIGHT M#
+                        12: pw.FlexColumnWidth(1.00), // NIGHT Op
+                        13: pw.FlexColumnWidth(0.40), // Fr
+                        14: pw.FlexColumnWidth(0.40), // TB
+                        15: pw.FlexColumnWidth(0.94), // NIGHT Stitch
+                        16: pw.FlexColumnWidth(0.70), // D.No
+                        17: pw.FlexColumnWidth(0.56), // Time
+                        18: pw.FlexColumnWidth(0.84), // NIGHT Mtr/Pcs
+                        19: pw.FlexColumnWidth(2.05), // NIGHT Note (wide full wrap)
                       },
                 children: [
                   pw.TableRow(
@@ -2332,6 +2335,7 @@ class PdfExporter {
                             ),
                           cell(dMp.isEmpty ? '-' : dMp, fontSize: 6.3, align: pw.TextAlign.center),
                           cell(dNote.isEmpty ? '-' : dNote, fontSize: 6.6),
+                          cell(nightList.isEmpty ? '-' : machineNo, bold: nightList.isNotEmpty),
                           cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.operatorName)),
                           cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.frame)),
                           cell(nightList.isEmpty ? '-' : '$nTb', align: pw.TextAlign.right),
@@ -2483,6 +2487,7 @@ class PdfExporter {
       );
       if (path != null) {
         savedPaths.add(path);
+        await Future.delayed(const Duration(milliseconds: 250));
       }
     }
     return savedPaths;

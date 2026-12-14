@@ -20,6 +20,9 @@ class _InlineRowDraft {
   String calculationMethod;
   bool isBreakdown;
   bool isDirty;
+  bool isUserDraft;
+  bool hasValidationError = false;
+  Set<String> missingFields = {};
 
   final TextEditingController dateCtrl;
   final TextEditingController operatorCtrl;
@@ -35,6 +38,20 @@ class _InlineRowDraft {
   final TextEditingController rateCtrl;
   final TextEditingController notesCtrl;
 
+  final FocusNode dateFocus = FocusNode();
+  final FocusNode operatorFocus = FocusNode();
+  final FocusNode frameFocus = FocusNode();
+  final FocusNode tBreakFocus = FocusNode();
+  final FocusNode stitchFocus = FocusNode();
+  final FocusNode designFocus = FocusNode();
+  final FocusNode itemFocus = FocusNode();
+  final FocusNode embTimeFocus = FocusNode();
+  final FocusNode meterFocus = FocusNode();
+  final FocusNode piecesFocus = FocusNode();
+  final FocusNode headsFocus = FocusNode();
+  final FocusNode rateFocus = FocusNode();
+  final FocusNode notesFocus = FocusNode();
+
   _InlineRowDraft({
     this.existingId,
     required this.khata,
@@ -43,6 +60,7 @@ class _InlineRowDraft {
     required this.machineNo,
     this.calculationMethod = ProductionRecord.methodStitch,
     this.isBreakdown = false,
+    this.isUserDraft = false,
     String operatorName = '',
     String frame = '',
     String tBreak = '',
@@ -69,6 +87,21 @@ class _InlineRowDraft {
         headsCtrl = TextEditingController(text: heads),
         rateCtrl = TextEditingController(text: rate),
         notesCtrl = TextEditingController(text: notes);
+
+  bool get hasItemSelected {
+    final t = itemCtrl.text.trim().toUpperCase();
+    return t.isNotEmpty && t != 'NONE';
+  }
+
+  bool get hasAnyUserData =>
+      designCtrl.text.trim().isNotEmpty ||
+      stitchCtrl.text.trim().isNotEmpty ||
+      meterCtrl.text.trim().isNotEmpty ||
+      piecesCtrl.text.trim().isNotEmpty ||
+      frameCtrl.text.trim().isNotEmpty ||
+      tBreakCtrl.text.trim().isNotEmpty ||
+      notesCtrl.text.trim().isNotEmpty ||
+      isBreakdown;
 
   factory _InlineRowDraft.fromRecord(ProductionRecord r) {
     return _InlineRowDraft(
@@ -136,6 +169,19 @@ class _InlineRowDraft {
     headsCtrl.dispose();
     rateCtrl.dispose();
     notesCtrl.dispose();
+    dateFocus.dispose();
+    operatorFocus.dispose();
+    frameFocus.dispose();
+    tBreakFocus.dispose();
+    stitchFocus.dispose();
+    designFocus.dispose();
+    itemFocus.dispose();
+    embTimeFocus.dispose();
+    meterFocus.dispose();
+    piecesFocus.dispose();
+    headsFocus.dispose();
+    rateFocus.dispose();
+    notesFocus.dispose();
   }
 }
 
@@ -267,10 +313,21 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     if (sig == _lastSyncSignature) return;
     _lastSyncSignature = sig;
 
+    // Preserve any unsaved drafts in the active Khata that the user added or typed into!
+    final preservedUnsaved = <_InlineRowDraft>[];
     for (final d in _drafts) {
-      d.dispose();
+      if (d.existingId == null &&
+          d.khata.trim().toLowerCase() == _activeKhata.trim().toLowerCase() &&
+          (d.isUserDraft || d.hasAnyUserData)) {
+        preservedUnsaved.add(d);
+      } else {
+        d.dispose();
+      }
     }
-    _drafts = matchingRecords.map(_InlineRowDraft.fromRecord).toList();
+    _drafts = [
+      ...preservedUnsaved,
+      ...matchingRecords.map(_InlineRowDraft.fromRecord),
+    ];
 
     // Ensure every unique machine in the active Khata has a quick blank row if none exists
     if (_activeKhata.isNotEmpty) {
@@ -444,7 +501,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     return ok == true;
   }
 
-  Future<void> _saveRow(_InlineRowDraft draft, ProductionProvider provider) async {
+  Set<String> _validateDraft(_InlineRowDraft draft, ProductionProvider provider) {
+    final missing = <String>{};
     final allowedOps = provider
         .operatorsForMachine(draft.khata, draft.machineNo)
         .map((e) => e.name)
@@ -452,33 +510,139 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
     final enteredOp = draft.operatorCtrl.text.trim();
-    if (!draft.isBreakdown && enteredOp.isNotEmpty) {
-      final exactMatch = allowedOps.where((op) => op.toLowerCase() == enteredOp.toLowerCase()).firstOrNull;
-      if (exactMatch == null) {
-        AppSnackBar.showWarning(
-          context,
-          message: 'Please select a valid Operator assigned to ${draft.khata} • ${draft.machineNo}. Extra custom text is not allowed.',
-        );
-        return;
+    if (!draft.isBreakdown) {
+      if (allowedOps.isNotEmpty && enteredOp.isEmpty) {
+        missing.add('operator');
+      } else if (enteredOp.isNotEmpty) {
+        final exactMatch = allowedOps.where((op) => op.toLowerCase() == enteredOp.toLowerCase()).firstOrNull;
+        if (exactMatch == null) {
+          missing.add('operator');
+        } else {
+          draft.operatorCtrl.text = exactMatch;
+        }
       }
-      draft.operatorCtrl.text = exactMatch;
     }
 
     final parsedRowDate = DateParseUtils.parseFlexibleDmy(draft.dateCtrl.text);
     if (parsedRowDate == null) {
+      missing.add('date');
+    } else {
+      draft.date = parsedRowDate;
+      draft.dateCtrl.text = DateParseUtils.formatDmy(parsedRowDate);
+    }
+
+    if (!draft.isBreakdown) {
+      if (draft.designCtrl.text.trim().isEmpty) {
+        missing.add('design');
+      }
+      if (draft.calculationMethod == ProductionRecord.methodRateMeter) {
+        if (draft.meter <= 0) missing.add('meter');
+      } else if (draft.calculationMethod == ProductionRecord.methodRatePieces) {
+        if (draft.pieces <= 0) missing.add('pieces');
+      } else {
+        if (draft.totalStitch <= 0) missing.add('stitch');
+      }
+      if (draft.rate <= 0) {
+        missing.add('rate');
+      }
+    }
+    return missing;
+  }
+
+  Future<void> _saveAllNewRows(ProductionProvider provider) async {
+    final candidates = _drafts
+        .where((d) =>
+            d.existingId == null &&
+            d.khata.trim().toLowerCase() == _activeKhata.trim().toLowerCase() &&
+            (d.isUserDraft || d.hasAnyUserData))
+        .toList();
+
+    if (candidates.isEmpty) {
+      AppSnackBar.showWarning(context, message: 'No new rows with data to save.');
+      return;
+    }
+
+    int savedCount = 0;
+    int incompleteCount = 0;
+    final toRemove = <_InlineRowDraft>[];
+
+    for (final draft in candidates) {
+      final missing = _validateDraft(draft, provider);
+      if (missing.isNotEmpty) {
+        draft.hasValidationError = true;
+        draft.missingFields = missing;
+        incompleteCount++;
+        continue;
+      }
+
+      draft.hasValidationError = false;
+      draft.missingFields = {};
+      final rawItem = draft.itemCtrl.text.trim().toUpperCase();
+      final cleanItemType = rawItem == 'NONE' ? '' : rawItem;
+
+      await provider.addRecord(
+        date: draft.date,
+        designNo: draft.designCtrl.text.trim().toUpperCase(),
+        machineNo: draft.machineNo,
+        totalStitch: draft.totalStitch,
+        rate: draft.rate,
+        heads: draft.heads,
+        notes: draft.notesCtrl.text.trim(),
+        accountName: draft.khata,
+        shift: draft.shift,
+        operatorName: draft.operatorCtrl.text.trim(),
+        frame: draft.frameCtrl.text.trim(),
+        threadBreakingCount: int.tryParse(draft.tBreakCtrl.text.trim()) ?? 0,
+        embDesignTime: draft.embTimeCtrl.text.trim(),
+        calculationMethod: draft.calculationMethod,
+        meter: draft.meter,
+        pieces: draft.pieces,
+        itemType: cleanItemType,
+      );
+      toRemove.add(draft);
+      savedCount++;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      for (final d in toRemove) {
+        _drafts.remove(d);
+        d.dispose();
+      }
+      _lastSyncSignature = '';
+    });
+
+    if (savedCount > 0 && incompleteCount == 0) {
+      AppSnackBar.showSuccess(context, message: 'Saved all $savedCount new row(s) successfully!');
+    } else if (savedCount > 0 && incompleteCount > 0) {
       AppSnackBar.showWarning(
         context,
-        message: 'Please enter a valid Date (DD-MM-YYYY), e.g. 22-01-2026 or 1-12-26.',
+        message: 'Saved $savedCount row(s). $incompleteCount incomplete row(s) highlighted — please fill missing fields.',
+      );
+    } else {
+      AppSnackBar.showWarning(
+        context,
+        message: '$incompleteCount incomplete row(s) highlighted — please fill missing fields before saving.',
+      );
+    }
+  }
+
+  Future<void> _saveRow(_InlineRowDraft draft, ProductionProvider provider) async {
+    final missing = _validateDraft(draft, provider);
+    if (missing.isNotEmpty) {
+      setState(() {
+        draft.hasValidationError = true;
+        draft.missingFields = missing;
+      });
+      AppSnackBar.showWarning(
+        context,
+        message: 'Please complete highlighted fields (${missing.join(', ')}) for ${draft.machineNo}.',
       );
       return;
     }
-    draft.date = parsedRowDate;
-    draft.dateCtrl.text = DateParseUtils.formatDmy(parsedRowDate);
 
-    if (draft.rate <= 0 && !draft.isBreakdown) {
-      AppSnackBar.showWarning(context, message: 'Please enter a valid Rate (> 0).');
-      return;
-    }
+    draft.hasValidationError = false;
+    draft.missingFields = {};
 
     // Require Confirmation + Password when updating an existing saved record
     if (draft.existingId != null) {
@@ -537,15 +701,23 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     }
 
     if (mounted) {
+      final wasNew = draft.existingId == null;
+      final savedKhata = draft.khata;
+      final savedMachine = draft.machineNo;
       setState(() {
-        draft.isDirty = false;
+        if (wasNew) {
+          _drafts.remove(draft);
+          draft.dispose();
+        } else {
+          draft.isDirty = false;
+        }
         _lastSyncSignature = '';
       });
       AppSnackBar.showSuccess(
         context,
-        message: draft.existingId != null
-            ? 'Updated ${draft.khata} • ${draft.machineNo}!'
-            : 'Saved ${draft.khata} • ${draft.machineNo}!',
+        message: !wasNew
+            ? 'Updated $savedKhata • $savedMachine!'
+            : 'Saved $savedKhata • $savedMachine!',
       );
     }
   }
@@ -1381,6 +1553,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                           date: _selectedDate ?? _defaultEntryDate,
                           shift: targetShift,
                           machineNo: targetM,
+                          isUserDraft: true,
                           rate: DecimalUtils.formatInput(provider.settings.defaultRate, blankIfZero: false),
                           heads: '${provider.settings.defaultHeads}',
                         ));
@@ -1395,6 +1568,21 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                   ),
+                  if (_drafts.any((d) => d.existingId == null && (d.isUserDraft || d.hasAnyUserData)))
+                    ElevatedButton.icon(
+                      onPressed: () => _saveAllNewRows(provider),
+                      icon: const Icon(Icons.done_all_rounded, size: 15),
+                      label: Text(
+                        'Save All (${_drafts.where((d) => d.existingId == null && (d.isUserDraft || d.hasAnyUserData)).length})',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
                 ],
               ),
             ],
@@ -1475,18 +1663,24 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                           ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
                         final isModifiedExisting = d.existingId != null && d.isDirty;
+                        final isIncompleteHighlight = d.hasValidationError && d.missingFields.isNotEmpty;
                         return Container(
+                          key: ObjectKey(d),
                           decoration: BoxDecoration(
-                            color: d.existingId == null
-                                ? accent.withValues(alpha: isDark ? 0.12 : 0.06)
-                                : isModifiedExisting
-                                    ? const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.14 : 0.08)
-                                    : (rowIdx.isOdd ? AppTheme.surfaceSubtle(context).withValues(alpha: 0.45) : Colors.transparent),
+                            color: isIncompleteHighlight
+                                ? AppTheme.dangerRed.withValues(alpha: isDark ? 0.16 : 0.08)
+                                : d.existingId == null
+                                    ? accent.withValues(alpha: isDark ? 0.12 : 0.06)
+                                    : isModifiedExisting
+                                        ? const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.14 : 0.08)
+                                        : (rowIdx.isOdd ? AppTheme.surfaceSubtle(context).withValues(alpha: 0.45) : Colors.transparent),
                             border: Border(
                               top: BorderSide(color: AppTheme.border(context).withValues(alpha: 0.55)),
-                              left: isModifiedExisting
-                                  ? const BorderSide(color: Color(0xFFF59E0B), width: 3)
-                                  : BorderSide.none,
+                              left: isIncompleteHighlight
+                                  ? BorderSide(color: AppTheme.dangerRed, width: 3.5)
+                                  : isModifiedExisting
+                                      ? const BorderSide(color: Color(0xFFF59E0B), width: 3)
+                                      : BorderSide.none,
                             ),
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
@@ -1507,11 +1701,15 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                       },
                                       child: TextField(
                                         controller: d.dateCtrl,
+                                        focusNode: d.dateFocus,
                                         textInputAction: TextInputAction.next,
-                                        onChanged: (_) => setState(() => d.isDirty = true),
+                                        onChanged: (_) => setState(() {
+                                          d.isDirty = true;
+                                          d.missingFields.remove('date');
+                                        }),
                                         onSubmitted: (_) {
                                           _normalizeDraftDate(d);
-                                          FocusScope.of(context).nextFocus();
+                                          FocusScope.of(context).requestFocus(d.operatorFocus);
                                         },
                                         style: TextStyle(
                                           fontSize: 11,
@@ -1621,6 +1819,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   padding: const EdgeInsets.symmetric(horizontal: 3),
                                   child: AppAutocompleteField<String>(
                                     controller: d.operatorCtrl,
+                                    focusNode: d.operatorFocus,
                                     style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                     optionsBuilder: (q) {
                                       final t = q.trim().toLowerCase();
@@ -1632,37 +1831,68 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                       setState(() {
                                         d.operatorCtrl.text = op;
                                         d.isDirty = true;
+                                        d.missingFields.remove('operator');
                                       });
+                                      FocusScope.of(context).requestFocus(d.frameFocus);
                                     },
-                                    onChanged: (_) => setState(() => d.isDirty = true),
+                                    onChanged: (_) => setState(() {
+                                      d.isDirty = true;
+                                      d.missingFields.remove('operator');
+                                    }),
+                                    onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(d.frameFocus),
                                     decoration: InputDecoration(
                                       hintText: allowedOps.isEmpty ? 'No op assigned' : 'Operator',
                                       hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
                                       filled: true,
-                                      fillColor: AppTheme.surfaceSubtle(context),
+                                      fillColor: d.missingFields.contains('operator')
+                                          ? AppTheme.dangerRed.withValues(alpha: 0.10)
+                                          : AppTheme.surfaceSubtle(context),
                                       isDense: true,
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6.5),
-                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide(color: AppTheme.border(context))),
-                                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide(color: AppTheme.border(context))),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(5),
+                                        borderSide: BorderSide(
+                                          color: d.missingFields.contains('operator') ? AppTheme.dangerRed : AppTheme.border(context),
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(5),
+                                        borderSide: BorderSide(
+                                          color: d.missingFields.contains('operator') ? AppTheme.dangerRed : AppTheme.border(context),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                              _cellInput(d.frameCtrl, 64, d, hint: 'Frame'),
-                              _cellInput(d.tBreakCtrl, 60, d, hint: '0', numeric: true),
-                              Tooltip(
-                                message: isLowStitch
-                                    ? 'Low Production: below ${NumberFormat('#,##,##0').format(provider.settings.lowProductionStitchThreshold)} stitches'
-                                    : '',
-                                child: _cellInput(
-                                  d.stitchCtrl,
-                                  102,
-                                  d,
-                                  hint: '0',
-                                  numeric: true,
-                                  bold: true,
-                                  isWarning: isLowStitch,
-                                ),
+                              _cellInput(
+                                d.frameCtrl,
+                                64,
+                                d,
+                                hint: 'Frame',
+                                focusNode: d.frameFocus,
+                                nextFocus: d.tBreakFocus,
+                              ),
+                              _cellInput(
+                                d.tBreakCtrl,
+                                60,
+                                d,
+                                hint: '0',
+                                numeric: true,
+                                focusNode: d.tBreakFocus,
+                                nextFocus: d.stitchFocus,
+                              ),
+                              _cellInput(
+                                d.stitchCtrl,
+                                102,
+                                d,
+                                hint: '0',
+                                numeric: true,
+                                bold: true,
+                                isWarning: isLowStitch || d.missingFields.contains('stitch'),
+                                focusNode: d.stitchFocus,
+                                nextFocus: d.designFocus,
+                                fieldKey: 'stitch',
                               ),
                               // Design No. with auto-fill on blur/submit
                               SizedBox(
@@ -1671,22 +1901,38 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   padding: const EdgeInsets.symmetric(horizontal: 3),
                                   child: TextField(
                                     controller: d.designCtrl,
+                                    focusNode: d.designFocus,
                                     textInputAction: TextInputAction.next,
-                                    onChanged: (_) => setState(() => d.isDirty = true),
+                                    onChanged: (_) => setState(() {
+                                      d.isDirty = true;
+                                      d.missingFields.remove('design');
+                                    }),
                                     onSubmitted: (_) {
                                       _autoFillFromDesign(d, provider);
-                                      FocusScope.of(context).nextFocus();
+                                      FocusScope.of(context).requestFocus(d.itemFocus);
                                     },
                                     style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                     decoration: InputDecoration(
                                       hintText: 'D.No',
                                       hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
                                       filled: true,
-                                      fillColor: AppTheme.surfaceSubtle(context),
+                                      fillColor: d.missingFields.contains('design')
+                                          ? AppTheme.dangerRed.withValues(alpha: 0.10)
+                                          : AppTheme.surfaceSubtle(context),
                                       isDense: true,
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6.5),
-                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide(color: AppTheme.border(context))),
-                                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide(color: AppTheme.border(context))),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(5),
+                                        borderSide: BorderSide(
+                                          color: d.missingFields.contains('design') ? AppTheme.dangerRed : AppTheme.border(context),
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(5),
+                                        borderSide: BorderSide(
+                                          color: d.missingFields.contains('design') ? AppTheme.dangerRed : AppTheme.border(context),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -1698,6 +1944,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   padding: const EdgeInsets.symmetric(horizontal: 3),
                                   child: AppAutocompleteField<String>(
                                     controller: d.itemCtrl,
+                                    focusNode: d.itemFocus,
                                     style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                     optionsBuilder: (q) {
                                       final allWithNone = <String>['NONE', ...provider.settings.designItems];
@@ -1715,14 +1962,31 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                       if (it.toUpperCase() == 'NONE') {
                                         setState(() {
                                           d.itemCtrl.clear();
+                                          d.meterCtrl.clear();
+                                          d.piecesCtrl.clear();
+                                          d.calculationMethod = ProductionRecord.methodStitch;
                                           d.isDirty = true;
                                         });
+                                        FocusScope.of(context).requestFocus(d.embTimeFocus);
                                         return;
                                       }
-                                      d.itemCtrl.text = it;
+                                      setState(() {
+                                        d.itemCtrl.text = it;
+                                        d.isDirty = true;
+                                      });
                                       _autoFillFromDesign(d, provider);
+                                      FocusScope.of(context).requestFocus(d.embTimeFocus);
                                     },
-                                    onChanged: (_) => setState(() => d.isDirty = true),
+                                    onChanged: (val) => setState(() {
+                                      d.isDirty = true;
+                                      final clean = val.trim().toUpperCase();
+                                      if (clean.isEmpty || clean == 'NONE') {
+                                        d.meterCtrl.clear();
+                                        d.piecesCtrl.clear();
+                                        d.calculationMethod = ProductionRecord.methodStitch;
+                                      }
+                                    }),
+                                    onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(d.embTimeFocus),
                                     decoration: InputDecoration(
                                       hintText: 'None',
                                       hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
@@ -1736,7 +2000,14 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   ),
                                 ),
                               ),
-                              _cellInput(d.embTimeCtrl, 66, d, hint: '08:30'),
+                              _cellInput(
+                                d.embTimeCtrl,
+                                66,
+                                d,
+                                hint: '08:30',
+                                focusNode: d.embTimeFocus,
+                                nextFocus: d.hasItemSelected ? d.meterFocus : d.headsFocus,
+                              ),
                               // Calc Mode selector (Stitch / Meter / Pcs)
                               SizedBox(
                                 width: 60,
@@ -1780,15 +2051,18 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   ),
                                 ),
                               ),
-                              // Separate Meter column
+                              // Separate Meter column (enabled only when Item is selected)
                               SizedBox(
                                 width: 76,
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 3),
                                   child: TextField(
                                     controller: d.meterCtrl,
+                                    focusNode: d.meterFocus,
+                                    enabled: d.hasItemSelected,
                                     onChanged: (val) => setState(() {
                                       d.isDirty = true;
+                                      d.missingFields.remove('meter');
                                       final mVal = DecimalUtils.parse4(val);
                                       if (mVal > 0) {
                                         d.calculationMethod = ProductionRecord.methodRateMeter;
@@ -1797,43 +2071,56 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                       }
                                     }),
                                     textInputAction: TextInputAction.next,
-                                    onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+                                    onSubmitted: (_) => FocusScope.of(context).requestFocus(d.piecesFocus),
                                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                     textAlign: TextAlign.right,
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: d.calculationMethod == ProductionRecord.methodRateMeter ? FontWeight.w700 : FontWeight.w500,
-                                      color: AppTheme.textPrimary(context),
+                                      color: d.hasItemSelected ? AppTheme.textPrimary(context) : AppTheme.textMuted(context),
                                     ),
                                     decoration: InputDecoration(
-                                      hintText: '-',
+                                      hintText: d.hasItemSelected ? '0.0' : '-',
                                       hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
                                       filled: true,
-                                      fillColor: AppTheme.surfaceSubtle(context),
+                                      fillColor: !d.hasItemSelected
+                                          ? AppTheme.surfaceSubtle(context).withValues(alpha: 0.4)
+                                          : (d.missingFields.contains('meter')
+                                              ? AppTheme.dangerRed.withValues(alpha: 0.10)
+                                              : AppTheme.surfaceSubtle(context)),
                                       isDense: true,
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
                                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
+                                      disabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(5),
+                                        borderSide: BorderSide(color: AppTheme.border(context).withValues(alpha: 0.45)),
+                                      ),
                                       enabledBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(5),
                                         borderSide: BorderSide(
-                                          color: d.calculationMethod == ProductionRecord.methodRateMeter
-                                              ? const Color(0xFF8B5CF6)
-                                              : AppTheme.border(context),
+                                          color: d.missingFields.contains('meter')
+                                              ? AppTheme.dangerRed
+                                              : (d.calculationMethod == ProductionRecord.methodRateMeter
+                                                  ? const Color(0xFF8B5CF6)
+                                                  : AppTheme.border(context)),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                              // Separate Pieces column
+                              // Separate Pieces column (enabled only when Item is selected)
                               SizedBox(
                                 width: 62,
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 3),
                                   child: TextField(
                                     controller: d.piecesCtrl,
+                                    focusNode: d.piecesFocus,
+                                    enabled: d.hasItemSelected,
                                     onChanged: (val) => setState(() {
                                       d.isDirty = true;
+                                      d.missingFields.remove('pieces');
                                       final pVal = int.tryParse(val.replaceAll(',', '').trim()) ?? 0;
                                       if (pVal > 0) {
                                         d.calculationMethod = ProductionRecord.methodRatePieces;
@@ -1842,36 +2129,64 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                       }
                                     }),
                                     textInputAction: TextInputAction.next,
-                                    onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+                                    onSubmitted: (_) => FocusScope.of(context).requestFocus(d.headsFocus),
                                     keyboardType: TextInputType.number,
                                     textAlign: TextAlign.right,
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: d.calculationMethod == ProductionRecord.methodRatePieces ? FontWeight.w700 : FontWeight.w500,
-                                      color: AppTheme.textPrimary(context),
+                                      color: d.hasItemSelected ? AppTheme.textPrimary(context) : AppTheme.textMuted(context),
                                     ),
                                     decoration: InputDecoration(
-                                      hintText: '-',
+                                      hintText: d.hasItemSelected ? '0' : '-',
                                       hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
                                       filled: true,
-                                      fillColor: AppTheme.surfaceSubtle(context),
+                                      fillColor: !d.hasItemSelected
+                                          ? AppTheme.surfaceSubtle(context).withValues(alpha: 0.4)
+                                          : (d.missingFields.contains('pieces')
+                                              ? AppTheme.dangerRed.withValues(alpha: 0.10)
+                                              : AppTheme.surfaceSubtle(context)),
                                       isDense: true,
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
                                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
+                                      disabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(5),
+                                        borderSide: BorderSide(color: AppTheme.border(context).withValues(alpha: 0.45)),
+                                      ),
                                       enabledBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(5),
                                         borderSide: BorderSide(
-                                          color: d.calculationMethod == ProductionRecord.methodRatePieces
-                                              ? const Color(0xFF8B5CF6)
-                                              : AppTheme.border(context),
+                                          color: d.missingFields.contains('pieces')
+                                              ? AppTheme.dangerRed
+                                              : (d.calculationMethod == ProductionRecord.methodRatePieces
+                                                  ? const Color(0xFF8B5CF6)
+                                                  : AppTheme.border(context)),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                              _cellInput(d.headsCtrl, 60, d, hint: '12', numeric: true),
-                              _cellInput(d.rateCtrl, 94, d, hint: '0.0000', numeric: true),
+                              _cellInput(
+                                d.headsCtrl,
+                                60,
+                                d,
+                                hint: '12',
+                                numeric: true,
+                                focusNode: d.headsFocus,
+                                nextFocus: d.rateFocus,
+                              ),
+                              _cellInput(
+                                d.rateCtrl,
+                                94,
+                                d,
+                                hint: '0.0000',
+                                numeric: true,
+                                isWarning: d.missingFields.contains('rate'),
+                                focusNode: d.rateFocus,
+                                nextFocus: d.notesFocus,
+                                fieldKey: 'rate',
+                              ),
                               SizedBox(
                                 width: 106,
                                 child: Padding(
@@ -1920,7 +2235,13 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     ),
                                   ],
                                 ),
-                                child: _cellInput(d.notesCtrl, 142, d, hint: 'Notes'),
+                                child: _cellInput(
+                                  d.notesCtrl,
+                                  142,
+                                  d,
+                                  hint: 'Notes',
+                                  focusNode: d.notesFocus,
+                                ),
                               ),
                               SizedBox(
                                 width: 135,
@@ -2001,6 +2322,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     bool numeric = false,
     bool bold = false,
     bool isWarning = false,
+    FocusNode? focusNode,
+    FocusNode? nextFocus,
+    String? fieldKey,
   }) {
     final warnColor = AppTheme.dangerRed;
     return SizedBox(
@@ -2009,9 +2333,17 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         padding: const EdgeInsets.symmetric(horizontal: 3),
         child: TextField(
           controller: ctrl,
-          onChanged: (_) => setState(() => draft.isDirty = true),
-          textInputAction: TextInputAction.next,
-          onSubmitted: (_) => FocusScope.of(context).nextFocus(),
+          focusNode: focusNode,
+          onChanged: (_) => setState(() {
+            draft.isDirty = true;
+            if (fieldKey != null) draft.missingFields.remove(fieldKey);
+          }),
+          textInputAction: nextFocus != null ? TextInputAction.next : TextInputAction.done,
+          onSubmitted: (_) {
+            if (nextFocus != null) {
+              FocusScope.of(context).requestFocus(nextFocus);
+            }
+          },
           keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
           textAlign: numeric ? TextAlign.right : TextAlign.left,
           style: TextStyle(

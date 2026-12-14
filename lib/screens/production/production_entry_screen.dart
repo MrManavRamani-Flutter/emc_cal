@@ -995,7 +995,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                     children: [
                                       Icon(Icons.file_copy_rounded, size: 16, color: Color(0xFF059669)),
                                       SizedBox(width: 8),
-                                      Text('Separate Khata PDFs (1 File/Khata • With Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      Text('Separate Khata PDFs (All Khatas • 1 File/Khata • With Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                     ],
                                   ),
                                 ),
@@ -1005,7 +1005,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                     children: [
                                       Icon(Icons.file_copy_outlined, size: 16, color: Color(0xFF059669)),
                                       SizedBox(width: 8),
-                                      Text('Separate Khata PDFs (1 File/Khata • No Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      Text('Separate Khata PDFs (All Khatas • 1 File/Khata • No Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                                     ],
                                   ),
                                 ),
