@@ -61,9 +61,7 @@ class _MainLayoutState extends State<MainLayout> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Left Navigation Sidebar (resizable when expanded, compact when collapsed)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeInOut,
+                SizedBox(
                   width: effectiveSidebarWidth,
                   child: ClipRect(
                     child: _buildSidebar(context, provider),

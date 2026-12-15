@@ -49,9 +49,9 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     super.initState();
     _chartAnimCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 650),
+      duration: Duration.zero,
+      value: 1.0,
     );
-    _chartAnimCtrl.forward();
   }
 
   @override
@@ -2741,10 +2741,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
 
   // --- 4.1. Financial Market Chart with MouseRegion hover tracking ---
   Widget _buildMarketChart(TrendSummary summary, String currency, Color accent, bool isDark) {
-    return AnimatedBuilder(
-      animation: _chartAnimCtrl,
-      builder: (context, _) {
-        return LayoutBuilder(
+    return LayoutBuilder(
           builder: (context, constraints) {
             return MouseRegion(
               onHover: (event) {
@@ -2770,7 +2767,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                 size: Size(constraints.maxWidth, 230),
                 painter: MarketChartPainter(
                   points: summary.points,
-                  progress: _chartAnimCtrl.value,
+                  progress: 1.0,
                   isDark: isDark,
                   accent: accent,
                   currency: currency,
@@ -2781,19 +2778,14 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             );
           },
         );
-      },
-    );
   }
 
   // --- 4.2. Bar Comparison Chart ---
   Widget _buildBarChart(TrendSummary summary, String currency, Color accent, bool isDark) {
-    return AnimatedBuilder(
-      animation: _chartAnimCtrl,
-      builder: (context, _) {
-        final maxAmount = summary.points.map((p) => p.finalAmount).fold(0.0, (m, a) => a > m ? a : m);
-        final safeMax = maxAmount > 0 ? maxAmount : 1.0;
+    final maxAmount = summary.points.map((p) => p.finalAmount).fold(0.0, (m, a) => a > m ? a : m);
+    final safeMax = maxAmount > 0 ? maxAmount : 1.0;
 
-        return LayoutBuilder(
+    return LayoutBuilder(
           builder: (context, constraints) {
             final count = summary.points.length;
             final barWidth = (constraints.maxWidth / (count * 2.2)).clamp(28.0, 60.0);
@@ -2803,7 +2795,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: summary.points.map((pt) {
                 final heightRatio = (pt.finalAmount / safeMax).clamp(0.08, 1.0);
-                final animatedHeight = heightRatio * 140.0 * _chartAnimCtrl.value;
+                final animatedHeight = heightRatio * 140.0;
                 final ptPos = pt.isPositive;
 
                 return Tooltip(
@@ -2833,9 +2825,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       // +/- Percentage Pill on top of bar
-                      Opacity(
-                        opacity: _chartAnimCtrl.value.clamp(0.0, 1.0),
-                        child: Container(
+                      Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                           decoration: BoxDecoration(
                             color: ptPos
@@ -2864,7 +2854,6 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                             ),
                           ),
                         ),
-                      ),
                       const SizedBox(height: 6),
 
                       // Animated Gradient Bar
@@ -2915,8 +2904,6 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             );
           },
         );
-      },
-    );
   }
 
   // Helper toggle pill for Chart Mode ('market' vs 'bar')
