@@ -2,12 +2,23 @@
 class AppVersion {
   AppVersion._();
 
-  static const String version = '1.2.2';
-  static const String buildNumber = '12';
+  static const String version = '1.3.0';
+  static const String buildNumber = '13';
   static const String display = 'v$version (Build $buildNumber)';
   static const String desktopLabel = '$version • Build $buildNumber (Release Desktop)';
 
   static const List<ReleaseNoteItem> releaseHistory = [
+    ReleaseNoteItem(
+      version: 'v1.3.0 (Build 13)',
+      date: '15-12-2026',
+      highlights: [
+        'Rebranded application to All Over Task across macOS, Windows, UI, Exports, and Settings.',
+        '1,00,000+ Record Performance Optimization: Added SQLite indexes, parallel startup loading, deferred background backup, and Today + Yesterday default Inline Sheet with 60-row pagination.',
+        'Excel-Style Inline Production Sheet: Item-gated Meter/Pcs, Save All with incomplete row highlighting, strict 1-box Enter navigation, Notes -> Save -> Tab -> Delete keyboard flow, and All Khatas filter.',
+        'Enhanced PDF & Excel Reports: Separate Day & Night Top Producers Ranking, Overall Production Averages & Month-Wise Breakdown, Custom Filtered PDF export, and inline wrapped table notes.',
+        'Unified App-Wide UI Spacing & Typography: Standardized 16px page padding, 14px card padding, 5px chip breathing room, and compact 16.5px/13.5px/11.5px typography across all screens.',
+      ],
+    ),
     ReleaseNoteItem(
       version: 'v1.2.2 (Build 12)',
       date: '09-12-2026',

@@ -735,7 +735,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(22.0),
+        padding: AppTheme.pagePadding,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

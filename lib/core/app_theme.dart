@@ -95,6 +95,37 @@ class AppTheme {
   /// Checks if a color is light (luminance > 0.38)
   static bool isLightColor(Color c) => c.computeLuminance() > 0.38;
 
+  // Unified App-Wide Layout & Typography Tokens (Single Source of Truth)
+  static const double pagePaddingValue = 16.0;
+  static const EdgeInsets pagePadding = EdgeInsets.all(pagePaddingValue);
+  static const EdgeInsets cardPadding = EdgeInsets.all(14.0);
+  static const double sectionGap = 14.0;
+  static const double itemGap = 10.0;
+
+  static TextStyle pageTitleStyle(BuildContext context) => TextStyle(
+        fontSize: 16.5,
+        fontWeight: FontWeight.w800,
+        color: textPrimary(context),
+        letterSpacing: -0.2,
+      );
+
+  static TextStyle sectionTitleStyle(BuildContext context) => TextStyle(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w700,
+        color: textPrimary(context),
+      );
+
+  static TextStyle subtitleStyle(BuildContext context) => TextStyle(
+        fontSize: 11.5,
+        color: textMuted(context),
+      );
+
+  static TextStyle kpiValueStyle(BuildContext context, {Color? color}) => TextStyle(
+        fontSize: 16.5,
+        fontWeight: FontWeight.bold,
+        color: color ?? textPrimary(context),
+      );
+
   // Theme Helpers for Dynamic Styling
   static bool isDark(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
 

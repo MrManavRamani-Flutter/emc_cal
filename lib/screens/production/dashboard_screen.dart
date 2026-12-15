@@ -281,7 +281,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     final showCharts = _activeViewMode == 'all' || _activeViewMode == 'charts';
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(14.0),
+      padding: AppTheme.pagePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

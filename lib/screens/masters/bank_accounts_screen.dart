@@ -212,7 +212,7 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
     final banks = provider.bankAccounts;
 
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding: AppTheme.pagePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

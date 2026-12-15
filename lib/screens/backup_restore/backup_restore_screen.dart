@@ -531,7 +531,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     }
 
     final leftPanel = Container(
-      padding: const EdgeInsets.all(24),
+      padding: AppTheme.cardPadding,
       decoration: BoxDecoration(
         color: AppTheme.cardBg(context),
         borderRadius: BorderRadius.circular(12),

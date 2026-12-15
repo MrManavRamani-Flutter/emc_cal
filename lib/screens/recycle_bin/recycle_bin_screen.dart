@@ -70,7 +70,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
     return Scaffold(
       backgroundColor: isDark ? AppTheme.darkScaffoldBg : AppTheme.slateBackground,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
+        padding: AppTheme.pagePadding,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

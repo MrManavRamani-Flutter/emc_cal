@@ -1047,7 +1047,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
           // Main Scrollable Area
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+              padding: AppTheme.pagePadding,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

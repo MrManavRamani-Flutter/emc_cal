@@ -371,7 +371,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
     final textMuted = isDark ? const Color(0xFF94A3B8) : AppTheme.slateMedium;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24.0),
+      padding: AppTheme.pagePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

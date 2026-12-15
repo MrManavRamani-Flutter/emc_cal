@@ -1766,7 +1766,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
           // Scrollable Body
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+              padding: AppTheme.pagePadding,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

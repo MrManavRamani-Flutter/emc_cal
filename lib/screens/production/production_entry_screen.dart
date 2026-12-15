@@ -253,7 +253,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     );
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20.0),
+      padding: AppTheme.pagePadding,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

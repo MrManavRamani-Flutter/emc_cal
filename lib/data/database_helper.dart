@@ -1247,7 +1247,7 @@ class DatabaseHelper {
       final s = SettingsModel.fromMap(maps.first);
       SettingsModel current = s;
       bool needSave = false;
-      if (current.companyName == 'Embroidery Production Calculator' || current.companyName == 'OM Mavtar Group' || current.companyName == 'OM MAVTAR GROUP') {
+      if (current.companyName == 'Embroidery Production Calculator' || current.companyName == 'OM Mavtar Group' || current.companyName == 'OM MAVTAR GROUP' || current.companyName == 'OM MAVTAR GROUP EMBROIDERY') {
         current = current.copyWith(companyName: 'All Over Task');
         needSave = true;
       }
@@ -2156,7 +2156,7 @@ class DatabaseHelper {
 
       // Modernize company name if default legacy
       final compName = mergedSettings['company_name'] as String? ?? '';
-      if (compName == 'Embroidery Production Calculator' || compName == 'Om Mavtar Group' || compName == 'OM MAVTAR GROUP' || compName.isEmpty) {
+      if (compName == 'Embroidery Production Calculator' || compName == 'Om Mavtar Group' || compName == 'OM MAVTAR GROUP' || compName == 'OM MAVTAR GROUP EMBROIDERY' || compName.isEmpty) {
         mergedSettings['company_name'] = 'All Over Task';
       }
       mergedSettings['id'] = 1;

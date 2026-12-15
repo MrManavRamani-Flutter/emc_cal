@@ -479,7 +479,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
           // Main View Content
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
+              padding: AppTheme.pagePadding,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

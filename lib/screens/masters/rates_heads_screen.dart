@@ -118,7 +118,7 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
         );
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24.0),
+      padding: AppTheme.pagePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

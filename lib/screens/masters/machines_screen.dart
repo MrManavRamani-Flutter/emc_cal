@@ -347,7 +347,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
     }
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24.0),
+      padding: AppTheme.pagePadding,
       child: Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(

@@ -147,7 +147,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
       ..sort((a, b) => b.value.compareTo(a.value));
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: AppTheme.pagePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
