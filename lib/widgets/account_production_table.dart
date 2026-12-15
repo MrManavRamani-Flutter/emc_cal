@@ -436,7 +436,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                       Text(
                         widget.account.name,
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: textPrimary,
                         ),
@@ -662,11 +662,11 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                 width: constraints.maxWidth,
                 child: DataTable(
                   showCheckboxColumn: false,
-                  horizontalMargin: 8,
-                  columnSpacing: 8,
-                  headingRowHeight: 42,
-                  dataRowMinHeight: 42,
-                  dataRowMaxHeight: 64,
+                  horizontalMargin: 6,
+                  columnSpacing: 6,
+                  headingRowHeight: 32,
+                  dataRowMinHeight: 32,
+                  dataRowMaxHeight: 38,
                     headingRowColor: WidgetStateProperty.all(
                       isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
                     ),
@@ -726,7 +726,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                   const SizedBox(width: 40),
                                   Text(
                                     DateFormat('dd-MM-yyyy').format(slot.date),
-                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textMuted),
+                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: textMuted),
                                   ),
                                 ],
                               ),
@@ -1037,7 +1037,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
   TextStyle _headerStyle(bool isDark) {
     return TextStyle(
       fontWeight: FontWeight.bold,
-      fontSize: 12,
+      fontSize: 11.5,
       color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy,
     );
   }

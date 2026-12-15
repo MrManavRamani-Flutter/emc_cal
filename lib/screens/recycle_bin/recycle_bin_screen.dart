@@ -615,113 +615,83 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
       child: ListView.separated(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         itemCount: list.length,
         separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context)),
         itemBuilder: (context, index) {
           final item = list[index];
-          final dateStr = DateFormat('dd MMM yyyy, hh:mm a').format(item.deletedAt);
+          final dateStr = DateFormat('dd MMM yyyy').format(item.deletedAt);
 
           final iconWidget = Container(
-            width: 42,
-            height: 42,
+            width: 30,
+            height: 30,
             decoration: BoxDecoration(
               color: item.typeColor.withValues(alpha: isDark ? 0.2 : 0.1),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(6),
               border: Border.all(color: item.typeColor.withValues(alpha: 0.3)),
             ),
             alignment: Alignment.center,
-            child: item.getSvgIcon(size: 22, color: item.typeColor),
+            child: item.getSvgIcon(size: 16, color: item.typeColor),
           );
 
-          final infoColumn = Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: item.typeColor.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      item.localizedTypeName(lang),
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.bold,
-                        color: item.typeColor,
-                      ),
+          final infoColumn = Tooltip(
+            message: item.recordSubtitle.isNotEmpty
+                ? '${item.recordTitle}\n${item.recordSubtitle}\nDeleted: $dateStr'
+                : '${item.recordTitle} • Deleted: $dateStr',
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: item.typeColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    item.localizedTypeName(lang),
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: item.typeColor,
                     ),
                   ),
-                  if (item.originalId != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        '#ID: ${item.originalId}',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.textSecondary(context),
-                        ),
-                      ),
-                    ),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AppSvgIcon.calendar(size: 12, color: AppTheme.textMuted(context)),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Deleted: $dateStr',
-                        style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                item.recordTitle,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.textPrimary(context),
                 ),
-              ),
-              if (item.recordSubtitle.isNotEmpty) ...[
-                const SizedBox(height: 2),
-                Text(
-                  item.recordSubtitle,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppTheme.textSecondary(context),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    item.recordTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textPrimary(context),
+                    ),
                   ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  dateStr,
+                  style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
                 ),
               ],
-            ],
+            ),
           );
 
           final actionButtons = Wrap(
-            spacing: 8,
-            runSpacing: 6,
+            spacing: 6,
+            runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               // Restore Button
               ElevatedButton.icon(
                 onPressed: () => _restoreItem(context, provider, item),
-                icon: AppSvgIcon.restore(size: 14, color: Colors.white),
-                label: Text(AppStrings.get('restore', lang)),
+                icon: AppSvgIcon.restore(size: 13, color: Colors.white),
+                label: Text(AppStrings.get('restore', lang), style: const TextStyle(fontSize: 11.5)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.successGreenDark,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  minimumSize: const Size(0, 30),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                 ),
               ),
@@ -731,15 +701,16 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                 message: AppStrings.t(lang, en: 'Permanently Delete Record', gu: 'કાયમી ડીલીટ કરો', hi: 'स्थायी रूप से हटाएं'),
                 child: OutlinedButton.icon(
                   onPressed: () => _confirmPermanentDeleteItem(context, provider, item, lang),
-                  icon: const Icon(Icons.delete_forever_rounded, size: 14, color: AppTheme.dangerRed),
+                  icon: const Icon(Icons.delete_forever_rounded, size: 13, color: AppTheme.dangerRed),
                   label: Text(
                     AppStrings.t(lang, en: 'Delete', gu: 'ડીલીટ', hi: 'हटाएं'),
-                    style: const TextStyle(color: AppTheme.dangerRed),
+                    style: const TextStyle(fontSize: 11.5, color: AppTheme.dangerRed),
                   ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppTheme.dangerRed,
                     side: BorderSide(color: AppTheme.dangerRed.withValues(alpha: 0.5)),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    minimumSize: const Size(0, 30),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                   ),
                 ),
@@ -748,7 +719,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
           );
 
           return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 if (constraints.maxWidth < 650) {
