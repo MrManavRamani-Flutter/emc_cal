@@ -13,6 +13,7 @@ import '../../providers/production_provider.dart';
 import '../../widgets/app_snack_bar.dart';
 import 'daily_batch_entry_matrix_dialog.dart';
 import 'production_inline_sheet_view.dart';
+import 'production_pdf_export_dialog.dart';
 
 class ProductionEntryScreen extends StatefulWidget {
   const ProductionEntryScreen({super.key});
@@ -300,6 +301,15 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             ),
                             onSelected: (choice) {
                               switch (choice) {
+                                case 'pdf_filter_form':
+                                  showDialog(
+                                    context: context,
+                                    builder: (_) => ProductionPdfExportDialog(
+                                      provider: provider,
+                                      initialKhata: _inlineKhata,
+                                    ),
+                                  );
+                                  break;
                                 case 'current_with_amt':
                                   _exportProductionPdf(provider, includeRateAndAmount: true);
                                   break;
@@ -327,6 +337,19 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                               }
                             },
                             itemBuilder: (_) => const [
+                              PopupMenuItem<String>(
+                                value: 'pdf_filter_form',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.tune_rounded, size: 16, color: Color(0xFF0284C7)),
+                                    SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text('PDF Export Filter Form (Khata / Date / Op / M.No)...', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF0284C7))),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              PopupMenuDivider(),
                               PopupMenuItem<String>(
                                 value: 'current_with_amt',
                                 child: Row(
