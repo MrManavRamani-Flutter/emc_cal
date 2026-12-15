@@ -1256,8 +1256,10 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                       ),
                       SizedBox(
                         width: 108,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        child: Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 2,
+                          runSpacing: 2,
                           children: [
                             IconButton(
                               padding: EdgeInsets.zero,

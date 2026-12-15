@@ -329,15 +329,28 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     final isDark = provider.settings.isDarkMode;
     final allRecords = provider.allRecords;
     final totalBatches = allRecords.length;
-    final totalStitches = allRecords.fold<int>(0, (s, r) => s + r.totalStitch);
-    final totalAmount = allRecords.fold<double>(0.0, (s, r) => s + r.finalAmount);
-
-    final dayRecords = allRecords.where((r) => r.shift.toLowerCase() == 'day').toList();
-    final nightRecords = allRecords.where((r) => r.shift.toLowerCase() == 'night').toList();
-    final dayStitches = dayRecords.fold<int>(0, (s, r) => s + r.totalStitch);
-    final nightStitches = nightRecords.fold<int>(0, (s, r) => s + r.totalStitch);
-    final dayAmount = dayRecords.fold<double>(0.0, (s, r) => s + r.finalAmount);
-    final nightAmount = nightRecords.fold<double>(0.0, (s, r) => s + r.finalAmount);
+    int totalStitches = 0;
+    double totalAmount = 0.0;
+    int dayBatches = 0;
+    int nightBatches = 0;
+    int dayStitches = 0;
+    int nightStitches = 0;
+    double dayAmount = 0.0;
+    double nightAmount = 0.0;
+    for (final r in allRecords) {
+      totalStitches += r.totalStitch;
+      totalAmount += r.finalAmount;
+      final s = r.shift.toLowerCase();
+      if (s == 'day') {
+        dayBatches++;
+        dayStitches += r.totalStitch;
+        dayAmount += r.finalAmount;
+      } else if (s == 'night') {
+        nightBatches++;
+        nightStitches += r.totalStitch;
+        nightAmount += r.finalAmount;
+      }
+    }
 
     final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
     final textPrimary = isDark ? Colors.white : AppTheme.darkNavy;
@@ -415,7 +428,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                     children: [
                       ShiftSummaryPill(
                         label: AppStrings.get('dayShift', lang),
-                        batches: dayRecords.length,
+                        batches: dayBatches,
                         stitches: dayStitches,
                         amount: dayAmount,
                         currency: currency,
@@ -424,7 +437,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                       ),
                       ShiftSummaryPill(
                         label: AppStrings.get('nightShift', lang),
-                        batches: nightRecords.length,
+                        batches: nightBatches,
                         stitches: nightStitches,
                         amount: nightAmount,
                         currency: currency,

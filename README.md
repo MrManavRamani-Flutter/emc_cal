@@ -1,42 +1,49 @@
-# OM MAVTAR GROUP — Embroidery ERP & Production Calculator
+# All Over Task — Embroidery ERP & Production Calculator
 
-> **100% Offline Desktop ERP** for Embroidery Factories & Jobwork Units (macOS & Windows) built with Flutter & local SQLite.
+> **v1.3.0 (Build 13) — 100% Offline Desktop ERP** for Embroidery Factories & Jobwork Units (macOS & Windows) built with Flutter & local SQLite.
 
 ## Quick Links (Documentation)
 - [Architecture & Project Structure](docs/ARCHITECTURE.md)
 - [Features & Business Workflows](docs/FEATURES_AND_WORKFLOWS.md)
 - [Regression Guard & Solved Issues](docs/REGRESSION_GUARD.md)
+- [Performance & 1,00,000+ Record Scalability Notes](docs/PERFORMANCE_OPTIMIZATION_NOTES.md)
 - [Offline Smart Features Roadmap](docs/ROADMAP.md)
+- [Daily Update Log — 15 Dec 2026](docs/daily_logs/2026-12-15/DAILY_UPDATE_LOG.md)
 
 ## Folder Structure
 ```text
 emb_cal/
 ├── assets/
 │   ├── icons/                   # Vector SVG icons
-│   └── images/                  # Default MAVTAR logo & splash banner
+│   └── images/                  # Default All Over Task logo & splash banner
 ├── docs/                        # Organized project documentation
 │   ├── ARCHITECTURE.md
 │   ├── FEATURES_AND_WORKFLOWS.md
+│   ├── PERFORMANCE_OPTIMIZATION_NOTES.md
 │   ├── REGRESSION_GUARD.md
-│   └── ROADMAP.md
+│   ├── ROADMAP.md
+│   └── daily_logs/
+│       ├── 2026-12-14/DAILY_UPDATE_LOG.md
+│       └── 2026-12-15/DAILY_UPDATE_LOG.md
 ├── lib/
-│   ├── core/                    # Theme, 4-decimal utils, calculation engine, localization, DB base
-│   ├── data/                    # SQLite DatabaseHelper, PDF & Excel exporters, sample data
+│   ├── core/                    # AppTheme (unified spacing & typography), DecimalUtils, CalculationEngine, localization
+│   ├── data/                    # SQLite DatabaseHelper (indexed schema), PDF & Excel exporters, sample data
 │   ├── models/                  # Data models (Production, Material, Supplier, Employee, Customer, Settings)
-│   ├── providers/               # ProductionProvider (state & business logic)
-│   ├── screens/                 # Feature-organized UI screens (production, materials, demo, settings, etc.)
+│   ├── providers/               # ProductionProvider (parallel startup, deferred daily backup)
+│   ├── screens/                 # Feature-organized UI screens (production, dashboard, materials, employees, analytics, settings)
 │   ├── services/                # Offline OCR service
-│   ├── utils/                   # Challan & text parsers
-│   └── widgets/                 # Reusable UI components (AppLogoImage, AppAutocompleteField, etc.)
-├── macos/                       # macOS desktop runner & AppIcon
-├── windows/                     # Windows desktop runner
-└── test/                        # Automated unit & widget test suite
+│   ├── utils/                   # Challan & date parsers
+│   └── widgets/                 # Reusable UI components (AppLogoImage, AppAutocompleteField, TablePaginationBar)
+├── macos/                       # macOS desktop runner (`All Over Task.app`) & AppIcon
+├── windows/                     # Windows desktop runner (`All Over Task.exe`)
+└── test/                        # Automated unit & widget test suite (192 tests)
 ```
 
 ## Build, Test & Run
 ```bash
-# Run all automated tests
-flutter test
+# Static analysis & full test suite
+flutter analyze --no-fatal-infos
+flutter test -j 1
 
 # Build macOS Release Desktop App
 flutter build macos --release
@@ -44,4 +51,3 @@ flutter build macos --release
 # Build Windows Release Desktop App
 flutter build windows --release
 ```
-

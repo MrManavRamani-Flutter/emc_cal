@@ -55,6 +55,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
   // Local filter states for specialized master tabs
   String _supplierMasterStatus = 'All';
   bool _sortIdAscending = true; // Default ID sort: Ascending (1, 2, 3...)
+  int _challanDisplayLimit = 50; // Progressive pagination for 100k+ scale
 
   final List<String> _tabs = [
     'CHALLAN REGISTER',
@@ -1555,6 +1556,9 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
       final idB = (b.items.isNotEmpty ? b.items.first.id : null) ?? int.tryParse(b.challanNo) ?? 0;
       return _sortIdAscending ? idA.compareTo(idB) : idB.compareTo(idA);
     });
+    final visibleChallans = sortedChallans.length > _challanDisplayLimit
+        ? sortedChallans.sublist(0, _challanDisplayLimit)
+        : sortedChallans;
 
     return Container(
       decoration: BoxDecoration(
@@ -1610,14 +1614,14 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             padding: EdgeInsets.zero,
-            itemCount: sortedChallans.length,
+            itemCount: visibleChallans.length,
               separatorBuilder: (_, __) => Divider(
                 height: 1,
                 thickness: 1,
                 color: AppTheme.border(context).withValues(alpha: 0.5),
               ),
               itemBuilder: (context, index) {
-                final ch = sortedChallans[index];
+                final ch = visibleChallans[index];
                 final isPaid = ch.isPaid;
                 final isPartial = ch.isPartiallyPaid;
 
@@ -1845,6 +1849,18 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                   ),
                 );
               },
+            ),
+          if (sortedChallans.length > visibleChallans.length)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: OutlinedButton.icon(
+                onPressed: () => setState(() => _challanDisplayLimit += 50),
+                icon: const Icon(Icons.expand_more_rounded, size: 18),
+                label: Text(
+                  'Load +50 More (${sortedChallans.length - visibleChallans.length} remaining)',
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                ),
+              ),
             ),
         ],
       ),

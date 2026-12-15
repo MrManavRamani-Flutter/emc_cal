@@ -9,6 +9,7 @@ import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/table_pagination_bar.dart';
 
 class AnalyticsScreen extends StatefulWidget {
   const AnalyticsScreen({super.key});
@@ -22,18 +23,20 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   String _selectedAccount = 'All Accounts';
   String _selectedMachine = 'All Machines';
   String _selectedShift = 'All Shifts';
-  String _datePreset = 'All Time'; // 'All Time', 'Today', 'Last 7 Days', 'This Month', 'Custom'
-  DateTime? _startDate;
-  DateTime? _endDate;
+  String _datePreset = 'Last 7 Days'; // 'All Time', 'Today', 'Last 7 Days', 'This Month', 'Custom'
+  late DateTime? _startDate = DateTime.now().subtract(const Duration(days: 7));
+  late DateTime? _endDate = DateTime.now();
   final TextEditingController _searchCtrl = TextEditingController();
 
   // Chart Mode: 0 = Date-wise Trend, 1 = Machine Comparison, 2 = Shift Breakdown, 3 = Progress (Up/Down)
   int _chartMode = 0;
   bool _progressUseAmount = false;
 
-  // Detailed Table Sorting
+  // Detailed Table Sorting & Pagination
   int _tableSortColumnIndex = 1;
   bool _tableSortAscending = false;
+  int _recordsPage = 1;
+  int _recordsPerPage = 50;
 
   Timer? _refreshTimer;
   int _lastConfiguredInterval = -1;
@@ -75,6 +78,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         _startDate = null;
         _endDate = null;
       }
+      _recordsPage = 1;
     });
   }
 
@@ -86,6 +90,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       _datePreset = 'All Time';
       _startDate = null;
       _endDate = null;
+      _recordsPage = 1;
       _searchCtrl.clear();
     });
   }
@@ -584,9 +589,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               return _tableSortAscending ? cmp : -cmp;
                             });
 
-                            return SizedBox(
-                              width: constraints.maxWidth,
-                              child: DataTable(
+                            return Column(
+                              children: [
+                                SizedBox(
+                                  width: constraints.maxWidth,
+                                  child: DataTable(
                                 sortColumnIndex: _tableSortColumnIndex,
                                 sortAscending: _tableSortAscending,
                                 headingRowHeight: 44,
@@ -671,9 +678,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                       }),
                                     ),
                                   ],
-                                  rows: tableRecords.asMap().entries.map((entry) {
-                                    final index = entry.key + 1;
-                                    final r = entry.value;
+                                  rows: (() {
+                                    final totalCount = tableRecords.length;
+                                    final isShowAll = _recordsPerPage <= 0;
+                                    final totalPages = isShowAll || totalCount == 0
+                                        ? 1
+                                        : (totalCount / _recordsPerPage).ceil();
+                                    final safePage = _recordsPage.clamp(1, totalPages);
+                                    final startIdx = isShowAll ? 0 : (safePage - 1) * _recordsPerPage;
+                                    final endIdx = isShowAll
+                                        ? totalCount
+                                        : (startIdx + _recordsPerPage).clamp(0, totalCount);
+                                    final pageRecords = tableRecords.sublist(startIdx, endIdx);
+                                    return pageRecords.asMap().entries.map((entry) {
+                                      final index = startIdx + entry.key + 1;
+                                      final r = entry.value;
 
                                     return DataRow(
                                       cells: [
@@ -729,9 +748,36 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                         ),
                                       ],
                                     );
-                                  }).toList(),
+                                    }).toList();
+                                  })(),
                                 ),
-                              );
+                              ),
+                              if (tableRecords.isNotEmpty) ...[
+                                const SizedBox(height: 12),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                                  child: TablePaginationBar(
+                                    currentPage: _recordsPerPage <= 0
+                                        ? 1
+                                        : _recordsPage.clamp(1, (tableRecords.length / _recordsPerPage).ceil()),
+                                    totalPages: _recordsPerPage <= 0
+                                        ? 1
+                                        : (tableRecords.length / _recordsPerPage).ceil(),
+                                    totalItems: tableRecords.length,
+                                    rowsPerPage: _recordsPerPage,
+                                    rowsPerPageOptions: const [25, 50, 100, -1],
+                                    isDark: isDark,
+                                    accentColor: accent,
+                                    onPageChanged: (p) => setState(() => _recordsPage = p),
+                                    onRowsPerPageChanged: (n) => setState(() {
+                                      _recordsPerPage = n;
+                                      _recordsPage = 1;
+                                    }),
+                                  ),
+                                ),
+                              ],
+                              ],
+                            );
                           },
                         ),
                 ],

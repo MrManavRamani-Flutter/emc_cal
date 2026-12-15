@@ -24,3 +24,6 @@ This document tracks critical solved issues and their automated test guards so n
 6. **Top-Right Floating `AppSnackBar` & Full-Page Scroll**
    - *Rule:* Never cover bottom totals/Save buttons with bottom snackbars; keep tables dynamic-height inside full-page scroll.
 
+7. **1,00,000+ Record Scalability & Fast Startup**
+   - *Rule:* Keep `ProductionInlineSheetView` scoped to **Today + Yesterday** by default (`_renderLimit = 60`), keep `AnalyticsScreen` defaulted to **Last 7 Days** with `TablePaginationBar` (50 rows/page), keep `MaterialsScreen` Challan Register paged (`Load +50 More`), maintain SQLite indexes, and keep `ProductionProvider.init()` parallel with deferred auto-backup.
+   - *Guard:* `docs/PERFORMANCE_OPTIMIZATION_NOTES.md`.
