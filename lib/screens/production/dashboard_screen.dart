@@ -562,10 +562,10 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     final customerDue = provider.totalCustomerDue;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: AppTheme.cardPadding,
       decoration: BoxDecoration(
         color: cardBg,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: borderColor, width: 1.2),
         boxShadow: [
           BoxShadow(
@@ -1461,8 +1461,9 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                     }),
                     columnSpacing: 8,
                     horizontalMargin: 8,
-                    dataRowMinHeight: 46,
-                    dataRowMaxHeight: 68,
+                    headingRowHeight: 36,
+                    dataRowMinHeight: 36,
+                    dataRowMaxHeight: 46,
                       columns: [
                         DataColumn(
                           onSort: (idx, asc) => setState(() {
@@ -2303,7 +2304,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
         : null;
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: AppTheme.cardPadding,
       decoration: BoxDecoration(
         color: AppTheme.cardBg(context),
         borderRadius: BorderRadius.circular(12),

@@ -128,10 +128,10 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
               // Left Card: Rate Options
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.all(24),
+                  padding: AppTheme.cardPadding,
                   decoration: BoxDecoration(
                     color: AppTheme.cardBg(context),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppTheme.border(context)),
                   ),
                   child: Column(
@@ -139,47 +139,49 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
                     children: [
                       Text(
                         'Rate Options',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: primaryTextColor),
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: primaryTextColor),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
 
                       // List of rates
                       ...settings.availableRates.map((r) {
                         final isSelected = (settings.defaultRate - r).abs() < 0.00005;
                         return AppListCard(
-                          margin: const EdgeInsets.only(bottom: 8),
+                          margin: const EdgeInsets.only(bottom: 6),
                           isSelected: isSelected,
                           selectedColor: accent,
                           dense: true,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           title: Text(
                             DecimalUtils.format(r, minDecimals: 2),
                             style: TextStyle(
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                               color: isSelected ? accent : primaryTextColor,
-                              fontSize: 14,
+                              fontSize: 12.5,
                             ),
                           ),
                           trailing: isSelected
-                              ? Icon(Icons.check_circle_rounded, color: accent, size: 20)
+                              ? Icon(Icons.check_circle_rounded, color: accent, size: 18)
                               : IconButton(
-                                  icon: Icon(Icons.delete_outline_rounded, size: 18, color: AppTheme.textMuted(context)),
+                                  icon: Icon(Icons.delete_outline_rounded, size: 16, color: AppTheme.textMuted(context)),
                                   onPressed: () => _confirmRemoveRate(r),
                                   tooltip: 'Remove Rate',
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                                 ),
                           onTap: () {
                             provider.saveSettings(settings.copyWith(defaultRate: r));
                           },
                         );
                       }),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 12),
 
                       // Custom Rate (₹)
                       Text(
                         'Custom Rate ($currency)',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: labelTextColor),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: labelTextColor),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -187,20 +189,20 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
                             child: TextField(
                               controller: _rateInputCtrl,
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              style: TextStyle(color: primaryTextColor, fontSize: 13),
+                              style: TextStyle(color: primaryTextColor, fontSize: 12.5),
                               decoration: inputDecor('Enter rate', _rateError),
                               onSubmitted: (_) => _addRate(),
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 8),
                           ElevatedButton.icon(
                             onPressed: _addRate,
-                            icon: const Icon(Icons.add, size: 16),
-                            label: const Text('Add'),
+                            icon: const Icon(Icons.add, size: 15),
+                            label: const Text('Add', style: TextStyle(fontSize: 12)),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: accent,
                               foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             ),
                           ),
@@ -210,15 +212,15 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
                   ),
                 ),
               ),
-              const SizedBox(width: 20),
+              const SizedBox(width: 14),
 
               // Right Card: Head Options
               Expanded(
                 child: Container(
-                  padding: const EdgeInsets.all(24),
+                  padding: AppTheme.cardPadding,
                   decoration: BoxDecoration(
                     color: AppTheme.cardBg(context),
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppTheme.border(context)),
                   ),
                   child: Column(
@@ -226,33 +228,35 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
                     children: [
                       Text(
                         'Head Options',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: primaryTextColor),
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: primaryTextColor),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 10),
 
                       // List of heads
                       ...settings.availableHeads.map((h) {
                         final isSelected = settings.defaultHeads == h;
                         return AppListCard(
-                          margin: const EdgeInsets.only(bottom: 8),
+                          margin: const EdgeInsets.only(bottom: 6),
                           isSelected: isSelected,
                           selectedColor: accent,
                           dense: true,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           title: Text(
                             '$h',
                             style: TextStyle(
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                               color: isSelected ? accent : primaryTextColor,
-                              fontSize: 14,
+                              fontSize: 12.5,
                             ),
                           ),
                           trailing: isSelected
-                              ? Icon(Icons.check_circle_rounded, color: accent, size: 20)
+                              ? Icon(Icons.check_circle_rounded, color: accent, size: 18)
                               : IconButton(
-                                  icon: Icon(Icons.delete_outline_rounded, size: 18, color: AppTheme.textMuted(context)),
+                                  icon: Icon(Icons.delete_outline_rounded, size: 16, color: AppTheme.textMuted(context)),
                                   onPressed: () => _confirmRemoveHead(h),
                                   tooltip: 'Remove Head Option',
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                                 ),
                           onTap: () {
                             provider.saveSettings(settings.copyWith(defaultHeads: h));

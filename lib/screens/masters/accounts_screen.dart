@@ -386,25 +386,25 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   Text(
                     AppStrings.t(provider.settings.appLanguage, en: 'Accounts & Categories', gu: 'ખાતાવહી અને કેટેગરી', hi: 'खाता प्रबंधन एवं श्रेणियां'),
                     style: TextStyle(
-                      fontSize: 17,
+                      fontSize: 16.5,
                       fontWeight: FontWeight.bold,
                       color: textPrimary,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
                     'Manage area-wise accounts (250 Area, 400 Area, Beads Khatu) and reorder tables on Dashboard',
-                    style: TextStyle(fontSize: 13, color: textMuted),
+                    style: TextStyle(fontSize: 11.5, color: textMuted),
                   ),
                 ],
               ),
               ElevatedButton.icon(
-                icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('Add Account / Khatu', style: TextStyle(fontWeight: FontWeight.bold)),
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: const Text('Add Account / Khatu', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: accent,
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   elevation: 2,
                 ),
@@ -522,8 +522,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
                       child: DataTable(
                         columnSpacing: 10,
                         horizontalMargin: 12,
-                        dataRowMinHeight: 48,
-                        dataRowMaxHeight: 68,
+                        headingRowHeight: 36,
+                        dataRowMinHeight: 36,
+                        dataRowMaxHeight: 46,
                           sortColumnIndex: _sortColumnIndex,
                           sortAscending: _sortAscending,
                           headingRowColor: WidgetStateProperty.all(

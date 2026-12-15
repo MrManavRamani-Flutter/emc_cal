@@ -342,7 +342,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                           gu: 'કર્મચારી અને પગાર વ્યવસ્થાપન',
                           hi: 'कर्मचारी और वेतन प्रबंधन'),
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: 16.5,
                         fontWeight: FontWeight.bold,
                         color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
                       ),
@@ -354,7 +354,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                           gu: 'કારીગરોની વિગત, ઉપાડ (Advance), સર્વગ્રાહી રજિસ્ટર અને સંપૂર્ણ ખાતાવહી હિસાબ',
                           hi: 'कारीगर विवरण, अग्रिम (Advance), समेकित रजिस्टर और पूर्ण खाता बही'),
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 11.5,
                         color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
                       ),
                     ),
@@ -362,7 +362,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                 );
 
                 final actionButtons = Wrap(
-                  spacing: 10,
+                  spacing: 8,
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   alignment: isWide ? WrapAlignment.end : WrapAlignment.start,
@@ -370,13 +370,13 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                     // Manage Roles Button
                     OutlinedButton.icon(
                       onPressed: _openManageRolesDialog,
-                      icon: const Icon(Icons.tune_rounded, size: 16, color: Color(0xFF6366F1)),
+                      icon: const Icon(Icons.tune_rounded, size: 15, color: Color(0xFF6366F1)),
                       label: Text(
                         AppStrings.t(lang, en: 'Manage Roles', gu: 'રોલ મેનેજ કરો', hi: 'भूमिकाएं प्रबंधित करें'),
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF6366F1), fontSize: 13),
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF6366F1), fontSize: 12),
                       ),
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
                         side: BorderSide(color: isDark ? const Color(0xFF6366F1).withValues(alpha: 0.5) : const Color(0xFFC7D2FE)),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         backgroundColor: isDark ? const Color(0xFF1E1B4B).withValues(alpha: 0.5) : const Color(0xFFEEF2FF),

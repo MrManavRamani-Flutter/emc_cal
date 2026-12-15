@@ -590,9 +590,9 @@ class _MachinesScreenState extends State<MachinesScreen> {
                                 horizontalMargin: 16,
                                 sortColumnIndex: _sortColumnIndex,
                                 sortAscending: _sortAscending,
-                                headingRowHeight: 44,
-                                dataRowMinHeight: 46,
-                                dataRowMaxHeight: 46,
+                                headingRowHeight: 36,
+                                dataRowMinHeight: 36,
+                                dataRowMaxHeight: 40,
                                 headingRowColor: WidgetStateProperty.all(isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
                                 columns: [
                                   DataColumn(

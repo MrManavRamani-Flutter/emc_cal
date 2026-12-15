@@ -226,14 +226,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   ),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 12),
 
             // Multi-Filter Control Console
             Container(
-              padding: const EdgeInsets.all(18),
+              padding: AppTheme.cardPadding,
               decoration: BoxDecoration(
                 color: AppTheme.cardBg(context),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppTheme.border(context)),
                 boxShadow: [
                   BoxShadow(
@@ -420,10 +420,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
             // Interactive Chart Card with 3 View Modes
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: AppTheme.cardPadding,
               decoration: BoxDecoration(
                 color: AppTheme.cardBg(context),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppTheme.border(context)),
               ),
               child: Column(
@@ -596,9 +596,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                   child: DataTable(
                                 sortColumnIndex: _tableSortColumnIndex,
                                 sortAscending: _tableSortAscending,
-                                headingRowHeight: 44,
-                                dataRowMinHeight: 48,
-                                dataRowMaxHeight: 68,
+                                headingRowHeight: 36,
+                                dataRowMinHeight: 36,
+                                dataRowMaxHeight: 46,
                                 horizontalMargin: 10,
                                 columnSpacing: 10,
                                   headingRowColor: WidgetStateProperty.all(AppTheme.tableHeaderBg(context)),

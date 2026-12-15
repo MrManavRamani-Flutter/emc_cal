@@ -406,9 +406,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final isDark = provider.settings.isDarkMode;
 
     return Padding(
-      padding: const EdgeInsets.all(24.0),
+      padding: AppTheme.pagePadding,
       child: Container(
-        padding: const EdgeInsets.all(28),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppTheme.cardBg(context),
           borderRadius: BorderRadius.circular(12),
@@ -435,7 +435,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 14),
 
             // Settings Content Body
             Expanded(
@@ -444,17 +444,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
             // Save Settings Button (hidden on Backup, Recycle Bin, and Activity Log tabs)
             if (_activeSettingsTab != 3 && _activeSettingsTab != 4 && _activeSettingsTab != 5) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerRight,
                 child: ElevatedButton.icon(
                   onPressed: _saveSettings,
-                  icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
-                  label: const Text('Save Settings', style: TextStyle(fontWeight: FontWeight.bold)),
+                  icon: const Icon(Icons.check_circle_outline_rounded, size: 16),
+                  label: const Text('Save Settings', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.boldHighlight(context, accent),
                     foregroundColor: AppTheme.contrastText(AppTheme.boldHighlight(context, accent)),
-                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
                 ),
