@@ -21,7 +21,7 @@ void main() {
       provider = ProductionProvider();
       await provider.init();
       await provider.addRecord(
-        date: DateTime(2026, 12, 13),
+        date: DateTime.now(),
         designNo: '101',
         machineNo: 'M-01',
         totalStitch: 350000,
@@ -31,7 +31,7 @@ void main() {
         shift: 'Day',
       );
       await provider.addRecord(
-        date: DateTime(2026, 12, 13),
+        date: DateTime.now().subtract(const Duration(days: 1)),
         designNo: '202',
         machineNo: 'M-02',
         totalStitch: 400000,

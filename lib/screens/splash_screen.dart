@@ -23,7 +23,7 @@ class SplashScreen extends StatefulWidget {
   const SplashScreen({
     super.key,
     this.isReplay = false,
-    this.totalDuration = const Duration(milliseconds: 2400),
+    this.totalDuration = const Duration(milliseconds: 900),
   });
 
   @override
@@ -58,7 +58,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     _pulseController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1800),
+      duration: const Duration(milliseconds: 700),
     );
 
     _bgFade = CurvedAnimation(

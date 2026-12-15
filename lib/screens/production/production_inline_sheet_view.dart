@@ -193,8 +193,14 @@ class _InlineRowDraft {
 class ProductionInlineSheetView extends StatefulWidget {
   final void Function(String activeKhata, String? selectedMonthKey, DateTime? selectedDate)? onScopeChanged;
   final void Function(String machineFilter, String shiftFilter, String searchQuery)? onFiltersChanged;
+  final void Function(String dateScopeMode)? onDateScopeModeChanged;
 
-  const ProductionInlineSheetView({super.key, this.onScopeChanged, this.onFiltersChanged});
+  const ProductionInlineSheetView({
+    super.key,
+    this.onScopeChanged,
+    this.onFiltersChanged,
+    this.onDateScopeModeChanged,
+  });
 
   @override
   State<ProductionInlineSheetView> createState() => _ProductionInlineSheetViewState();
@@ -211,15 +217,42 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   String _activeKhata = '';
   String _machineFilter = 'All Machines';
   String _shiftFilter = 'All Shifts';
+  String _dateScopeMode = 'recent_2days'; // 'recent_2days' (Today + Yesterday), 'today', 'month', 'date', 'all'
   String? _selectedMonthKey; // null = All Months, or 'yyyy-MM' (e.g. '2026-12')
-  DateTime? _selectedDate; // null = All Dates (shows all records immediately, or filter by date)
+  DateTime? _selectedDate; // null = controlled by _dateScopeMode
   DateTime _defaultEntryDate = DateTime.now();
+  int _renderLimit = 60;
+  int _totalMatchingSavedCount = 0;
   List<_InlineRowDraft> _drafts = [];
   String _lastSyncSignature = '';
+
+  static bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  bool _matchesDateScope(DateTime d, DateTime today, DateTime yesterday) {
+    switch (_dateScopeMode) {
+      case 'today':
+        return _isSameDay(d, today);
+      case 'recent_2days':
+        return _isSameDay(d, today) || _isSameDay(d, yesterday);
+      case 'date':
+        return _selectedDate == null || _isSameDay(d, _selectedDate!);
+      case 'month':
+        if (_selectedMonthKey == null) return true;
+        final parts = _selectedMonthKey!.split('-');
+        return parts.length == 2 &&
+            d.year == int.tryParse(parts[0]) &&
+            d.month == int.tryParse(parts[1]);
+      case 'all':
+      default:
+        return true;
+    }
+  }
 
   void _notifyScope() {
     widget.onScopeChanged?.call(_activeKhata, _selectedMonthKey, _selectedDate);
     widget.onFiltersChanged?.call(_machineFilter, _shiftFilter, _searchCtrl.text.trim());
+    widget.onDateScopeModeChanged?.call(_dateScopeMode);
   }
 
   @override
@@ -256,9 +289,12 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     if (trimmed.isEmpty) {
       setState(() {
         _selectedDate = null;
+        _dateScopeMode = 'recent_2days';
+        _renderLimit = 60;
         _filterDateCtrl.clear();
         _lastSyncSignature = '';
       });
+      _notifyScope();
       return;
     }
     final parsed = DateParseUtils.parseFlexibleDmy(trimmed);
@@ -267,13 +303,13 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       setState(() {
         _selectedDate = parsed;
         _selectedMonthKey = null;
+        _dateScopeMode = 'date';
+        _renderLimit = 60;
         _defaultEntryDate = parsed;
         _filterDateCtrl.text = fmt;
         _defaultEntryDateCtrl.text = fmt;
         _lastSyncSignature = '';
       });
-      _notifyScope();
-    } else if (trimmed.isEmpty) {
       _notifyScope();
     }
   }
@@ -304,20 +340,22 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     }
 
     final isAllKhatas = _activeKhata == 'All Khatas';
-    final dateKey = _selectedDate != null
-        ? DateFormat('yyyy-MM-dd').format(_selectedDate!)
-        : (_selectedMonthKey ?? 'ALL');
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final dateKey = '${_dateScopeMode}_${_selectedDate != null ? "${_selectedDate!.year}-${_selectedDate!.month}-${_selectedDate!.day}" : (_selectedMonthKey ?? "NONE")}';
     final matchingRecords = provider.allRecords.where((r) {
       final khataOk = isAllKhatas ||
           (_activeKhata.isNotEmpty &&
               r.accountName.trim().toLowerCase() == _activeKhata.trim().toLowerCase());
-      final dateOk = _selectedDate != null
-          ? DateFormat('yyyy-MM-dd').format(r.date) == DateFormat('yyyy-MM-dd').format(_selectedDate!)
-          : (_selectedMonthKey == null || DateFormat('yyyy-MM').format(r.date) == _selectedMonthKey);
-      return khataOk && dateOk;
+      return khataOk && _matchesDateScope(r.date, today, yesterday);
     }).toList();
+    _totalMatchingSavedCount = matchingRecords.length;
+    final boundedRecords = matchingRecords.length > _renderLimit
+        ? matchingRecords.sublist(0, _renderLimit)
+        : matchingRecords;
 
-    final sig = '${_activeKhata}_${dateKey}_${matchingRecords.length}_${matchingRecords.map((e) => '${e.id}:${e.finalAmount}:${e.operatorName}').join(',')}';
+    final sig = '${_activeKhata}_${dateKey}_${_renderLimit}_${matchingRecords.length}_${boundedRecords.map((e) => '${e.id}:${e.finalAmount}:${e.operatorName}').join(',')}';
     if (sig == _lastSyncSignature) return;
     _lastSyncSignature = sig;
 
@@ -334,7 +372,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     }
     _drafts = [
       ...preservedUnsaved,
-      ...matchingRecords.map(_InlineRowDraft.fromRecord),
+      ...boundedRecords.map(_InlineRowDraft.fromRecord),
     ];
 
     // Ensure every unique machine in a single active Khata has a quick blank row if none exists
@@ -1148,17 +1186,27 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         : <String>[];
 
     final availableMonths = provider.allRecords
-        .map((r) => DateFormat('yyyy-MM').format(r.date))
+        .map((r) => '${r.date.year.toString().padLeft(4, '0')}-${r.date.month.toString().padLeft(2, '0')}')
         .toSet()
         .toList()
       ..sort((a, b) => b.compareTo(a));
 
-    // Grand Summary calculations across all Khatas (filtered by selectedDate or selectedMonthKey if set)
-    final dateScopedRecords = _selectedDate != null
-        ? provider.allRecords.where((r) => DateFormat('yyyy-MM-dd').format(r.date) == DateFormat('yyyy-MM-dd').format(_selectedDate!)).toList()
-        : (_selectedMonthKey != null
-            ? provider.allRecords.where((r) => DateFormat('yyyy-MM').format(r.date) == _selectedMonthKey).toList()
-            : provider.allRecords);
+    // Grand Summary calculations across all Khatas for active date scope
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final dateScopedRecords = provider.allRecords
+        .where((r) => _matchesDateScope(r.date, today, yesterday))
+        .toList();
+    final scopeTitleSuffix = _dateScopeMode == 'today'
+        ? ' • Today (${DateFormat('dd-MM-yyyy').format(today)})'
+        : (_dateScopeMode == 'recent_2days'
+            ? ' • Today & Yesterday'
+            : (_selectedDate != null
+                ? ' • ${DateFormat('dd-MM-yyyy').format(_selectedDate!)}'
+                : (_selectedMonthKey != null
+                    ? ' • ${DateFormat('MMM yyyy').format(DateTime.parse('$_selectedMonthKey-01'))}'
+                    : ' • All Records')));
     final grandStitch = dateScopedRecords.fold<int>(0, (s, r) => s + r.totalStitch);
     final grandMeter = DecimalUtils.round4(dateScopedRecords.fold<double>(0.0, (s, r) => s + r.meter));
     final grandPieces = dateScopedRecords.fold<int>(0, (s, r) => s + r.pieces);
@@ -1205,7 +1253,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                   Icon(Icons.grid_on_rounded, color: accent, size: 17),
                   const SizedBox(width: 8),
                   Text(
-                    'Grand Summary (All Khatas${_selectedDate != null ? " • ${DateFormat('dd-MM-yyyy').format(_selectedDate!)}" : (_selectedMonthKey != null ? " • ${DateFormat('MMM yyyy').format(DateTime.parse('$_selectedMonthKey-01'))}" : " • All Records")})',
+                    'Grand Summary (All Khatas$scopeTitleSuffix)',
                     style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                   ),
                 ],
@@ -1350,6 +1398,37 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       },
                     );
                   }),
+                  for (final scopeOpt in const [
+                    ('recent_2days', 'Today + Yesterday'),
+                    ('today', 'Today'),
+                    ('all', 'All Dates'),
+                  ])
+                    ChoiceChip(
+                      label: Text(
+                        scopeOpt.$2,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: _dateScopeMode == scopeOpt.$1 ? FontWeight.w800 : FontWeight.w600,
+                          color: _dateScopeMode == scopeOpt.$1 ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                        ),
+                      ),
+                      selected: _dateScopeMode == scopeOpt.$1,
+                      backgroundColor: AppTheme.cardBg(context),
+                      selectedColor: highlight,
+                      checkmarkColor: AppTheme.contrastText(highlight),
+                      side: BorderSide(color: _dateScopeMode == scopeOpt.$1 ? highlight : AppTheme.border(context)),
+                      onSelected: (_) {
+                        setState(() {
+                          _dateScopeMode = scopeOpt.$1;
+                          _selectedDate = null;
+                          _selectedMonthKey = null;
+                          _renderLimit = 60;
+                          _filterDateCtrl.clear();
+                          _lastSyncSignature = '';
+                        });
+                        _notifyScope();
+                      },
+                    ),
                   // Month Filter (All Records vs Selected Month)
                   Container(
                     height: 36,
@@ -1357,17 +1436,17 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     decoration: BoxDecoration(
                       color: AppTheme.cardBg(context),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: _selectedMonthKey != null ? accent : AppTheme.border(context)),
+                      border: Border.all(color: _dateScopeMode == 'month' && _selectedMonthKey != null ? accent : AppTheme.border(context)),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String?>(
-                        value: availableMonths.contains(_selectedMonthKey) ? _selectedMonthKey : null,
+                        value: _dateScopeMode == 'month' && availableMonths.contains(_selectedMonthKey) ? _selectedMonthKey : null,
                         dropdownColor: AppTheme.cardBg(context),
                         style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
                         items: [
                           const DropdownMenuItem<String?>(
                             value: null,
-                            child: Text('All Months (All Records)'),
+                            child: Text('Select Month'),
                           ),
                           ...availableMonths.map((ym) {
                             final label = DateFormat('MMM yyyy').format(DateTime.parse('$ym-01'));
@@ -1381,6 +1460,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                           setState(() {
                             _selectedMonthKey = ym;
                             _selectedDate = null;
+                            _dateScopeMode = ym == null ? 'all' : 'month';
+                            _renderLimit = 60;
                             _filterDateCtrl.clear();
                             _lastSyncSignature = '';
                           });
@@ -1436,6 +1517,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     setState(() {
                                       _selectedDate = picked;
                                       _selectedMonthKey = null;
+                                      _dateScopeMode = 'date';
+                                      _renderLimit = 60;
                                       _defaultEntryDate = picked;
                                       _filterDateCtrl.text = fmt;
                                       _defaultEntryDateCtrl.text = fmt;
@@ -2467,6 +2550,28 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                           ),
                         );
                       }),
+                      if (_totalMatchingSavedCount > _renderLimit)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Showing $_renderLimit of $_totalMatchingSavedCount records (fast paged mode)',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
+                              ),
+                              const SizedBox(width: 12),
+                              OutlinedButton.icon(
+                                onPressed: () => setState(() {
+                                  _renderLimit += 60;
+                                  _lastSyncSignature = '';
+                                }),
+                                icon: const Icon(Icons.expand_more_rounded, size: 16),
+                                label: const Text('Load +60 More', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                              ),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),

@@ -544,30 +544,52 @@ class ProductionProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      _machines = await _db.getMachines();
-      _accounts = await _db.getAccounts();
-      _records = await _db.getRecords();
-      _materials = await _db.getMaterialItems();
-      _materialProducts = await _db.getMaterialProducts();
-      _suppliers = await _db.getSuppliers();
-      _supplierProducts = await _db.getSupplierProducts();
-      _employees = await _db.getEmployees();
-      _employeeUpads = await _db.getEmployeeUpads();
-      _whatsappLogs = await _db.getWhatsAppLogs();
-      _expenses = await _db.getExpenses();
-      _customers = await _db.getCustomers();
-      _customerBills = await _db.getCustomerBills();
-      _customerOrders = await _db.getCustomerOrders();
-      _bankAccounts = await _db.getBankAccounts();
-      _customerPayments = await _db.getCustomerPayments();
-      _deletedRecords = await _db.getDeletedRecords();
+      // Ensure DB schema & one-time migration completes once, then load all tables in parallel
+      await _db.database;
+      final results = await Future.wait<dynamic>([
+        _db.getMachines(),
+        _db.getAccounts(),
+        _db.getRecords(),
+        _db.getMaterialItems(),
+        _db.getMaterialProducts(),
+        _db.getSuppliers(),
+        _db.getSupplierProducts(),
+        _db.getEmployees(),
+        _db.getEmployeeUpads(),
+        _db.getWhatsAppLogs(),
+        _db.getExpenses(),
+        _db.getCustomers(),
+        _db.getCustomerBills(),
+        _db.getCustomerOrders(),
+        _db.getBankAccounts(),
+        _db.getCustomerPayments(),
+        _db.getDeletedRecords(),
+        _db.getSettings(),
+      ]);
+      _machines = results[0] as List<MachineModel>;
+      _accounts = results[1] as List<AccountModel>;
+      _records = results[2] as List<ProductionRecord>;
+      _materials = results[3] as List<MaterialItem>;
+      _materialProducts = results[4] as List<MaterialProduct>;
+      _suppliers = results[5] as List<Supplier>;
+      _supplierProducts = results[6] as List<SupplierProduct>;
+      _employees = results[7] as List<EmployeeModel>;
+      _employeeUpads = results[8] as List<EmployeeUpadModel>;
+      _whatsappLogs = results[9] as List<WhatsAppLogModel>;
+      _expenses = results[10] as List<ExpenseModel>;
+      _customers = results[11] as List<CustomerModel>;
+      _customerBills = results[12] as List<CustomerBillModel>;
+      _customerOrders = results[13] as List<CustomerOrderModel>;
+      _bankAccounts = results[14] as List<BankAccountModel>;
+      _customerPayments = results[15] as List<CustomerPaymentModel>;
+      _deletedRecords = results[16] as List<DeletedRecordItem>;
+      _settings = results[17] as SettingsModel;
       _archivedRecords = [];
       try {
         _activityLogs = await _db.getActivityLogs();
       } catch (_) {
         _activityLogs = [];
       }
-      _settings = await _db.getSettings();
       await AppLogoImage.applyNativeDesktopIcon(_settings.appLogoPath);
 
       // Auto-provision 8 Khata-wise machines per account if user has default 8 shared machines + 3+ Khatas
@@ -578,7 +600,10 @@ class ProductionProvider extends ChangeNotifier {
       _dashboardSelectedRecord = null;
       _entrySelectedRecord = null;
       _errorMessage = null;
-      _runAutoDailyBackup();
+      // Defer background daily backup so app launch & UI stay instant
+      Future.delayed(const Duration(seconds: 4), () {
+        _runAutoDailyBackup();
+      });
     } catch (e) {
       _errorMessage = 'Failed to load data: $e';
     } finally {

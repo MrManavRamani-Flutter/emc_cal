@@ -1015,6 +1015,16 @@ class DatabaseHelper {
         )
       ''');
     } catch (_) {}
+
+    // Performance indexes for 1,00,000+ records (fast Today/Yesterday, Khata, and Design lookups)
+    try {
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_prod_date_id ON production_records(date DESC, id DESC)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_prod_acc_date ON production_records(account_name, date DESC)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_prod_design ON production_records(design_no)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_mat_date ON material_items(date DESC)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_exp_date ON expenses(date DESC)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_upad_emp ON employee_upads(employee_id)');
+    } catch (_) {}
   }
 
   // --- Account Operations ---
@@ -1098,6 +1108,41 @@ class DatabaseHelper {
     final List<Map<String, dynamic>> maps = await db.query(
       'production_records',
       orderBy: 'date DESC, id DESC',
+    );
+    return maps.map((m) => ProductionRecord.fromMap(m)).toList();
+  }
+
+  /// Fast SQL-indexed date/khata/limit query for large datasets (1,00,000+ rows).
+  Future<List<ProductionRecord>> getRecordsFiltered({
+    DateTime? fromDate,
+    DateTime? toDate,
+    String? accountName,
+    int? limit,
+    int? offset,
+  }) async {
+    final db = await database;
+    await _ensureMigration(db);
+    final whereParts = <String>[];
+    final whereArgs = <dynamic>[];
+    if (fromDate != null) {
+      whereParts.add('date >= ?');
+      whereArgs.add('${fromDate.year.toString().padLeft(4, '0')}-${fromDate.month.toString().padLeft(2, '0')}-${fromDate.day.toString().padLeft(2, '0')}');
+    }
+    if (toDate != null) {
+      whereParts.add('date <= ?');
+      whereArgs.add('${toDate.year.toString().padLeft(4, '0')}-${toDate.month.toString().padLeft(2, '0')}-${toDate.day.toString().padLeft(2, '0')}T23:59:59');
+    }
+    if (accountName != null && accountName.trim().isNotEmpty && accountName != 'All Khatas' && accountName != 'All Accounts') {
+      whereParts.add('LOWER(TRIM(account_name)) = ?');
+      whereArgs.add(accountName.trim().toLowerCase());
+    }
+    final List<Map<String, dynamic>> maps = await db.query(
+      'production_records',
+      where: whereParts.isEmpty ? null : whereParts.join(' AND '),
+      whereArgs: whereArgs.isEmpty ? null : whereArgs,
+      orderBy: 'date DESC, id DESC',
+      limit: limit,
+      offset: offset,
     );
     return maps.map((m) => ProductionRecord.fromMap(m)).toList();
   }

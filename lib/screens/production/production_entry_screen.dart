@@ -25,6 +25,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   String _inlineKhata = '';
   String? _inlineMonthKey;
   DateTime? _inlineDate;
+  String _inlineDateScopeMode = 'recent_2days';
   String _inlineMachine = 'All Machines';
   String _inlineShift = 'All Shifts';
   String _inlineSearch = '';
@@ -42,26 +43,38 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     final activeKhata = _inlineKhata.isNotEmpty
         ? _inlineKhata
         : (provider.accounts.isNotEmpty ? provider.accounts.first.name : '');
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
     return provider.allRecords.where((r) {
       if (!allKhatas && activeKhata.isNotEmpty && activeKhata != 'All Khatas') {
         if (r.accountName.trim().toLowerCase() != activeKhata.trim().toLowerCase()) {
           return false;
         }
       }
-      if (_inlineDate != null) {
-        if (DateFormat('yyyy-MM-dd').format(r.date) != DateFormat('yyyy-MM-dd').format(_inlineDate!)) {
-          return false;
-        }
+      if (_inlineDateScopeMode == 'today') {
+        return r.date.year == today.year && r.date.month == today.month && r.date.day == today.day;
+      } else if (_inlineDateScopeMode == 'recent_2days') {
+        final isToday = r.date.year == today.year && r.date.month == today.month && r.date.day == today.day;
+        final isYest = r.date.year == yesterday.year && r.date.month == yesterday.month && r.date.day == yesterday.day;
+        return isToday || isYest;
+      } else if (_inlineDate != null) {
+        return r.date.year == _inlineDate!.year &&
+            r.date.month == _inlineDate!.month &&
+            r.date.day == _inlineDate!.day;
       } else if (_inlineMonthKey != null) {
-        if (DateFormat('yyyy-MM').format(r.date) != _inlineMonthKey) {
-          return false;
-        }
+        final parts = _inlineMonthKey!.split('-');
+        return parts.length == 2 &&
+            r.date.year == int.tryParse(parts[0]) &&
+            r.date.month == int.tryParse(parts[1]);
       }
       return true;
     }).toList();
   }
 
   String _inlinePeriodLabel() {
+    if (_inlineDateScopeMode == 'today') return 'Today';
+    if (_inlineDateScopeMode == 'recent_2days') return 'Today & Yesterday';
     if (_inlineDate != null) return DateFormat('dd-MM-yyyy').format(_inlineDate!);
     if (_inlineMonthKey != null) return DateFormat('MMM yyyy').format(DateTime.parse('$_inlineMonthKey-01'));
     return 'All Records';
@@ -472,6 +485,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                       _inlineShift = shift;
                       _inlineSearch = search;
                     });
+                  },
+                  onDateScopeModeChanged: (mode) {
+                    if (!mounted) return;
+                    setState(() => _inlineDateScopeMode = mode);
                   },
                 ),
 
