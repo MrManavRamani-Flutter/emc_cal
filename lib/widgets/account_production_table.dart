@@ -711,8 +711,8 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                       final r = slot.record;
                       final isNight = slot.shift.toLowerCase() == 'night';
                       final shiftTint = isNight
-                          ? Colors.indigo.withValues(alpha: isDark ? 0.09 : 0.04)
-                          : Colors.amber.withValues(alpha: isDark ? 0.05 : 0.04);
+                          ? (isDark ? Colors.white.withValues(alpha: 0.018) : Colors.black.withValues(alpha: 0.015))
+                          : Colors.transparent;
 
                       if (r == null) {
                         final emptyTextStyle = TextStyle(fontSize: 12, color: textMuted.withValues(alpha: 0.7));

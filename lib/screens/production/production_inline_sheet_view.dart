@@ -1191,13 +1191,25 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         .toList()
       ..sort((a, b) => b.compareTo(a));
 
-    // Grand Summary calculations across all Khatas for active date scope
+    // Grand Summary calculations across all Khatas for active filters (Date + Machine + Shift + Search)
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
-    final dateScopedRecords = provider.allRecords
-        .where((r) => _matchesDateScope(r.date, today, yesterday))
-        .toList();
+    final q = _searchCtrl.text.trim().toLowerCase();
+    final filteredSummaryRecords = provider.allRecords.where((r) {
+      if (!_matchesDateScope(r.date, today, yesterday)) return false;
+      if (_machineFilter != 'All Machines' && r.machineNo != _machineFilter) return false;
+      if (_shiftFilter != 'All Shifts' && r.shift != _shiftFilter) return false;
+      if (q.isNotEmpty) {
+        final match = r.machineNo.toLowerCase().contains(q) ||
+            r.operatorName.toLowerCase().contains(q) ||
+            r.designNo.toLowerCase().contains(q) ||
+            r.itemType.toLowerCase().contains(q) ||
+            r.notes.toLowerCase().contains(q);
+        if (!match) return false;
+      }
+      return true;
+    }).toList();
     final scopeTitleSuffix = _dateScopeMode == 'today'
         ? ' • Today (${DateFormat('dd-MM-yyyy').format(today)})'
         : (_dateScopeMode == 'recent_2days'
@@ -1207,12 +1219,12 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                 : (_selectedMonthKey != null
                     ? ' • ${DateFormat('MMM yyyy').format(DateTime.parse('$_selectedMonthKey-01'))}'
                     : ' • All Records')));
-    final grandStitch = dateScopedRecords.fold<int>(0, (s, r) => s + r.totalStitch);
-    final grandMeter = DecimalUtils.round4(dateScopedRecords.fold<double>(0.0, (s, r) => s + r.meter));
-    final grandPieces = dateScopedRecords.fold<int>(0, (s, r) => s + r.pieces);
-    final grandAmt = DecimalUtils.round4(dateScopedRecords.fold<double>(0.0, (s, r) => s + r.finalAmount));
+    final grandStitch = filteredSummaryRecords.fold<int>(0, (s, r) => s + r.totalStitch);
+    final grandMeter = DecimalUtils.round4(filteredSummaryRecords.fold<double>(0.0, (s, r) => s + r.meter));
+    final grandPieces = filteredSummaryRecords.fold<int>(0, (s, r) => s + r.pieces);
+    final grandAmt = DecimalUtils.round4(filteredSummaryRecords.fold<double>(0.0, (s, r) => s + r.finalAmount));
     // Average stitch rate computed strictly on Stitch-based records (never mixed with Meter/Pieces rates)
-    final stitchRates = dateScopedRecords
+    final stitchRates = filteredSummaryRecords
         .where((r) => !r.isCustomCalcMethod && r.rate > 0)
         .map((r) => r.rate)
         .toList();
@@ -1220,7 +1232,29 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         ? DecimalUtils.round4(stitchRates.reduce((a, b) => a + b) / stitchRates.length)
         : 0.0;
 
-    final q = _searchCtrl.text.trim().toLowerCase();
+    // All-Over Production totals (all records across all dates & khatas)
+    int allOverStitch = 0;
+    double allOverMeter = 0.0;
+    int allOverPieces = 0;
+    double allOverAmt = 0.0;
+    double allOverStitchRateSum = 0.0;
+    int allOverStitchRateCount = 0;
+    for (final r in provider.allRecords) {
+      allOverStitch += r.totalStitch;
+      allOverMeter += r.meter;
+      allOverPieces += r.pieces;
+      allOverAmt += r.finalAmount;
+      if (!r.isCustomCalcMethod && r.rate > 0) {
+        allOverStitchRateSum += r.rate;
+        allOverStitchRateCount++;
+      }
+    }
+    allOverMeter = DecimalUtils.round4(allOverMeter);
+    allOverAmt = DecimalUtils.round4(allOverAmt);
+    final allOverAvgStitchRate = allOverStitchRateCount > 0
+        ? DecimalUtils.round4(allOverStitchRateSum / allOverStitchRateCount)
+        : 0.0;
+
     final visibleDrafts = _drafts.where((d) {
       if (_machineFilter != 'All Machines' && d.machineNo != _machineFilter) return false;
       if (_shiftFilter != 'All Shifts' && d.shift != _shiftFilter) return false;
@@ -1286,7 +1320,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     ],
                   ),
                   ...khatas.map((k) {
-                    final kRecs = dateScopedRecords.where((r) => r.accountName.trim().toLowerCase() == k.trim().toLowerCase()).toList();
+                    final kRecs = filteredSummaryRecords.where((r) => r.accountName.trim().toLowerCase() == k.trim().toLowerCase()).toList();
                     final kStitch = kRecs.fold<int>(0, (s, r) => s + r.totalStitch);
                     final kMeter = DecimalUtils.round4(kRecs.fold<double>(0.0, (s, r) => s + r.meter));
                     final kPieces = kRecs.fold<int>(0, (s, r) => s + r.pieces);
@@ -1313,16 +1347,30 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                   }),
                   TableRow(
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isDark ? 0.28 : 0.16),
+                      color: accent.withValues(alpha: isDark ? 0.24 : 0.14),
                     ),
                     children: [
-                      _sumCell(context, 'TOTAL', bold: true, align: TextAlign.left),
+                      _sumCell(context, 'FILTERED TOTAL', bold: true, align: TextAlign.left),
                       _sumCell(context, NumberFormat('#,##,##0').format(grandStitch), bold: true),
                       _sumCell(context, grandMeter > 0 ? '${DecimalUtils.format(grandMeter)} m' : '-', bold: true),
                       _sumCell(context, grandPieces > 0 ? '${NumberFormat('#,##,##0').format(grandPieces)} p' : '-', bold: true),
                       _sumCell(context, grandAvgStitchRate > 0 ? '₹${DecimalUtils.format(grandAvgStitchRate, minDecimals: 2)}' : '-', bold: true),
                       _sumCell(context, '₹${DecimalUtils.formatAmount(grandAmt)}', bold: true),
                       _sumCell(context, grandAmt > 0 ? '100.00%' : '0.00%', bold: true),
+                    ],
+                  ),
+                  TableRow(
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF1F5F9),
+                    ),
+                    children: [
+                      _sumCell(context, 'ALL-OVER (${provider.allRecords.length})', bold: true, align: TextAlign.left),
+                      _sumCell(context, NumberFormat('#,##,##0').format(allOverStitch), bold: true),
+                      _sumCell(context, allOverMeter > 0 ? '${DecimalUtils.format(allOverMeter)} m' : '-', bold: true),
+                      _sumCell(context, allOverPieces > 0 ? '${NumberFormat('#,##,##0').format(allOverPieces)} p' : '-', bold: true),
+                      _sumCell(context, allOverAvgStitchRate > 0 ? '₹${DecimalUtils.format(allOverAvgStitchRate, minDecimals: 2)}' : '-', bold: true),
+                      _sumCell(context, '₹${DecimalUtils.formatAmount(allOverAmt)}', bold: true),
+                      _sumCell(context, '100%', bold: true),
                     ],
                   ),
                 ],
