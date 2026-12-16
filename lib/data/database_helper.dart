@@ -3850,14 +3850,27 @@ class DatabaseHelper {
     });
   }
 
-  // --- Activity & Audit Log Operations ---
+  // --- Activity & Audit Log Operations (Keep Last 2 Days) ---
+  Future<int> pruneOldActivityLogs({int keepDays = 2}) async {
+    final db = await database;
+    final cutoff = DateTime.now().subtract(Duration(days: keepDays)).toIso8601String();
+    return await db.delete(
+      'activity_logs',
+      where: 'timestamp < ?',
+      whereArgs: [cutoff],
+    );
+  }
+
   Future<int> insertActivityLog(ActivityLogModel log) async {
     final db = await database;
-    return await db.insert('activity_logs', log.toMap());
+    final id = await db.insert('activity_logs', log.toMap());
+    await pruneOldActivityLogs(keepDays: 2);
+    return id;
   }
 
   Future<List<ActivityLogModel>> getActivityLogs({int limit = 500}) async {
     final db = await database;
+    await pruneOldActivityLogs(keepDays: 2);
     final maps = await db.query(
       'activity_logs',
       orderBy: 'id DESC',

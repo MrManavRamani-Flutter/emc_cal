@@ -1272,58 +1272,95 @@ class _SettingsScreenState extends State<SettingsScreen> {
     Color accent,
     bool isDark,
   ) {
+    final double uiScale = _fontScale.clamp(0.85, 1.30);
+    final double sectionGap = (16 * uiScale).roundToDouble();
+    final double cardPad = (12 * uiScale).roundToDouble();
+
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Theme & Visual Appearance',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Customize mode (Light/Dark) and personalize your accent colors across the app',
-            style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
-          ),
-          const SizedBox(height: 22),
-
-          // 1. Light vs Dark Mode Cards
-          Text(
-            'Theme Mode',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
-          ),
-          const SizedBox(height: 10),
           Row(
             children: [
-              // Light Mode Card
               Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Theme & Visual Appearance',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Customize Light/Dark mode, accent color, and UI font scale.',
+                      style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceSubtle(context),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppTheme.border(context)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.public_rounded, size: 14, color: accent),
+                    const SizedBox(width: 6),
+                    Text(
+                      'English',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: sectionGap),
+
+          // 1. Compact Light vs Dark Mode Cards
+          Text(
+            'Theme Mode',
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 230, maxWidth: 320),
                 child: _themeModeCard(
                   context: context,
                   title: 'Light Mode',
-                  subtitle: 'Clean, high-clarity day interface',
+                  subtitle: 'High-clarity day interface',
                   icon: Icons.light_mode_rounded,
                   iconColor: Colors.amber.shade700,
                   isSelected: !_isDarkMode,
                   cardBg: const Color(0xFFF8FAFC),
                   accent: accent,
+                  pad: cardPad,
                   onTap: () {
                     setState(() => _isDarkMode = false);
                     provider.toggleDarkMode(false);
                   },
                 ),
               ),
-              const SizedBox(width: 16),
-              // Dark Mode Card
-              Expanded(
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 230, maxWidth: 320),
                 child: _themeModeCard(
                   context: context,
                   title: 'Dark Mode',
-                  subtitle: 'Sleek, eye-friendly night interface',
+                  subtitle: 'Sleek night interface',
                   icon: Icons.dark_mode_rounded,
                   iconColor: const Color(0xFF818CF8),
                   isSelected: _isDarkMode,
                   cardBg: const Color(0xFF0F172A),
                   accent: accent,
+                  pad: cardPad,
                   onTap: () {
                     setState(() => _isDarkMode = true);
                     provider.toggleDarkMode(true);
@@ -1332,149 +1369,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 24),
-
-          // 2. Language Selection (5 Options)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                AppStrings.t(_appLanguage, en: 'Application Language', gu: 'એપ્લિકેશન ભાષા', hi: 'एप्लिकेशन भाषा'),
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
-              ),
-              Text(
-                'Clean, border-safe layout',
-                style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              _buildLangCard(
-                code: 'en',
-                title: 'English',
-                subtitle: 'English (Default)',
-                icon: Icons.public_rounded,
-                isSelected: true,
-                onTap: () {
-                  setState(() => _appLanguage = 'en');
-                  provider.setAppLanguage('en');
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 28),
-
-          // 3. Font Size Scaling (85% to 130%)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                AppStrings.t(_appLanguage, en: 'Font Size & Zoom', gu: 'અક્ષરોનું માપ અને ઝૂમ', hi: 'फ़ॉन्ट साइज़ और ज़ूम'),
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  '${(_fontScale * 100).toStringAsFixed(0)}% Scale',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppTheme.cardBg(context),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.border(context)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(Icons.format_size_rounded, size: 20, color: Color(0xFF64748B)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Slider(
-                        value: _fontScale,
-                        min: 0.85,
-                        max: 1.30,
-                        divisions: 9,
-                        activeColor: accent,
-                        inactiveColor: AppTheme.border(context),
-                        label: '${(_fontScale * 100).toStringAsFixed(0)}%',
-                        onChanged: (val) {
-                          setState(() => _fontScale = val);
-                          provider.setFontScale(val);
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'A',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.textPrimary(context),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _fontPresetChip('Compact (90%)', 0.90, provider),
-                    _fontPresetChip('Default (100%)', 1.00, provider),
-                    _fontPresetChip('Large (115%)', 1.15, provider),
-                    _fontPresetChip('Extra Large (125%)', 1.25, provider),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Divider(height: 1, color: AppTheme.border(context)),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Icon(Icons.remove_red_eye_outlined, size: 16, color: AppTheme.textSecondary(context)),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Live Font Preview:',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.textSecondary(context)),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        AppStrings.t(_appLanguage,
-                          en: 'OM MAVTAR GROUP — Stitches 1,50,000 × ₹1.25 = ₹1,875',
-                          gu: 'OM MAVTAR GROUP — ટાંકા ૧,૫૦,૦૦૦ × ₹૧.૨૫ = ₹૧,૮૭૫',
-                          hi: 'OM MAVTAR GROUP — टांके 1,50,000 × ₹1.25 = ₹1,875',
-                        ),
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: AppTheme.textPrimary(context),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 28),
+          SizedBox(height: sectionGap),
 
           // 2. Preset Accent Colors
           Row(
@@ -1764,6 +1659,113 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
+          SizedBox(height: sectionGap),
+
+          // 6. Font Size & Zoom (Placed Last — Proportional & Overlap-Free)
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            runSpacing: 6,
+            children: [
+              Text(
+                'Font Size & UI Scale',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  '${(_fontScale * 100).toStringAsFixed(0)}% Scale',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: accent),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: EdgeInsets.all(cardPad),
+            decoration: BoxDecoration(
+              color: AppTheme.cardBg(context),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppTheme.border(context)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.format_size_rounded, size: 18, color: Color(0xFF64748B)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Slider(
+                        value: _fontScale,
+                        min: 0.85,
+                        max: 1.30,
+                        divisions: 9,
+                        activeColor: accent,
+                        inactiveColor: AppTheme.border(context),
+                        label: '${(_fontScale * 100).toStringAsFixed(0)}%',
+                        onChanged: (val) {
+                          setState(() => _fontScale = val);
+                          provider.setFontScale(val);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'A',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.textPrimary(context),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _fontPresetChip('Compact (90%)', 0.90, provider),
+                    _fontPresetChip('Default (100%)', 1.00, provider),
+                    _fontPresetChip('Large (115%)', 1.15, provider),
+                    _fontPresetChip('Extra Large (125%)', 1.25, provider),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Divider(height: 1, color: AppTheme.border(context)),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Icon(Icons.remove_red_eye_outlined, size: 15, color: AppTheme.textSecondary(context)),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Preview:',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.textSecondary(context)),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'OM MAVTAR GROUP — Stitches 1,50,000 × ₹1.25 = ₹1,875',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textPrimary(context),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -1812,25 +1814,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required Color cardBg,
     required Color accent,
     required VoidCallback onTap,
+    double pad = 12,
   }) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(10),
       child: Container(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.symmetric(horizontal: pad, vertical: pad * 0.85),
         decoration: BoxDecoration(
           color: cardBg,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(
             color: isSelected ? accent : AppTheme.border(context),
-            width: isSelected ? 2.5 : 1,
+            width: isSelected ? 2.2 : 1,
           ),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: accent.withValues(alpha: 0.2),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
+                    color: accent.withValues(alpha: 0.18),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   )
                 ]
               : null,
@@ -1838,30 +1841,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: iconColor.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(icon, color: iconColor, size: 26),
+              child: Icon(icon, color: iconColor, size: 20),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Row(
                     children: [
-                      Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: title.contains('Dark') ? Colors.white : AppTheme.darkNavy,
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: title.contains('Dark') ? Colors.white : AppTheme.darkNavy,
+                          ),
                         ),
                       ),
                       if (isSelected) ...[
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
@@ -1876,91 +1884,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ],
                     ],
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 2),
                   Text(
                     subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 10.5,
                       color: title.contains('Dark') ? const Color(0xFF94A3B8) : AppTheme.slateLight,
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLangCard({
-    required String code,
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    final isDark = AppTheme.isDark(context);
-    final highlight = AppTheme.boldHighlight(context, Theme.of(context).primaryColor);
-    final border = AppTheme.border(context);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        width: 195,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? (isDark ? highlight.withValues(alpha: 0.28) : highlight.withValues(alpha: 0.12))
-              : AppTheme.cardBg(context),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: isSelected ? highlight : border,
-            width: isSelected ? 2.0 : 1.0,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 20,
-              color: isSelected ? (isDark ? Colors.white : highlight) : AppTheme.textMuted(context),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                      color: isSelected ? (isDark ? Colors.white : highlight) : AppTheme.textPrimary(context),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: isSelected
-                          ? (isDark ? Colors.white.withValues(alpha: 0.85) : AppTheme.textSecondary(context))
-                          : AppTheme.textMuted(context),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            if (isSelected)
-              Icon(Icons.check_circle_rounded, size: 16, color: isDark ? Colors.white : highlight),
           ],
         ),
       ),

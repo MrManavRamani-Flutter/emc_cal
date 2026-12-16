@@ -1468,6 +1468,8 @@ class ProductionProvider extends ChangeNotifier {
         title: entry.title,
         details: entry.details,
       ));
+      final cutoff = DateTime.now().subtract(const Duration(days: 2));
+      _activityLogs.removeWhere((a) => a.timestamp.isBefore(cutoff));
       if (_activityLogs.length > 500) {
         _activityLogs = _activityLogs.sublist(0, 500);
       }

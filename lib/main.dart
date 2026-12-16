@@ -36,11 +36,16 @@ class EmbroideryCalculatorApp extends StatelessWidget {
           final isDark = provider.settings.isDarkMode;
           final accent = AppTheme.parseColor(provider.settings.themeColorHex);
 
+            final fontScale = provider.settings.fontScale;
+            final density = fontScale <= 0.92
+                ? VisualDensity.compact
+                : (fontScale >= 1.15 ? VisualDensity.comfortable : VisualDensity.standard);
+
             return MaterialApp(
               title: 'All Over Task',
               debugShowCheckedModeBanner: false,
-              theme: AppTheme.getTheme(isDark: false, accentColor: accent),
-              darkTheme: AppTheme.getTheme(isDark: true, accentColor: accent),
+              theme: AppTheme.getTheme(isDark: false, accentColor: accent).copyWith(visualDensity: density),
+              darkTheme: AppTheme.getTheme(isDark: true, accentColor: accent).copyWith(visualDensity: density),
               themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
               builder: (context, child) {
                 return MediaQuery(
