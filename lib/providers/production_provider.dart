@@ -10,7 +10,6 @@ import '../core/utils/backup_retention_helper.dart';
 import '../data/database_helper.dart';
 import '../models/activity_log_model.dart';
 import '../models/models.dart';
-import '../widgets/app_logo_image.dart';
 export '../models/trend_summary.dart';
 export '../models/account_summary.dart';
 export '../models/machine_summary.dart';
@@ -638,7 +637,6 @@ class ProductionProvider extends ChangeNotifier {
       } catch (_) {
         _activityLogs = [];
       }
-      await AppLogoImage.applyNativeDesktopIcon(_settings.appLogoPath);
 
       // Auto-provision 8 Khata-wise machines per account if user has default 8 shared machines + 3+ Khatas
       if (_accounts.length >= 3 && _machines.length == 8 && _machines.every((m) => m.accountName.trim().isEmpty)) {
@@ -1829,12 +1827,8 @@ class ProductionProvider extends ChangeNotifier {
 
   // Settings
   Future<void> saveSettings(SettingsModel newSettings) async {
-    final logoChanged = _settings.appLogoPath != newSettings.appLogoPath;
     _settings = newSettings;
     await _db.saveSettings(newSettings);
-    if (logoChanged) {
-      await AppLogoImage.applyNativeDesktopIcon(newSettings.appLogoPath);
-    }
     notifyListeners();
     await logActivity(
       action: 'SETTINGS',

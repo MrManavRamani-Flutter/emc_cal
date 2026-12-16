@@ -1,9 +1,5 @@
-import 'dart:io';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
@@ -14,7 +10,6 @@ import '../../core/whatsapp_service.dart';
 import '../employees/whatsapp_history_dialog.dart';
 import '../../models/settings_model.dart';
 import '../../providers/production_provider.dart';
-import '../../widgets/app_logo_image.dart';
 import '../../widgets/app_snack_bar.dart';
 import '../backup_restore/backup_restore_screen.dart';
 import '../recycle_bin/recycle_bin_screen.dart';
@@ -36,7 +31,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late bool _isDarkMode;
   late String _themeColorHex;
   final TextEditingController _hexColorCtrl = TextEditingController();
-  List<String> _savedCustomLogos = [];
 
   // WhatsApp Notification Settings
   late TextEditingController _senderPhoneCtrl;
@@ -96,7 +90,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!['₹', 'Rs.', 'INR'].contains(_currencySymbol)) {
       _currencySymbol = '₹';
     }
-    _loadSavedCustomLogos();
   }
 
   @override
@@ -1273,205 +1266,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
   // --- Appearance Tab ---
-  Future<void> _loadSavedCustomLogos() async {
-    try {
-      final supportDir = await getApplicationSupportDirectory();
-      final brandingDir = Directory(p.join(supportDir.path, 'branding'));
-      if (!await brandingDir.exists()) return;
-      final files = brandingDir
-          .listSync()
-          .whereType<File>()
-          .where((f) {
-            final ext = p.extension(f.path).toLowerCase();
-            return ['.png', '.jpg', '.jpeg', '.webp'].contains(ext);
-          })
-          .map((f) => f.path)
-          .toList()
-        ..sort((a, b) => b.compareTo(a));
-      if (mounted) {
-        setState(() => _savedCustomLogos = files);
-      }
-    } catch (_) {}
-  }
-
-  Future<void> _selectLogoPath(ProductionProvider provider, String logoPath) async {
-    await provider.saveSettings(provider.settings.copyWith(appLogoPath: logoPath));
-    if (mounted) {
-      AppSnackBar.showSuccess(
-        context,
-        message: 'App logo switched across the entire application!',
-      );
-    }
-  }
-
-  Future<void> _pickCustomLogo(ProductionProvider provider) async {
-    try {
-      final picked = await FilePicker.pickFile(
-        type: FileType.image,
-      );
-      if (picked == null) return;
-      final pickedPath = picked.path;
-      if (pickedPath == null || pickedPath.isEmpty) return;
-
-      final sourceFile = File(pickedPath);
-      if (!await sourceFile.exists()) return;
-
-      final supportDir = await getApplicationSupportDirectory();
-      final brandingDir = Directory(p.join(supportDir.path, 'branding'));
-      if (!await brandingDir.exists()) {
-        await brandingDir.create(recursive: true);
-      }
-
-      final ext = p.extension(pickedPath).isNotEmpty ? p.extension(pickedPath) : '.png';
-      final destPath = p.join(
-        brandingDir.path,
-        'app_logo_${DateTime.now().millisecondsSinceEpoch}$ext',
-      );
-      await sourceFile.copy(destPath);
-      await _loadSavedCustomLogos();
-
-      await provider.saveSettings(provider.settings.copyWith(appLogoPath: destPath));
-      if (mounted) {
-        AppSnackBar.showSuccess(
-          context,
-          message: 'New custom logo saved & activated!',
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        AppSnackBar.showError(context, message: 'Failed to add logo: $e');
-      }
-    }
-  }
-
-  Future<void> _deleteCustomLogo(ProductionProvider provider, String path) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Remove Saved Logo?'),
-        content: const Text('Are you sure you want to delete this saved logo from your Logo Vault?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove'),
-          ),
-        ],
-      ),
-    );
-    if (confirm != true) return;
-
-    try {
-      final f = File(path);
-      if (await f.exists()) await f.delete();
-      if (provider.settings.appLogoPath == path) {
-        await provider.saveSettings(provider.settings.copyWith(appLogoPath: ''));
-      }
-      await _loadSavedCustomLogos();
-      if (mounted) {
-        AppSnackBar.showSuccess(context, message: 'Saved logo removed.');
-      }
-    } catch (e) {
-      if (mounted) {
-        AppSnackBar.showError(context, message: 'Failed to remove logo: $e');
-      }
-    }
-  }
-
-  Widget _logoChoiceTile({
-    required BuildContext context,
-    required ProductionProvider provider,
-    required String logoPath,
-    required String label,
-    required Color highlight,
-    required bool isDark,
-    bool canDelete = false,
-  }) {
-    final activePath = provider.settings.appLogoPath;
-    final isSelected = activePath == logoPath ||
-        (logoPath.isEmpty && (activePath.isEmpty || activePath == 'asset:${AppLogoImage.defaultAssetPath}'));
-    return InkWell(
-      onTap: () => _selectLogoPath(provider, logoPath),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        width: 118,
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? highlight.withValues(alpha: isDark ? 0.24 : 0.12)
-              : (isDark ? Colors.white.withValues(alpha: 0.03) : Colors.white),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? highlight : AppTheme.border(context),
-            width: isSelected ? 2.2 : 1,
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: AppLogoImage(
-                    logoPath: logoPath,
-                    width: 68,
-                    height: 68,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                if (isSelected)
-                  Positioned(
-                    right: 2,
-                    top: 2,
-                    child: Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        color: highlight,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(Icons.check_rounded, size: 13, color: AppTheme.contrastText(highlight)),
-                    ),
-                  ),
-                if (canDelete)
-                  Positioned(
-                    left: 2,
-                    top: 2,
-                    child: InkWell(
-                      onTap: () => _deleteCustomLogo(provider, logoPath),
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: const BoxDecoration(
-                          color: Colors.red,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.close_rounded, size: 12, color: Colors.white),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                color: isSelected
-                    ? (isDark ? Colors.white : AppTheme.darkNavy)
-                    : AppTheme.textMuted(context),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildAppearanceTab(
     BuildContext context,
     ProductionProvider provider,
@@ -1490,111 +1284,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Text(
             'Customize mode (Light/Dark) and personalize your accent colors across the app',
             style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
-          ),
-          const SizedBox(height: 22),
-
-          // 0. App Logo & Brand Icon Vault (Multi-Logo Switcher)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF8FAFC),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppTheme.border(context)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.amber.shade300, width: 1.5),
-                        color: AppTheme.cardBg(context),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12.5),
-                        child: AppLogoImage(
-                          logoPath: provider.settings.appLogoPath,
-                          width: 64,
-                          height: 64,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'App Logo & Brand Icon Vault',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.textPrimary(context),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Store multiple logos and switch anytime with 1 click. Applies to sidebar header & splash screen.',
-                            style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    ElevatedButton.icon(
-                      onPressed: () => _pickCustomLogo(provider),
-                      icon: const Icon(Icons.add_photo_alternate_outlined, size: 16),
-                      label: const Text('Add Custom Logo'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.boldHighlight(context, accent),
-                        foregroundColor: AppTheme.contrastText(AppTheme.boldHighlight(context, accent)),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    _logoChoiceTile(
-                      context: context,
-                      provider: provider,
-                      logoPath: '',
-                      label: 'Classic OM (Default)',
-                      highlight: AppTheme.boldHighlight(context, accent),
-                      isDark: isDark,
-                    ),
-                    _logoChoiceTile(
-                      context: context,
-                      provider: provider,
-                      logoPath: AppLogoImage.whiteMavtarKey,
-                      label: 'MAVTAR (White)',
-                      highlight: AppTheme.boldHighlight(context, accent),
-                      isDark: isDark,
-                    ),
-                    ..._savedCustomLogos.asMap().entries.map((entry) {
-                      return _logoChoiceTile(
-                        context: context,
-                        provider: provider,
-                        logoPath: entry.value,
-                        label: 'Custom #${entry.key + 1}',
-                        highlight: AppTheme.boldHighlight(context, accent),
-                        isDark: isDark,
-                        canDelete: true,
-                      );
-                    }),
-                  ],
-                ),
-              ],
-            ),
           ),
           const SizedBox(height: 22),
 
