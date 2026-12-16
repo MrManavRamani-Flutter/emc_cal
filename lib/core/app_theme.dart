@@ -229,220 +229,87 @@ class AppTheme {
     return base;
   }
 
-  // Dynamic ThemeData Generator
+  // Dynamic ThemeData Generator (Single Parameterized Source of Truth for Dark & Light)
   static ThemeData getTheme({required bool isDark, Color? accentColor}) {
     final accent = accentColor ?? primaryBlue;
+    final hsl = HSLColor.fromColor(accent);
+    final vividAccent = (hsl.saturation < 0.32 || hsl.lightness < 0.22 || hsl.lightness > 0.78)
+        ? (isDark ? const Color(0xFF3B82F6) : const Color(0xFF2563EB))
+        : accent;
 
-    if (isDark) {
-      return ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.dark,
-        fontFamily: 'Segoe UI',
-        primaryColor: accent,
-        scaffoldBackgroundColor: darkScaffoldBg,
-        colorScheme: ColorScheme.dark(
-          primary: accent,
-          surface: darkCardBg,
-          surfaceTint: Colors.transparent,
-          outline: darkBorder,
-        ),
-        textTheme: const TextTheme(
-          displayLarge: TextStyle(color: darkTextPrimary, fontSize: 17, fontWeight: FontWeight.bold),
-          titleLarge: TextStyle(color: darkTextPrimary, fontSize: 15, fontWeight: FontWeight.bold),
-          titleMedium: TextStyle(color: darkTextPrimary, fontSize: 13, fontWeight: FontWeight.w600),
-          titleSmall: TextStyle(color: darkTextPrimary, fontSize: 11.5, fontWeight: FontWeight.w600),
-          bodyLarge: TextStyle(color: darkTextPrimary, fontSize: 12, fontWeight: FontWeight.w500),
-          bodyMedium: TextStyle(color: darkTextSecondary, fontSize: 11.5),
-          bodySmall: TextStyle(color: darkTextMuted, fontSize: 10.5),
-          labelLarge: TextStyle(color: darkTextPrimary, fontSize: 12, fontWeight: FontWeight.w600),
-          labelMedium: TextStyle(color: darkTextSecondary, fontSize: 11, fontWeight: FontWeight.w500),
-        ),
-        listTileTheme: const ListTileThemeData(
-          dense: true,
-          visualDensity: VisualDensity.compact,
-        ),
-        dialogTheme: DialogThemeData(
-          backgroundColor: darkCardBg,
-          surfaceTintColor: Colors.transparent,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          titleTextStyle: const TextStyle(color: darkTextPrimary, fontSize: 15.5, fontWeight: FontWeight.bold),
-          contentTextStyle: const TextStyle(color: darkTextSecondary, fontSize: 12.5),
-        ),
-        datePickerTheme: DatePickerThemeData(
-          backgroundColor: darkCardBg,
-          surfaceTintColor: Colors.transparent,
-          headerBackgroundColor: accent,
-          headerForegroundColor: Colors.white,
-          headerHeadlineStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 22, color: Colors.white),
-          headerHelpStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.white70),
-          dayStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
-          dayForegroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.selected)) return Colors.white;
-            if (states.contains(WidgetState.disabled)) return darkTextMuted;
-            return darkTextPrimary;
-          }),
-          dayBackgroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.selected)) return accent;
-            return null;
-          }),
-          todayForegroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.selected)) return Colors.white;
-            return accent;
-          }),
-          todayBackgroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.selected)) return accent;
-            return null;
-          }),
-          todayBorder: BorderSide(color: accent, width: 1.5),
-          yearForegroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.selected)) return Colors.white;
-            return darkTextPrimary;
-          }),
-          yearBackgroundColor: WidgetStateProperty.resolveWith((states) {
-            if (states.contains(WidgetState.selected)) return accent;
-            return null;
-          }),
-          cancelButtonStyle: TextButton.styleFrom(foregroundColor: darkTextSecondary),
-          confirmButtonStyle: TextButton.styleFrom(
-            foregroundColor: accent,
-            textStyle: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-        ),
-        timePickerTheme: TimePickerThemeData(
-          backgroundColor: darkCardBg,
-          hourMinuteColor: darkSurfaceSubtle,
-          hourMinuteTextColor: darkTextPrimary,
-          dayPeriodColor: darkSurfaceSubtle,
-          dayPeriodTextColor: darkTextSecondary,
-          dialHandColor: accent,
-          dialBackgroundColor: darkSurfaceSubtle,
-          dialTextColor: darkTextPrimary,
-          entryModeIconColor: accent,
-          cancelButtonStyle: TextButton.styleFrom(foregroundColor: darkTextSecondary),
-          confirmButtonStyle: TextButton.styleFrom(
-            foregroundColor: accent,
-            textStyle: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-        ),
-        cardTheme: CardThemeData(
-          color: darkCardBg,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: darkBorder, width: 1),
-          ),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: darkSurfaceSubtle,
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-          labelStyle: const TextStyle(color: darkTextSecondary, fontSize: 11.5),
-          hintStyle: const TextStyle(
-            color: Color(0xFF64748B),
-            fontSize: 11.5,
-            fontWeight: FontWeight.normal,
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(7),
-            borderSide: const BorderSide(color: darkBorder),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(7),
-            borderSide: const BorderSide(color: darkBorder),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(7),
-            borderSide: BorderSide(color: accent, width: 1.8),
-          ),
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: accent,
-            foregroundColor: contrastText(accent),
-            elevation: 0,
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(7),
-            ),
-            textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-          ),
-        ),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
-            textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-          ),
-        ),
-        snackBarTheme: SnackBarThemeData(
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          backgroundColor: const Color(0xFF1E293B),
-          contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
-          elevation: 8,
-        ),
-        chipTheme: ChipThemeData(
-          backgroundColor: darkSurfaceSubtle,
-          selectedColor: HSLColor.fromColor(accent).saturation < 0.32 ||
-                  HSLColor.fromColor(accent).lightness < 0.22 ||
-                  HSLColor.fromColor(accent).lightness > 0.78
-              ? const Color(0xFF3B82F6)
-              : accent,
-          secondarySelectedColor: HSLColor.fromColor(accent).saturation < 0.32 ||
-                  HSLColor.fromColor(accent).lightness < 0.22 ||
-                  HSLColor.fromColor(accent).lightness > 0.78
-              ? const Color(0xFF3B82F6)
-              : accent,
-          checkmarkColor: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          labelPadding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          labelStyle: const TextStyle(color: darkTextSecondary, fontSize: 11.5, fontWeight: FontWeight.w500),
-          secondaryLabelStyle: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold),
-          side: const BorderSide(color: darkBorder),
-        ),
-      );
-    }
+    final scaffoldBg = isDark ? darkScaffoldBg : slateBackground;
+    final card = isDark ? darkCardBg : white;
+    final subtle = isDark ? darkSurfaceSubtle : slateBackground;
+    final brd = isDark ? darkBorder : slateBorder;
+    final txtPrimary = isDark ? darkTextPrimary : darkNavy;
+    final txtSecondary = isDark ? darkTextSecondary : slateMedium;
+    final txtMuted = isDark ? darkTextMuted : slateLight;
+    final hint = isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8);
 
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: isDark ? Brightness.dark : Brightness.light,
       fontFamily: 'Segoe UI',
       primaryColor: accent,
-      scaffoldBackgroundColor: slateBackground,
-      colorScheme: ColorScheme.light(
-        primary: accent,
-        surface: white,
-        surfaceTint: Colors.transparent,
-        outline: slateBorder,
-      ),
-      textTheme: const TextTheme(
-        displayLarge: TextStyle(color: darkNavy, fontSize: 17, fontWeight: FontWeight.bold),
-        titleLarge: TextStyle(color: darkNavy, fontSize: 15, fontWeight: FontWeight.bold),
-        titleMedium: TextStyle(color: darkNavy, fontSize: 13, fontWeight: FontWeight.w600),
-        titleSmall: TextStyle(color: darkNavy, fontSize: 11.5, fontWeight: FontWeight.w600),
-        bodyLarge: TextStyle(color: slateDark, fontSize: 12, fontWeight: FontWeight.w500),
-        bodyMedium: TextStyle(color: slateMedium, fontSize: 11.5),
-        bodySmall: TextStyle(color: slateLight, fontSize: 10.5),
-        labelLarge: TextStyle(color: darkNavy, fontSize: 12, fontWeight: FontWeight.w600),
-        labelMedium: TextStyle(color: slateMedium, fontSize: 11, fontWeight: FontWeight.w500),
+      scaffoldBackgroundColor: scaffoldBg,
+      colorScheme: isDark
+          ? ColorScheme.dark(
+              primary: accent,
+              surface: card,
+              surfaceTint: Colors.transparent,
+              outline: brd,
+            )
+          : ColorScheme.light(
+              primary: accent,
+              surface: card,
+              surfaceTint: Colors.transparent,
+              outline: brd,
+            ),
+      textTheme: TextTheme(
+        displayLarge: TextStyle(color: txtPrimary, fontSize: 17, fontWeight: FontWeight.bold),
+        titleLarge: TextStyle(color: txtPrimary, fontSize: 15, fontWeight: FontWeight.bold),
+        titleMedium: TextStyle(color: txtPrimary, fontSize: 13, fontWeight: FontWeight.w600),
+        titleSmall: TextStyle(color: txtPrimary, fontSize: 11.5, fontWeight: FontWeight.w600),
+        bodyLarge: TextStyle(color: isDark ? darkTextPrimary : slateDark, fontSize: 12, fontWeight: FontWeight.w500),
+        bodyMedium: TextStyle(color: txtSecondary, fontSize: 11.5),
+        bodySmall: TextStyle(color: txtMuted, fontSize: 10.5),
+        labelLarge: TextStyle(color: txtPrimary, fontSize: 12, fontWeight: FontWeight.w600),
+        labelMedium: TextStyle(color: txtSecondary, fontSize: 11, fontWeight: FontWeight.w500),
       ),
       listTileTheme: const ListTileThemeData(
         dense: true,
         visualDensity: VisualDensity.compact,
       ),
+      dividerTheme: DividerThemeData(
+        color: brd,
+        thickness: 1,
+        space: 1,
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thickness: const WidgetStatePropertyAll(6),
+        radius: const Radius.circular(6),
+        thumbColor: WidgetStatePropertyAll(txtMuted.withValues(alpha: 0.45)),
+      ),
+      dataTableTheme: DataTableThemeData(
+        headingRowHeight: 36,
+        dataRowMinHeight: 36,
+        dataRowMaxHeight: 46,
+        horizontalMargin: 8,
+        columnSpacing: 8,
+        dividerThickness: 0.8,
+        headingRowColor: WidgetStatePropertyAll(isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
+        headingTextStyle: TextStyle(color: txtPrimary, fontSize: 11.5, fontWeight: FontWeight.bold),
+        dataTextStyle: TextStyle(color: txtPrimary, fontSize: 12),
+      ),
       dialogTheme: DialogThemeData(
-        backgroundColor: white,
+        backgroundColor: card,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        titleTextStyle: const TextStyle(color: darkNavy, fontSize: 15.5, fontWeight: FontWeight.bold),
-        contentTextStyle: const TextStyle(color: slateDark, fontSize: 12.5),
+        titleTextStyle: TextStyle(color: txtPrimary, fontSize: 15.5, fontWeight: FontWeight.bold),
+        contentTextStyle: TextStyle(color: isDark ? darkTextSecondary : slateDark, fontSize: 12.5),
       ),
       datePickerTheme: DatePickerThemeData(
-        backgroundColor: white,
+        backgroundColor: card,
         surfaceTintColor: Colors.transparent,
         headerBackgroundColor: accent,
         headerForegroundColor: Colors.white,
@@ -451,8 +318,8 @@ class AppTheme {
         dayStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
         dayForegroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return Colors.white;
-          if (states.contains(WidgetState.disabled)) return slateLight;
-          return darkNavy;
+          if (states.contains(WidgetState.disabled)) return txtMuted;
+          return txtPrimary;
         }),
         dayBackgroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return accent;
@@ -469,60 +336,56 @@ class AppTheme {
         todayBorder: BorderSide(color: accent, width: 1.5),
         yearForegroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return Colors.white;
-          return darkNavy;
+          return txtPrimary;
         }),
         yearBackgroundColor: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) return accent;
           return null;
         }),
-        cancelButtonStyle: TextButton.styleFrom(foregroundColor: slateMedium),
+        cancelButtonStyle: TextButton.styleFrom(foregroundColor: txtSecondary),
         confirmButtonStyle: TextButton.styleFrom(
           foregroundColor: accent,
           textStyle: const TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
       timePickerTheme: TimePickerThemeData(
-        backgroundColor: white,
-        hourMinuteColor: slateBackground,
-        hourMinuteTextColor: darkNavy,
-        dayPeriodColor: slateBackground,
-        dayPeriodTextColor: slateMedium,
+        backgroundColor: card,
+        hourMinuteColor: subtle,
+        hourMinuteTextColor: txtPrimary,
+        dayPeriodColor: subtle,
+        dayPeriodTextColor: txtSecondary,
         dialHandColor: accent,
-        dialBackgroundColor: slateBackground,
-        dialTextColor: darkNavy,
+        dialBackgroundColor: subtle,
+        dialTextColor: txtPrimary,
         entryModeIconColor: accent,
-        cancelButtonStyle: TextButton.styleFrom(foregroundColor: slateMedium),
+        cancelButtonStyle: TextButton.styleFrom(foregroundColor: txtSecondary),
         confirmButtonStyle: TextButton.styleFrom(
           foregroundColor: accent,
           textStyle: const TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
       cardTheme: CardThemeData(
-        color: white,
+        color: card,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: slateBorder, width: 1),
+          side: BorderSide(color: brd, width: 1),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: white,
+        fillColor: isDark ? darkSurfaceSubtle : white,
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-        labelStyle: const TextStyle(color: slateMedium, fontSize: 11.5),
-        hintStyle: const TextStyle(
-          color: Color(0xFF94A3B8),
-          fontSize: 11.5,
-          fontWeight: FontWeight.normal,
-        ),
+        labelStyle: TextStyle(color: txtSecondary, fontSize: 11.5),
+        hintStyle: TextStyle(color: hint, fontSize: 11.5, fontWeight: FontWeight.normal),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(7),
-          borderSide: const BorderSide(color: slateBorder),
+          borderSide: BorderSide(color: brd),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(7),
-          borderSide: const BorderSide(color: slateBorder),
+          borderSide: BorderSide(color: brd),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(7),
@@ -536,9 +399,7 @@ class AppTheme {
           elevation: 0,
           visualDensity: VisualDensity.compact,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(7),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
           textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
         ),
       ),
@@ -550,32 +411,30 @@ class AppTheme {
           textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
         ),
       ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+        ),
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFF0F172A),
         contentTextStyle: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
         elevation: 8,
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: const Color(0xFFF1F5F9),
-        selectedColor: HSLColor.fromColor(accent).saturation < 0.32 ||
-                HSLColor.fromColor(accent).lightness < 0.22 ||
-                HSLColor.fromColor(accent).lightness > 0.78
-            ? const Color(0xFF2563EB)
-            : accent,
-        secondarySelectedColor: HSLColor.fromColor(accent).saturation < 0.32 ||
-                HSLColor.fromColor(accent).lightness < 0.22 ||
-                HSLColor.fromColor(accent).lightness > 0.78
-            ? const Color(0xFF2563EB)
-            : accent,
+        backgroundColor: isDark ? darkSurfaceSubtle : const Color(0xFFF1F5F9),
+        selectedColor: vividAccent,
+        secondarySelectedColor: vividAccent,
         checkmarkColor: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         labelPadding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        labelStyle: const TextStyle(color: slateDark, fontSize: 11.5, fontWeight: FontWeight.w500),
+        labelStyle: TextStyle(color: isDark ? darkTextSecondary : slateDark, fontSize: 11.5, fontWeight: FontWeight.w500),
         secondaryLabelStyle: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold),
-        side: const BorderSide(color: slateBorder),
+        side: BorderSide(color: brd),
       ),
     );
   }
