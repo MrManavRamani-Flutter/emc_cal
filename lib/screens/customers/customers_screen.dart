@@ -1646,7 +1646,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
         children: [
           // Header Bar
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               color: isDark ? AppTheme.darkCardBg : Colors.white,
               border: Border(bottom: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
@@ -1654,14 +1654,14 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: const Color(0xFF6366F1).withValues(alpha: isDark ? 0.25 : 0.12),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.people_alt_rounded, color: Color(0xFF6366F1), size: 24),
+                  child: const Icon(Icons.people_alt_rounded, color: Color(0xFF6366F1), size: 20),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1673,19 +1673,19 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             gu: 'ગ્રાહક અને પાર્ટી ખાતાવહી (જોબવર્ક બિલિંગ)',
                             hi: 'ग्राहक एवं पार्टी बहीखाता (जॉबवर्क बिलिंग)'),
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1),
                       Text(
                         AppStrings.t(lang,
                             en: 'Customer directory, invoices, jobwork billings and partial / full payment collections',
                             gu: 'ગ્રાહક વિગત, ચલણ બિલ, અંશતઃ કે પૂરી રકમ જમા અને બાકી ઉઘરાણી હિસાબ',
                             hi: 'ग्राहक सूची, बिल, आंशिक अथवा पूर्ण भुगतान और बकाया वसूली हिसाब'),
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 11,
                           color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
                         ),
                       ),
@@ -1693,8 +1693,8 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   ),
                 ),
                 Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
+                  spacing: 8,
+                  runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (_billStatusFilter != 'ALL' || _searchController.text.trim().isNotEmpty)
@@ -1706,56 +1706,56 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             _currentPage = 1;
                           });
                         },
-                        icon: const Icon(Icons.filter_alt_off_rounded, size: 15, color: Color(0xFFDC2626)),
+                        icon: const Icon(Icons.filter_alt_off_rounded, size: 14, color: Color(0xFFDC2626)),
                         label: Text(
                           AppStrings.t(lang, en: 'Clear Filters', gu: 'ફિલ્ટર સાફ કરો', hi: 'फ़िल्टर साफ़ करें'),
-                          style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFDC2626), fontSize: 12.5),
+                          style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFDC2626), fontSize: 12),
                         ),
                         style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           side: const BorderSide(color: Color(0xFFFCA5A5)),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                           backgroundColor: isDark ? const Color(0xFF450A0A).withValues(alpha: 0.4) : const Color(0xFFFEF2F2),
                         ),
                       ),
                     OutlinedButton.icon(
                       onPressed: () => _openAddCustomerDialog(),
-                      icon: const Icon(Icons.person_add_rounded, size: 16, color: Color(0xFF6366F1)),
+                      icon: const Icon(Icons.person_add_rounded, size: 15, color: Color(0xFF6366F1)),
                       label: Text(
                         AppStrings.t(lang, en: 'Add Customer', gu: 'ગ્રાહક ઉમેરો', hi: 'ग्राहक जोड़ें'),
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF6366F1)),
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF6366F1), fontSize: 12),
                       ),
                       style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                     ),
                     ElevatedButton.icon(
                       onPressed: () => _openCreateCustomerBillDialog(),
-                      icon: const Icon(Icons.receipt_long_rounded, size: 16),
+                      icon: const Icon(Icons.receipt_long_rounded, size: 15),
                       label: Text(
                         AppStrings.t(lang, en: 'New Bill / Invoice', gu: 'નવું બિલ', hi: 'नया बिल'),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF6366F1),
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                     ),
                     ElevatedButton.icon(
                       onPressed: () => _openQuickReceivePaymentDialog(),
-                      icon: const Icon(Icons.payments_rounded, size: 16),
+                      icon: const Icon(Icons.payments_rounded, size: 15),
                       label: Text(
                         AppStrings.t(lang, en: 'Receive Payment', gu: '+ રકમ જમા નોંધો', hi: '+ भुगतान जमा करें'),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF10B981),
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                     ),
                   ],
@@ -1831,43 +1831,80 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       }
                     },
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
 
-                  // Tab Navigation
+                  // Compact Single-Line Tab Navigation
                   Container(
                     decoration: BoxDecoration(
                       color: isDark ? AppTheme.darkCardBg : Colors.white,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
                     ),
                     padding: const EdgeInsets.all(4),
                     child: TabBar(
                       controller: _tabController,
+                      dividerColor: Colors.transparent,
                       indicatorSize: TabBarIndicatorSize.tab,
                       indicator: BoxDecoration(
                         color: const Color(0xFF6366F1),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(7),
                       ),
                       labelColor: Colors.white,
                       unselectedLabelColor: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
-                      labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                       tabs: [
                         Tab(
-                          icon: const Icon(Icons.people_alt_rounded, size: 16),
-                          text: '${AppStrings.t(lang, en: 'Party Directory', gu: 'ગ્રાહક ડિરેક્ટરી', hi: 'पार्टी सूची')} (${customers.length})',
+                          height: 34,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.people_alt_rounded, size: 15),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'Party Directory (${customers.length})',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         Tab(
-                          icon: const Icon(Icons.receipt_long_rounded, size: 16),
-                          text: '${AppStrings.t(lang, en: 'Invoices & Bills Register', gu: 'બિલ રજિસ્ટર', hi: 'बिल रजिस्टर')} (${bills.length})',
+                          height: 34,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.receipt_long_rounded, size: 15),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'Invoices & Bills (${bills.length})',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         Tab(
-                          icon: const Icon(Icons.history_rounded, size: 16),
-                          text: '${AppStrings.t(lang, en: 'Payment Receipts Log', gu: 'જમા રકમ ઇતિહાસ', hi: 'भुगतान रसीदें')} (${payments.length})',
+                          height: 34,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.history_rounded, size: 15),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  'Payment Receipts (${payments.length})',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
 
                   // Active Tab Content
                   AnimatedBuilder(
@@ -1897,25 +1934,28 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
   Widget _buildCustomersTab(List<CustomerModel> customers, List<CustomerBillModel> bills, bool isDark, String lang) {
     if (customers.isEmpty) {
       return Container(
-        padding: const EdgeInsets.all(40),
+        padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
           color: isDark ? AppTheme.darkCardBg : Colors.white,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(10),
           border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
         ),
         child: Center(
           child: Column(
             children: [
-              Icon(Icons.person_outline_rounded, size: 48, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
+              Icon(Icons.person_outline_rounded, size: 36, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
+              const SizedBox(height: 8),
+              const Text('No customers registered yet', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text(
+                'Add your customer / party to start managing jobwork orders and invoices.',
+                style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+              ),
               const SizedBox(height: 12),
-              const Text('No customers registered yet', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 6),
-              const Text('Add your customer / party to start managing jobwork orders and invoices.'),
-              const SizedBox(height: 16),
               ElevatedButton.icon(
                 onPressed: () => _openAddCustomerDialog(),
-                icon: const Icon(Icons.person_add_rounded, size: 16),
-                label: const Text('Add First Customer'),
+                icon: const Icon(Icons.person_add_rounded, size: 15),
+                label: const Text('Add First Customer', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
               ),
             ],
           ),
@@ -2660,23 +2700,23 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
     required bool isDark,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkCardBg : Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: bgColor,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, color: color, size: 24),
+            child: Icon(icon, color: color, size: 18),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2684,17 +2724,21 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
               children: [
                 Text(
                   title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
                   value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 15,
                     fontWeight: FontWeight.bold,
                     color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
                   ),
