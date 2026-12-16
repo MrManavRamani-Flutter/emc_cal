@@ -119,7 +119,7 @@ class _InlineRowDraft {
       frame: r.frame,
       tBreak: r.threadBreakingCount > 0 ? '${r.threadBreakingCount}' : '',
       designNo: r.designNo,
-      embTime: r.embDesignTime,
+      embTime: _formatLoadedTime(r.embDesignTime),
       itemType: r.itemType,
       stitch: r.totalStitch > 0 ? '${r.totalStitch}' : '',
       meter: r.meter > 0 ? DecimalUtils.formatInput(r.meter, blankIfZero: true) : '',
@@ -128,6 +128,18 @@ class _InlineRowDraft {
       rate: DecimalUtils.formatInput(r.rate, blankIfZero: false),
       notes: r.notes,
     );
+  }
+
+  static String _formatLoadedTime(String raw) {
+    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return raw;
+    if (digits.length >= 4) {
+      return '${digits.substring(0, 2)}:${digits.substring(2, 4)}';
+    }
+    if (digits.length == 3) {
+      return '0${digits.substring(0, 1)}:${digits.substring(1, 3)}';
+    }
+    return raw;
   }
 
   int get totalStitch => !isBreakdown
