@@ -141,15 +141,14 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                 }
                 await provider.updateEmployeeRole(currentRole, newName);
                 if (ctx.mounted) Navigator.of(ctx).pop();
-                if (mounted) {
-                  AppSnackBar.showSuccess(
-                    context,
-                    message: AppStrings.t(lang,
-                        en: 'Role "$currentUpper" renamed to "$newName"!',
-                        gu: 'રોલ "$currentUpper" બદલીને "$newName" કરવામાં આવ્યો!',
-                        hi: 'भूमिका "$currentUpper" बदलकर "$newName" की गई!'),
-                  );
-                }
+                if (!mounted) return;
+                AppSnackBar.showSuccess(
+                  context,
+                  message: AppStrings.t(lang,
+                      en: 'Role "$currentUpper" renamed to "$newName"!',
+                      gu: 'રોલ "$currentUpper" બદલીને "$newName" કરવામાં આવ્યો!',
+                      hi: 'भूमिका "$currentUpper" बदलकर "$newName" की गई!'),
+                );
               }
             },
             child: Text(AppStrings.t(lang, en: 'Update', gu: 'અપડેટ કરો', hi: 'अपडेट करें')),

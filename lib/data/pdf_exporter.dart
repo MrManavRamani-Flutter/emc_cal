@@ -1926,7 +1926,7 @@ class PdfExporter {
     final fmtAmt = NumberFormat('#,##,##0.00##');
     final fmtNum = NumberFormat('#,##,##0');
 
-    String _pdfSafe(String input) {
+    String pdfSafe(String input) {
       return input
           .replaceAll('•', '|')
           .replaceAll('₹', 'Rs.')
@@ -1974,7 +1974,7 @@ class PdfExporter {
             ? pw.Alignment.centerRight
             : (align == pw.TextAlign.center ? pw.Alignment.center : pw.Alignment.centerLeft),
         child: pw.Text(
-          _pdfSafe(text),
+          pdfSafe(text),
           textAlign: align,
           softWrap: true,
           style: pw.TextStyle(
@@ -2052,11 +2052,11 @@ class PdfExporter {
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
                     pw.Text(
-                      '${_pdfSafe(comp)} - Day vs Night Register',
+                      '${pdfSafe(comp)} - Day vs Night Register',
                       style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
                     ),
                     pw.Text(
-                      '${_pdfSafe(filterInfo ?? "${records.length} Records")} | Page ${ctx.pageNumber} of ${ctx.pagesCount}',
+                      '${pdfSafe(filterInfo ?? "${records.length} Records")} | Page ${ctx.pageNumber} of ${ctx.pagesCount}',
                       style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.grey700),
                     ),
                   ],
@@ -2072,7 +2072,7 @@ class PdfExporter {
                         crossAxisAlignment: pw.CrossAxisAlignment.start,
                         children: [
                           pw.Text(
-                            _pdfSafe(comp),
+                            pdfSafe(comp),
                             style: pw.TextStyle(fontSize: 13.5, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
                           ),
                           pw.Text(
@@ -2085,7 +2085,7 @@ class PdfExporter {
                         crossAxisAlignment: pw.CrossAxisAlignment.end,
                         children: [
                           pw.Text(
-                            _pdfSafe(filterInfo ?? '${records.length} Records'),
+                            pdfSafe(filterInfo ?? '${records.length} Records'),
                             style: const pw.TextStyle(fontSize: 8.5, color: PdfColors.grey700),
                           ),
                           pw.Text(
@@ -2109,19 +2109,19 @@ class PdfExporter {
                       children: [
                         pw.Text(
                           includeRateAndAmount
-                              ? 'DAY: ${fmtQtySummary(totalDayStitch, totalDayMeter, totalDayPieces)} | ${_pdfSafe(currencyPrefix)}${fmtAmt.format(totalDayAmt)}'
+                              ? 'DAY: ${fmtQtySummary(totalDayStitch, totalDayMeter, totalDayPieces)} | ${pdfSafe(currencyPrefix)}${fmtAmt.format(totalDayAmt)}'
                               : 'DAY: ${fmtQtySummary(totalDayStitch, totalDayMeter, totalDayPieces)}',
                           style: pw.TextStyle(fontSize: 7.8, fontWeight: pw.FontWeight.bold, color: PdfColors.amber900),
                         ),
                         pw.Text(
                           includeRateAndAmount
-                              ? 'NIGHT: ${fmtQtySummary(totalNightStitch, totalNightMeter, totalNightPieces)} | ${_pdfSafe(currencyPrefix)}${fmtAmt.format(totalNightAmt)}'
+                              ? 'NIGHT: ${fmtQtySummary(totalNightStitch, totalNightMeter, totalNightPieces)} | ${pdfSafe(currencyPrefix)}${fmtAmt.format(totalNightAmt)}'
                               : 'NIGHT: ${fmtQtySummary(totalNightStitch, totalNightMeter, totalNightPieces)}',
                           style: pw.TextStyle(fontSize: 7.8, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
                         ),
                         pw.Text(
                           includeRateAndAmount
-                              ? 'COMBINED: ${fmtQtySummary(totalDayStitch + totalNightStitch, totalDayMeter + totalNightMeter, totalDayPieces + totalNightPieces)} | ${_pdfSafe(currencyPrefix)}${fmtAmt.format(totalDayAmt + totalNightAmt)}'
+                              ? 'COMBINED: ${fmtQtySummary(totalDayStitch + totalNightStitch, totalDayMeter + totalNightMeter, totalDayPieces + totalNightPieces)} | ${pdfSafe(currencyPrefix)}${fmtAmt.format(totalDayAmt + totalNightAmt)}'
                               : 'COMBINED: ${fmtQtySummary(totalDayStitch + totalNightStitch, totalDayMeter + totalNightMeter, totalDayPieces + totalNightPieces)}',
                           style: pw.TextStyle(fontSize: 7.8, fontWeight: pw.FontWeight.bold, color: PdfColors.green900),
                         ),
@@ -2647,9 +2647,9 @@ class PdfExporter {
                       cell((avgRows[i]['meter'] as double) > 0 ? '${DecimalUtils.format(avgRows[i]['meter'] as double)} m' : '-', align: pw.TextAlign.right, fontSize: 6.6),
                       cell((avgRows[i]['pieces'] as int) > 0 ? '${fmtNum.format(avgRows[i]['pieces'])} p' : '-', align: pw.TextAlign.right, fontSize: 6.6),
                       if (includeRateAndAmount) ...[
-                        cell((avgRows[i]['avgRate'] as double) > 0 ? '${_pdfSafe(currencyPrefix)}${DecimalUtils.format(avgRows[i]['avgRate'] as double, minDecimals: 2)}' : '-', align: pw.TextAlign.right, fontSize: 6.6),
-                        cell('${_pdfSafe(currencyPrefix)}${fmtAmt.format(avgRows[i]['amount'])}', bold: i == 2, align: pw.TextAlign.right, fontSize: 6.6),
-                        cell('${_pdfSafe(currencyPrefix)}${fmtAmt.format(avgRows[i]['avgAmtDay'])}', align: pw.TextAlign.right, fontSize: 6.6),
+                        cell((avgRows[i]['avgRate'] as double) > 0 ? '${pdfSafe(currencyPrefix)}${DecimalUtils.format(avgRows[i]['avgRate'] as double, minDecimals: 2)}' : '-', align: pw.TextAlign.right, fontSize: 6.6),
+                        cell('${pdfSafe(currencyPrefix)}${fmtAmt.format(avgRows[i]['amount'])}', bold: i == 2, align: pw.TextAlign.right, fontSize: 6.6),
+                        cell('${pdfSafe(currencyPrefix)}${fmtAmt.format(avgRows[i]['avgAmtDay'])}', align: pw.TextAlign.right, fontSize: 6.6),
                       ],
                       cell('${avgRows[i]['lowCount']}', align: pw.TextAlign.center, textColor: (avgRows[i]['lowCount'] as int) > 0 ? PdfColors.red700 : PdfColors.green800, bold: true, fontSize: 6.6),
                       cell(
@@ -2723,8 +2723,8 @@ class PdfExporter {
                           cell(mMtr > 0 ? '${DecimalUtils.format(mMtr)} m' : '-', align: pw.TextAlign.right, fontSize: 6.6),
                           cell(mPcs > 0 ? '${fmtNum.format(mPcs)} p' : '-', align: pw.TextAlign.right, fontSize: 6.6),
                           if (includeRateAndAmount) ...[
-                            cell(mAvgRate > 0 ? '${_pdfSafe(currencyPrefix)}${DecimalUtils.format(mAvgRate, minDecimals: 2)}' : '-', align: pw.TextAlign.right, fontSize: 6.6),
-                            cell('${_pdfSafe(currencyPrefix)}${fmtAmt.format(mAmt)}', bold: true, align: pw.TextAlign.right, fontSize: 6.6),
+                            cell(mAvgRate > 0 ? '${pdfSafe(currencyPrefix)}${DecimalUtils.format(mAvgRate, minDecimals: 2)}' : '-', align: pw.TextAlign.right, fontSize: 6.6),
+                            cell('${pdfSafe(currencyPrefix)}${fmtAmt.format(mAmt)}', bold: true, align: pw.TextAlign.right, fontSize: 6.6),
                           ],
                         ],
                       );

@@ -1658,7 +1658,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         if (_selectedItemType.isNotEmpty) _selectedItemType,
                                       }.toList();
                                       return DropdownButtonFormField<String>(
-                                        value: configuredItems.contains(_selectedItemType) ? _selectedItemType : '',
+                                        initialValue: configuredItems.contains(_selectedItemType) ? _selectedItemType : '',
                                         isExpanded: true,
                                         isDense: true,
                                         dropdownColor: AppTheme.cardBg(context),
