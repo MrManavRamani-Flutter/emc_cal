@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -47,8 +49,27 @@ class _MainLayoutState extends State<MainLayout> {
 
     final effectiveSidebarWidth = _isSidebarCollapsed ? 70.0 : _sidebarWidth;
 
-    return Scaffold(
-      backgroundColor: isDark ? AppTheme.darkScaffoldBg : AppTheme.slateBackground,
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.digit1, control: true): () => provider.setActiveNavIndex(0),
+        const SingleActivator(LogicalKeyboardKey.digit1, meta: true): () => provider.setActiveNavIndex(0),
+        const SingleActivator(LogicalKeyboardKey.digit2, control: true): () => provider.setActiveNavIndex(1),
+        const SingleActivator(LogicalKeyboardKey.digit2, meta: true): () => provider.setActiveNavIndex(1),
+        const SingleActivator(LogicalKeyboardKey.digit3, control: true): () => provider.setActiveNavIndex(12),
+        const SingleActivator(LogicalKeyboardKey.digit3, meta: true): () => provider.setActiveNavIndex(12),
+        const SingleActivator(LogicalKeyboardKey.digit4, control: true): () => provider.setActiveNavIndex(10),
+        const SingleActivator(LogicalKeyboardKey.digit4, meta: true): () => provider.setActiveNavIndex(10),
+        const SingleActivator(LogicalKeyboardKey.digit5, control: true): () => provider.setActiveNavIndex(14),
+        const SingleActivator(LogicalKeyboardKey.digit5, meta: true): () => provider.setActiveNavIndex(14),
+        const SingleActivator(LogicalKeyboardKey.digit6, control: true): () => provider.setActiveNavIndex(4),
+        const SingleActivator(LogicalKeyboardKey.digit6, meta: true): () => provider.setActiveNavIndex(4),
+        const SingleActivator(LogicalKeyboardKey.digit7, control: true): () => provider.setActiveNavIndex(7),
+        const SingleActivator(LogicalKeyboardKey.digit7, meta: true): () => provider.setActiveNavIndex(7),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          backgroundColor: isDark ? AppTheme.darkScaffoldBg : AppTheme.slateBackground,
       body: Column(
         children: [
           // Top Header Bar
@@ -113,6 +134,8 @@ class _MainLayoutState extends State<MainLayout> {
             ),
           ),
         ],
+      ),
+        ),
       ),
     );
   }
@@ -479,6 +502,7 @@ class _MainLayoutState extends State<MainLayout> {
                     currentIndex: provider.activeNavIndex,
                     accentColor: accent,
                     isDark: isDark,
+                    shortcutHint: Platform.isMacOS ? '⌘1' : '^1',
                     onTap: () => provider.setActiveNavIndex(0),
                   ),
                   _sidebarItem(
@@ -549,6 +573,7 @@ class _MainLayoutState extends State<MainLayout> {
                     currentIndex: provider.activeNavIndex,
                     accentColor: accent,
                     isDark: isDark,
+                    shortcutHint: Platform.isMacOS ? '⌘2' : '^2',
                     onTap: () => provider.setActiveNavIndex(1),
                   ),
                   _sidebarItem(
@@ -560,6 +585,7 @@ class _MainLayoutState extends State<MainLayout> {
                     accentColor: accent,
                     isDark: isDark,
                     badgeCount: provider.employees.length,
+                    shortcutHint: Platform.isMacOS ? '⌘3' : '^3',
                     onTap: () => provider.setActiveNavIndex(12),
                   ),
                   _sidebarItem(
@@ -581,6 +607,7 @@ class _MainLayoutState extends State<MainLayout> {
                     currentIndex: provider.activeNavIndex,
                     accentColor: accent,
                     isDark: isDark,
+                    shortcutHint: Platform.isMacOS ? '⌘4' : '^4',
                     onTap: () => provider.setActiveNavIndex(10),
                   ),
                   _sidebarItem(
@@ -591,6 +618,7 @@ class _MainLayoutState extends State<MainLayout> {
                     currentIndex: provider.activeNavIndex,
                     accentColor: accent,
                     isDark: isDark,
+                    shortcutHint: Platform.isMacOS ? '⌘5' : '^5',
                     onTap: () => provider.setActiveNavIndex(14),
                   ),
                 ],
@@ -605,6 +633,7 @@ class _MainLayoutState extends State<MainLayout> {
                     currentIndex: provider.activeNavIndex == 5 ? 4 : provider.activeNavIndex,
                     accentColor: accent,
                     isDark: isDark,
+                    shortcutHint: Platform.isMacOS ? '⌘6' : '^6',
                     onTap: () => provider.setActiveNavIndex(4),
                   ),
                 ],
@@ -630,6 +659,7 @@ class _MainLayoutState extends State<MainLayout> {
                     currentIndex: provider.activeNavIndex,
                     accentColor: accent,
                     isDark: isDark,
+                    shortcutHint: Platform.isMacOS ? '⌘7' : '^7',
                     onTap: () => provider.setActiveNavIndex(7),
                   ),
                 ],
@@ -702,6 +732,7 @@ class _MainLayoutState extends State<MainLayout> {
     required bool isDark,
     required VoidCallback onTap,
     int badgeCount = 0,
+    String? shortcutHint,
   }) {
     final isSelected = index == currentIndex;
     final highlight = AppTheme.boldHighlight(context, accentColor);
@@ -785,6 +816,31 @@ class _MainLayoutState extends State<MainLayout> {
                           color: isSelected
                               ? AppTheme.contrastText(accentColor)
                               : (isDark ? Colors.white : AppTheme.darkNavy),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (shortcutHint != null) ...[
+                    const SizedBox(width: 5),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? Colors.white.withValues(alpha: 0.22)
+                            : accentColor.withValues(alpha: isDark ? 0.16 : 0.10),
+                        borderRadius: BorderRadius.circular(5),
+                        border: Border.all(
+                          color: isSelected
+                              ? Colors.white.withValues(alpha: 0.35)
+                              : accentColor.withValues(alpha: 0.30),
+                        ),
+                      ),
+                      child: Text(
+                        shortcutHint,
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          color: isSelected ? AppTheme.contrastText(accentColor) : accentColor,
                         ),
                       ),
                     ),

@@ -1895,6 +1895,20 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                   ),
+                  Tooltip(
+                    message: 'Copy yesterday\'s Design, Item, Operator, Frame, Heads & Rate into today\'s blank rows (Shortcut: Alt+Y)',
+                    child: OutlinedButton.icon(
+                      onPressed: () => _loadYesterdaySetup(provider, khatas),
+                      icon: const Icon(Icons.history_rounded, size: 15),
+                      label: const Text('Load Yesterday (Alt+Y)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF0284C7),
+                        side: BorderSide(color: const Color(0xFF0284C7).withValues(alpha: 0.5)),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                  ),
                   if (_drafts.any((d) => d.existingId == null && (d.isUserDraft || d.hasAnyUserData)))
                     ElevatedButton.icon(
                       onPressed: () => _saveAllNewRows(provider),
@@ -1940,7 +1954,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
               ),
               _shortcutBadge(context, 'Ctrl / Cmd + S', 'Save & Next Machine', accent),
               _shortcutBadge(context, 'Ctrl / Cmd + Enter', 'Save & Next Machine', accent),
-              _shortcutBadge(context, 'Enter (in Notes)', 'Save & Next Machine', accent),
+              _shortcutBadge(context, 'Alt + Y', 'Load Yesterday Setup', accent),
               _shortcutBadge(context, 'Time (0448)', 'Auto 04:48', accent),
             ],
           ),
@@ -1948,7 +1962,11 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         const SizedBox(height: 8),
 
         // 2. Theme-Aligned Excel Inline Spreadsheet Table
-        FocusTraversalGroup(
+        CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.keyY, alt: true): () => _loadYesterdaySetup(provider, khatas),
+          },
+          child: FocusTraversalGroup(
           policy: OrderedTraversalPolicy(),
           child: Container(
             decoration: BoxDecoration(
@@ -2822,6 +2840,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
             ),
           ),
         ),
+        ),
       ],
     );
   }
@@ -2839,6 +2858,80 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         ),
       ),
     );
+  }
+
+  void _loadYesterdaySetup(ProductionProvider provider, List<String> khatas) {
+    final parsedDefault = DateParseUtils.parseFlexibleDmy(_defaultEntryDateCtrl.text);
+    if (parsedDefault != null) {
+      _defaultEntryDate = parsedDefault;
+      _defaultEntryDateCtrl.text = DateParseUtils.formatDmy(parsedDefault);
+    }
+    final targetDate = _selectedDate ?? _defaultEntryDate;
+    final yesterday = DateTime(targetDate.year, targetDate.month, targetDate.day).subtract(const Duration(days: 1));
+    final isAllKhatas = _activeKhata == 'All Khatas';
+    final targetKhata = (!isAllKhatas && _activeKhata.isNotEmpty)
+        ? _activeKhata
+        : (khatas.isNotEmpty ? khatas.first : '');
+
+    final yRecords = provider.allRecords.where((r) {
+      if (!_isSameDay(r.date, yesterday)) return false;
+      if (!isAllKhatas && r.accountName.trim().toLowerCase() != targetKhata.trim().toLowerCase()) return false;
+      return true;
+    }).toList();
+
+    if (yRecords.isEmpty) {
+      AppSnackBar.showWarning(
+        context,
+        message: 'No saved records found for yesterday (${DateFormat('dd-MM-yyyy').format(yesterday)}).',
+      );
+      return;
+    }
+
+    int updated = 0;
+    _InlineRowDraft? firstTarget;
+    setState(() {
+      for (final d in _drafts) {
+        if (d.existingId != null) continue;
+        if (d.designCtrl.text.trim().isNotEmpty || d.totalStitch > 0) continue;
+        final match = yRecords.where((r) =>
+            r.accountName.trim().toLowerCase() == d.khata.trim().toLowerCase() &&
+            r.machineNo == d.machineNo &&
+            r.shift.toLowerCase() == d.shift.toLowerCase()).firstOrNull ??
+            yRecords.where((r) =>
+                r.accountName.trim().toLowerCase() == d.khata.trim().toLowerCase() &&
+                r.machineNo == d.machineNo).firstOrNull;
+        if (match == null) continue;
+
+        if (match.operatorName.trim().isNotEmpty) d.operatorCtrl.text = match.operatorName;
+        if (match.frame.trim().isNotEmpty) d.frameCtrl.text = match.frame;
+        if (match.designNo.trim().isNotEmpty) d.designCtrl.text = match.designNo;
+        if (match.itemType.trim().isNotEmpty) d.itemCtrl.text = match.itemType;
+        if (match.embDesignTime.trim().isNotEmpty && match.embDesignTime != '00:00') {
+          d.embTimeCtrl.text = match.embDesignTime;
+        }
+        if (match.heads > 0) d.headsCtrl.text = '${match.heads}';
+        if (match.rate > 0) d.rateCtrl.text = DecimalUtils.formatInput(match.rate, blankIfZero: false);
+        d.isDirty = true;
+        d.isUserDraft = true;
+        firstTarget ??= d;
+        updated++;
+      }
+    });
+
+    if (updated > 0 && firstTarget != null) {
+      AppSnackBar.showSuccess(
+        context,
+        message: 'Loaded yesterday\'s setup into $updated row(s). Enter Total Stitch and press Ctrl/Cmd+S!',
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) FocusScope.of(context).requestFocus(firstTarget!.stitchFocus);
+      });
+    } else {
+      AppSnackBar.showInfo(
+        context,
+        message: 'Blank rows already have designs/stitches or no matching machines from yesterday.',
+      );
+    }
   }
 
   Widget _shortcutBadge(BuildContext context, String keys, String desc, Color accent) {

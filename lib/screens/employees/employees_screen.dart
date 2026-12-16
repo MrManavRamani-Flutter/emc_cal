@@ -13,6 +13,7 @@ import 'employee_settlement_dialog.dart';
 import 'manage_roles_dialog.dart';
 import 'whatsapp_history_dialog.dart';
 import '../../widgets/app_snack_bar.dart';
+import '../../widgets/keyboard_dialog_shortcuts.dart';
 import '../../core/localization/app_strings.dart';
 
 class EmployeesScreen extends StatefulWidget {
@@ -77,6 +78,137 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         }
       }
     }
+  }
+
+  Future<void> _openBulkUpadDialog(ProductionProvider provider) async {
+    final activeEmps = provider.employees.where((e) => e.isActive && e.id != null).toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    if (activeEmps.isEmpty) {
+      AppSnackBar.showWarning(context, message: 'No active employees found.');
+      return;
+    }
+
+    final amtCtrls = <int, TextEditingController>{
+      for (final e in activeEmps) e.id!: TextEditingController(),
+    };
+    final noteCtrl = TextEditingController(text: 'Weekly Upad');
+    DateTime selectedDate = DateTime.now();
+    bool isSaving = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          Future<void> saveAll() async {
+            if (isSaving) return;
+            setDialogState(() => isSaving = true);
+            int saved = 0;
+            for (final emp in activeEmps) {
+              final amt = double.tryParse(amtCtrls[emp.id!]!.text.trim()) ?? 0.0;
+              if (amt > 0) {
+                await provider.addEmployeeUpad(
+                  EmployeeUpadModel(
+                    employeeId: emp.id!,
+                    employeeName: emp.name,
+                    amount: amt,
+                    date: selectedDate,
+                    notes: noteCtrl.text.trim(),
+                  ),
+                );
+                saved++;
+              }
+            }
+            if (ctx.mounted) Navigator.pop(ctx);
+            if (mounted) {
+              if (saved > 0) {
+                AppSnackBar.showSuccess(context, message: 'Saved $saved bulk Upad entries!');
+              } else {
+                AppSnackBar.showInfo(context, message: 'No amounts entered.');
+              }
+            }
+          }
+
+          return KeyboardDialogShortcuts(
+            onCancel: () => Navigator.pop(ctx),
+            onSubmit: saveAll,
+            child: AlertDialog(
+              title: Row(
+                children: [
+                  const Icon(Icons.playlist_add_rounded, color: Color(0xFF7C3AED)),
+                  const SizedBox(width: 8),
+                  const Expanded(child: Text('Bulk Upad Entry (All Workers)', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold))),
+                  Text(DateFormat('dd-MM-yyyy').format(selectedDate), style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                ],
+              ),
+              content: SizedBox(
+                width: 560,
+                height: 440,
+                child: Column(
+                  children: [
+                    TextField(
+                      controller: noteCtrl,
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        labelText: 'Common Note (for all entries)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Expanded(
+                      child: ListView.separated(
+                        itemCount: activeEmps.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (_, idx) {
+                          final e = activeEmps[idx];
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text('${e.name} (${e.role})', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                                ),
+                                SizedBox(
+                                  width: 130,
+                                  child: TextField(
+                                    controller: amtCtrls[e.id!],
+                                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                    textAlign: TextAlign.right,
+                                    style: const TextStyle(fontSize: 12.5),
+                                    decoration: const InputDecoration(
+                                      isDense: true,
+                                      hintText: '₹ 0',
+                                      contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                                      border: OutlineInputBorder(),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel (Esc)')),
+                ElevatedButton.icon(
+                  onPressed: isSaving ? null : saveAll,
+                  icon: const Icon(Icons.save_rounded, size: 16),
+                  label: const Text('Save All • Ctrl/Cmd+S'),
+                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF7C3AED), foregroundColor: Colors.white),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    for (final c in amtCtrls.values) {
+      c.dispose();
+    }
+    noteCtrl.dispose();
   }
 
   void _openAddUpadDialog([EmployeeModel? preselected]) async {
@@ -411,6 +543,20 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                         side: BorderSide(color: isDark ? const Color(0xFFD97706).withValues(alpha: 0.5) : const Color(0xFFFBBF24)),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         backgroundColor: isDark ? const Color(0xFF78350F).withValues(alpha: 0.4) : const Color(0xFFFFFBEB),
+                      ),
+                    ),
+                    // Bulk Upad Button
+                    OutlinedButton.icon(
+                      onPressed: () => _openBulkUpadDialog(provider),
+                      icon: const Icon(Icons.playlist_add_rounded, size: 16, color: Color(0xFF7C3AED)),
+                      label: const Text(
+                        'Bulk Upad',
+                        style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF7C3AED), fontSize: 12.5),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        side: BorderSide(color: const Color(0xFF7C3AED).withValues(alpha: 0.45)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                     ),
                     // Clear Filters Button (Fixed Top-Right when any filter active)

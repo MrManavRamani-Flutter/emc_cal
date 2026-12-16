@@ -1563,19 +1563,45 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                       ),
                                     ),
                                     SizedBox(
-                                      width: 70,
+                                      width: 92,
                                       child: Row(
                                         mainAxisAlignment: MainAxisAlignment.end,
                                         children: [
                                           IconButton(
+                                            icon: const Icon(Icons.copy_rounded, size: 15),
+                                            color: const Color(0xFF10B981),
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                                            tooltip: 'Repeat Today (1-Click Duplicate)',
+                                            onPressed: () async {
+                                              final copy = ExpenseModel(
+                                                title: exp.title,
+                                                category: exp.category,
+                                                amount: exp.amount,
+                                                date: DateTime.now(),
+                                                paidTo: exp.paidTo,
+                                                paymentMode: exp.paymentMode,
+                                                notes: exp.notes,
+                                              );
+                                              await provider.addExpense(copy);
+                                              if (context.mounted) {
+                                                AppSnackBar.showSuccess(context, message: 'Repeated "${exp.title}" for Today!');
+                                              }
+                                            },
+                                          ),
+                                          IconButton(
                                             icon: const Icon(Icons.edit_rounded, size: 16),
                                             color: const Color(0xFF3B82F6),
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                                             onPressed: () => _openAddEditExpenseDialog(exp),
                                             tooltip: 'Edit',
                                           ),
                                           IconButton(
                                             icon: const Icon(Icons.delete_outline_rounded, size: 16),
                                             color: const Color(0xFFEF4444),
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                                             onPressed: () => _confirmDeleteExpense(exp),
                                             tooltip: 'Delete',
                                           ),

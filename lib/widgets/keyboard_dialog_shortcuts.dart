@@ -23,6 +23,10 @@ class KeyboardDialogShortcuts extends StatelessWidget {
       if (onSubmit != null) ...{
         const SingleActivator(LogicalKeyboardKey.enter): onSubmit!,
         const SingleActivator(LogicalKeyboardKey.numpadEnter): onSubmit!,
+        const SingleActivator(LogicalKeyboardKey.keyS, control: true): onSubmit!,
+        const SingleActivator(LogicalKeyboardKey.keyS, meta: true): onSubmit!,
+        const SingleActivator(LogicalKeyboardKey.enter, control: true): onSubmit!,
+        const SingleActivator(LogicalKeyboardKey.enter, meta: true): onSubmit!,
       },
     };
 

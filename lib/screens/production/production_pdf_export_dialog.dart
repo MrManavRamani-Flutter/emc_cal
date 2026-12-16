@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/app_theme.dart';
@@ -8,6 +9,17 @@ import '../../data/pdf_exporter.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/app_snack_bar.dart';
+
+class _PdfFilterMemory {
+  static Set<String> khatas = {};
+  static String dateMode = 'all';
+  static String shift = 'All';
+  static Set<String> operators = {};
+  static Set<String> machineKeys = {};
+  static bool includeRateAndAmount = true;
+  static bool separateKhataFiles = false;
+  static bool hasSaved = false;
+}
 
 /// Fast, comprehensive PDF Export Filter Form for Production Records.
 /// Supports Khata multi-select, Today/Yesterday/Week/Particular Date/Custom Range/
@@ -129,6 +141,15 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
 
     if (_availableMonths.isNotEmpty) {
       _selectedSingleMonth = _availableMonths.first;
+    }
+    if (_PdfFilterMemory.hasSaved) {
+      _selectedKhatas.addAll(_PdfFilterMemory.khatas.where((k) => _allKhatas.contains(k)));
+      _dateMode = _PdfFilterMemory.dateMode;
+      _shift = _PdfFilterMemory.shift;
+      _selectedOperators.addAll(_PdfFilterMemory.operators.where((o) => _allOperators.contains(o)));
+      _selectedMachineKeys.addAll(_PdfFilterMemory.machineKeys);
+      _includeRateAndAmount = _PdfFilterMemory.includeRateAndAmount;
+      _separateKhataFiles = _PdfFilterMemory.separateKhataFiles;
     }
     _particularCtrl.text = DateFormat('dd-MM-yyyy').format(_particularDate);
     _rangeStartCtrl.text = DateFormat('dd-MM-yyyy').format(_rangeStart);
@@ -262,8 +283,20 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
     }
   }
 
+  void _saveMemory() {
+    _PdfFilterMemory.khatas = Set<String>.from(_selectedKhatas);
+    _PdfFilterMemory.dateMode = _dateMode;
+    _PdfFilterMemory.shift = _shift;
+    _PdfFilterMemory.operators = Set<String>.from(_selectedOperators);
+    _PdfFilterMemory.machineKeys = Set<String>.from(_selectedMachineKeys);
+    _PdfFilterMemory.includeRateAndAmount = _includeRateAndAmount;
+    _PdfFilterMemory.separateKhataFiles = _separateKhataFiles;
+    _PdfFilterMemory.hasSaved = true;
+  }
+
   Future<void> _exportNow(List<ProductionRecord> records) async {
     if (records.isEmpty || _isExporting) return;
+    _saveMemory();
     setState(() => _isExporting = true);
     try {
       final khataLabel = _selectedKhatas.isEmpty ? 'All Khatas' : _selectedKhatas.join(', ');
@@ -332,8 +365,18 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
         ? _allOperators
         : _allOperators.where((o) => o.toLowerCase().contains(opQuery)).toList();
 
-    return Dialog(
-      backgroundColor: AppTheme.cardBg(context),
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.pop(context),
+        const SingleActivator(LogicalKeyboardKey.enter, control: true): () => _exportNow(filtered),
+        const SingleActivator(LogicalKeyboardKey.enter, meta: true): () => _exportNow(filtered),
+        const SingleActivator(LogicalKeyboardKey.keyS, control: true): () => _exportNow(filtered),
+        const SingleActivator(LogicalKeyboardKey.keyS, meta: true): () => _exportNow(filtered),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Dialog(
+          backgroundColor: AppTheme.cardBg(context),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: AppTheme.border(context)),
@@ -390,6 +433,42 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Quick 1-Click Presets
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text('Quick Presets:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: accent)),
+                        ActionChip(
+                          label: const Text('Today • Owner Copy', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                          onPressed: () => setState(() {
+                            _dateMode = 'today';
+                            _shift = 'All';
+                            _includeRateAndAmount = true;
+                          }),
+                        ),
+                        ActionChip(
+                          label: const Text('Today • Operator Copy', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                          onPressed: () => setState(() {
+                            _dateMode = 'today';
+                            _shift = 'All';
+                            _includeRateAndAmount = false;
+                          }),
+                        ),
+                        ActionChip(
+                          label: const Text('This Month • All Khatas', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                          onPressed: () => setState(() {
+                            _selectedKhatas.clear();
+                            _dateMode = 'month';
+                            _shift = 'All';
+                            _includeRateAndAmount = true;
+                          }),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
                     // 1. KHATA SELECTION
                     _sectionTitle('1. Select Khata / Department', Icons.account_balance_wallet_outlined, accent),
                     const SizedBox(height: 6),
@@ -862,7 +941,10 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                     icon: _isExporting
                         ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                         : const Icon(Icons.picture_as_pdf_rounded, size: 16),
-                    label: Text(_isExporting ? 'Exporting...' : 'Export PDF (${filtered.length})', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                    label: Text(
+                      _isExporting ? 'Exporting...' : 'Export PDF (${filtered.length}) • Ctrl/Cmd+Enter',
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFDC2626),
                       foregroundColor: Colors.white,
@@ -876,6 +958,8 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
           ],
         ),
       ),
+    ),
+    ),
     );
   }
 
