@@ -229,6 +229,11 @@ class AppTheme {
     return base;
   }
 
+  /// Access semantic status colors from any BuildContext (`AppTheme.status(context).success`, etc.).
+  static AppStatusColors status(BuildContext context) =>
+      Theme.of(context).extension<AppStatusColors>() ??
+      (isDark(context) ? AppStatusColors.dark : AppStatusColors.light);
+
   // Dynamic ThemeData Generator (Single Parameterized Source of Truth for Dark & Light)
   static ThemeData getTheme({required bool isDark, Color? accentColor}) {
     final accent = accentColor ?? primaryBlue;
@@ -436,9 +441,63 @@ class AppTheme {
         secondaryLabelStyle: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.bold),
         side: BorderSide(color: brd),
       ),
+      extensions: <ThemeExtension<dynamic>>[
+        isDark ? AppStatusColors.dark : AppStatusColors.light,
+      ],
     );
   }
 
   // Backward compatibility
   static ThemeData get lightTheme => getTheme(isDark: false);
+}
+
+/// Centralized semantic status colors registered as a Flutter ThemeExtension.
+/// Usage: `AppTheme.status(context).success`, `.warning`, `.danger`, `.info`.
+class AppStatusColors extends ThemeExtension<AppStatusColors> {
+  final Color success;
+  final Color warning;
+  final Color danger;
+  final Color info;
+
+  const AppStatusColors({
+    required this.success,
+    required this.warning,
+    required this.danger,
+    required this.info,
+  });
+
+  static const AppStatusColors light = AppStatusColors(
+    success: Color(0xFF059669),
+    warning: Color(0xFFD97706),
+    danger: Color(0xFFDC2626),
+    info: Color(0xFF2563EB),
+  );
+
+  static const AppStatusColors dark = AppStatusColors(
+    success: Color(0xFF34D399),
+    warning: Color(0xFFFBBF24),
+    danger: Color(0xFFF87171),
+    info: Color(0xFF60A5FA),
+  );
+
+  @override
+  AppStatusColors copyWith({Color? success, Color? warning, Color? danger, Color? info}) {
+    return AppStatusColors(
+      success: success ?? this.success,
+      warning: warning ?? this.warning,
+      danger: danger ?? this.danger,
+      info: info ?? this.info,
+    );
+  }
+
+  @override
+  AppStatusColors lerp(ThemeExtension<AppStatusColors>? other, double t) {
+    if (other is! AppStatusColors) return this;
+    return AppStatusColors(
+      success: Color.lerp(success, other.success, t) ?? success,
+      warning: Color.lerp(warning, other.warning, t) ?? warning,
+      danger: Color.lerp(danger, other.danger, t) ?? danger,
+      info: Color.lerp(info, other.info, t) ?? info,
+    );
+  }
 }
