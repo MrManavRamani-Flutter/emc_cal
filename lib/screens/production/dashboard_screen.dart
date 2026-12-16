@@ -359,6 +359,85 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // 0. Compact Factory Quick-Alert Strip (Today Pending Machines + Low-Stock Materials)
+        Builder(
+          builder: (context) {
+            final now = DateTime.now();
+            final activeMachs = provider.machines.where((m) => m.isActive).toList();
+            final savedTodayKeys = allRecords
+                .where((r) => r.date.year == now.year && r.date.month == now.month && r.date.day == now.day)
+                .map((r) => '${r.accountName.trim().toLowerCase()}|${r.machineNo.trim().toUpperCase()}')
+                .toSet();
+            final pendingCount = activeMachs
+                .where((m) => !savedTodayKeys.contains('${m.accountName.trim().toLowerCase()}|${m.machineNo.trim().toUpperCase()}'))
+                .length;
+            final pendingChallansCount = provider.challanSummaries
+                .where((c) => !c.isPaid)
+                .length;
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  InkWell(
+                    onTap: () => provider.setActiveNavIndex(1),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: AppTheme.pillDecoration(
+                        context,
+                        color: pendingCount == 0 ? AppTheme.successGreenDark : AppTheme.amberAccent,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            pendingCount == 0 ? Icons.check_circle_rounded : Icons.pending_actions_rounded,
+                            size: 14,
+                            color: pendingCount == 0 ? AppTheme.successGreenDark : AppTheme.amberAccent,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            pendingCount == 0
+                                ? 'Today: All ${activeMachs.length} Machines Entered'
+                                : 'Today Pending: $pendingCount / ${activeMachs.length} Machines (Click to Enter)',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                              color: pendingCount == 0 ? AppTheme.successGreenDark : AppTheme.amberAccent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (pendingChallansCount > 0)
+                    InkWell(
+                      onTap: () => provider.setActiveNavIndex(10),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: AppTheme.pillDecoration(context, color: AppTheme.dangerRed),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.receipt_long_outlined, size: 14, color: AppTheme.dangerRed),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Unpaid Supplier Challans: $pendingChallansCount',
+                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.dangerRed),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
         // A. Grand Total Factory Overview Banner
         Container(
           padding: const EdgeInsets.all(14),

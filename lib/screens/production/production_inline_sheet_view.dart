@@ -1897,6 +1897,55 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
               _shortcutBadge(context, 'Ctrl / Cmd + Enter', 'Save & Next Machine', accent),
               _shortcutBadge(context, 'Alt + Y', 'Load Yesterday Setup', accent),
               _shortcutBadge(context, 'Time (0448)', 'Auto 04:48', accent),
+              ...(() {
+                final targetK = (_activeKhata.isNotEmpty && _activeKhata != 'All Khatas') ? _activeKhata : '';
+                if (targetK.isEmpty) return <Widget>[];
+                final khataMachs = _uniqueMachinesForKhata(provider, targetK);
+                final savedToday = provider.allRecords
+                    .where((r) =>
+                        r.accountName.trim().toLowerCase() == targetK.trim().toLowerCase() &&
+                        _isSameDay(r.date, today))
+                    .map((r) => r.machineNo)
+                    .toSet();
+                final pendingMachs = khataMachs.where((m) => !savedToday.contains(m)).toList();
+                if (pendingMachs.isEmpty) {
+                  return <Widget>[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: AppTheme.pillDecoration(context, color: AppTheme.successGreenDark),
+                      child: const Text(
+                        'All Machines Saved Today',
+                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark),
+                      ),
+                    ),
+                  ];
+                }
+                return <Widget>[
+                  InkWell(
+                    onTap: () {
+                      final firstPending = _drafts
+                          .where((d) =>
+                              d.existingId == null &&
+                              d.khata.trim().toLowerCase() == targetK.trim().toLowerCase() &&
+                              d.machineNo == pendingMachs.first)
+                          .firstOrNull;
+                      if (firstPending != null) {
+                        if (_horizontalCtrl.hasClients) _horizontalCtrl.jumpTo(0);
+                        FocusScope.of(context).requestFocus(firstPending.operatorFocus);
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(6),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: AppTheme.pillDecoration(context, color: AppTheme.amberAccent),
+                      child: Text(
+                        'Pending Today (${pendingMachs.length}): ${pendingMachs.take(4).join(', ')}${pendingMachs.length > 4 ? '...' : ''}',
+                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.amberAccent),
+                      ),
+                    ),
+                  ),
+                ];
+              })(),
             ],
           ),
         ),

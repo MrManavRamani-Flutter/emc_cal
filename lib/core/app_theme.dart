@@ -159,6 +159,64 @@ class AppTheme {
   static Color tableRowSelected(BuildContext context) =>
       isDark(context) ? const Color(0xFF1D4ED8).withValues(alpha: 0.34) : const Color(0xFFDBEAFE);
 
+  /// Centralized card container decoration used across all screens.
+  static BoxDecoration cardDecoration(
+    BuildContext context, {
+    double radius = 12,
+    Color? borderColor,
+    Color? backgroundColor,
+  }) =>
+      BoxDecoration(
+        color: backgroundColor ?? cardBg(context),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: borderColor ?? border(context)),
+      );
+
+  /// Centralized compact status/shortcut pill decoration.
+  static BoxDecoration pillDecoration(
+    BuildContext context, {
+    required Color color,
+    double radius = 6,
+    double bgAlpha = 0.12,
+    double borderAlpha = 0.35,
+  }) =>
+      BoxDecoration(
+        color: color.withValues(alpha: bgAlpha),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: color.withValues(alpha: borderAlpha)),
+      );
+
+  /// Centralized compact input decoration matching Production sheet density.
+  static InputDecoration compactInputDecoration(
+    BuildContext context, {
+    String? hintText,
+    String? labelText,
+    Widget? prefixIcon,
+    Widget? suffixIcon,
+    Color? fillColor,
+    Color? borderColor,
+  }) =>
+      InputDecoration(
+        hintText: hintText,
+        labelText: labelText,
+        hintStyle: TextStyle(fontSize: 11.5, color: hintColor(context)),
+        labelStyle: TextStyle(fontSize: 11.5, color: textMuted(context)),
+        prefixIcon: prefixIcon,
+        suffixIcon: suffixIcon,
+        isDense: true,
+        filled: true,
+        fillColor: fillColor ?? surfaceSubtle(context),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(color: borderColor ?? border(context)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(color: borderColor ?? border(context)),
+        ),
+      );
+
   /// Returns a vivid, bold highlight color for selected items/buttons/rows.
   /// If the user's chosen theme accent is low-saturation (e.g. slate/grey/black/white),
   /// falls back to a crisp high-contrast blue so selections are always unmistakable.
