@@ -59,6 +59,26 @@ class DatabaseHelper {
     }
     final appDocDir = await getApplicationDocumentsDirectory();
     final appDir = Directory(p.join(appDocDir.path, 'EmbroideryProductionCalculator'));
+    if (!kIsWeb && Platform.isMacOS) {
+      final home = Platform.environment['HOME'] ?? '';
+      if (home.isNotEmpty) {
+        final legacyContainerDir = Directory(
+          p.join(
+            home,
+            'Library',
+            'Containers',
+            'com.ommavtargroup.embCal',
+            'Data',
+            'Documents',
+            'EmbroideryProductionCalculator',
+          ),
+        );
+        if (File(p.join(legacyContainerDir.path, 'embroidery_production.db')).existsSync() &&
+            !File(p.join(appDir.path, 'embroidery_production.db')).existsSync()) {
+          return legacyContainerDir;
+        }
+      }
+    }
     if (!await appDir.exists()) {
       await appDir.create(recursive: true);
     }

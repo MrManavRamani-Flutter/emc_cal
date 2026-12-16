@@ -87,8 +87,15 @@ class MainFlutterWindow: NSWindow {
         var targets: Set<String> = [Bundle.main.bundlePath]
         let desktopApp = (NSHomeDirectory() as NSString).appendingPathComponent("Desktop/All Over Task.app")
         let appsApp = "/Applications/All Over Task.app"
-        if FileManager.default.fileExists(atPath: desktopApp) { targets.insert(desktopApp) }
-        if FileManager.default.fileExists(atPath: appsApp) { targets.insert(appsApp) }
+        for candidate in [desktopApp, appsApp] {
+          if FileManager.default.fileExists(atPath: candidate) {
+            targets.insert(candidate)
+            let resolved = URL(fileURLWithPath: candidate).resolvingSymlinksInPath().path
+            if FileManager.default.fileExists(atPath: resolved) {
+              targets.insert(resolved)
+            }
+          }
+        }
         for targetPath in targets {
           NSWorkspace.shared.setIcon(newImage, forFile: targetPath, options: [])
           NSWorkspace.shared.noteFileSystemChanged(targetPath)
