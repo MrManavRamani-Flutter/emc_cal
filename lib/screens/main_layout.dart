@@ -579,7 +579,7 @@ class _MainLayoutState extends State<MainLayout> {
                   _sidebarItem(
                     context: context,
                     index: 12,
-                    label: AppStrings.get('employees', provider.settings.appLanguage),
+                    label: 'Staff',
                     icon: (color) => AppSvgIcon.employees(size: 20, color: color),
                     currentIndex: provider.activeNavIndex,
                     accentColor: accent,

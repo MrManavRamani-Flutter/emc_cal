@@ -69,15 +69,17 @@ class MainFlutterWindow: NSWindow {
       DispatchQueue.main.async {
         let trimmed = logoPath.trimmingCharacters(in: .whitespacesAndNewlines)
         var newImage: NSImage? = nil
-        if trimmed.hasPrefix("asset:") {
-          let assetRel = String(trimmed.dropFirst("asset:".count))
+        let resolvedAsset: String? = trimmed.hasPrefix("asset:")
+            ? String(trimmed.dropFirst("asset:".count))
+            : (trimmed.isEmpty ? "assets/images/om_logo_classic.jpg" : nil)
+        if let assetRel = resolvedAsset {
           if let bundlePath = Bundle.main.path(forResource: "flutter_assets/\(assetRel)", ofType: nil, inDirectory: nil) {
             newImage = NSImage(contentsOfFile: bundlePath)
           } else {
             let fwAssets = (Bundle.main.bundlePath as NSString).appendingPathComponent("Contents/Frameworks/App.framework/Resources/flutter_assets/\(assetRel)")
             newImage = NSImage(contentsOfFile: fwAssets)
           }
-        } else if !trimmed.isEmpty {
+        } else {
           newImage = NSImage(contentsOfFile: trimmed)
         }
 
