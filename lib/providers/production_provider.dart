@@ -16,10 +16,56 @@ export '../models/account_summary.dart';
 export '../models/machine_summary.dart';
 export '../models/daily_chart_stat.dart';
 
+class ProductionAllOverSummary {
+  final int totalBatches;
+  final int totalStitches;
+  final double totalMeter;
+  final int totalPieces;
+  final double totalAmount;
+  final double totalBaseAmount;
+  final int dayBatches;
+  final int dayStitches;
+  final double dayAmount;
+  final int nightBatches;
+  final int nightStitches;
+  final double nightAmount;
+  final double stitchRateSum;
+  final int stitchRateCount;
+
+  const ProductionAllOverSummary({
+    required this.totalBatches,
+    required this.totalStitches,
+    required this.totalMeter,
+    required this.totalPieces,
+    required this.totalAmount,
+    required this.totalBaseAmount,
+    required this.dayBatches,
+    required this.dayStitches,
+    required this.dayAmount,
+    required this.nightBatches,
+    required this.nightStitches,
+    required this.nightAmount,
+    required this.stitchRateSum,
+    required this.stitchRateCount,
+  });
+
+  double get avgStitchRate => stitchRateCount > 0 ? (stitchRateSum / stitchRateCount) : 0.0;
+}
+
 class ProductionProvider extends ChangeNotifier {
   final DatabaseHelper _db = DatabaseHelper.instance;
 
   List<ProductionRecord> _records = [];
+  int _recordsVersion = 0;
+  ProductionAllOverSummary? _cachedAllOverSummary;
+  int _cachedAllOverSummaryVersion = -1;
+
+  int get recordsVersion => _recordsVersion;
+
+  void _markRecordsChanged() {
+    _recordsVersion++;
+    _cachedAllOverSummary = null;
+  }
   List<MachineModel> _machines = [];
   List<AccountModel> _accounts = [];
   List<DeletedRecordItem> _deletedRecords = [];
@@ -570,6 +616,7 @@ class ProductionProvider extends ChangeNotifier {
       _machines = results[0] as List<MachineModel>;
       _accounts = results[1] as List<AccountModel>;
       _records = results[2] as List<ProductionRecord>;
+      _markRecordsChanged();
       _materials = results[3] as List<MaterialItem>;
       _materialProducts = results[4] as List<MaterialProduct>;
       _suppliers = results[5] as List<Supplier>;
@@ -957,20 +1004,75 @@ class ProductionProvider extends ChangeNotifier {
     return (count / _rowsPerPage).ceil();
   }
 
+  // Cached O(1) All-Over Summary (recomputes only when _recordsVersion changes)
+  ProductionAllOverSummary get allOverSummary {
+    if (_cachedAllOverSummary != null && _cachedAllOverSummaryVersion == _recordsVersion) {
+      return _cachedAllOverSummary!;
+    }
+    int totalStitches = 0;
+    double totalMeter = 0;
+    int totalPieces = 0;
+    double totalAmount = 0;
+    double totalBaseAmount = 0;
+    int dayBatches = 0;
+    int dayStitches = 0;
+    double dayAmount = 0;
+    int nightBatches = 0;
+    int nightStitches = 0;
+    double nightAmount = 0;
+    double stitchRateSum = 0;
+    int stitchRateCount = 0;
+
+    for (final r in _records) {
+      totalStitches += r.totalStitch;
+      totalMeter += r.meter;
+      totalPieces += r.pieces;
+      totalAmount += r.finalAmount;
+      totalBaseAmount += r.amount;
+      final s = r.shift.toLowerCase();
+      if (s == 'day') {
+        dayBatches++;
+        dayStitches += r.totalStitch;
+        dayAmount += r.finalAmount;
+      } else if (s == 'night') {
+        nightBatches++;
+        nightStitches += r.totalStitch;
+        nightAmount += r.finalAmount;
+      }
+      if (!r.isCustomCalcMethod && r.rate > 0) {
+        stitchRateSum += r.rate;
+        stitchRateCount++;
+      }
+    }
+
+    _cachedAllOverSummary = ProductionAllOverSummary(
+      totalBatches: _records.length,
+      totalStitches: totalStitches,
+      totalMeter: totalMeter,
+      totalPieces: totalPieces,
+      totalAmount: totalAmount,
+      totalBaseAmount: totalBaseAmount,
+      dayBatches: dayBatches,
+      dayStitches: dayStitches,
+      dayAmount: dayAmount,
+      nightBatches: nightBatches,
+      nightStitches: nightStitches,
+      nightAmount: nightAmount,
+      stitchRateSum: stitchRateSum,
+      stitchRateCount: stitchRateCount,
+    );
+    _cachedAllOverSummaryVersion = _recordsVersion;
+    return _cachedAllOverSummary!;
+  }
+
   // Summary Metrics
   int get totalEntriesCount => _records.length;
 
-  int get grandTotalStitch {
-    return _records.fold(0, (sum, r) => sum + r.totalStitch);
-  }
+  int get grandTotalStitch => allOverSummary.totalStitches;
 
-  double get grandTotalAmount {
-    return _records.fold(0.0, (sum, r) => sum + r.amount);
-  }
+  double get grandTotalAmount => allOverSummary.totalBaseAmount;
 
-  double get grandFinalAmount {
-    return _records.fold(0.0, (sum, r) => sum + r.finalAmount);
-  }
+  double get grandFinalAmount => allOverSummary.totalAmount;
 
   // Filtered Summary Metrics
   int get filteredTotalStitch {
@@ -1186,6 +1288,7 @@ class ProductionProvider extends ChangeNotifier {
       final newAccounts = await _db.getAccounts();
       final newSettings = await _db.getSettings();
       _records = newRecords;
+      _markRecordsChanged();
       _machines = newMachines;
       _accounts = newAccounts;
       _settings = newSettings;
@@ -1329,6 +1432,7 @@ class ProductionProvider extends ChangeNotifier {
     final id = await _db.insertRecord(record);
     final savedRecord = record.copyWith(id: id);
     _records.insert(0, savedRecord);
+    _markRecordsChanged();
     _dashboardSelectedRecord = savedRecord;
     _entrySelectedRecord = savedRecord;
     _lastEntryAccountName = accountName;
@@ -1461,6 +1565,7 @@ class ProductionProvider extends ChangeNotifier {
     final index = _records.indexWhere((r) => r.id == id);
     if (index != -1) {
       _records[index] = record;
+      _markRecordsChanged();
       if (_dashboardSelectedRecord?.id == id) {
         _dashboardSelectedRecord = record;
       }
@@ -1501,6 +1606,7 @@ class ProductionProvider extends ChangeNotifier {
     final index = _records.indexWhere((r) => r.id == updated.id);
     if (index != -1) {
       _records[index] = updated;
+      _markRecordsChanged();
       if (_dashboardSelectedRecord?.id == updated.id) {
         _dashboardSelectedRecord = updated;
       }
@@ -1527,6 +1633,7 @@ class ProductionProvider extends ChangeNotifier {
 
     await _db.deleteRecord(id);
     _records.removeWhere((r) => r.id == id);
+    _markRecordsChanged();
     _selectedIds.remove(id);
     if (_dashboardSelectedRecord?.id == id) {
       _dashboardSelectedRecord = null;
@@ -1563,6 +1670,7 @@ class ProductionProvider extends ChangeNotifier {
 
     await _db.deleteRecordsBatch(_selectedIds.toList());
     _records.removeWhere((r) => r.id != null && _selectedIds.contains(r.id!));
+    _markRecordsChanged();
     if (_dashboardSelectedRecord != null && _selectedIds.contains(_dashboardSelectedRecord!.id)) {
       _dashboardSelectedRecord = null;
     }
@@ -3040,7 +3148,7 @@ class ProductionProvider extends ChangeNotifier {
   }
 
   // Unified Income vs Expense Financials
-  double get totalProductionIncome => _records.fold(0.0, (sum, r) => sum + r.finalAmount);
+  double get totalProductionIncome => allOverSummary.totalAmount;
   double get totalMaterialPurchasesValue => _materials.fold(0.0, (sum, m) => sum + m.amount);
   double get totalMaterialPaidToSuppliers => _materials.fold(0.0, (sum, m) => sum + m.paidAmount);
   double get totalMaterialDueToSuppliers => (totalMaterialPurchasesValue - totalMaterialPaidToSuppliers).clamp(0.0, double.infinity);

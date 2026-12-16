@@ -327,30 +327,16 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
   Widget _buildDetailsCardsSection(ProductionProvider provider, String currency) {
     final lang = provider.settings.appLanguage;
     final isDark = provider.settings.isDarkMode;
-    final allRecords = provider.allRecords;
-    final totalBatches = allRecords.length;
-    int totalStitches = 0;
-    double totalAmount = 0.0;
-    int dayBatches = 0;
-    int nightBatches = 0;
-    int dayStitches = 0;
-    int nightStitches = 0;
-    double dayAmount = 0.0;
-    double nightAmount = 0.0;
-    for (final r in allRecords) {
-      totalStitches += r.totalStitch;
-      totalAmount += r.finalAmount;
-      final s = r.shift.toLowerCase();
-      if (s == 'day') {
-        dayBatches++;
-        dayStitches += r.totalStitch;
-        dayAmount += r.finalAmount;
-      } else if (s == 'night') {
-        nightBatches++;
-        nightStitches += r.totalStitch;
-        nightAmount += r.finalAmount;
-      }
-    }
+    final summary = provider.allOverSummary;
+    final totalBatches = summary.totalBatches;
+    final totalStitches = summary.totalStitches;
+    final totalAmount = summary.totalAmount;
+    final dayBatches = summary.dayBatches;
+    final nightBatches = summary.nightBatches;
+    final dayStitches = summary.dayStitches;
+    final nightStitches = summary.nightStitches;
+    final dayAmount = summary.dayAmount;
+    final nightAmount = summary.nightAmount;
 
     final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
     final textPrimary = isDark ? Colors.white : AppTheme.darkNavy;
@@ -364,7 +350,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           builder: (context) {
             final now = DateTime.now();
             final activeMachs = provider.machines.where((m) => m.isActive).toList();
-            final savedTodayKeys = allRecords
+            final savedTodayKeys = provider.allRecords
                 .where((r) => r.date.year == now.year && r.date.month == now.month && r.date.day == now.day)
                 .map((r) => '${r.accountName.trim().toLowerCase()}|${r.machineNo.trim().toUpperCase()}')
                 .toSet();

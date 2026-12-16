@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -238,6 +240,13 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   int _totalMatchingSavedCount = 0;
   List<_InlineRowDraft> _drafts = [];
   String _lastSyncSignature = '';
+  String _cachedSummaryKey = '';
+  List<ProductionRecord> _cachedSummaryRecords = const [];
+  int _cachedGrandStitch = 0;
+  double _cachedGrandMeter = 0.0;
+  int _cachedGrandPieces = 0;
+  double _cachedGrandAmt = 0.0;
+  double _cachedGrandAvgStitchRate = 0.0;
 
   static bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -1252,20 +1261,48 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
     final q = _searchCtrl.text.trim().toLowerCase();
-    final filteredSummaryRecords = provider.allRecords.where((r) {
-      if (!_matchesDateScope(r.date, today, yesterday)) return false;
-      if (_machineFilter != 'All Machines' && r.machineNo != _machineFilter) return false;
-      if (_shiftFilter != 'All Shifts' && r.shift != _shiftFilter) return false;
-      if (q.isNotEmpty) {
-        final match = r.machineNo.toLowerCase().contains(q) ||
-            r.operatorName.toLowerCase().contains(q) ||
-            r.designNo.toLowerCase().contains(q) ||
-            r.itemType.toLowerCase().contains(q) ||
-            r.notes.toLowerCase().contains(q);
-        if (!match) return false;
+    final summaryKey =
+        '${provider.recordsVersion}|$_dateScopeMode|${_selectedDate?.millisecondsSinceEpoch}|$_selectedMonthKey|$_machineFilter|$_shiftFilter|$q|${today.year}-${today.month}-${today.day}';
+    if (_cachedSummaryKey != summaryKey) {
+      final filtered = provider.allRecords.where((r) {
+        if (!_matchesDateScope(r.date, today, yesterday)) return false;
+        if (_machineFilter != 'All Machines' && r.machineNo != _machineFilter) return false;
+        if (_shiftFilter != 'All Shifts' && r.shift != _shiftFilter) return false;
+        if (q.isNotEmpty) {
+          final match = r.machineNo.toLowerCase().contains(q) ||
+              r.operatorName.toLowerCase().contains(q) ||
+              r.designNo.toLowerCase().contains(q) ||
+              r.itemType.toLowerCase().contains(q) ||
+              r.notes.toLowerCase().contains(q);
+          if (!match) return false;
+        }
+        return true;
+      }).toList();
+      double stitchRateSum = 0;
+      int stitchRateCount = 0;
+      int sumStitch = 0;
+      double sumMeter = 0;
+      int sumPieces = 0;
+      double sumAmt = 0;
+      for (final r in filtered) {
+        sumStitch += r.totalStitch;
+        sumMeter += r.meter;
+        sumPieces += r.pieces;
+        sumAmt += r.finalAmount;
+        if (!r.isCustomCalcMethod && r.rate > 0) {
+          stitchRateSum += r.rate;
+          stitchRateCount++;
+        }
       }
-      return true;
-    }).toList();
+      _cachedSummaryRecords = filtered;
+      _cachedGrandStitch = sumStitch;
+      _cachedGrandMeter = DecimalUtils.round4(sumMeter);
+      _cachedGrandPieces = sumPieces;
+      _cachedGrandAmt = DecimalUtils.round4(sumAmt);
+      _cachedGrandAvgStitchRate = stitchRateCount > 0 ? DecimalUtils.round4(stitchRateSum / stitchRateCount) : 0.0;
+      _cachedSummaryKey = summaryKey;
+    }
+    final filteredSummaryRecords = _cachedSummaryRecords;
     final scopeTitleSuffix = _dateScopeMode == 'today'
         ? ' • Today (${DateFormat('dd-MM-yyyy').format(today)})'
         : (_dateScopeMode == 'recent_2days'
@@ -1275,41 +1312,20 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                 : (_selectedMonthKey != null
                     ? ' • ${DateFormat('MMM yyyy').format(DateTime.parse('$_selectedMonthKey-01'))}'
                     : ' • All Records')));
-    final grandStitch = filteredSummaryRecords.fold<int>(0, (s, r) => s + r.totalStitch);
-    final grandMeter = DecimalUtils.round4(filteredSummaryRecords.fold<double>(0.0, (s, r) => s + r.meter));
-    final grandPieces = filteredSummaryRecords.fold<int>(0, (s, r) => s + r.pieces);
-    final grandAmt = DecimalUtils.round4(filteredSummaryRecords.fold<double>(0.0, (s, r) => s + r.finalAmount));
-    // Average stitch rate computed strictly on Stitch-based records (never mixed with Meter/Pieces rates)
-    final stitchRates = filteredSummaryRecords
-        .where((r) => !r.isCustomCalcMethod && r.rate > 0)
-        .map((r) => r.rate)
-        .toList();
-    final grandAvgStitchRate = stitchRates.isNotEmpty
-        ? DecimalUtils.round4(stitchRates.reduce((a, b) => a + b) / stitchRates.length)
-        : 0.0;
+    final grandStitch = _cachedGrandStitch;
+    final grandMeter = _cachedGrandMeter;
+    final grandPieces = _cachedGrandPieces;
+    final grandAmt = _cachedGrandAmt;
+    final grandAvgStitchRate = _cachedGrandAvgStitchRate;
 
-    // All-Over Production totals (all records across all dates & khatas)
-    int allOverStitch = 0;
-    double allOverMeter = 0.0;
-    int allOverPieces = 0;
-    double allOverAmt = 0.0;
-    double allOverStitchRateSum = 0.0;
-    int allOverStitchRateCount = 0;
-    for (final r in provider.allRecords) {
-      allOverStitch += r.totalStitch;
-      allOverMeter += r.meter;
-      allOverPieces += r.pieces;
-      allOverAmt += r.finalAmount;
-      if (!r.isCustomCalcMethod && r.rate > 0) {
-        allOverStitchRateSum += r.rate;
-        allOverStitchRateCount++;
-      }
-    }
-    allOverMeter = DecimalUtils.round4(allOverMeter);
-    allOverAmt = DecimalUtils.round4(allOverAmt);
-    final allOverAvgStitchRate = allOverStitchRateCount > 0
-        ? DecimalUtils.round4(allOverStitchRateSum / allOverStitchRateCount)
-        : 0.0;
+    // All-Over Production totals in O(1) from ProductionProvider cache
+    final allOver = provider.allOverSummary;
+    final allOverStitch = allOver.totalStitches;
+    final allOverMeter = DecimalUtils.round4(allOver.totalMeter);
+    final allOverPieces = allOver.totalPieces;
+    final allOverAmt = DecimalUtils.round4(allOver.totalAmount);
+    final allOverAvgStitchRate = allOver.avgStitchRate > 0 ? DecimalUtils.round4(allOver.avgStitchRate) : 0.0;
+    final Map<String, List<String>> opCache = {};
 
     final visibleDrafts = _drafts.where((d) {
       if (_machineFilter != 'All Machines' && d.machineNo != _machineFilter) return false;
@@ -1964,14 +1980,44 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: accent.withValues(alpha: 0.35)),
             ),
-            child: Scrollbar(
+            child: LayoutBuilder(
+              builder: (context, tableConstraints) {
+                final bool showKhataCol = _activeKhata == 'All Khatas';
+                final double availableW = tableConstraints.maxWidth.isFinite
+                    ? tableConstraints.maxWidth
+                    : (showKhataCol ? 1867.0 : 1785.0);
+                // Fit 100% of available width on desktop/laptop (>= 960px) with zero horizontal scroll.
+                final double tableWidth = math.max(960.0, availableW);
+                final int totalWeight = (showKhataCol ? 60 : 0) +
+                    94 + // Date
+                    50 + // M.No
+                    52 + // Shift
+                    112 + // Operator
+                    46 + // Frame
+                    46 + // T.Break
+                    74 + // Total Stitch
+                    64 + // D.No
+                    62 + // Item
+                    50 + // Time
+                    48 + // Calc
+                    52 + // Meter
+                    44 + // Pcs
+                    44 + // Heads
+                    64 + // Rate
+                    76 + // Amt
+                    38 + // Bandh
+                    92 + // Notes
+                    108; // Action
+                double colW(int weight) => ((tableWidth - 14) * weight) / totalWeight;
+
+                return Scrollbar(
               controller: _horizontalCtrl,
-              thumbVisibility: true,
+              thumbVisibility: availableW < 960.0,
               child: SingleChildScrollView(
                 controller: _horizontalCtrl,
                 scrollDirection: Axis.horizontal,
                 child: SizedBox(
-                  width: _activeKhata == 'All Khatas' ? 1867 : 1785,
+                  width: tableWidth,
                   child: Column(
                     children: [
                       // Header
@@ -1984,26 +2030,26 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
                         child: Row(
                           children: [
-                            if (_activeKhata == 'All Khatas') _hdr('Khata', 82),
-                            _hdr('Date (DD-MM-YYYY)', 118),
-                            _hdr('M.No', 68),
-                            _hdr('Shift', 64),
-                            _hdr('Operator (A-Z)', 155),
-                            _hdr('Frame', 64),
-                            _hdr('T.Break', 60),
-                            _hdr('Total Stitch', 102),
-                            _hdr('D.No', 88),
-                            _hdr('Item', 84),
-                            _hdr('Time', 66),
-                            _hdr('Calc', 60),
-                            _hdr('Meter', 76),
-                            _hdr('Pcs', 62),
-                            _hdr('Heads', 60),
-                            _hdr('₹ Rate (4 dec)', 94),
-                            _hdr('Amt (₹)', 106),
-                            _hdr('Bandh', 56),
-                            _hdr('Notes', 142),
-                            _hdr('Action', 135),
+                            if (showKhataCol) _hdr('Khata', colW(60)),
+                            _hdr('Date (DD-MM-YYYY)', colW(94)),
+                            _hdr('M.No', colW(50)),
+                            _hdr('Shift', colW(52)),
+                            _hdr('Operator (A-Z)', colW(112)),
+                            _hdr('Frame', colW(46)),
+                            _hdr('T.Break', colW(46)),
+                            _hdr('Total Stitch', colW(74)),
+                            _hdr('D.No', colW(64)),
+                            _hdr('Item', colW(62)),
+                            _hdr('Time', colW(50)),
+                            _hdr('Calc', colW(48)),
+                            _hdr('Meter', colW(52)),
+                            _hdr('Pcs', colW(44)),
+                            _hdr('Heads', colW(44)),
+                            _hdr('₹ Rate (4 dec)', colW(64)),
+                            _hdr('Amt (₹)', colW(76)),
+                            _hdr('Bandh', colW(38)),
+                            _hdr('Notes', colW(92)),
+                            _hdr('Action', colW(108)),
                           ],
                         ),
                       ),
@@ -2022,11 +2068,15 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         final isLowStitch = !d.isBreakdown &&
                             d.totalStitch > 0 &&
                             d.totalStitch < provider.settings.lowProductionStitchThreshold;
-                        final allowedOps = provider
-                            .operatorsForMachine(d.khata, d.machineNo)
-                            .map((e) => e.name)
-                            .toList()
-                          ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+                        final opKey = '${d.khata}|${d.machineNo}';
+                        final allowedOps = opCache.putIfAbsent(
+                          opKey,
+                          () => provider
+                              .operatorsForMachine(d.khata, d.machineNo)
+                              .map((e) => e.name)
+                              .toList()
+                            ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())),
+                        );
 
                         final isModifiedExisting = d.existingId != null && d.isDirty;
                         final isIncompleteHighlight = d.hasValidationError && d.missingFields.isNotEmpty;
@@ -2061,7 +2111,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                             children: [
                               if (_activeKhata == 'All Khatas')
                                 SizedBox(
-                                  width: 82,
+                                  width: colW(60),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 3),
                                     child: d.existingId == null
@@ -2141,7 +2191,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                 final isDateInvalid = d.dateCtrl.text.trim().isEmpty ||
                                     DateParseUtils.parseFlexibleDmy(d.dateCtrl.text) == null;
                                 return SizedBox(
-                                  width: 118,
+                                  width: colW(94),
                                   child: Padding(
                                     padding: const EdgeInsets.symmetric(horizontal: 3),
                                     child: Focus(
@@ -2221,7 +2271,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               Builder(builder: (context) {
                                 final rowMachines = _uniqueMachinesForKhata(provider, d.khata);
                                 return SizedBox(
-                                  width: 68,
+                                  width: colW(50),
                                   child: DropdownButton<String>(
                                     value: rowMachines.contains(d.machineNo)
                                         ? d.machineNo
@@ -2252,7 +2302,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               }),
                               // Shift toggle
                               SizedBox(
-                                width: 64,
+                                width: colW(52),
                                 child: Center(
                                   child: InkWell(
                                     onTap: () => setState(() {
@@ -2272,9 +2322,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               ),
                               // Strict Operator Autocomplete (A-Z, Up/Down/Enter, shows all when empty)
                               SizedBox(
-                                width: 155,
+                                width: colW(112),
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                                  padding: const EdgeInsets.symmetric(horizontal: 2),
                                   child: AppAutocompleteField<String>(
                                     controller: d.operatorCtrl,
                                     focusNode: d.operatorFocus,
@@ -2325,7 +2375,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               ),
                               _cellInput(
                                 d.frameCtrl,
-                                64,
+                                colW(46),
                                 d,
                                 hint: 'Frame',
                                 focusNode: d.frameFocus,
@@ -2333,7 +2383,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               ),
                               _cellInput(
                                 d.tBreakCtrl,
-                                60,
+                                colW(46),
                                 d,
                                 hint: '0',
                                 numeric: true,
@@ -2342,7 +2392,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               ),
                               _cellInput(
                                 d.stitchCtrl,
-                                102,
+                                colW(74),
                                 d,
                                 hint: '0',
                                 numeric: true,
@@ -2354,7 +2404,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               ),
                               // Design No. with auto-fill on blur/submit
                               SizedBox(
-                                width: 88,
+                                width: colW(64),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 3),
                                   child: TextField(
@@ -2398,9 +2448,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               ),
                               // Item selector from Settings.designItems (Optional, includes NONE)
                               SizedBox(
-                                width: 84,
+                                width: colW(62),
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                                  padding: const EdgeInsets.symmetric(horizontal: 2),
                                   child: AppAutocompleteField<String>(
                                     controller: d.itemCtrl,
                                     focusNode: d.itemFocus,
@@ -2461,7 +2511,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               ),
                               _cellInput(
                                 d.embTimeCtrl,
-                                66,
+                                colW(50),
                                 d,
                                 hint: '08:30',
                                 focusNode: d.embTimeFocus,
@@ -2475,7 +2525,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               ),
                               // Calc Mode selector (Stitch / Meter / Pcs)
                               SizedBox(
-                                width: 60,
+                                width: colW(48),
                                 child: Center(
                                   child: InkWell(
                                     onTap: () => setState(() {
@@ -2518,9 +2568,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               ),
                               // Separate Meter column (enabled only when Item is selected)
                               SizedBox(
-                                width: 76,
+                                width: colW(52),
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                                  padding: const EdgeInsets.symmetric(horizontal: 2),
                                   child: TextField(
                                     controller: d.meterCtrl,
                                     focusNode: d.meterFocus,
@@ -2577,9 +2627,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               ),
                               // Separate Pieces column (enabled only when Item is selected)
                               SizedBox(
-                                width: 62,
+                                width: colW(44),
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                                  padding: const EdgeInsets.symmetric(horizontal: 2),
                                   child: TextField(
                                     controller: d.piecesCtrl,
                                     focusNode: d.piecesFocus,
@@ -2636,7 +2686,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               ),
                               _cellInput(
                                 d.headsCtrl,
-                                60,
+                                colW(44),
                                 d,
                                 hint: '12',
                                 numeric: true,
@@ -2645,7 +2695,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               ),
                               _cellInput(
                                 d.rateCtrl,
-                                94,
+                                colW(64),
                                 d,
                                 hint: '0.0000',
                                 numeric: true,
@@ -2655,18 +2705,19 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                 fieldKey: 'rate',
                               ),
                               SizedBox(
-                                width: 106,
+                                width: colW(76),
                                 child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  padding: const EdgeInsets.symmetric(horizontal: 4),
                                   child: Text(
                                     d.isBreakdown ? '₹0.00' : '₹${DecimalUtils.formatAmount(calc.finalAmount)}',
                                     textAlign: TextAlign.right,
-                                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF059669)),
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF059669)),
                                   ),
                                 ),
                               ),
                               SizedBox(
-                                width: 56,
+                                width: colW(38),
                                 child: Checkbox(
                                   value: d.isBreakdown,
                                   activeColor: accent,
@@ -2704,7 +2755,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                 ),
                                 child: _cellInput(
                                   d.notesCtrl,
-                                  142,
+                                  colW(92),
                                   d,
                                   hint: 'Notes',
                                   focusNode: d.notesFocus,
@@ -2712,47 +2763,50 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                 ),
                               ),
                               SizedBox(
-                                width: 135,
+                                width: colW(108),
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    ElevatedButton(
-                                      focusNode: d.saveBtnFocus,
-                                      onPressed: () => _saveRow(d, provider),
-                                      style: ButtonStyle(
-                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                        backgroundColor: WidgetStatePropertyAll(
-                                          d.existingId == null
-                                              ? const Color(0xFF10B981)
-                                              : (d.isDirty ? const Color(0xFFD97706) : highlight),
+                                    Expanded(
+                                      child: ElevatedButton(
+                                        focusNode: d.saveBtnFocus,
+                                        onPressed: () => _saveRow(d, provider),
+                                        style: ButtonStyle(
+                                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                          backgroundColor: WidgetStatePropertyAll(
+                                            d.existingId == null
+                                                ? const Color(0xFF10B981)
+                                                : (d.isDirty ? const Color(0xFFD97706) : highlight),
+                                          ),
+                                          foregroundColor: const WidgetStatePropertyAll(Colors.white),
+                                          padding: const WidgetStatePropertyAll(
+                                            EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                                          ),
+                                          minimumSize: const WidgetStatePropertyAll(Size(42, 28)),
+                                          shape: WidgetStatePropertyAll(
+                                            RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                          ),
+                                          side: WidgetStateProperty.resolveWith((states) {
+                                            if (states.contains(WidgetState.focused)) {
+                                              return const BorderSide(color: Colors.white, width: 2.0);
+                                            }
+                                            return BorderSide.none;
+                                          }),
                                         ),
-                                        foregroundColor: const WidgetStatePropertyAll(Colors.white),
-                                        padding: const WidgetStatePropertyAll(
-                                          EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                        child: Text(
+                                          d.existingId == null ? 'Save' : (d.isDirty ? 'Update*' : 'Update'),
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                                         ),
-                                        minimumSize: const WidgetStatePropertyAll(Size(64, 30)),
-                                        shape: WidgetStatePropertyAll(
-                                          RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                                        ),
-                                        side: WidgetStateProperty.resolveWith((states) {
-                                          if (states.contains(WidgetState.focused)) {
-                                            return const BorderSide(color: Colors.white, width: 2.0);
-                                          }
-                                          return BorderSide.none;
-                                        }),
-                                      ),
-                                      child: Text(
-                                        d.existingId == null ? 'Save' : (d.isDirty ? 'Update*' : 'Update'),
-                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
+                                    const SizedBox(width: 4),
                                     IconButton(
                                       focusNode: d.deleteBtnFocus,
                                       tooltip: d.existingId == null ? 'Delete Row' : 'Delete Record',
-                                      icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Colors.redAccent),
+                                      icon: const Icon(Icons.delete_outline_rounded, size: 15, color: Colors.redAccent),
                                       padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                                      constraints: const BoxConstraints(minWidth: 26, minHeight: 28),
                                       style: ButtonStyle(
                                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                         backgroundColor: WidgetStatePropertyAll(
@@ -2805,6 +2859,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                   ),
                 ),
               ),
+                );
+              },
             ),
           ),
         ),

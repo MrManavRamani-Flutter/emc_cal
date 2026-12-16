@@ -75,10 +75,9 @@ void main() {
     await tester.tap(find.text('Add Row'));
     await tester.pump(const Duration(milliseconds: 300));
 
-    final stitchSizedBox = find.byWidgetPredicate((w) {
-      return w is SizedBox && w.width == 102 && w.child is Padding;
+    final stitchTextField = find.byWidgetPredicate((w) {
+      return w is TextField && w.decoration?.hintText == '0' && w.style?.fontWeight == FontWeight.w700;
     }).first;
-    final stitchTextField = find.descendant(of: stitchSizedBox, matching: find.byType(TextField));
     expect(stitchTextField, findsOneWidget);
 
     await tester.tap(stitchTextField);
@@ -94,10 +93,9 @@ void main() {
     // 3. Pressing Enter on Total Stitch moves focus strictly 1 box to D.No (does NOT skip to Item!)
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
-    final designSizedBox = find.byWidgetPredicate((w) {
-      return w is SizedBox && w.width == 88 && w.child is Padding;
+    final designTextField = find.byWidgetPredicate((w) {
+      return w is TextField && w.decoration?.hintText == 'D.No';
     }).first;
-    final designTextField = find.descendant(of: designSizedBox, matching: find.byType(TextField));
     final designTfWidget = tester.widget<TextField>(designTextField);
     expect(designTfWidget.focusNode?.hasFocus, isTrue);
 
@@ -112,10 +110,9 @@ void main() {
     expect(tfWidget.controller?.text, '5');
 
     // 5. Notes -> Enter focuses Save button -> Tab focuses Delete button -> Enter opens Confirm Row Delete
-    final notesSizedBox = find.byWidgetPredicate((w) {
-      return w is SizedBox && w.width == 142 && w.child is Padding;
+    final notesTextField = find.byWidgetPredicate((w) {
+      return w is TextField && w.decoration?.hintText == 'Notes';
     }).first;
-    final notesTextField = find.descendant(of: notesSizedBox, matching: find.byType(TextField));
     await tester.tap(notesTextField);
     await tester.pump();
     await tester.testTextInput.receiveAction(TextInputAction.done);
