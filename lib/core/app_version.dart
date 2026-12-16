@@ -2,12 +2,23 @@
 class AppVersion {
   AppVersion._();
 
-  static const String version = '1.3.0';
-  static const String buildNumber = '13';
+  static const String version = '1.4.0';
+  static const String buildNumber = '14';
   static const String display = 'v$version (Build $buildNumber)';
   static const String desktopLabel = '$version • Build $buildNumber (Release Desktop)';
 
   static const List<ReleaseNoteItem> releaseHistory = [
+    ReleaseNoteItem(
+      version: 'v1.4.0 (Build 14)',
+      date: '16-12-2026',
+      highlights: [
+        'Zero Horizontal Scroll Production Table: Proportional full-width layout fits every column cleanly on desktop & laptop screens without horizontal scrolling, with compact single-word sidebar labels (182px).',
+        'O(1) Cached Summaries & Sliver Virtualization: Cached All-Over Production totals in ProductionProvider and converted 20 shrinkWrap lists across Customers, Employees, Expenses, Materials, Recycle Bin, and Detail views into SliverList / SliverGrid.',
+        'Compact Unified UI Format: Standardized sleek headers, KPI cards, single-row Dashboard toolbar, 34px single-line Customer tabs, and bottom-placed Font Size scaling with proportional VisualDensity.',
+        'Permanent Classic OM App Icon & 2-Day Activity Logs: Locked Classic OM as the permanent macOS/Windows app icon and added automatic 2-day Activity Log pruning.',
+        'Dedicated Version History Section & Verified Backup/Restore: Added a standalone Version History tab in Settings and verified 19-table JSON export/import/merge compatibility across all versions.',
+      ],
+    ),
     ReleaseNoteItem(
       version: 'v1.3.0 (Build 13)',
       date: '15-12-2026',

@@ -424,7 +424,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _tabItem(AppStrings.get('calculationGuide', _appLanguage), 2, accent),
                   _tabItem(AppStrings.get('dbBackupRestore', _appLanguage), 3, accent),
                   _tabItem(AppStrings.get('recycleBin', _appLanguage), 4, accent),
-                  _tabItem('Activity Log & Version Notes', 5, accent),
+                  _tabItem('Activity Log', 5, accent),
+                  _tabItem('Version History', 6, accent),
                 ],
               ),
             ),
@@ -435,8 +436,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: _buildBody(context, provider, settings, accent, isDark),
             ),
 
-            // Save Settings Button (hidden on Backup, Recycle Bin, and Activity Log tabs)
-            if (_activeSettingsTab != 3 && _activeSettingsTab != 4 && _activeSettingsTab != 5) ...[
+            // Save Settings Button (hidden on Backup, Recycle Bin, Activity Log, and Version History tabs)
+            if (_activeSettingsTab != 3 && _activeSettingsTab != 4 && _activeSettingsTab != 5 && _activeSettingsTab != 6) ...[
               const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerRight,
@@ -476,13 +477,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       case 4:
         return const RecycleBinScreen();
       case 5:
-        return _buildActivityAndReleaseNotesTab(context, provider, accent, isDark);
+        return _buildActivityLogTab(context, provider, accent, isDark);
+      case 6:
+        return _buildVersionHistoryTab(context, accent, isDark);
       default:
         return _buildGeneralTab(context, settings, accent, isDark);
     }
   }
 
-  Widget _buildActivityAndReleaseNotesTab(
+  Widget _buildActivityLogTab(
     BuildContext context,
     ProductionProvider provider,
     Color accent,
@@ -685,73 +688,143 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
           ),
-          const SizedBox(height: 28),
+        ],
+      ),
+    );
+  }
 
-          // 2. Version History & Fixed Issues (Release Notes)
-          Text(
-            'Software Version History & Fixed Issues (${AppVersion.display})',
-            style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Complete offline changelog of every version update and resolved issue in OM MAVTAR GROUP',
-            style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
-          ),
-          const SizedBox(height: 12),
-
-          for (final rel in AppVersion.releaseHistory)
-            Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppTheme.border(context)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  // Dedicated Software Version History & Release Notes Section
+  Widget _buildVersionHistoryTab(
+    BuildContext context,
+    Color accent,
+    bool isDark,
+  ) {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: accent.withValues(alpha: 0.35)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.verified_rounded, color: accent, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          rel.version,
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: accent),
-                        ),
-                      ),
                       Text(
-                        'Released: ${rel.date}',
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
+                        'All Over Task — ${AppVersion.display}',
+                        style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Complete offline version history, release notes, and resolved issues across every build.',
+                        style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
-                  for (final item in rel.highlights)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(Icons.check_circle_outline_rounded, size: 14, color: AppTheme.successGreenDark),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              item,
-                              style: TextStyle(fontSize: 12, color: AppTheme.textSecondary(context), height: 1.3),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: accent,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'Current: v${AppVersion.version}',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
+                  ),
+                ),
+              ],
             ),
+          ),
+          const SizedBox(height: 14),
+
+          for (int i = 0; i < AppVersion.releaseHistory.length; i++)
+            Builder(builder: (context) {
+              final rel = AppVersion.releaseHistory[i];
+              final isLatest = i == 0;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: isLatest ? accent.withValues(alpha: 0.55) : AppTheme.border(context),
+                    width: isLatest ? 1.5 : 1,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: accent.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                rel.version,
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: accent),
+                              ),
+                            ),
+                            if (isLatest) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.successGreenDark.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  'LATEST',
+                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AppTheme.successGreenDark),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        Text(
+                          'Released: ${rel.date}',
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    for (final item in rel.highlights)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(Icons.check_circle_outline_rounded, size: 14, color: AppTheme.successGreenDark),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                item,
+                                style: TextStyle(fontSize: 12, color: AppTheme.textSecondary(context), height: 1.3),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            }),
         ],
       ),
     );
