@@ -23,7 +23,6 @@ import 'production/production_entry_screen.dart';
 import 'masters/rates_heads_screen.dart';
 import 'recycle_bin/recycle_bin_screen.dart';
 import 'settings/settings_screen.dart';
-import '../widgets/app_snack_bar.dart';
 import '../widgets/app_svg_icon.dart';
 import '../widgets/embroidery_machine_art.dart';
 
@@ -125,7 +124,6 @@ class _MainLayoutState extends State<MainLayout> {
     final activeMachines = provider.machines.where((m) => m.isActive).length;
     final totalMachines = provider.machines.length;
     final machineLabel = activeMachines == totalMachines ? '$activeMachines' : '$activeMachines / $totalMachines';
-    final operatorName = provider.settings.operatorName.trim().isEmpty ? 'Single User' : provider.settings.operatorName.trim();
     final isDark = provider.settings.isDarkMode;
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
 
@@ -134,16 +132,15 @@ class _MainLayoutState extends State<MainLayout> {
     final todayAmount = todayRecords.fold<double>(0.0, (s, r) => s + r.finalAmount);
 
     return Container(
-      height: 72,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      height: 60,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: AppTheme.cardBg(context),
         border: Border(bottom: BorderSide(color: AppTheme.border(context), width: 1)),
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isWide = constraints.maxWidth >= 1080;
-          final isMedium = constraints.maxWidth >= 820;
+          final isWide = constraints.maxWidth >= 900;
           final isVeryCompact = constraints.maxWidth < 640;
 
           return Row(
@@ -230,61 +227,48 @@ class _MainLayoutState extends State<MainLayout> {
 
               const SizedBox(width: 12),
 
-              // Right Header Widgets with Interactive Actions
+              // Right Header Widgets with Compact Aligned Pill Bar
               if (isWide) ...[
                 _headerChip(
                   context: context,
-                  icon: AppSvgIcon.calendar(size: 16, color: accent),
+                  icon: AppSvgIcon.calendar(size: 14, color: accent),
                   title: AppStrings.get('today', provider.settings.appLanguage),
                   subtitle: todayStr,
                   iconColor: accent,
                   tooltip: 'Today: ${todayRecords.length} batches • ${NumberFormat('#,##,##0').format(todayStitches)} st • Click for Today Summary',
                   onTap: () => _showTodaySummaryDialog(context, provider, todayStr, todayRecords.length, todayStitches, todayAmount),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 _headerChip(
                   context: context,
-                  icon: AppSvgIcon.machines(size: 16, color: AppTheme.purpleAccent),
+                  icon: AppSvgIcon.machines(size: 14, color: AppTheme.purpleAccent),
                   title: AppStrings.get('activeMachines', provider.settings.appLanguage),
                   subtitle: machineLabel,
                   iconColor: AppTheme.purpleAccent,
                   tooltip: 'Click to open Machines Master ($activeMachines active of $totalMachines)',
                   onTap: () => provider.setActiveNavIndex(2),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
               ],
 
-              if (isMedium) ...[
-                _headerChip(
-                  context: context,
-                  icon: AppSvgIcon.user(size: 16, color: AppTheme.successGreenDark),
-                  title: AppStrings.get('operator', provider.settings.appLanguage),
-                  subtitle: operatorName,
-                  iconColor: AppTheme.successGreenDark,
-                  tooltip: 'Click to switch active user / operator',
-                  onTap: () => _showSwitchOperatorDialog(context, provider),
-                ),
-                const SizedBox(width: 12),
-              ],
-
-
-
-              // Quick Dark / Light Mode Switcher (SVG Sun / Moon)
+              // Quick Dark / Light Mode Switcher (36x36 aligned with pills)
               Tooltip(
                 message: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
                 child: InkWell(
                   onTap: () => provider.toggleDarkMode(),
                   borderRadius: BorderRadius.circular(8),
                   child: Container(
-                    padding: const EdgeInsets.all(8),
+                    width: 36,
+                    height: 36,
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+                      color: isDark ? const Color(0xFF1E293B).withValues(alpha: 0.7) : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: AppTheme.border(context)),
                     ),
                     child: isDark
-                        ? AppSvgIcon.sun(size: 18, color: Colors.amber)
-                        : AppSvgIcon.moon(size: 18, color: const Color(0xFF475569)),
+                        ? AppSvgIcon.sun(size: 16, color: Colors.amber)
+                        : AppSvgIcon.moon(size: 16, color: const Color(0xFF475569)),
                   ),
                 ),
               ),
@@ -307,47 +291,36 @@ class _MainLayoutState extends State<MainLayout> {
     final isDark = AppTheme.isDark(context);
 
     final content = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      height: 36,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B).withValues(alpha: 0.55) : const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(10),
+        color: isDark ? const Color(0xFF1E293B).withValues(alpha: 0.65) : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppTheme.border(context)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.all(6.5),
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: isDark ? 0.2 : 0.1),
-              borderRadius: BorderRadius.circular(8),
+              color: iconColor.withValues(alpha: isDark ? 0.2 : 0.12),
+              borderRadius: BorderRadius.circular(6),
             ),
             child: icon,
           ),
-          const SizedBox(width: 9),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: TextStyle(fontSize: 10, color: AppTheme.textMuted(context))),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textPrimary(context),
-                    ),
-                  ),
-                  if (onTap != null) ...[
-                    const SizedBox(width: 4),
-                    Icon(Icons.open_in_new_rounded, size: 11, color: AppTheme.textMuted(context)),
-                  ],
-                ],
-              ),
-            ],
+          const SizedBox(width: 8),
+          Text(
+            '$title: ',
+            style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+          ),
+          Text(
+            subtitle,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.textPrimary(context),
+            ),
           ),
         ],
       ),
@@ -358,7 +331,7 @@ class _MainLayoutState extends State<MainLayout> {
       message: tooltip ?? title,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
         child: content,
       ),
     );
@@ -437,79 +410,6 @@ class _MainLayoutState extends State<MainLayout> {
         ],
       ),
     );
-  }
-
-  Future<void> _showSwitchOperatorDialog(BuildContext context, ProductionProvider provider) async {
-    final ctrl = TextEditingController(text: provider.settings.operatorName);
-    final staffNames = <String>{
-      'Single User',
-      ...provider.employees.where((e) => e.isActive).map((e) => e.name),
-    }.toList();
-
-    final savedName = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        title: const Row(
-          children: [
-            Icon(Icons.person_outline_rounded, color: Color(0xFF10B981)),
-            SizedBox(width: 8),
-            Text('Switch Active User / Operator', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          ],
-        ),
-        content: SizedBox(
-          width: 400,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                controller: ctrl,
-                decoration: const InputDecoration(
-                  labelText: 'Active User / Operator Name',
-                  hintText: 'e.g. Manav, Admin, Rajubhai',
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text('Quick Select:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: staffNames.take(12).map((name) {
-                  return ActionChip(
-                    label: Text(name, style: const TextStyle(fontSize: 11.5)),
-                    onPressed: () => ctrl.text = name,
-                  );
-                }).toList(),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
-          OutlinedButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              provider.setActiveNavIndex(12);
-            },
-            child: const Text('Manage Employees'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
-            child: const Text('Apply'),
-          ),
-        ],
-      ),
-    );
-    ctrl.dispose();
-
-    if (savedName != null && savedName.isNotEmpty) {
-      await provider.saveSettings(provider.settings.copyWith(operatorName: savedName));
-      if (context.mounted) {
-        AppSnackBar.showSuccess(context, message: 'Active operator switched to $savedName');
-      }
-    }
   }
 
   // Left Sidebar
