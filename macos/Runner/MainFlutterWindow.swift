@@ -85,33 +85,103 @@ class MainFlutterWindow: NSWindow {
 
         NSApplication.shared.applicationIconImage = newImage
         var bundleTargets: Set<String> = [Bundle.main.bundlePath]
-        var notifyTargets: Set<String> = [Bundle.main.bundlePath]
         let desktopApp = (NSHomeDirectory() as NSString).appendingPathComponent("Desktop/All Over Task.app")
         let appsApp = "/Applications/All Over Task.app"
         for candidate in [desktopApp, appsApp] {
           if FileManager.default.fileExists(atPath: candidate) {
-            notifyTargets.insert(candidate)
             let resolved = URL(fileURLWithPath: candidate).resolvingSymlinksInPath().path
             if FileManager.default.fileExists(atPath: resolved) {
               bundleTargets.insert(resolved)
-              notifyTargets.insert(resolved)
             }
           }
         }
-        for targetPath in bundleTargets {
-          NSWorkspace.shared.setIcon(nil, forFile: targetPath, options: [])
-          let customIconFile = (targetPath as NSString).appendingPathComponent("Icon\r")
-          if FileManager.default.fileExists(atPath: customIconFile) {
-            try? FileManager.default.removeItem(atPath: customIconFile)
-          }
-          NSWorkspace.shared.setIcon(newImage, forFile: targetPath, options: [])
-          try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: targetPath)
-        }
-        for notifyPath in notifyTargets {
-          NSWorkspace.shared.noteFileSystemChanged(notifyPath)
-          let parentDir = (notifyPath as NSString).deletingLastPathComponent
-          if !parentDir.isEmpty {
-            NSWorkspace.shared.noteFileSystemChanged(parentDir)
+
+        // Rebuild real AppIcon.icns inside each .app bundle and refresh Finder/IconServices off the main thread.
+        if let img = newImage,
+           let tiff = img.tiffRepresentation,
+           let bitmap = NSBitmapImageRep(data: tiff),
+           let pngData = bitmap.representation(using: .png, properties: [:]) {
+          let targetList = Array(bundleTargets)
+          DispatchQueue.global(qos: .userInitiated).async {
+            let fm = FileManager.default
+            let srcPng = "/tmp/emb_cal_icon_src.png"
+            let iconsetDir = "/tmp/emb_cal_icon.iconset"
+            let outIcns = "/tmp/emb_cal_AppIcon.icns"
+            try? fm.removeItem(atPath: iconsetDir)
+            try? fm.removeItem(atPath: outIcns)
+            try? fm.createDirectory(atPath: iconsetDir, withIntermediateDirectories: true)
+            do {
+              try pngData.write(to: URL(fileURLWithPath: srcPng))
+            } catch {
+              return
+            }
+
+            let sizes: [(Int, String)] = [
+              (16, "icon_16x16.png"),
+              (32, "icon_16x16@2x.png"),
+              (32, "icon_32x32.png"),
+              (64, "icon_32x32@2x.png"),
+              (128, "icon_128x128.png"),
+              (256, "icon_128x128@2x.png"),
+              (256, "icon_256x256.png"),
+              (512, "icon_256x256@2x.png"),
+              (512, "icon_512x512.png"),
+              (1024, "icon_512x512@2x.png"),
+            ]
+            for (px, name) in sizes {
+              let p = Process()
+              p.executableURL = URL(fileURLWithPath: "/usr/bin/sips")
+              p.arguments = ["-s", "format", "png", "-z", "\(px)", "\(px)", srcPng, "--out", "\(iconsetDir)/\(name)"]
+              p.standardOutput = FileHandle.nullDevice
+              p.standardError = FileHandle.nullDevice
+              try? p.run()
+              p.waitUntilExit()
+            }
+
+            let iu = Process()
+            iu.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
+            iu.arguments = ["-c", "icns", iconsetDir, "-o", outIcns]
+            iu.standardOutput = FileHandle.nullDevice
+            iu.standardError = FileHandle.nullDevice
+            try? iu.run()
+            iu.waitUntilExit()
+
+            if fm.fileExists(atPath: outIcns) {
+              for bundlePath in targetList {
+                let customIconFile = (bundlePath as NSString).appendingPathComponent("Icon\r")
+                try? fm.removeItem(atPath: customIconFile)
+                let icnsDest = (bundlePath as NSString).appendingPathComponent("Contents/Resources/AppIcon.icns")
+                if fm.fileExists(atPath: (icnsDest as NSString).deletingLastPathComponent) {
+                  try? fm.removeItem(atPath: icnsDest)
+                  try? fm.copyItem(atPath: outIcns, toPath: icnsDest)
+                }
+                try? fm.setAttributes([.modificationDate: Date()], ofItemAtPath: bundlePath)
+                let ls = Process()
+                ls.executableURL = URL(fileURLWithPath: "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister")
+                ls.arguments = ["-f", bundlePath]
+                ls.standardOutput = FileHandle.nullDevice
+                ls.standardError = FileHandle.nullDevice
+                try? ls.run()
+                ls.waitUntilExit()
+              }
+              if fm.fileExists(atPath: desktopApp) {
+                let th = Process()
+                th.executableURL = URL(fileURLWithPath: "/usr/bin/touch")
+                th.arguments = ["-h", desktopApp]
+                try? th.run()
+                th.waitUntilExit()
+              }
+              let kf = Process()
+              kf.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
+              kf.arguments = ["Finder"]
+              kf.standardOutput = FileHandle.nullDevice
+              kf.standardError = FileHandle.nullDevice
+              try? kf.run()
+              kf.waitUntilExit()
+            }
+            try? fm.removeItem(atPath: srcPng)
+            try? fm.removeItem(atPath: iconsetDir)
+            try? fm.removeItem(atPath: outIcns)
           }
         }
         result(true)
