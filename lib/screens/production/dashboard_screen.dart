@@ -2106,20 +2106,17 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
         icon: Icons.add,
         onPressed: _openAddDialog,
       ),
-      const SizedBox(width: 8),
 
       // Edit - ONLY shown when exactly 1 record is selected
-      if (canEdit) ...[
+      if (canEdit)
         AppButton.outline(
           label: AppStrings.get('edit', lang),
           icon: Icons.edit_outlined,
           onPressed: _openEditDialog,
         ),
-        const SizedBox(width: 8),
-      ],
 
       // Delete - shown when one or more records are selected
-      if (hasSelection) ...[
+      if (hasSelection)
         AppButton.danger(
           label: provider.selectedIds.length > 1
               ? '${AppStrings.get('delete', lang)} (${provider.selectedIds.length})'
@@ -2127,13 +2124,12 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           icon: Icons.delete_outline_rounded,
           onPressed: _confirmDelete,
         ),
-      ],
     ];
 
     final filterControls = <Widget>[
       // Search input with AppSearchField
       SizedBox(
-        width: 250,
+        width: 195,
         child: AppSearchField(
           controller: _searchCtrl,
           hintText: AppStrings.get('search', lang),
@@ -2152,15 +2148,14 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           },
         ),
       ),
-      const SizedBox(width: 10),
 
       // From Date Container
       InkWell(
         onTap: () => _pickDate(true),
         borderRadius: BorderRadius.circular(8),
         child: Container(
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 9),
           decoration: BoxDecoration(
             color: provider.fromDate != null
                 ? (isDark ? accent.withValues(alpha: 0.22) : const Color(0xFFEFF6FF))
@@ -2171,26 +2166,25 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('From Date  ', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
+              Text('From ', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
               Text(
                 DateFormat('dd-MM-yyyy').format(_fromDate),
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textPrimary(context)),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: AppTheme.textPrimary(context)),
               ),
-              const SizedBox(width: 6),
-              Icon(Icons.calendar_today_rounded, size: 14, color: AppTheme.textMuted(context)),
+              const SizedBox(width: 5),
+              Icon(Icons.calendar_today_rounded, size: 13, color: AppTheme.textMuted(context)),
             ],
           ),
         ),
       ),
-      const SizedBox(width: 10),
 
       // To Date Container
       InkWell(
         onTap: () => _pickDate(false),
         borderRadius: BorderRadius.circular(8),
         child: Container(
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 9),
           decoration: BoxDecoration(
             color: provider.toDate != null
                 ? (isDark ? accent.withValues(alpha: 0.22) : const Color(0xFFEFF6FF))
@@ -2201,23 +2195,22 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('To Date  ', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
+              Text('To ', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
               Text(
                 DateFormat('dd-MM-yyyy').format(_toDate),
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.textPrimary(context)),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: AppTheme.textPrimary(context)),
               ),
-              const SizedBox(width: 6),
-              Icon(Icons.calendar_today_rounded, size: 14, color: AppTheme.textMuted(context)),
+              const SizedBox(width: 5),
+              Icon(Icons.calendar_today_rounded, size: 13, color: AppTheme.textMuted(context)),
             ],
           ),
         ),
       ),
-      const SizedBox(width: 10),
 
       // Machines Dropdown (Explicit container with active indicator)
       Container(
-        height: 38,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 9),
         decoration: BoxDecoration(
           color: currentMachine != 'All Machines'
               ? (isDark ? accent.withValues(alpha: 0.22) : const Color(0xFFEFF6FF))
@@ -2300,7 +2293,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     ];
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
         color: AppTheme.cardBg(context),
         borderRadius: BorderRadius.circular(10),
@@ -2308,33 +2301,35 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.maxWidth < 1550) {
-            // Wrap gracefully into clean responsive rows without horizontal scroll
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          if (constraints.maxWidth < 960) {
+            // Single compact Wrap on narrower screens
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: actionButtons,
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: filterControls,
-                ),
+                ...actionButtons,
+                ...filterControls,
               ],
             );
           }
 
-          // Full single-row desktop layout on ultra-wide screens
+          // Clean single-row desktop layout (no wasted vertical space)
           return Row(
             children: [
-              ...actionButtons,
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: actionButtons,
+              ),
               const Spacer(),
-              ...filterControls,
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: filterControls,
+              ),
             ],
           );
         },
