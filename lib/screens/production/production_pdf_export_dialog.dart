@@ -51,8 +51,8 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
   final Set<String> _selectedOperators = {};
   final TextEditingController _opSearchCtrl = TextEditingController();
 
-  // 5. Machines (empty = All Machines)
-  final Set<String> _selectedMachines = {};
+  // 5. Machines (stored as 'khataLower|machineNo' so each Khata's machines stay 100% separate; empty = All Machines)
+  final Set<String> _selectedMachineKeys = {};
 
   // 6. Output Format
   bool _includeRateAndAmount = true;
@@ -63,7 +63,16 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
   late final List<String> _availableMonths;
   late final List<int> _availableYears;
   late final List<String> _allOperators;
-  late final List<String> _allMachines;
+  late final Map<String, List<String>> _machinesByKhata;
+
+  String _machineKey(String khata, String machineNo) => '${khata.trim().toLowerCase()}|${machineNo.trim()}';
+
+  int _compareMachineNo(String a, String b) {
+    final na = int.tryParse(a.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+    final nb = int.tryParse(b.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+    if (na != nb) return na.compareTo(nb);
+    return a.compareTo(b);
+  }
 
   @override
   void initState() {
@@ -74,25 +83,49 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
     final monthSet = <String>{};
     final yearSet = <int>{DateTime.now().year};
     final opSet = <String>{};
-    final machSet = <String>{};
+    final khataMachines = <String, Set<String>>{
+      for (final k in _allKhatas) k: <String>{},
+    };
+
+    for (final m in p.machines) {
+      final mno = m.machineNo.trim();
+      if (mno.isEmpty) continue;
+      final acc = m.accountName.trim();
+      final matchedKhata = _allKhatas.firstWhere(
+        (k) => k.trim().toLowerCase() == acc.toLowerCase(),
+        orElse: () => acc,
+      );
+      if (matchedKhata.isNotEmpty) {
+        khataMachines.putIfAbsent(matchedKhata, () => <String>{}).add(mno);
+      }
+    }
 
     for (final r in p.allRecords) {
       monthSet.add('${r.date.year.toString().padLeft(4, '0')}-${r.date.month.toString().padLeft(2, '0')}');
       yearSet.add(r.date.year);
       if (r.operatorName.trim().isNotEmpty) opSet.add(r.operatorName.trim());
-      if (r.machineNo.trim().isNotEmpty) machSet.add(r.machineNo.trim());
+      final mno = r.machineNo.trim();
+      final acc = r.accountName.trim();
+      if (mno.isNotEmpty && acc.isNotEmpty) {
+        final matchedKhata = _allKhatas.firstWhere(
+          (k) => k.trim().toLowerCase() == acc.toLowerCase(),
+          orElse: () => acc,
+        );
+        khataMachines.putIfAbsent(matchedKhata, () => <String>{}).add(mno);
+      }
     }
     for (final e in p.employees) {
       if (e.name.trim().isNotEmpty) opSet.add(e.name.trim());
-    }
-    for (final m in p.machines) {
-      if (m.machineNo.trim().isNotEmpty) machSet.add(m.machineNo.trim());
     }
 
     _availableMonths = monthSet.toList()..sort((a, b) => b.compareTo(a));
     _availableYears = yearSet.toList()..sort((a, b) => b.compareTo(a));
     _allOperators = opSet.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-    _allMachines = machSet.toList()..sort((a, b) => a.compareTo(b));
+    _machinesByKhata = {
+      for (final entry in khataMachines.entries)
+        if (entry.value.isNotEmpty)
+          entry.key: (entry.value.toList()..sort(_compareMachineNo)),
+    };
 
     if (_availableMonths.isNotEmpty) {
       _selectedSingleMonth = _availableMonths.first;
@@ -161,7 +194,8 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
       if (lowerOps.isNotEmpty && !lowerOps.contains(r.operatorName.trim().toLowerCase())) {
         return false;
       }
-      if (_selectedMachines.isNotEmpty && !_selectedMachines.contains(r.machineNo)) {
+      if (_selectedMachineKeys.isNotEmpty &&
+          !_selectedMachineKeys.contains(_machineKey(r.accountName, r.machineNo))) {
         return false;
       }
       return true;
@@ -201,7 +235,7 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
       _dateMode = 'all';
       _shift = 'All';
       _selectedOperators.clear();
-      _selectedMachines.clear();
+      _selectedMachineKeys.clear();
       _selectedMultiMonths.clear();
       _opSearchCtrl.clear();
       _includeRateAndAmount = true;
@@ -379,6 +413,10 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                                 _selectedKhatas.remove(k);
                               } else {
                                 _selectedKhatas.add(k);
+                              }
+                              if (_selectedKhatas.isNotEmpty) {
+                                final allowed = _selectedKhatas.map((e) => e.trim().toLowerCase()).toSet();
+                                _selectedMachineKeys.removeWhere((key) => !allowed.contains(key.split('|').first));
                               }
                             }),
                           ),
@@ -631,33 +669,130 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                     ),
                     const SizedBox(height: 14),
 
-                    // 5. MACHINE SELECTION
-                    _sectionTitle('5. Machines (${_selectedMachines.isEmpty ? "All" : _selectedMachines.length})', Icons.precision_manufacturing_outlined, accent),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        _choiceChip(
-                          label: 'All Machines',
-                          selected: _selectedMachines.isEmpty,
-                          accent: accent,
-                          onTap: () => setState(() => _selectedMachines.clear()),
-                        ),
-                        for (final m in _allMachines)
-                          _choiceChip(
-                            label: m,
-                            selected: _selectedMachines.contains(m),
-                            accent: accent,
-                            onTap: () => setState(() {
-                              if (_selectedMachines.contains(m)) {
-                                _selectedMachines.remove(m);
-                              } else {
-                                _selectedMachines.add(m);
-                              }
-                            }),
-                          ),
-                      ],
+                    // 5. KHATA-WISE MACHINE SELECTION (With Select All / Deselect All)
+                    Builder(
+                      builder: (context) {
+                        final visibleKhatas = _selectedKhatas.isEmpty
+                            ? _machinesByKhata.keys.toList()
+                            : _machinesByKhata.keys
+                                .where((k) => _selectedKhatas.contains(k))
+                                .toList();
+                        final allVisibleKeys = <String>[
+                          for (final k in visibleKhatas)
+                            for (final m in (_machinesByKhata[k] ?? const <String>[]))
+                              _machineKey(k, m),
+                        ];
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _sectionTitle(
+                                    '5. Machines (Khata-Wise • ${_selectedMachineKeys.isEmpty ? "All ${allVisibleKeys.length}" : "${_selectedMachineKeys.length} Selected"})',
+                                    Icons.precision_manufacturing_outlined,
+                                    accent,
+                                  ),
+                                ),
+                                TextButton.icon(
+                                  onPressed: allVisibleKeys.isEmpty
+                                      ? null
+                                      : () => setState(() {
+                                            _selectedMachineKeys
+                                              ..clear()
+                                              ..addAll(allVisibleKeys);
+                                          }),
+                                  icon: const Icon(Icons.select_all_rounded, size: 14),
+                                  label: const Text('Select All', style: TextStyle(fontSize: 11.5)),
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    minimumSize: const Size(0, 28),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                TextButton.icon(
+                                  onPressed: _selectedMachineKeys.isEmpty
+                                      ? null
+                                      : () => setState(() => _selectedMachineKeys.clear()),
+                                  icon: const Icon(Icons.deselect_rounded, size: 14),
+                                  label: const Text('Deselect All', style: TextStyle(fontSize: 11.5)),
+                                  style: TextButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                    minimumSize: const Size(0, 28),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            for (final k in visibleKhatas) ...[
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.surfaceSubtle(context),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: AppTheme.border(context)),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Text(
+                                            '$k (${(_machinesByKhata[k] ?? const []).length})',
+                                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: accent),
+                                          ),
+                                          const Spacer(),
+                                          InkWell(
+                                            onTap: () => setState(() {
+                                              for (final m in (_machinesByKhata[k] ?? const <String>[])) {
+                                                _selectedMachineKeys.add(_machineKey(k, m));
+                                              }
+                                            }),
+                                            child: Text('All', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: accent)),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          InkWell(
+                                            onTap: () => setState(() {
+                                              for (final m in (_machinesByKhata[k] ?? const <String>[])) {
+                                                _selectedMachineKeys.remove(_machineKey(k, m));
+                                              }
+                                            }),
+                                            child: Text('Clear', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 6,
+                                        children: [
+                                          for (final m in (_machinesByKhata[k] ?? const <String>[]))
+                                            _choiceChip(
+                                              label: m,
+                                              selected: _selectedMachineKeys.contains(_machineKey(k, m)),
+                                              accent: accent,
+                                              onTap: () => setState(() {
+                                                final key = _machineKey(k, m);
+                                                if (_selectedMachineKeys.contains(key)) {
+                                                  _selectedMachineKeys.remove(key);
+                                                } else {
+                                                  _selectedMachineKeys.add(key);
+                                                }
+                                              }),
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 14),
 
