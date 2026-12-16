@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -678,6 +679,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   }
 
   Future<void> _saveRow(_InlineRowDraft draft, ProductionProvider provider) async {
+    _normalizeTimeCtrl(draft.embTimeCtrl);
     final missing = _validateDraft(draft, provider);
     if (missing.isNotEmpty) {
       setState(() {
@@ -754,6 +756,20 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       final wasNew = draft.existingId == null;
       final savedKhata = draft.khata;
       final savedMachine = draft.machineNo;
+
+      // Determine the next machine row so focus jumps straight to it after save
+      String? nextMachineNo;
+      final idx = _drafts.indexOf(draft);
+      if (idx >= 0 && idx + 1 < _drafts.length) {
+        nextMachineNo = _drafts[idx + 1].machineNo;
+      } else {
+        final khataMachines = _uniqueMachinesForKhata(provider, savedKhata);
+        final mIdx = khataMachines.indexOf(savedMachine);
+        if (mIdx >= 0 && mIdx + 1 < khataMachines.length) {
+          nextMachineNo = khataMachines[mIdx + 1];
+        }
+      }
+
       setState(() {
         if (wasNew) {
           _drafts.remove(draft);
@@ -769,6 +785,30 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
             ? 'Updated $savedKhata • $savedMachine!'
             : 'Saved $savedKhata • $savedMachine!',
       );
+
+      if (nextMachineNo != null) {
+        final targetMachine = nextMachineNo;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          if (_horizontalCtrl.hasClients) {
+            _horizontalCtrl.jumpTo(0);
+          }
+          final nextTarget = _drafts
+              .where((r) =>
+                  r.khata.trim().toLowerCase() == savedKhata.trim().toLowerCase() &&
+                  r.machineNo == targetMachine &&
+                  r.existingId == null)
+              .firstOrNull ??
+              _drafts
+                  .where((r) =>
+                      r.khata.trim().toLowerCase() == savedKhata.trim().toLowerCase() &&
+                      r.machineNo == targetMachine)
+                  .firstOrNull;
+          if (nextTarget != null) {
+            FocusScope.of(context).requestFocus(nextTarget.operatorFocus);
+          }
+        });
+      }
     }
   }
 
@@ -2306,6 +2346,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                 hint: '08:30',
                                 focusNode: d.embTimeFocus,
                                 nextFocus: d.hasItemSelected ? d.meterFocus : d.headsFocus,
+                                inputFormatters: [_TimeColonFormatter()],
+                                onBeforeNextFocus: () => _normalizeTimeCtrl(d.embTimeCtrl),
                               ),
                               // Calc Mode selector (Stitch / Meter / Pcs)
                               SizedBox(
@@ -2658,6 +2700,27 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     );
   }
 
+  void _normalizeTimeCtrl(TextEditingController ctrl) {
+    final digits = ctrl.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return;
+    String formatted;
+    if (digits.length == 1) {
+      formatted = '0$digits:00';
+    } else if (digits.length == 2) {
+      formatted = '$digits:00';
+    } else if (digits.length == 3) {
+      formatted = '0${digits.substring(0, 1)}:${digits.substring(1, 3)}';
+    } else {
+      formatted = '${digits.substring(0, 2)}:${digits.substring(2, 4)}';
+    }
+    if (ctrl.text != formatted) {
+      ctrl.value = TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+      );
+    }
+  }
+
   Widget _cellInput(
     TextEditingController ctrl,
     double width,
@@ -2669,6 +2732,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     FocusNode? focusNode,
     FocusNode? nextFocus,
     VoidCallback? onEnterSubmit,
+    VoidCallback? onBeforeNextFocus,
+    List<TextInputFormatter>? inputFormatters,
     String? fieldKey,
   }) {
     final warnColor = AppTheme.dangerRed;
@@ -2679,6 +2744,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         child: TextField(
           controller: ctrl,
           focusNode: focusNode,
+          inputFormatters: inputFormatters,
           onChanged: (_) => setState(() {
             draft.isDirty = true;
             if (fieldKey != null) draft.missingFields.remove(fieldKey);
@@ -2686,6 +2752,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           textInputAction: TextInputAction.done,
           onEditingComplete: () {},
           onSubmitted: (_) {
+            onBeforeNextFocus?.call();
             if (nextFocus != null) {
               FocusScope.of(context).requestFocus(nextFocus);
             } else if (onEnterSubmit != null) {
@@ -2717,6 +2784,22 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Automatically inserts `:` after 2 digits while typing time (e.g. `0448` -> `04:48`).
+class _TimeColonFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final clipped = digits.length > 4 ? digits.substring(0, 4) : digits;
+    final formatted = clipped.length >= 3
+        ? '${clipped.substring(0, 2)}:${clipped.substring(2)}'
+        : clipped;
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
     );
   }
 }
