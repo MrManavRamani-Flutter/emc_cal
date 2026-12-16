@@ -832,10 +832,10 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                       ],
                     ),
                   ),
-                  ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: _catalogItems.length,
+                  SizedBox(
+                    height: (_catalogItems.length * 50.0).clamp(50.0, 320.0).toDouble(),
+                    child: ListView.separated(
+                      itemCount: _catalogItems.length,
                     separatorBuilder: (_, __) => Divider(height: 1, color: isDark ? Colors.white10 : Colors.black12),
                     itemBuilder: (context, idx) {
                       final item = _catalogItems[idx];
@@ -1022,6 +1022,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                         ),
                       );
                     },
+                  ),
                   ),
                 ],
               ),

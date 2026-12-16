@@ -1505,10 +1505,9 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                 style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
               ),
               const SizedBox(height: 12),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 360),
+              SizedBox(
+                height: (unpaidBills.length * 76.0).clamp(76.0, 360.0),
                 child: ListView.separated(
-                  shrinkWrap: true,
                   itemCount: unpaidBills.length,
                   separatorBuilder: (_, __) => Divider(height: 1, color: isDark ? AppTheme.darkBorder : const Color(0xFFF1F5F9)),
                   itemBuilder: (c, i) {
@@ -1764,14 +1763,22 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
             ),
           ),
 
-          // Scrollable Body
+          // Scrollable Body (Virtualized Sliver Layout)
           Expanded(
-            child: SingleChildScrollView(
-              padding: AppTheme.pagePadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 4 KPI Summary Cards
+            child: AnimatedBuilder(
+              animation: _tabController,
+              builder: (ctx, _) {
+                return CustomScrollView(
+                  slivers: [
+                    SliverPadding(
+                      padding: AppTheme.pagePadding,
+                      sliver: SliverMainAxisGroup(
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // 4 KPI Summary Cards
                   LayoutBuilder(
                     builder: (ctx, constraints) {
                       final isWide = constraints.maxWidth > 900;
@@ -1905,24 +1912,22 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     ),
                   ),
                   const SizedBox(height: 12),
-
-                  // Active Tab Content
-                  AnimatedBuilder(
-                    animation: _tabController,
-                    builder: (ctx, _) {
-                      switch (_tabController.index) {
-                        case 0:
-                          return _buildCustomersTab(customers, bills, isDark, lang);
-                        case 1:
-                          return _buildBillsTab(bills, isDark, lang);
-                        case 2:
-                        default:
-                          return _buildPaymentsTab(payments, bills, isDark, lang);
-                      }
-                    },
-                  ),
                 ],
               ),
+            ),
+                          // Active Tab Content (Virtualized Sliver)
+                          if (_tabController.index == 0)
+                            _buildCustomersTabSliver(customers, bills, isDark, lang)
+                          else if (_tabController.index == 1)
+                            _buildBillsTabSliver(bills, isDark, lang)
+                          else
+                            _buildPaymentsTabSliver(payments, bills, isDark, lang),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -1930,48 +1935,48 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
     );
   }
 
-  // TAB 1: Customer Directory View
-  Widget _buildCustomersTab(List<CustomerModel> customers, List<CustomerBillModel> bills, bool isDark, String lang) {
+  // TAB 1: Customer Directory View (Virtualized Sliver)
+  Widget _buildCustomersTabSliver(List<CustomerModel> customers, List<CustomerBillModel> bills, bool isDark, String lang) {
     if (customers.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: isDark ? AppTheme.darkCardBg : Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
-        ),
-        child: Center(
-          child: Column(
-            children: [
-              Icon(Icons.person_outline_rounded, size: 36, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
-              const SizedBox(height: 8),
-              const Text('No customers registered yet', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text(
-                'Add your customer / party to start managing jobwork orders and invoices.',
-                style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
-              ),
-              const SizedBox(height: 12),
-              ElevatedButton.icon(
-                onPressed: () => _openAddCustomerDialog(),
-                icon: const Icon(Icons.person_add_rounded, size: 15),
-                label: const Text('Add First Customer', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-              ),
-            ],
+      return SliverToBoxAdapter(
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: isDark ? AppTheme.darkCardBg : Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+          ),
+          child: Center(
+            child: Column(
+              children: [
+                Icon(Icons.person_outline_rounded, size: 36, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
+                const SizedBox(height: 8),
+                const Text('No customers registered yet', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                Text(
+                  'Add your customer / party to start managing jobwork orders and invoices.',
+                  style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton.icon(
+                  onPressed: () => _openAddCustomerDialog(),
+                  icon: const Icon(Icons.person_add_rounded, size: 15),
+                  label: const Text('Add First Customer', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                ),
+              ],
+            ),
           ),
         ),
       );
     }
 
-    return LayoutBuilder(
+    return SliverLayoutBuilder(
       builder: (ctx, constraints) {
-        final crossAxisCount = constraints.maxWidth > 1100 ? 3 : (constraints.maxWidth > 700 ? 2 : 1);
+        final crossAxisCount = constraints.crossAxisExtent > 1100 ? 3 : (constraints.crossAxisExtent > 700 ? 2 : 1);
         final visibleCount = customers.length > _customerDisplayLimit ? _customerDisplayLimit : customers.length;
-        return Column(
-          children: [
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
+        return SliverMainAxisGroup(
+          slivers: [
+            SliverGrid.builder(
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: crossAxisCount,
                 crossAxisSpacing: 14,
@@ -2153,14 +2158,18 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
           },
         ),
             if (customers.length > visibleCount)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: OutlinedButton.icon(
-                  onPressed: () => setState(() => _customerDisplayLimit += 50),
-                  icon: const Icon(Icons.expand_more_rounded, size: 18),
-                  label: Text(
-                    'Load +50 More (${customers.length - visibleCount} remaining)',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Center(
+                    child: OutlinedButton.icon(
+                      onPressed: () => setState(() => _customerDisplayLimit += 50),
+                      icon: const Icon(Icons.expand_more_rounded, size: 18),
+                      label: Text(
+                        'Load +50 More (${customers.length - visibleCount} remaining)',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -2170,8 +2179,8 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
     );
   }
 
-  // TAB 2: Customer Bills & Invoices Register View
-  Widget _buildBillsTab(List<CustomerBillModel> allBills, bool isDark, String lang) {
+  // TAB 2: Customer Bills & Invoices Register View (Virtualized Sliver)
+  Widget _buildBillsTabSliver(List<CustomerBillModel> allBills, bool isDark, String lang) {
     // Filter
     final query = _searchController.text.trim().toLowerCase();
     List<CustomerBillModel> filtered = allBills.where((b) {
@@ -2220,16 +2229,19 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
         ? filtered
         : SafeRangeUtils.safePageSlice(filtered, safeCurrentPage, _pageSize);
 
-    return Container(
+    return DecoratedSliver(
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkCardBg : Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // 3-Step Payment Process Guide Banner
+      sliver: SliverMainAxisGroup(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 3-Step Payment Process Guide Banner
           Container(
             margin: const EdgeInsets.fromLTRB(14, 14, 14, 0),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -2321,19 +2333,22 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
               ],
             ),
           ),
+              ],
+            ),
+          ),
 
           // Table Body
           if (pageItems.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(40),
-              child: Center(
-                child: Text('No bills found matching filters', style: TextStyle(color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(40),
+                child: Center(
+                  child: Text('No bills found matching filters', style: TextStyle(color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
+                ),
               ),
             )
           else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
+            SliverList.separated(
               itemCount: pageItems.length,
               separatorBuilder: (_, __) => Divider(height: 1, color: isDark ? AppTheme.darkBorder.withValues(alpha: 0.5) : const Color(0xFFF1F5F9)),
               itemBuilder: (ctx, idx) {
@@ -2452,7 +2467,8 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
             ),
 
           // Footer
-          Container(
+          SliverToBoxAdapter(
+            child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
@@ -2500,15 +2516,17 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
               ],
             ),
           ),
+          ),
         ],
       ),
     );
   }
 
-  // TAB 3: Payment Receipts Log View
-  Widget _buildPaymentsTab(List<CustomerPaymentModel> payments, List<CustomerBillModel> bills, bool isDark, String lang) {
+  // TAB 3: Payment Receipts Log View (Virtualized Sliver)
+  Widget _buildPaymentsTabSliver(List<CustomerPaymentModel> payments, List<CustomerBillModel> bills, bool isDark, String lang) {
     if (payments.isEmpty) {
-      return Container(
+      return SliverToBoxAdapter(
+        child: Container(
         padding: const EdgeInsets.all(40),
         decoration: BoxDecoration(
           color: isDark ? AppTheme.darkCardBg : Colors.white,
@@ -2524,43 +2542,43 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
             ],
           ),
         ),
+      ),
       );
     }
 
     final totalCollected = payments.fold<double>(0.0, (s, p) => s + p.amount);
 
-    return Container(
+    return DecoratedSliver(
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkCardBg : Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-              border: Border(bottom: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
-            ),
-            child: Row(
-              children: [
-                _buildSortHeader('#', '', flex: 1),
-                _buildSortHeader('Receipt Date', '', flex: 2),
-                _buildSortHeader('Customer / Party', '', flex: 4),
-                _buildSortHeader('Bill Reference', '', flex: 3),
-                _buildSortHeader('Amount Received (₹)', '', flex: 3),
-                _buildSortHeader('Payment Mode', '', flex: 2),
-                _buildSortHeader('Notes / Ref', '', flex: 3),
-                const SizedBox(width: 50, child: Text('Action', textAlign: TextAlign.right, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
-              ],
+      sliver: SliverMainAxisGroup(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                border: Border(bottom: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
+              ),
+              child: Row(
+                children: [
+                  _buildSortHeader('#', '', flex: 1),
+                  _buildSortHeader('Receipt Date', '', flex: 2),
+                  _buildSortHeader('Customer / Party', '', flex: 4),
+                  _buildSortHeader('Bill Reference', '', flex: 3),
+                  _buildSortHeader('Amount Received (₹)', '', flex: 3),
+                  _buildSortHeader('Payment Mode', '', flex: 2),
+                  _buildSortHeader('Notes / Ref', '', flex: 3),
+                  const SizedBox(width: 50, child: Text('Action', textAlign: TextAlign.right, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
+                ],
+              ),
             ),
           ),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
+          SliverList.separated(
             itemCount: payments.length,
             separatorBuilder: (_, __) => Divider(height: 1, color: isDark ? AppTheme.darkBorder.withValues(alpha: 0.5) : const Color(0xFFF1F5F9)),
             itemBuilder: (ctx, idx) {
@@ -2633,19 +2651,21 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
               );
             },
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
-              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
-              border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Total Payments Recorded: ${payments.length}', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
-                Text('Total Collected: ₹${NumberFormat('#,##,##0.00##').format(totalCollected)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
-              ],
+          SliverToBoxAdapter(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
+                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
+                border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Total Payments Recorded: ${payments.length}', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
+                  Text('Total Collected: ₹${NumberFormat('#,##,##0.00##').format(totalCollected)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
+                ],
+              ),
             ),
           ),
         ],

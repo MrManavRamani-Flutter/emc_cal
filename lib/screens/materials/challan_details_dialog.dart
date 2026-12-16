@@ -1175,11 +1175,11 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
               ),
             )
           else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              itemCount: sortedItems.length,
+            SizedBox(
+              height: (sortedItems.length * 54.0).clamp(60.0, 420.0).toDouble(),
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                itemCount: sortedItems.length,
                     separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context).withValues(alpha: 0.5)),
                     itemBuilder: (ctx, idx) {
                       final item = sortedItems[idx];
@@ -1396,6 +1396,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                         ),
                       );
                     },
+                  ),
                   ),
 
           // Table Bottom Summary Footer Bar

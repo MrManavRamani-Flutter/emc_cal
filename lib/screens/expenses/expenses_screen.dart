@@ -1044,14 +1044,19 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             ),
           ),
 
-          // Main Scrollable Area
+          // Main Scrollable Area (Virtualized Sliver Layout)
           Expanded(
-            child: SingleChildScrollView(
-              padding: AppTheme.pagePadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 4 Metric KPI Cards
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: AppTheme.pagePadding,
+                  sliver: SliverMainAxisGroup(
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // 4 Metric KPI Cards
                   LayoutBuilder(
                     builder: (ctx, constraints) {
                       final isWide = constraints.maxWidth > 900;
@@ -1385,45 +1390,50 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
+                ],
+              ),
+            ),
 
                   // Data Table Card
-                  Container(
+                  DecoratedSliver(
                     decoration: BoxDecoration(
                       color: isDark ? AppTheme.darkCardBg : Colors.white,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+                    sliver: SliverMainAxisGroup(
+                      slivers: [
                         // Table Header
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
-                            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                            border: Border(bottom: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
-                          ),
-                          child: Row(
-                            children: [
-                              _buildSortableHeader('#', '', flex: 1),
-                              _buildSortableHeader('Date', 'date', flex: 2),
-                              _buildSortableHeader('Title / Description', 'title', flex: 4),
-                              _buildSortableHeader('Category', 'category', flex: 3),
-                              _buildSortableHeader('Amount (₹)', 'amount', flex: 2),
-                              _buildSortableHeader('Mode', 'paymentMode', flex: 2),
-                              _buildSortableHeader('Paid By / Notes', '', flex: 3),
-                              const SizedBox(
-                                width: 70,
-                                child: Text('Actions', textAlign: TextAlign.right, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                              ),
-                            ],
+                        SliverToBoxAdapter(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
+                              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                              border: Border(bottom: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
+                            ),
+                            child: Row(
+                              children: [
+                                _buildSortableHeader('#', '', flex: 1),
+                                _buildSortableHeader('Date', 'date', flex: 2),
+                                _buildSortableHeader('Title / Description', 'title', flex: 4),
+                                _buildSortableHeader('Category', 'category', flex: 3),
+                                _buildSortableHeader('Amount (₹)', 'amount', flex: 2),
+                                _buildSortableHeader('Mode', 'paymentMode', flex: 2),
+                                _buildSortableHeader('Paid By / Notes', '', flex: 3),
+                                const SizedBox(
+                                  width: 70,
+                                  child: Text('Actions', textAlign: TextAlign.right, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
 
                         // Table Body
                         if (pageItems.isEmpty)
-                          Padding(
+                          SliverToBoxAdapter(
+                            child: Padding(
                             padding: const EdgeInsets.all(40),
                             child: Center(
                               child: Column(
@@ -1478,11 +1488,10 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                 ],
                               ),
                             ),
+                          ),
                           )
                         else
-                          ListView.separated(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
+                          SliverList.separated(
                             itemCount: pageItems.length,
                             separatorBuilder: (_, __) => Divider(
                               height: 1,
@@ -1615,7 +1624,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           ),
 
                         // Pagination Footer with Show All toggle
-                        Container(
+                        SliverToBoxAdapter(
+                          child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                           decoration: BoxDecoration(
                             color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
@@ -1671,11 +1681,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                             ],
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
+            ),
+          ),
+              ],
             ),
           ),
         ],

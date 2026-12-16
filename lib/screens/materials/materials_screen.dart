@@ -735,13 +735,18 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: SingleChildScrollView(
-        padding: AppTheme.pagePadding,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 1. Top Screen Header & Primary Actions
+      body: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: AppTheme.pagePadding,
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 1. Top Screen Header & Primary Actions
             Row(
               children: [
                 Container(
@@ -841,17 +846,22 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 const SizedBox(height: 14),
               ],
             ],
+          ],
+        ),
+      ),
 
-            // 5. Tab Views Area (Dynamic height with full-page scroll)
+            // 5. Tab Views Area (Virtualized Sliver)
             switch (_tabController.index) {
-              0 => _buildChallanRegisterTab(context, challanList, accent),
-              1 => _buildCategoryItemsTab(context, 'Sequence', const Color(0xFF2563EB)),
-              2 => _buildCategoryItemsTab(context, 'Beads', const Color(0xFF7C3AED)),
-              3 => _buildCategoryItemsTab(context, 'Dhaga', const Color(0xFF059669)),
-              _ => _buildSuppliersMasterTab(context, provider.suppliers, accent),
+              0 => _buildChallanRegisterTabSliver(context, challanList, accent),
+              1 => _buildCategoryItemsTabSliver(context, 'Sequence', const Color(0xFF2563EB)),
+              2 => _buildCategoryItemsTabSliver(context, 'Beads', const Color(0xFF7C3AED)),
+              3 => _buildCategoryItemsTabSliver(context, 'Dhaga', const Color(0xFF059669)),
+              _ => _buildSuppliersMasterTabSliver(context, provider.suppliers, accent),
             },
           ],
         ),
+      ),
+        ],
       ),
     );
   }
@@ -1531,14 +1541,16 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
   }
 
   // Tab 0: Challan Register (Fixed Screen Width, No Horizontal Scroll)
-  Widget _buildChallanRegisterTab(BuildContext context, List<ChallanSummary> challans, Color accent) {
+  Widget _buildChallanRegisterTabSliver(BuildContext context, List<ChallanSummary> challans, Color accent) {
     final lang = context.watch<ProductionProvider>().settings.appLanguage;
     if (challans.isEmpty) {
-      return _buildEmptyState(
-        icon: Icons.receipt_long_rounded,
-        title: 'No Challans Found',
-        subtitle: 'Click "Add Material Entry" to record your first challan bill.',
-        onAction: () => _openAddEntry(),
+      return SliverToBoxAdapter(
+        child: _buildEmptyState(
+          icon: Icons.receipt_long_rounded,
+          title: 'No Challans Found',
+          subtitle: 'Click "Add Material Entry" to record your first challan bill.',
+          onAction: () => _openAddEntry(),
+        ),
       );
     }
 
@@ -1560,16 +1572,17 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         ? sortedChallans.sublist(0, _challanDisplayLimit)
         : sortedChallans;
 
-    return Container(
+    return DecoratedSliver(
       decoration: BoxDecoration(
         color: AppTheme.cardBg(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppTheme.border(context)),
       ),
-      child: Column(
-        children: [
+      sliver: SliverMainAxisGroup(
+        slivers: [
           // 1. Pinned Header Row (100% Width, Fits Screen)
-          Container(
+          SliverToBoxAdapter(
+            child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: headerBg,
@@ -1607,13 +1620,11 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 Expanded(flex: 7, child: Text('Details', style: headerStyle, textAlign: TextAlign.center)),
               ],
             ),
+            ),
           ),
 
-          // 2. Dynamic Height List
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
+          // 2. Virtualized List
+          SliverList.separated(
             itemCount: visibleChallans.length,
               separatorBuilder: (_, __) => Divider(
                 height: 1,
@@ -1851,14 +1862,18 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               },
             ),
           if (sortedChallans.length > visibleChallans.length)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: OutlinedButton.icon(
-                onPressed: () => setState(() => _challanDisplayLimit += 50),
-                icon: const Icon(Icons.expand_more_rounded, size: 18),
-                label: Text(
-                  'Load +50 More (${sortedChallans.length - visibleChallans.length} remaining)',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Center(
+                  child: OutlinedButton.icon(
+                    onPressed: () => setState(() => _challanDisplayLimit += 50),
+                    icon: const Icon(Icons.expand_more_rounded, size: 18),
+                    label: Text(
+                      'Load +50 More (${sortedChallans.length - visibleChallans.length} remaining)',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -1868,17 +1883,19 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
   }
 
   // Tabs 1, 2, 3: Category Items (Sequence, Beads, Dhaga)
-  Widget _buildCategoryItemsTab(BuildContext context, String category, Color catColor) {
+  Widget _buildCategoryItemsTabSliver(BuildContext context, String category, Color catColor) {
     final provider = context.watch<ProductionProvider>();
     final lang = provider.settings.appLanguage;
     final items = provider.getFilteredMaterialsForCategory(category);
 
     if (items.isEmpty) {
-      return _buildEmptyState(
-        icon: Icons.category_outlined,
-        title: 'No $category Records Found',
-        subtitle: 'Click "Add Material Entry" to add records for $category.',
-        onAction: () => _openAddEntry(category),
+      return SliverToBoxAdapter(
+        child: _buildEmptyState(
+          icon: Icons.category_outlined,
+          title: 'No $category Records Found',
+          subtitle: 'Click "Add Material Entry" to add records for $category.',
+          onAction: () => _openAddEntry(category),
+        ),
       );
     }
 
@@ -1897,16 +1914,17 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
       return _sortIdAscending ? idA.compareTo(idB) : idB.compareTo(idA);
     });
 
-    return Container(
+    return DecoratedSliver(
       decoration: BoxDecoration(
         color: AppTheme.cardBg(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppTheme.border(context)),
       ),
-      child: Column(
-        children: [
+      sliver: SliverMainAxisGroup(
+        slivers: [
           // 1. Pinned Header Row
-          Container(
+          SliverToBoxAdapter(
+            child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: headerBg,
@@ -1944,13 +1962,11 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 Expanded(flex: 10, child: Text('Actions', style: headerStyle, textAlign: TextAlign.center)),
               ],
             ),
+            ),
           ),
 
-          // 2. Dynamic Height List
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
+          // 2. Virtualized List
+          SliverList.separated(
             itemCount: sortedItems.length,
               separatorBuilder: (_, __) => Divider(
                 height: 1,
@@ -2184,7 +2200,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
   }
 
   // Tab 5: Suppliers Master (Fixed Width, No Horizontal Scroll)
-  Widget _buildSuppliersMasterTab(BuildContext context, List<Supplier> suppliers, Color accent) {
+  Widget _buildSuppliersMasterTabSliver(BuildContext context, List<Supplier> suppliers, Color accent) {
     final provider = context.watch<ProductionProvider>();
     final query = provider.materialSearchQuery.trim().toLowerCase();
 
@@ -2203,11 +2219,13 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     });
 
     if (filtered.isEmpty) {
-      return _buildEmptyState(
-        icon: Icons.storefront_outlined,
-        title: 'No Suppliers in Master',
-        subtitle: 'Click "New Supplier" to register party names for quick selection during material entry.',
-        onAction: () => _openAddSupplier(),
+      return SliverToBoxAdapter(
+        child: _buildEmptyState(
+          icon: Icons.storefront_outlined,
+          title: 'No Suppliers in Master',
+          subtitle: 'Click "New Supplier" to register party names for quick selection during material entry.',
+          onAction: () => _openAddSupplier(),
+        ),
       );
     }
 
@@ -2219,16 +2237,17 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
       color: AppTheme.textPrimary(context),
     );
 
-    return Container(
+    return DecoratedSliver(
       decoration: BoxDecoration(
         color: AppTheme.cardBg(context),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppTheme.border(context)),
       ),
-      child: Column(
-        children: [
+      sliver: SliverMainAxisGroup(
+        slivers: [
           // Header
-          Container(
+          SliverToBoxAdapter(
+            child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
               color: headerBg,
@@ -2263,12 +2282,10 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 Expanded(flex: 24, child: Text('Actions & Statement', style: headerStyle, textAlign: TextAlign.center)),
               ],
             ),
+            ),
           ),
-          // List (Dynamic Height)
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.zero,
+          // Virtualized List
+          SliverList.separated(
             itemCount: filtered.length,
               separatorBuilder: (_, __) => Divider(
                 height: 1,

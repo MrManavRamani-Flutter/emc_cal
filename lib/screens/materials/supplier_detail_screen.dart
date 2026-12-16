@@ -101,13 +101,18 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
       child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 1. Header Bar
+          child: CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.all(20),
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // 1. Header Bar
                 Row(
                   children: [
                     IconButton(
@@ -248,13 +253,18 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                   ),
                 ),
                 const SizedBox(height: 12),
-
-                // 4. Tab Content (Dynamic height with full-page scroll)
-                _tabController.index == 0
-                    ? _buildCatalogTab(context, isDark, supp, catalog, items)
-                    : _buildPurchasesTab(isDark, items),
               ],
             ),
+          ),
+
+                // 4. Tab Content (Virtualized Sliver)
+                _tabController.index == 0
+                    ? _buildCatalogTabSliver(context, isDark, supp, catalog, items)
+                    : _buildPurchasesTabSliver(isDark, items),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -306,7 +316,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
     );
   }
 
-  Widget _buildCatalogTab(
+  Widget _buildCatalogTabSliver(
     BuildContext context,
     bool isDark,
     Supplier supp,
@@ -314,27 +324,27 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
     List<MaterialItem> items,
   ) {
     if (catalog.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.inventory_2_outlined, size: 42, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
-            const SizedBox(height: 8),
-            Text('No products registered for ${supp.name} yet.', style: const TextStyle(fontWeight: FontWeight.w600)),
-            const SizedBox(height: 10),
-            ElevatedButton.icon(
-              onPressed: () => _openEditSupplier(context, supp),
-              icon: const Icon(Icons.add_rounded, size: 16),
-              label: const Text('Add Products to Supplier Catalog'),
-            ),
-          ],
+      return SliverToBoxAdapter(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.inventory_2_outlined, size: 42, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
+              const SizedBox(height: 8),
+              Text('No products registered for ${supp.name} yet.', style: const TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 10),
+              ElevatedButton.icon(
+                onPressed: () => _openEditSupplier(context, supp),
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: const Text('Add Products to Supplier Catalog'),
+              ),
+            ],
+          ),
         ),
       );
     }
 
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+    return SliverList.separated(
       itemCount: catalog.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, idx) {
@@ -437,14 +447,14 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
     );
   }
 
-  Widget _buildPurchasesTab(bool isDark, List<MaterialItem> items) {
+  Widget _buildPurchasesTabSliver(bool isDark, List<MaterialItem> items) {
     if (items.isEmpty) {
-      return const Center(child: Text('No supply purchases recorded from this supplier yet.'));
+      return const SliverToBoxAdapter(
+        child: Center(child: Text('No supply purchases recorded from this supplier yet.')),
+      );
     }
 
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+    return SliverList.separated(
       itemCount: items.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, idx) {

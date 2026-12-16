@@ -1107,10 +1107,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 280),
+                  SizedBox(
+                    height: (items.length * 52.0).clamp(56.0, 280.0).toDouble(),
                     child: ListView.separated(
-                      shrinkWrap: true,
                       itemCount: items.length,
                       separatorBuilder: (_, __) => const Divider(height: 1),
                       itemBuilder: (_, idx) {

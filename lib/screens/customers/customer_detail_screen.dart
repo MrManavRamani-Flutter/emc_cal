@@ -810,13 +810,18 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
       child: Scaffold(
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 1. Polished Party Header Card
+          child: CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.all(20),
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // 1. Polished Party Header Card
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   decoration: BoxDecoration(
@@ -1039,15 +1044,20 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                   ),
                 ),
                 const SizedBox(height: 12),
-
-                // 5. Tab Content (Dynamic height with full-page scroll)
-                switch (_tabController.index) {
-                  0 => _buildOrdersTab(isDark, filteredOrders, orders.length, completedOrders.length, pendingOrders.length),
-                  1 => _buildBillsTab(isDark, bills),
-                  _ => _buildPaymentsTab(isDark, payments, bills),
-                },
               ],
             ),
+          ),
+
+                // 5. Tab Content (Virtualized Sliver)
+                switch (_tabController.index) {
+                  0 => _buildOrdersTabSliver(isDark, filteredOrders, orders.length, completedOrders.length, pendingOrders.length),
+                  1 => _buildBillsTabSliver(isDark, bills),
+                  _ => _buildPaymentsTabSliver(isDark, payments, bills),
+                },
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1134,56 +1144,62 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     );
   }
 
-  Widget _buildOrdersTab(bool isDark, List<CustomerOrderModel> filteredOrders, int totalCount, int doneCount, int pendingCount) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            ChoiceChip(
-              label: Text('All ($totalCount)'),
-              selected: _orderStatusFilter == 'All',
-              onSelected: (_) => setState(() => _orderStatusFilter = 'All'),
-            ),
-            const SizedBox(width: 8),
-            ChoiceChip(
-              label: Text('Pending ($pendingCount)'),
-              selected: _orderStatusFilter == 'Pending',
-              onSelected: (_) => setState(() => _orderStatusFilter = 'Pending'),
-            ),
-            const SizedBox(width: 8),
-            ChoiceChip(
-              label: Text('Completed ($doneCount)'),
-              selected: _orderStatusFilter == 'Completed',
-              onSelected: (_) => setState(() => _orderStatusFilter = 'Completed'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        if (filteredOrders.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 32),
-            child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.design_services_outlined, size: 42, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
-                      const SizedBox(height: 8),
-                      const Text('No orders/designs recorded yet for this party.', style: TextStyle(fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 10),
-                      ElevatedButton.icon(
-                        onPressed: () => _openAddEditOrderDialog(),
-                        icon: const Icon(Icons.add_rounded, size: 16),
-                        label: const Text('Add First Order / Design'),
-                      ),
-                    ],
+  Widget _buildOrdersTabSliver(bool isDark, List<CustomerOrderModel> filteredOrders, int totalCount, int doneCount, int pendingCount) {
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  ChoiceChip(
+                    label: Text('All ($totalCount)'),
+                    selected: _orderStatusFilter == 'All',
+                    onSelected: (_) => setState(() => _orderStatusFilter = 'All'),
                   ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: Text('Pending ($pendingCount)'),
+                    selected: _orderStatusFilter == 'Pending',
+                    onSelected: (_) => setState(() => _orderStatusFilter = 'Pending'),
+                  ),
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: Text('Completed ($doneCount)'),
+                    selected: _orderStatusFilter == 'Completed',
+                    onSelected: (_) => setState(() => _orderStatusFilter = 'Completed'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
+          ),
+        ),
+        if (filteredOrders.isEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.design_services_outlined, size: 42, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
+                    const SizedBox(height: 8),
+                    const Text('No orders/designs recorded yet for this party.', style: TextStyle(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 10),
+                    ElevatedButton.icon(
+                      onPressed: () => _openAddEditOrderDialog(),
+                      icon: const Icon(Icons.add_rounded, size: 16),
+                      label: const Text('Add First Order / Design'),
+                    ),
+                  ],
+                ),
+              ),
             ),
           )
         else
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
+          SliverList.separated(
             itemCount: filteredOrders.length,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, idx) {
@@ -1350,26 +1366,26 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     );
   }
 
-  Widget _buildBillsTab(bool isDark, List<CustomerBillModel> bills) {
+  Widget _buildBillsTabSliver(bool isDark, List<CustomerBillModel> bills) {
     if (bills.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('No invoices/bills recorded for this party yet.'),
-            const SizedBox(height: 8),
-            ElevatedButton.icon(
-              onPressed: _openCreateBillDialog,
-              icon: const Icon(Icons.add_rounded, size: 16),
-              label: const Text('Create First Bill'),
-            ),
-          ],
+      return SliverToBoxAdapter(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('No invoices/bills recorded for this party yet.'),
+              const SizedBox(height: 8),
+              ElevatedButton.icon(
+                onPressed: _openCreateBillDialog,
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: const Text('Create First Bill'),
+              ),
+            ],
+          ),
         ),
       );
     }
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+    return SliverList.separated(
       itemCount: bills.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, idx) {
@@ -1430,13 +1446,13 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     );
   }
 
-  Widget _buildPaymentsTab(bool isDark, List<CustomerPaymentModel> payments, List<CustomerBillModel> bills) {
+  Widget _buildPaymentsTabSliver(bool isDark, List<CustomerPaymentModel> payments, List<CustomerBillModel> bills) {
     if (payments.isEmpty) {
-      return const Center(child: Text('No payment receipts recorded for this party.'));
+      return const SliverToBoxAdapter(
+        child: Center(child: Text('No payment receipts recorded for this party.')),
+      );
     }
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+    return SliverList.separated(
       itemCount: payments.length,
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, idx) {

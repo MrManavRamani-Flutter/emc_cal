@@ -280,10 +280,10 @@ class EmployeeSettlementDialog extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: border),
               ),
-              child: ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: pendingUpads.length,
+              child: SizedBox(
+                height: (pendingUpads.length * 58.0).clamp(58.0, 260.0).toDouble(),
+                child: ListView.separated(
+                  itemCount: pendingUpads.length,
                 separatorBuilder: (context, index) => Divider(height: 1, color: border),
                 itemBuilder: (context, index) {
                   final upad = pendingUpads[index];
@@ -333,6 +333,7 @@ class EmployeeSettlementDialog extends StatelessWidget {
                   );
                 },
               ),
+            ),
             ),
         ],
       ),

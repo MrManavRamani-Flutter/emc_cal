@@ -623,14 +623,19 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             ),
           ),
 
-          // Main View Content
+          // Main View Content (Virtualized Sliver Layout)
           Expanded(
-            child: SingleChildScrollView(
-              padding: AppTheme.pagePadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 4 Factory KPI Summary Cards (Responsive & Auto-wrapping)
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: AppTheme.pagePadding,
+                  sliver: SliverMainAxisGroup(
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // 4 Factory KPI Summary Cards (Responsive & Auto-wrapping)
                   LayoutBuilder(
                     builder: (context, constraints) {
                       final useGrid = constraints.maxWidth < 950;
@@ -785,19 +790,24 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                       },
                     ),
                   ),
-                  const SizedBox(height: 20),
-
-                  // Tab View Render
-                  if (_activeViewTab == 0)
-                    _buildEmployeeCardsView(provider, employees, allRolesList, isDark)
-                  else if (_activeViewTab == 1)
-                    _buildMasterPayrollRegisterView(provider, allRolesList, isDark)
-                  else
-                    _buildAllUpadsHistoryView(provider, isDark),
+                  const SizedBox(height: 16),
                 ],
               ),
             ),
-          ),
+
+                  // Tab View Render
+                  if (_activeViewTab == 0)
+                    _buildEmployeeCardsViewSliver(provider, employees, allRolesList, isDark)
+                  else if (_activeViewTab == 1)
+                    SliverToBoxAdapter(child: _buildMasterPayrollRegisterView(provider, allRolesList, isDark))
+                  else
+                    SliverToBoxAdapter(child: _buildAllUpadsHistoryView(provider, isDark)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
         ],
       ),
     );
@@ -875,17 +885,20 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   // =========================================================================
   // VIEW 1: Employee Cards Directory
   // =========================================================================
-  Widget _buildEmployeeCardsView(
+  Widget _buildEmployeeCardsViewSliver(
     ProductionProvider provider,
     List<EmployeeModel> employees,
     List<String> allRolesList,
     bool isDark,
   ) {
     final lang = provider.settings.appLanguage;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Filter & Search Controls
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Filter & Search Controls
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -982,11 +995,15 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
+      ],
+    ),
+  ),
 
         // List of Cards
         if (employees.isEmpty)
-          Container(
+          SliverToBoxAdapter(
+            child: Container(
             padding: const EdgeInsets.all(40),
             decoration: BoxDecoration(
               color: isDark ? AppTheme.darkCardBg : Colors.white,
@@ -1024,13 +1041,12 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                 ),
               ],
             ),
+          ),
           )
         else ...[
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
+          SliverList.separated(
             itemCount: employees.length > _employeeDisplayLimit ? _employeeDisplayLimit : employees.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
               final emp = employees[index];
               final totalUpad = emp.id != null
@@ -1047,15 +1063,17 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             },
           ),
           if (employees.length > _employeeDisplayLimit)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Center(
-                child: OutlinedButton.icon(
-                  onPressed: () => setState(() => _employeeDisplayLimit += 50),
-                  icon: const Icon(Icons.expand_more_rounded, size: 18),
-                  label: Text(
-                    'Load +50 More (${employees.length - _employeeDisplayLimit} remaining)',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Center(
+                  child: OutlinedButton.icon(
+                    onPressed: () => setState(() => _employeeDisplayLimit += 50),
+                    icon: const Icon(Icons.expand_more_rounded, size: 18),
+                    label: Text(
+                      'Load +50 More (${employees.length - _employeeDisplayLimit} remaining)',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
                   ),
                 ),
               ),

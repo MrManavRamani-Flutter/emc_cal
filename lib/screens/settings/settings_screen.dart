@@ -617,10 +617,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                   )
-                : ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: logs.length.clamp(0, 100),
+                : SizedBox(
+                    height: (logs.length.clamp(0, 100) * 66.0).clamp(66.0, 440.0).toDouble(),
+                    child: ListView.separated(
+                      itemCount: logs.length.clamp(0, 100),
                     separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context).withValues(alpha: 0.5)),
                     itemBuilder: (context, idx) {
                       final log = logs[idx];
@@ -683,6 +683,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       );
                     },
                   ),
+                ),
           ),
           const SizedBox(height: 28),
 

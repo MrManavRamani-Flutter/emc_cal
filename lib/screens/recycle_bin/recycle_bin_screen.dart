@@ -69,38 +69,48 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
 
     return Scaffold(
       backgroundColor: isDark ? AppTheme.darkScaffoldBg : AppTheme.slateBackground,
-      body: SingleChildScrollView(
-        padding: AppTheme.pagePadding,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Header
-            _buildHeader(context, provider, accent, isDark, currentList.length),
-            const SizedBox(height: 14),
+      body: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: AppTheme.pagePadding,
+            sliver: SliverMainAxisGroup(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Top Header
+                      _buildHeader(context, provider, accent, isDark, currentList.length),
+                      const SizedBox(height: 14),
 
-            // Explanatory Banner
-            _buildPreservationBanner(context, isDark, accent, lang),
-            const SizedBox(height: 14),
+                      // Explanatory Banner
+                      _buildPreservationBanner(context, isDark, accent, lang),
+                      const SizedBox(height: 14),
 
-            // Metric Summary Cards
-            _buildMetricsRow(context, isDark, accent, currentList.length, prodCount, matCount, masterCount, empCount, lang),
-            const SizedBox(height: 14),
+                      // Metric Summary Cards
+                      _buildMetricsRow(context, isDark, accent, currentList.length, prodCount, matCount, masterCount, empCount, lang),
+                      const SizedBox(height: 14),
 
-            // Search Bar & Filter Chips
-            _buildFilterBar(context, isDark, accent, currentList, lang),
-            const SizedBox(height: 14),
-
-            // Content List / Empty State (Dynamic height with full-page scroll)
-            if (filtered.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 40),
-                child: _buildEmptyState(context, isDark, query.isNotEmpty || _selectedTypeFilter != 'All', lang),
-              )
-            else
-              _buildRecordsList(context, provider, isDark, accent, filtered, lang),
-          ],
-        ),
+                      // Search Bar & Filter Chips
+                      _buildFilterBar(context, isDark, accent, currentList, lang),
+                      const SizedBox(height: 14),
+                    ],
+                  ),
+                ),
+                if (filtered.isEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 40),
+                      child: _buildEmptyState(context, isDark, query.isNotEmpty || _selectedTypeFilter != 'All', lang),
+                    ),
+                  )
+                else
+                  _buildRecordsSliverList(context, provider, isDark, accent, filtered, lang),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -598,7 +608,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
     );
   }
 
-  Widget _buildRecordsList(
+  Widget _buildRecordsSliverList(
     BuildContext context,
     ProductionProvider provider,
     bool isDark,
@@ -606,19 +616,18 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
     List<DeletedRecordItem> list,
     String lang,
   ) {
-    return Container(
+    return DecoratedSliver(
       decoration: BoxDecoration(
         color: AppTheme.cardBg(context),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppTheme.border(context)),
       ),
-      child: ListView.separated(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
+      sliver: SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        itemCount: list.length,
-        separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context)),
-        itemBuilder: (context, index) {
+        sliver: SliverList.separated(
+          itemCount: list.length,
+          separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context)),
+          itemBuilder: (context, index) {
           final item = list[index];
           final dateStr = DateFormat('dd MMM yyyy').format(item.deletedAt);
 
@@ -758,6 +767,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
           );
         },
       ),
+    ),
     );
   }
 
