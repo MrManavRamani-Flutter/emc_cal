@@ -1,0 +1,89 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:emb_cal/core/utils/backup_retention_helper.dart';
+
+void main() {
+  late Directory tempDir;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('backup_retention_test_');
+  });
+
+  tearDown(() async {
+    if (await tempDir.exists()) {
+      await tempDir.delete(recursive: true);
+    }
+  });
+
+  test('isUnchangedFromLatest detects identical data payload even if exportedAt differs', () async {
+    final prevFile = File('${tempDir.path}/ALL_OVER_TASK_AutoBackup_15-Dec-2026_09-00-00-AM.json');
+    await prevFile.writeAsString(jsonEncode({
+      'exportedAt': '2026-12-15T09:00:00',
+      'data': {
+        'production_records': [
+          {'id': 1, 'design_no': '101'},
+        ],
+      },
+    }));
+
+    final sameDataNewTimestamp = jsonEncode({
+      'exportedAt': '2026-12-16T09:00:00',
+      'data': {
+        'production_records': [
+          {'id': 1, 'design_no': '101'},
+        ],
+      },
+    });
+    final changedData = jsonEncode({
+      'exportedAt': '2026-12-16T09:00:00',
+      'data': {
+        'production_records': [
+          {'id': 1, 'design_no': '101'},
+          {'id': 2, 'design_no': '102'},
+        ],
+      },
+    });
+
+    expect(await BackupRetentionHelper.isUnchangedFromLatest(tempDir, sameDataNewTimestamp), isTrue);
+    expect(await BackupRetentionHelper.isUnchangedFromLatest(tempDir, changedData), isFalse);
+  });
+
+  test('consolidateCompletedWeeks creates weekly file BEFORE deleting past week dailies and keeps current week + manual backups', () async {
+    // Past completed week: 07-Dec-2026 (Mon) .. 13-Dec-2026 (Sun)
+    final mon = File('${tempDir.path}/auto_backup_2026-12-07.json');
+    final wed = File('${tempDir.path}/auto_backup_2026-12-09.json');
+    final sun = File('${tempDir.path}/auto_backup_2026-12-13.json');
+    await mon.writeAsString(jsonEncode({'exportedAt': '2026-12-07', 'data': {'v': 1}}));
+    await wed.writeAsString(jsonEncode({'exportedAt': '2026-12-09', 'data': {'v': 2}}));
+    await sun.writeAsString(jsonEncode({'exportedAt': '2026-12-13', 'data': {'v': 3}}));
+
+    // Current week (14-Dec-2026 Mon .. 16-Dec-2026 Wed) + manual backup
+    final currTue = File('${tempDir.path}/ALL_OVER_TASK_AutoBackup_15-Dec-2026_09-00-00-AM.json');
+    final manual = File('${tempDir.path}/OM_MAVTAR_GROUP_ManualBackup_14-Dec-2026.json');
+    await currTue.writeAsString(jsonEncode({'exportedAt': '2026-12-15', 'data': {'v': 4}}));
+    await manual.writeAsString(jsonEncode({'exportedAt': '2026-12-14', 'data': {'v': 4}}));
+
+    await BackupRetentionHelper.consolidateCompletedWeeks(
+      backupDir: tempDir,
+      safeAppSlug: 'ALL_OVER_TASK',
+      now: DateTime(2026, 12, 16), // Wednesday of next week
+    );
+
+    final weeklyFile = File('${tempDir.path}/ALL_OVER_TASK_WeeklyBackup_07-Dec-2026_to_13-Dec-2026.json');
+    expect(await weeklyFile.exists(), isTrue);
+    final weeklyData = jsonDecode(await weeklyFile.readAsString()) as Map<String, dynamic>;
+    expect((weeklyData['data'] as Map)['v'], 3); // Latest snapshot of that week
+
+    // Old daily files from completed week removed AFTER weekly file verified
+    expect(await mon.exists(), isFalse);
+    expect(await wed.exists(), isFalse);
+    expect(await sun.exists(), isFalse);
+
+    // Current week daily + manual backup preserved
+    expect(await currTue.exists(), isTrue);
+    expect(await manual.exists(), isTrue);
+  });
+}
+

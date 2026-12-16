@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import '../core/calculation_engine.dart';
 import '../core/localization/app_strings.dart';
+import '../core/utils/backup_retention_helper.dart';
 import '../data/database_helper.dart';
 import '../models/activity_log_model.dart';
 import '../models/models.dart';
@@ -1790,22 +1791,19 @@ class ProductionProvider extends ChangeNotifier {
             (name.contains('AutoBackup_') && name.contains(datePart));
       });
       if (!existingToday) {
-        final todayName = '${safeApp}_AutoBackup_${datePart}_$timePart.json';
-        final todayFile = File('${backupDir.path}${Platform.pathSeparator}$todayName');
         final jsonStr = await _db.exportBackupJson();
-        await todayFile.writeAsString(jsonStr);
-      }
-      final files = backupDir
-          .listSync()
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.json'))
-          .toList()
-        ..sort((a, b) => b.path.compareTo(a.path));
-      if (files.length > 30) {
-        for (final old in files.skip(30)) {
-          await old.delete();
+        final unchanged = await BackupRetentionHelper.isUnchangedFromLatest(backupDir, jsonStr);
+        if (!unchanged) {
+          final todayName = '${safeApp}_AutoBackup_${datePart}_$timePart.json';
+          final todayFile = File('${backupDir.path}${Platform.pathSeparator}$todayName');
+          await todayFile.writeAsString(jsonStr, flush: true);
         }
       }
+      await BackupRetentionHelper.consolidateCompletedWeeks(
+        backupDir: backupDir,
+        safeAppSlug: safeApp,
+        now: now,
+      );
     } catch (_) {
       // Never block UI or tests if filesystem/path_provider is unavailable
     }
