@@ -31,8 +31,9 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
   String _sortColumn = 'date';
   bool _sortAscending = false;
 
-  // Pagination for bills
+  // Pagination for bills & customers
   int _currentPage = 1;
+  int _customerDisplayLimit = 50;
   static const int _pageSize = 20;
   bool _showAll = false;
 
@@ -1925,16 +1926,19 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
     return LayoutBuilder(
       builder: (ctx, constraints) {
         final crossAxisCount = constraints.maxWidth > 1100 ? 3 : (constraints.maxWidth > 700 ? 2 : 1);
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: crossAxisCount,
-            crossAxisSpacing: 14,
-            mainAxisSpacing: 14,
-            mainAxisExtent: 220,
-          ),
-          itemCount: customers.length,
+        final visibleCount = customers.length > _customerDisplayLimit ? _customerDisplayLimit : customers.length;
+        return Column(
+          children: [
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: crossAxisCount,
+                crossAxisSpacing: 14,
+                mainAxisSpacing: 14,
+                mainAxisExtent: 220,
+              ),
+              itemCount: visibleCount,
           itemBuilder: (ctx, idx) {
             final cust = customers[idx];
             final custBills = bills.where((b) => b.customerId == cust.id).toList();
@@ -2107,6 +2111,20 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
               ),
             );
           },
+        ),
+            if (customers.length > visibleCount)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: OutlinedButton.icon(
+                  onPressed: () => setState(() => _customerDisplayLimit += 50),
+                  icon: const Icon(Icons.expand_more_rounded, size: 18),
+                  label: Text(
+                    'Load +50 More (${customers.length - visibleCount} remaining)',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+          ],
         );
       },
     );

@@ -40,6 +40,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   bool _empSortAscending = true;
   int _upadSortColumnIndex = 1;
   bool _upadSortAscending = false;
+  int _employeeDisplayLimit = 50;
 
   @override
   void dispose() {
@@ -878,11 +879,11 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
               ],
             ),
           )
-        else
+        else ...[
           ListView.separated(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: employees.length,
+            itemCount: employees.length > _employeeDisplayLimit ? _employeeDisplayLimit : employees.length,
             separatorBuilder: (_, __) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               final emp = employees[index];
@@ -899,6 +900,21 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
               );
             },
           ),
+          if (employees.length > _employeeDisplayLimit)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Center(
+                child: OutlinedButton.icon(
+                  onPressed: () => setState(() => _employeeDisplayLimit += 50),
+                  icon: const Icon(Icons.expand_more_rounded, size: 18),
+                  label: Text(
+                    'Load +50 More (${employees.length - _employeeDisplayLimit} remaining)',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ],
     );
   }
