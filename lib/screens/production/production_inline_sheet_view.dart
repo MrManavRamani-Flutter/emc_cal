@@ -1836,65 +1836,6 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      final parsedDefault = DateParseUtils.parseFlexibleDmy(_defaultEntryDateCtrl.text);
-                      if (parsedDefault != null) {
-                        _defaultEntryDate = parsedDefault;
-                        _defaultEntryDateCtrl.text = DateParseUtils.formatDmy(parsedDefault);
-                      }
-                      final targetKhata = (_activeKhata.isNotEmpty && _activeKhata != 'All Khatas')
-                          ? _activeKhata
-                          : (khatas.isNotEmpty ? khatas.first : '400 Area');
-                      final targetDate = _selectedDate ?? _defaultEntryDate;
-                      final khataMachines = _uniqueMachinesForKhata(provider, targetKhata);
-                      int addedCount = 0;
-                      _InlineRowDraft? firstNight;
-                      setState(() {
-                        for (final m in khataMachines) {
-                          final exists = _drafts.any((d) =>
-                              d.khata.trim().toLowerCase() == targetKhata.trim().toLowerCase() &&
-                              d.machineNo == m &&
-                              d.shift.toLowerCase() == 'night' &&
-                              _isSameDay(d.date, targetDate));
-                          if (!exists) {
-                            final machineObj = provider.getMachinesForAccount(targetKhata).where((x) => x.machineNo == m).firstOrNull;
-                            final autoOp = provider.singleAutoOperatorForMachine(targetKhata, m, fallbackDefault: machineObj?.defaultOperator ?? '') ?? '';
-                            final nightDraft = _InlineRowDraft(
-                              khata: targetKhata,
-                              date: targetDate,
-                              shift: 'Night',
-                              machineNo: m,
-                              operatorName: autoOp,
-                              heads: '${machineObj?.headCapacity ?? provider.settings.defaultHeads}',
-                              rate: DecimalUtils.formatInput(provider.settings.defaultRate, blankIfZero: false),
-                              isUserDraft: true,
-                            );
-                            _drafts.add(nightDraft);
-                            firstNight ??= nightDraft;
-                            addedCount++;
-                          }
-                        }
-                        _sortDrafts();
-                      });
-                      if (addedCount > 0 && firstNight != null) {
-                        AppSnackBar.showSuccess(context, message: 'Added $addedCount Night shift rows for $targetKhata.');
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted) FocusScope.of(context).requestFocus(firstNight!.operatorFocus);
-                        });
-                      } else {
-                        AppSnackBar.showInfo(context, message: 'All Night shift rows already exist for $targetKhata.');
-                      }
-                    },
-                    icon: const Icon(Icons.nightlight_round, size: 14),
-                    label: const Text('+ Night Rows', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.indigoAccent,
-                      side: BorderSide(color: Colors.indigoAccent.withValues(alpha: 0.5)),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                  ),
                   Tooltip(
                     message: 'Copy yesterday\'s Design, Item, Operator, Frame, Heads & Rate into today\'s blank rows (Shortcut: Alt+Y)',
                     child: OutlinedButton.icon(
@@ -1981,7 +1922,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                 controller: _horizontalCtrl,
                 scrollDirection: Axis.horizontal,
                 child: SizedBox(
-                  width: _activeKhata == 'All Khatas' ? 1888 : 1806,
+                  width: _activeKhata == 'All Khatas' ? 1867 : 1785,
                   child: Column(
                     children: [
                       // Header
@@ -2013,7 +1954,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                             _hdr('Amt (₹)', 106),
                             _hdr('Bandh', 56),
                             _hdr('Notes', 142),
-                            _hdr('Action', 156),
+                            _hdr('Action', 135),
                           ],
                         ),
                       ),
@@ -2722,7 +2663,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                 ),
                               ),
                               SizedBox(
-                                width: 156,
+                                width: 135,
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
@@ -2738,71 +2679,49 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                         ),
                                         foregroundColor: const WidgetStatePropertyAll(Colors.white),
                                         padding: const WidgetStatePropertyAll(
-                                          EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                          EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                         ),
-                                        minimumSize: const WidgetStatePropertyAll(Size(0, 28)),
+                                        minimumSize: const WidgetStatePropertyAll(Size(64, 30)),
+                                        shape: WidgetStatePropertyAll(
+                                          RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                        ),
                                         side: WidgetStateProperty.resolveWith((states) {
                                           if (states.contains(WidgetState.focused)) {
-                                            return const BorderSide(color: Colors.white, width: 2.2);
+                                            return const BorderSide(color: Colors.white, width: 2.0);
                                           }
                                           return BorderSide.none;
                                         }),
                                       ),
                                       child: Text(
                                         d.existingId == null ? 'Save' : (d.isDirty ? 'Update*' : 'Update'),
-                                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
                                       ),
                                     ),
+                                    const SizedBox(width: 6),
                                     IconButton(
                                       focusNode: d.deleteBtnFocus,
                                       tooltip: d.existingId == null ? 'Delete Row' : 'Delete Record',
                                       icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Colors.redAccent),
                                       padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(minWidth: 24, minHeight: 28),
+                                      constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
                                       style: ButtonStyle(
                                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                        backgroundColor: WidgetStatePropertyAll(
+                                          Colors.redAccent.withValues(alpha: 0.10),
+                                        ),
+                                        shape: WidgetStatePropertyAll(
+                                          RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                        ),
                                         side: WidgetStateProperty.resolveWith((states) {
                                           if (states.contains(WidgetState.focused)) {
                                             return const BorderSide(color: Colors.redAccent, width: 1.8);
                                           }
-                                          return BorderSide.none;
+                                          return BorderSide(color: Colors.redAccent.withValues(alpha: 0.30));
                                         }),
                                       ),
                                       onPressed: () => _deleteRow(d, provider),
                                       visualDensity: VisualDensity.compact,
                                     ),
-                                    if (d.shift.toLowerCase() == 'day')
-                                      IconButton(
-                                        tooltip: 'Copy Day -> Night Row',
-                                        icon: const Icon(Icons.nightlight_round, size: 15, color: Colors.indigoAccent),
-                                        padding: EdgeInsets.zero,
-                                        constraints: const BoxConstraints(minWidth: 24, minHeight: 28),
-                                        style: const ButtonStyle(
-                                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                        ),
-                                        onPressed: () {
-                                          final nightDraft = _InlineRowDraft(
-                                            khata: d.khata,
-                                            date: d.date,
-                                            shift: 'Night',
-                                            machineNo: d.machineNo,
-                                            operatorName: d.operatorCtrl.text,
-                                            frame: d.frameCtrl.text,
-                                            designNo: d.designCtrl.text,
-                                            itemType: d.itemCtrl.text,
-                                            heads: d.headsCtrl.text,
-                                            rate: d.rateCtrl.text,
-                                            isUserDraft: true,
-                                          );
-                                          setState(() {
-                                            _drafts.add(nightDraft);
-                                            _sortDrafts();
-                                          });
-                                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                                            if (mounted) FocusScope.of(context).requestFocus(nightDraft.stitchFocus);
-                                          });
-                                        },
-                                      ),
                                   ],
                                 ),
                               ),
