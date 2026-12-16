@@ -30,6 +30,8 @@ jobs:
   build-windows:
     name: Build All Over Task Windows Setup EXE
     runs-on: windows-latest
+    env:
+      PUB_CACHE: ${{ github.workspace }}\.pub-cache
 
     steps:
       - name: Checkout Repository
@@ -59,7 +61,7 @@ jobs:
       - name: Cache Pub Packages
         uses: actions/cache@v4
         with:
-          path: ${{ env.LOCALAPPDATA }}\Pub\Cache
+          path: .pub-cache
           key: pub-win-${{ hashFiles('pubspec.yaml', 'pubspec.lock') }}
           restore-keys: |
             pub-win-
