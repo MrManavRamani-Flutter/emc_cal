@@ -2058,10 +2058,10 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     final isNegative = remainingSalary < 0;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkCardBg : Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isNegative
               ? const Color(0xFFFCA5A5)
@@ -2086,8 +2086,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             children: [
               // Avatar
               Container(
-                width: 44,
-                height: 44,
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: emp.isActive
@@ -2102,12 +2102,12 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
-                      fontSize: 18,
+                      fontSize: 15,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 12),
 
               // Name, Role & Phone
               Expanded(

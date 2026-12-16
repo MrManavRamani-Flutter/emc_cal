@@ -950,7 +950,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         children: [
           // Top Header Bar
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               color: isDark ? AppTheme.darkCardBg : Colors.white,
               border: Border(bottom: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
@@ -958,14 +958,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
                     color: const Color(0xFFEF4444).withValues(alpha: isDark ? 0.25 : 0.12),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.receipt_long_rounded, color: Color(0xFFEF4444), size: 24),
+                  child: const Icon(Icons.receipt_long_rounded, color: Color(0xFFEF4444), size: 20),
                 ),
-                const SizedBox(width: 14),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -977,19 +977,19 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                             gu: 'કારખાના સામાન્ય ખર્ચ અને ખાતાવહી',
                             hi: 'कारखाना सामान्य खर्च एवं बहीखाता'),
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1),
                       Text(
                         AppStrings.t(lang,
                             en: 'Electricity, factory rent, repairs, tea, machine spares and daily operating costs',
                             gu: 'લાઈટબિલ, ભાડું, રિપેરિંગ, ચા-પાણી, મશીન પાર્ટ્સ અને દૈનિક ખર્ચ હિસાબ',
                             hi: 'बिजली, किराया, मरम्मत, चाय-नाश्ता, मशीन पार्ट्स और दैनिक खर्च हिसाब'),
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 11,
                           color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
                         ),
                       ),
@@ -1737,23 +1737,23 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
     String? subtitle,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkCardBg : Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: bgColor,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(8),
             ),
-            child: Icon(icon, color: color, size: 24),
+            child: Icon(icon, color: color, size: 18),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1761,26 +1761,32 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               children: [
                 Text(
                   title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
                   '₹${NumberFormat('#,##,##0.00##').format(amount)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 15,
                     fontWeight: FontWeight.bold,
                     color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
                   ),
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 1),
                   Text(
                     subtitle,
-                    style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 10.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
                   ),
                 ],
               ],
