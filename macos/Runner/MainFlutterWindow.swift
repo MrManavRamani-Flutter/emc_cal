@@ -155,6 +155,13 @@ class MainFlutterWindow: NSWindow {
                   try? fm.removeItem(atPath: icnsDest)
                   try? fm.copyItem(atPath: outIcns, toPath: icnsDest)
                 }
+                // Remove CFBundleIconName so macOS reads AppIcon.icns instead of compiled Assets.car
+                let infoPlistPath = (bundlePath as NSString).appendingPathComponent("Contents/Info.plist")
+                if let plist = NSMutableDictionary(contentsOfFile: infoPlistPath),
+                   plist["CFBundleIconName"] != nil {
+                  plist.removeObject(forKey: "CFBundleIconName")
+                  plist.write(toFile: infoPlistPath, atomically: true)
+                }
                 try? fm.setAttributes([.modificationDate: Date()], ofItemAtPath: bundlePath)
                 let ls = Process()
                 ls.executableURL = URL(fileURLWithPath: "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister")
@@ -171,13 +178,15 @@ class MainFlutterWindow: NSWindow {
                 try? th.run()
                 th.waitUntilExit()
               }
-              let kf = Process()
-              kf.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
-              kf.arguments = ["Finder"]
-              kf.standardOutput = FileHandle.nullDevice
-              kf.standardError = FileHandle.nullDevice
-              try? kf.run()
-              kf.waitUntilExit()
+              for procName in ["iconservicesagent", "Finder"] {
+                let kp = Process()
+                kp.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
+                kp.arguments = [procName]
+                kp.standardOutput = FileHandle.nullDevice
+                kp.standardError = FileHandle.nullDevice
+                try? kp.run()
+                kp.waitUntilExit()
+              }
             }
             try? fm.removeItem(atPath: srcPng)
             try? fm.removeItem(atPath: iconsetDir)
