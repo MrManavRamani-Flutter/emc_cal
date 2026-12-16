@@ -1398,7 +1398,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                 children: [
                   ChoiceChip(
                     label: Text(
-                      'All Khatas (${_uniqueMachinesForKhata(provider, 'All Khatas').length} M)',
+                      'All Khatas (${khatas.fold<int>(0, (s, k) => s + _uniqueMachinesForKhata(provider, k).length)} M)',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: _activeKhata == 'All Khatas' ? FontWeight.w800 : FontWeight.w600,
