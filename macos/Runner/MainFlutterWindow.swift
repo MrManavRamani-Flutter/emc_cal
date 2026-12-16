@@ -84,21 +84,35 @@ class MainFlutterWindow: NSWindow {
         }
 
         NSApplication.shared.applicationIconImage = newImage
-        var targets: Set<String> = [Bundle.main.bundlePath]
+        var bundleTargets: Set<String> = [Bundle.main.bundlePath]
+        var notifyTargets: Set<String> = [Bundle.main.bundlePath]
         let desktopApp = (NSHomeDirectory() as NSString).appendingPathComponent("Desktop/All Over Task.app")
         let appsApp = "/Applications/All Over Task.app"
         for candidate in [desktopApp, appsApp] {
           if FileManager.default.fileExists(atPath: candidate) {
-            targets.insert(candidate)
+            notifyTargets.insert(candidate)
             let resolved = URL(fileURLWithPath: candidate).resolvingSymlinksInPath().path
             if FileManager.default.fileExists(atPath: resolved) {
-              targets.insert(resolved)
+              bundleTargets.insert(resolved)
+              notifyTargets.insert(resolved)
             }
           }
         }
-        for targetPath in targets {
+        for targetPath in bundleTargets {
+          NSWorkspace.shared.setIcon(nil, forFile: targetPath, options: [])
+          let customIconFile = (targetPath as NSString).appendingPathComponent("Icon\r")
+          if FileManager.default.fileExists(atPath: customIconFile) {
+            try? FileManager.default.removeItem(atPath: customIconFile)
+          }
           NSWorkspace.shared.setIcon(newImage, forFile: targetPath, options: [])
-          NSWorkspace.shared.noteFileSystemChanged(targetPath)
+          try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: targetPath)
+        }
+        for notifyPath in notifyTargets {
+          NSWorkspace.shared.noteFileSystemChanged(notifyPath)
+          let parentDir = (notifyPath as NSString).deletingLastPathComponent
+          if !parentDir.isEmpty {
+            NSWorkspace.shared.noteFileSystemChanged(parentDir)
+          }
         }
         result(true)
       }
