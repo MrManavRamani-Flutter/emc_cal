@@ -1,5 +1,4 @@
 name: Verify Analyze & Tests
-
 on:
   push:
     branches: [ main, master ]
@@ -17,7 +16,7 @@ on:
       - 'pubspec.yaml'
       - 'pubspec.lock'
       - '.github/workflows/ci_verify.yml'
-  workflow_dispatch:
+  workflow_dispatch: {}
 
 concurrency:
   group: ci-verify-${{ github.ref }}
@@ -57,3 +56,4 @@ jobs:
 
       - name: Run Automated Test Suite
         run: flutter test -j 1
+
