@@ -36,7 +36,7 @@ class MainLayout extends StatefulWidget {
 }
 
 class _MainLayoutState extends State<MainLayout> {
-  double _sidebarWidth = 240.0;
+  double _sidebarWidth = 182.0;
   bool _isDraggingSidebar = false;
   bool _isSidebarCollapsed = false;
   String _sidebarGroupFilter = 'All'; // 'All', 'Primary', 'Daily', 'System'
@@ -461,7 +461,7 @@ class _MainLayoutState extends State<MainLayout> {
                       onTap: () => setState(() => _sidebarGroupFilter = f),
                       borderRadius: BorderRadius.circular(6),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                         decoration: BoxDecoration(
                           color: _sidebarGroupFilter == f
                               ? accent.withValues(alpha: 0.16)
@@ -490,7 +490,7 @@ class _MainLayoutState extends State<MainLayout> {
           // Menu Items (Grouped: Overview -> Primary Masters -> Daily Operations -> Reports -> System)
           Expanded(
             child: ListView(
-              padding: EdgeInsets.symmetric(horizontal: _isSidebarCollapsed ? 8 : 12),
+              padding: EdgeInsets.symmetric(horizontal: _isSidebarCollapsed ? 8 : 10),
               children: [
                 if (_sidebarGroupFilter == 'All') ...[
                   _sectionHeader(context, 'OVERVIEW'),
@@ -508,7 +508,7 @@ class _MainLayoutState extends State<MainLayout> {
                   _sidebarItem(
                     context: context,
                     index: 16,
-                    label: 'Profit & Loss',
+                    label: 'Profit',
                     icon: (color) => Icon(Icons.trending_up_rounded, size: 20, color: color),
                     currentIndex: provider.activeNavIndex,
                     accentColor: accent,
@@ -544,7 +544,7 @@ class _MainLayoutState extends State<MainLayout> {
                   _sidebarItem(
                     context: context,
                     index: 3,
-                    label: AppStrings.get('ratesHeads', provider.settings.appLanguage),
+                    label: 'Rates',
                     icon: (color) => AppSvgIcon.rates(size: 20, color: color),
                     currentIndex: provider.activeNavIndex,
                     accentColor: accent,
@@ -554,7 +554,7 @@ class _MainLayoutState extends State<MainLayout> {
                   _sidebarItem(
                     context: context,
                     index: 15,
-                    label: 'Bank & UPI',
+                    label: 'Bank',
                     icon: (color) => Icon(Icons.account_balance_rounded, size: 20, color: color),
                     currentIndex: provider.activeNavIndex,
                     accentColor: accent,
@@ -628,7 +628,7 @@ class _MainLayoutState extends State<MainLayout> {
                   _sidebarItem(
                     context: context,
                     index: 4,
-                    label: 'Analytics & Export',
+                    label: 'Reports',
                     icon: (color) => AppSvgIcon.analytics(size: 20, color: color),
                     currentIndex: provider.activeNavIndex == 5 ? 4 : provider.activeNavIndex,
                     accentColor: accent,
@@ -643,7 +643,7 @@ class _MainLayoutState extends State<MainLayout> {
                   _sidebarItem(
                     context: context,
                     index: 11,
-                    label: AppStrings.get('recycleBin', provider.settings.appLanguage),
+                    label: 'Trash',
                     icon: (color) => AppSvgIcon.recycleBin(size: 20, color: color),
                     currentIndex: provider.activeNavIndex,
                     accentColor: accent,
