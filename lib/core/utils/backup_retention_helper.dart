@@ -103,21 +103,12 @@ class BackupRetentionHelper {
         });
       if (items.isEmpty) continue;
 
-      // Find the newest valid JSON snapshot in this completed week
-      String? validSnapshot;
-      for (final item in items) {
-        try {
-          final raw = await item.value.readAsString();
-          final decoded = jsonDecode(raw);
-          if (decoded is Map && raw.trim().isNotEmpty) {
-            validSnapshot = raw;
-            break;
-          }
-        } catch (_) {
-          continue;
-        }
-      }
-      if (validSnapshot == null) continue;
+      // Sort oldest -> newest so newer edits overwrite older ones for the same ID,
+      // while unique records from earlier snapshots are preserved without duplicates.
+      final chronological = items.reversed.toList();
+      final merged = _smartMergeSnapshots(chronological);
+      if (merged == null) continue;
+      final validSnapshot = jsonEncode(merged);
 
       final startStr = _dmyMon.format(weekStart);
       final endStr = _dmyMon.format(weekEnd);
@@ -161,6 +152,64 @@ class BackupRetentionHelper {
         await old.delete();
       }
     }
+  }
+
+  /// Smartly merges multiple backup snapshots (ordered oldest -> newest):
+  /// - Deduplicates rows with the same primary `id` (keeping the latest version)
+  /// - Preserves any unique rows from earlier snapshots that might be missing in later ones
+  /// - Deduplicates non-ID rows by canonical JSON
+  static Map<String, dynamic>? _smartMergeSnapshots(List<MapEntry<DateTime, File>> chronological) {
+    Map<String, dynamic>? baseEnvelope;
+    final Map<String, Map<String, Map<String, dynamic>>> mergedTables = {};
+
+    for (final item in chronological) {
+      try {
+        final raw = item.value.readAsStringSync();
+        final decoded = jsonDecode(raw);
+        if (decoded is! Map) continue;
+        final envelope = Map<String, dynamic>.from(decoded);
+        baseEnvelope = envelope;
+
+        final rawData = envelope['data'];
+        if (rawData is! Map) continue;
+
+        for (final tableEntry in rawData.entries) {
+          final tableName = tableEntry.key.toString();
+          final tableRows = tableEntry.value;
+          if (tableRows is! List) continue;
+
+          final tableMap = mergedTables.putIfAbsent(tableName, () => <String, Map<String, dynamic>>{});
+          for (final row in tableRows) {
+            if (row is! Map) continue;
+            final rowMap = Map<String, dynamic>.from(row);
+            final rowKey = _rowUniqueKey(tableName, rowMap);
+            tableMap[rowKey] = rowMap; // Newer snapshot updates existing key; unique keys stay preserved
+          }
+        }
+      } catch (_) {
+        continue;
+      }
+    }
+
+    if (baseEnvelope == null) return null;
+    if (mergedTables.isNotEmpty) {
+      baseEnvelope['data'] = {
+        for (final entry in mergedTables.entries) entry.key: entry.value.values.toList(),
+      };
+    }
+    baseEnvelope['mergedFromFiles'] = chronological.length;
+    return baseEnvelope;
+  }
+
+  static String _rowUniqueKey(String tableName, Map<String, dynamic> row) {
+    if (tableName == 'settings') {
+      return 'settings_singleton';
+    }
+    final id = row['id'];
+    if (id != null) {
+      return 'id:$id';
+    }
+    return 'json:${jsonEncode(row)}';
   }
 }
 

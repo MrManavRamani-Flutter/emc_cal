@@ -55,15 +55,40 @@ void main() {
     final mon = File('${tempDir.path}/auto_backup_2026-12-07.json');
     final wed = File('${tempDir.path}/auto_backup_2026-12-09.json');
     final sun = File('${tempDir.path}/auto_backup_2026-12-13.json');
-    await mon.writeAsString(jsonEncode({'exportedAt': '2026-12-07', 'data': {'v': 1}}));
-    await wed.writeAsString(jsonEncode({'exportedAt': '2026-12-09', 'data': {'v': 2}}));
-    await sun.writeAsString(jsonEncode({'exportedAt': '2026-12-13', 'data': {'v': 3}}));
+    await mon.writeAsString(jsonEncode({
+      'exportedAt': '2026-12-07',
+      'data': {
+        'production_records': [
+          {'id': 1, 'design_no': '101'},
+          {'id': 99, 'design_no': 'UNIQUE_MON'},
+        ],
+      },
+    }));
+    await wed.writeAsString(jsonEncode({
+      'exportedAt': '2026-12-09',
+      'data': {
+        'production_records': [
+          {'id': 1, 'design_no': '101_UPDATED'},
+          {'id': 2, 'design_no': '202'},
+        ],
+      },
+    }));
+    await sun.writeAsString(jsonEncode({
+      'exportedAt': '2026-12-13',
+      'data': {
+        'production_records': [
+          {'id': 1, 'design_no': '101_UPDATED'},
+          {'id': 2, 'design_no': '202'},
+          {'id': 3, 'design_no': '303'},
+        ],
+      },
+    }));
 
     // Current week (14-Dec-2026 Mon .. 16-Dec-2026 Wed) + manual backup
     final currTue = File('${tempDir.path}/ALL_OVER_TASK_AutoBackup_15-Dec-2026_09-00-00-AM.json');
     final manual = File('${tempDir.path}/OM_MAVTAR_GROUP_ManualBackup_14-Dec-2026.json');
-    await currTue.writeAsString(jsonEncode({'exportedAt': '2026-12-15', 'data': {'v': 4}}));
-    await manual.writeAsString(jsonEncode({'exportedAt': '2026-12-14', 'data': {'v': 4}}));
+    await currTue.writeAsString(jsonEncode({'exportedAt': '2026-12-15', 'data': {'production_records': []}}));
+    await manual.writeAsString(jsonEncode({'exportedAt': '2026-12-14', 'data': {'production_records': []}}));
 
     await BackupRetentionHelper.consolidateCompletedWeeks(
       backupDir: tempDir,
@@ -74,7 +99,11 @@ void main() {
     final weeklyFile = File('${tempDir.path}/ALL_OVER_TASK_WeeklyBackup_07-Dec-2026_to_13-Dec-2026.json');
     expect(await weeklyFile.exists(), isTrue);
     final weeklyData = jsonDecode(await weeklyFile.readAsString()) as Map<String, dynamic>;
-    expect((weeklyData['data'] as Map)['v'], 3); // Latest snapshot of that week
+    final mergedRows = ((weeklyData['data'] as Map)['production_records'] as List).cast<Map<String, dynamic>>();
+    // Deduplicated id 1,2,3 + preserved unique id 99 = 4 unique rows (no duplicates, no data loss)
+    expect(mergedRows.length, 4);
+    expect(mergedRows.firstWhere((r) => r['id'] == 1)['design_no'], '101_UPDATED');
+    expect(mergedRows.any((r) => r['id'] == 99 && r['design_no'] == 'UNIQUE_MON'), isTrue);
 
     // Old daily files from completed week removed AFTER weekly file verified
     expect(await mon.exists(), isFalse);
