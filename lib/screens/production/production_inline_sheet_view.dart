@@ -2793,31 +2793,38 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   visualDensity: VisualDensity.compact,
                                 ),
                               ),
-                              Tooltip(
-                                message: d.notesCtrl.text.trim().isNotEmpty
-                                    ? 'Note (${d.machineNo} • ${d.shift}):\n${d.notesCtrl.text.trim()}'
-                                    : '',
-                                waitDuration: const Duration(milliseconds: 120),
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                margin: const EdgeInsets.symmetric(horizontal: 16),
-                                textStyle: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: Colors.white,
-                                  height: 1.35,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF0F172A),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: accent.withValues(alpha: 0.65)),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.35),
-                                      blurRadius: 10,
-                                      offset: const Offset(0, 4),
+                              ValueListenableBuilder<TextEditingValue>(
+                                valueListenable: d.notesCtrl,
+                                builder: (context, val, child) {
+                                  final noteText = val.text.trim();
+                                  return Tooltip(
+                                    message: noteText.isNotEmpty
+                                        ? 'Note (${d.machineNo} • ${d.shift}):\n$noteText'
+                                        : '',
+                                    waitDuration: const Duration(milliseconds: 120),
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                                    textStyle: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: Colors.white,
+                                      height: 1.35,
+                                      fontWeight: FontWeight.w500,
                                     ),
-                                  ],
-                                ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF0F172A),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: accent.withValues(alpha: 0.65)),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.35),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: child!,
+                                  );
+                                },
                                 child: _cellInput(
                                   d.notesCtrl,
                                   colW(86),
@@ -3099,10 +3106,15 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           controller: ctrl,
           focusNode: focusNode,
           inputFormatters: inputFormatters,
-          onChanged: (_) => setState(() {
+          onChanged: (_) {
+            final needsRebuild = !draft.isDirty ||
+                (fieldKey != null && draft.missingFields.contains(fieldKey));
             draft.isDirty = true;
             if (fieldKey != null) draft.missingFields.remove(fieldKey);
-          }),
+            if (needsRebuild) {
+              setState(() {});
+            }
+          },
           textInputAction: TextInputAction.done,
           onEditingComplete: () {},
           onSubmitted: (_) {
