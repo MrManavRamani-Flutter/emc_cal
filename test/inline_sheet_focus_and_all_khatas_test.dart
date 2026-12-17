@@ -130,5 +130,21 @@ void main() {
     expect(find.text('Confirm Row Delete'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pump(const Duration(milliseconds: 200));
+
+    // 6. Save with optional D.No, Time, Total Stitch & NONE Operator, then verify empty row remains ready for next machine
+    final opField = find.byWidgetPredicate((w) {
+      return w is TextField && (w.decoration?.hintText == 'Operator' || w.decoration?.hintText == 'No op assigned');
+    }).first;
+    await tester.tap(opField);
+    await tester.pump();
+    await tester.enterText(opField, 'NONE');
+    await tester.pump();
+    await tester.enterText(stitchTextField, '');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Save').first);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // After saving, an empty row (Save button) MUST still be displayed for the next machine
+    expect(find.widgetWithText(ElevatedButton, 'Save'), findsWidgets);
   });
 }

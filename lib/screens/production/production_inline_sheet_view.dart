@@ -585,16 +585,12 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
     final enteredOp = draft.operatorCtrl.text.trim();
-    if (!draft.isBreakdown) {
-      if (allowedOps.isNotEmpty && enteredOp.isEmpty) {
+    if (!draft.isBreakdown && enteredOp.isNotEmpty && enteredOp.toUpperCase() != 'NONE') {
+      final exactMatch = allowedOps.where((op) => op.toLowerCase() == enteredOp.toLowerCase()).firstOrNull;
+      if (exactMatch == null) {
         missing.add('operator');
-      } else if (enteredOp.isNotEmpty) {
-        final exactMatch = allowedOps.where((op) => op.toLowerCase() == enteredOp.toLowerCase()).firstOrNull;
-        if (exactMatch == null) {
-          missing.add('operator');
-        } else {
-          draft.operatorCtrl.text = exactMatch;
-        }
+      } else {
+        draft.operatorCtrl.text = exactMatch;
       }
     }
 
@@ -607,15 +603,11 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     }
 
     if (!draft.isBreakdown) {
-      if (draft.designCtrl.text.trim().isEmpty) {
-        missing.add('design');
-      }
+      // Design No., Total Stitch, and Time are optional; only active Meter/Pcs or Rate > 0 are validated.
       if (draft.calculationMethod == ProductionRecord.methodRateMeter) {
         if (draft.meter <= 0) missing.add('meter');
       } else if (draft.calculationMethod == ProductionRecord.methodRatePieces) {
         if (draft.pieces <= 0) missing.add('pieces');
-      } else {
-        if (draft.totalStitch <= 0) missing.add('stitch');
       }
       if (draft.rate <= 0) {
         missing.add('rate');
@@ -781,18 +773,26 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       final wasNew = draft.existingId == null;
       final savedKhata = draft.khata;
       final savedMachine = draft.machineNo;
+      final savedShift = draft.shift;
+      final savedDate = draft.date;
 
-      // Determine the next machine row so focus jumps straight to it after save
+      // Determine the next machine in the SAME Khata & SAME Shift for seamless continuous entry
+      final khataMachines = _uniqueMachinesForKhata(provider, savedKhata);
       String? nextMachineNo;
-      final idx = _drafts.indexOf(draft);
-      if (idx >= 0 && idx + 1 < _drafts.length) {
-        nextMachineNo = _drafts[idx + 1].machineNo;
-      } else {
-        final khataMachines = _uniqueMachinesForKhata(provider, savedKhata);
-        final mIdx = khataMachines.indexOf(savedMachine);
-        if (mIdx >= 0 && mIdx + 1 < khataMachines.length) {
-          nextMachineNo = khataMachines[mIdx + 1];
-        }
+      final sameKhataShiftUnsaved = _drafts
+          .where((r) =>
+              r != draft &&
+              r.existingId == null &&
+              r.khata.trim().toLowerCase() == savedKhata.trim().toLowerCase() &&
+              r.shift == savedShift)
+          .toList();
+      final mIdx = khataMachines.indexOf(savedMachine);
+      if (mIdx >= 0 && mIdx + 1 < khataMachines.length) {
+        nextMachineNo = khataMachines[mIdx + 1];
+      } else if (sameKhataShiftUnsaved.isNotEmpty) {
+        nextMachineNo = sameKhataShiftUnsaved.first.machineNo;
+      } else if (khataMachines.isNotEmpty) {
+        nextMachineNo = khataMachines.first;
       }
 
       setState(() {
@@ -802,13 +802,43 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         } else {
           draft.isDirty = false;
         }
+        // Always ensure an empty draft row exists for the next machine in the same Khata & Shift
+        if (nextMachineNo != null) {
+          final hasTargetDraft = _drafts.any((r) =>
+              r.existingId == null &&
+              r.khata.trim().toLowerCase() == savedKhata.trim().toLowerCase() &&
+              r.machineNo == nextMachineNo &&
+              r.shift == savedShift);
+          if (!hasTargetDraft) {
+            final machineObj = provider
+                .getMachinesForAccount(savedKhata)
+                .where((x) => x.machineNo == nextMachineNo)
+                .firstOrNull;
+            final autoOp = provider.singleAutoOperatorForMachine(
+                  savedKhata,
+                  nextMachineNo,
+                  fallbackDefault: machineObj?.defaultOperator ?? '',
+                ) ??
+                '';
+            _drafts.add(_InlineRowDraft(
+              khata: savedKhata,
+              date: savedDate,
+              shift: savedShift,
+              machineNo: nextMachineNo,
+              operatorName: autoOp,
+              heads: '${machineObj?.headCapacity ?? provider.settings.defaultHeads}',
+              rate: DecimalUtils.formatInput(provider.settings.defaultRate, blankIfZero: false),
+              isUserDraft: true,
+            ));
+          }
+        }
         _lastSyncSignature = '';
       });
       AppSnackBar.showSuccess(
         context,
         message: !wasNew
-            ? 'Updated $savedKhata • $savedMachine!'
-            : 'Saved $savedKhata • $savedMachine!',
+            ? 'Updated $savedKhata • $savedMachine ($savedShift)!'
+            : 'Saved $savedKhata • $savedMachine ($savedShift)!',
       );
 
       if (nextMachineNo != null) {
@@ -819,15 +849,17 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
             _horizontalCtrl.jumpTo(0);
           }
           final nextTarget = _drafts
-              .where((r) =>
-                  r.khata.trim().toLowerCase() == savedKhata.trim().toLowerCase() &&
-                  r.machineNo == targetMachine &&
-                  r.existingId == null)
-              .firstOrNull ??
+                  .where((r) =>
+                      r.khata.trim().toLowerCase() == savedKhata.trim().toLowerCase() &&
+                      r.machineNo == targetMachine &&
+                      r.shift == savedShift &&
+                      r.existingId == null)
+                  .firstOrNull ??
               _drafts
                   .where((r) =>
                       r.khata.trim().toLowerCase() == savedKhata.trim().toLowerCase() &&
-                      r.machineNo == targetMachine)
+                      r.machineNo == targetMachine &&
+                      r.existingId == null)
                   .firstOrNull;
           if (nextTarget != null) {
             FocusScope.of(context).requestFocus(nextTarget.operatorFocus);
@@ -2038,9 +2070,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                             _hdr('Break', colW(46)),
                             _hdr('Stitch', colW(74)),
                             _hdr('D.No', colW(62)),
-                            _hdr('Item', colW(60)),
                             _hdr('Time', colW(54)),
                             _hdr('Calc', colW(58)),
+                            _hdr('Item', colW(60)),
                             _hdr('Meter', colW(50)),
                             _hdr('Pcs', colW(42)),
                             _hdr('Heads', colW(44)),
@@ -2347,11 +2379,17 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     focusNode: d.operatorFocus,
                                     style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                     optionsBuilder: (q) {
+                                      final opsWithNone = <String>['NONE', ...allowedOps];
                                       final t = q.trim().toLowerCase();
-                                      if (t.isEmpty) return allowedOps;
-                                      return allowedOps.where((op) => op.toLowerCase().contains(t)).toList();
+                                      if (t.isEmpty || opsWithNone.any((op) => op.toLowerCase() == t)) {
+                                        return opsWithNone;
+                                      }
+                                      return [
+                                        'NONE',
+                                        ...allowedOps.where((op) => op.toLowerCase().contains(t)),
+                                      ];
                                     },
-                                    displayStringForOption: (op) => op,
+                                    displayStringForOption: (op) => op == 'NONE' ? 'NONE (Optional)' : op,
                                     onSelected: (op) {
                                       setState(() {
                                         d.operatorCtrl.text = op;
@@ -2435,7 +2473,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     }),
                                     onSubmitted: (_) {
                                       _autoFillFromDesign(d, provider);
-                                      FocusScope.of(context).requestFocus(d.itemFocus);
+                                      FocusScope.of(context).requestFocus(d.embTimeFocus);
                                     },
                                     style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                     decoration: InputDecoration(
@@ -2463,80 +2501,13 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   ),
                                 ),
                               ),
-                              // Item selector from Settings.designItems (Optional, includes NONE)
-                              SizedBox(
-                                width: colW(60),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                                  child: AppAutocompleteField<String>(
-                                    controller: d.itemCtrl,
-                                    focusNode: d.itemFocus,
-                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                                    optionsBuilder: (q) {
-                                      final allWithNone = <String>['NONE', ...provider.settings.designItems];
-                                      final t = q.trim().toLowerCase();
-                                      if (t.isEmpty || allWithNone.any((it) => it.toLowerCase() == t)) {
-                                        return allWithNone;
-                                      }
-                                      return [
-                                        'NONE',
-                                        ...provider.settings.designItems.where((it) => it.toLowerCase().contains(t)),
-                                      ];
-                                    },
-                                    displayStringForOption: (it) => it == 'NONE' ? 'None (Optional)' : it,
-                                    onSelected: (it) {
-                                      if (it.toUpperCase() == 'NONE') {
-                                        setState(() {
-                                          d.itemCtrl.clear();
-                                          d.meterCtrl.clear();
-                                          d.piecesCtrl.clear();
-                                          d.calculationMethod = ProductionRecord.methodStitch;
-                                          d.isDirty = true;
-                                        });
-                                        FocusScope.of(context).requestFocus(d.embTimeFocus);
-                                        return;
-                                      }
-                                      setState(() {
-                                        d.itemCtrl.text = it;
-                                        d.isDirty = true;
-                                      });
-                                      _autoFillFromDesign(d, provider);
-                                      FocusScope.of(context).requestFocus(d.embTimeFocus);
-                                    },
-                                    onChanged: (val) => setState(() {
-                                      d.isDirty = true;
-                                      final clean = val.trim().toUpperCase();
-                                      if (clean.isEmpty || clean == 'NONE') {
-                                        d.meterCtrl.clear();
-                                        d.piecesCtrl.clear();
-                                        d.calculationMethod = ProductionRecord.methodStitch;
-                                      }
-                                    }),
-                                    onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(d.embTimeFocus),
-                                    decoration: InputDecoration(
-                                      hintText: 'None',
-                                      hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
-                                      filled: true,
-                                      fillColor: AppTheme.surfaceSubtle(context),
-                                      isDense: true,
-                                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide(color: AppTheme.border(context))),
-                                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide(color: AppTheme.border(context))),
-                                    ),
-                                  ),
-                                ),
-                              ),
                               _cellInput(
                                 d.embTimeCtrl,
                                 colW(54),
                                 d,
                                 hint: '08:30',
                                 focusNode: d.embTimeFocus,
-                                nextFocus: d.calculationMethod == ProductionRecord.methodRateMeter
-                                    ? d.meterFocus
-                                    : (d.calculationMethod == ProductionRecord.methodRatePieces
-                                        ? d.piecesFocus
-                                        : d.headsFocus),
+                                nextFocus: d.itemFocus,
                                 inputFormatters: [_TimeColonFormatter()],
                                 onBeforeNextFocus: () => _normalizeTimeCtrl(d.embTimeCtrl),
                               ),
@@ -2581,6 +2552,81 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                           style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800),
                                         ),
                                       ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              // Item selector from Settings.designItems (Placed after Calc; Optional, includes NONE)
+                              SizedBox(
+                                width: colW(60),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                                  child: AppAutocompleteField<String>(
+                                    controller: d.itemCtrl,
+                                    focusNode: d.itemFocus,
+                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                    optionsBuilder: (q) {
+                                      final allWithNone = <String>['NONE', ...provider.settings.designItems];
+                                      final t = q.trim().toLowerCase();
+                                      if (t.isEmpty || allWithNone.any((it) => it.toLowerCase() == t)) {
+                                        return allWithNone;
+                                      }
+                                      return [
+                                        'NONE',
+                                        ...provider.settings.designItems.where((it) => it.toLowerCase().contains(t)),
+                                      ];
+                                    },
+                                    displayStringForOption: (it) => it == 'NONE' ? 'None (Optional)' : it,
+                                    onSelected: (it) {
+                                      if (it.toUpperCase() == 'NONE') {
+                                        setState(() {
+                                          d.itemCtrl.clear();
+                                          d.meterCtrl.clear();
+                                          d.piecesCtrl.clear();
+                                          d.calculationMethod = ProductionRecord.methodStitch;
+                                          d.isDirty = true;
+                                        });
+                                        FocusScope.of(context).requestFocus(d.headsFocus);
+                                        return;
+                                      }
+                                      setState(() {
+                                        d.itemCtrl.text = it;
+                                        d.isDirty = true;
+                                      });
+                                      _autoFillFromDesign(d, provider);
+                                      FocusScope.of(context).requestFocus(
+                                        d.calculationMethod == ProductionRecord.methodRateMeter
+                                            ? d.meterFocus
+                                            : (d.calculationMethod == ProductionRecord.methodRatePieces
+                                                ? d.piecesFocus
+                                                : d.headsFocus),
+                                      );
+                                    },
+                                    onChanged: (val) => setState(() {
+                                      d.isDirty = true;
+                                      final clean = val.trim().toUpperCase();
+                                      if (clean.isEmpty || clean == 'NONE') {
+                                        d.meterCtrl.clear();
+                                        d.piecesCtrl.clear();
+                                        d.calculationMethod = ProductionRecord.methodStitch;
+                                      }
+                                    }),
+                                    onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(
+                                      d.calculationMethod == ProductionRecord.methodRateMeter
+                                          ? d.meterFocus
+                                          : (d.calculationMethod == ProductionRecord.methodRatePieces
+                                              ? d.piecesFocus
+                                              : d.headsFocus),
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: 'None',
+                                      hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                                      filled: true,
+                                      fillColor: AppTheme.surfaceSubtle(context),
+                                      isDense: true,
+                                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide(color: AppTheme.border(context))),
+                                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(5), borderSide: BorderSide(color: AppTheme.border(context))),
                                     ),
                                   ),
                                 ),

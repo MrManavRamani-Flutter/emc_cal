@@ -1947,12 +1947,6 @@ class PdfExporter {
       return parts.join(' / ');
     }
 
-    int combinedStitchFor(String key) {
-      final d = (dayByKey[key] ?? const []).fold<int>(0, (s, r) => s + r.totalStitch);
-      final n = (nightByKey[key] ?? const []).fold<int>(0, (s, r) => s + r.totalStitch);
-      return d + n;
-    }
-
     final sortedDepts = keysByDept.keys.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
     String joinVals(List<ProductionRecord> list, String Function(ProductionRecord) pick) =>
@@ -1986,27 +1980,30 @@ class PdfExporter {
       );
     }
 
-    pw.Widget rankCell(int rank, int totalCount) {
+    pw.Widget rankCell(int? rank, int totalCount) {
+      if (rank == null || totalCount <= 0) {
+        return cell('-', align: pw.TextAlign.center);
+      }
       final greenCutoff = (totalCount / 2).ceil();
       final isTopHalf = rank <= greenCutoff;
       final bg = isTopHalf ? PdfColors.green50 : PdfColors.red50;
       final fg = isTopHalf ? PdfColors.green800 : PdfColors.red700;
       return pw.Container(
         color: bg,
-        padding: const pw.EdgeInsets.symmetric(horizontal: 3, vertical: 3.5),
+        padding: const pw.EdgeInsets.symmetric(horizontal: 2.5, vertical: 3.5),
         alignment: pw.Alignment.center,
         child: pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.center,
           mainAxisSize: pw.MainAxisSize.min,
           children: [
             if (rank == 1) ...[
-              pw.SvgImage(svg: crownSvg, width: 9, height: 9),
-              pw.SizedBox(width: 2),
+              pw.SvgImage(svg: crownSvg, width: 8.5, height: 8.5),
+              pw.SizedBox(width: 1.5),
             ],
             pw.Text(
               '#$rank',
               style: pw.TextStyle(
-                fontSize: 7.0,
+                fontSize: 6.8,
                 fontWeight: pw.FontWeight.bold,
                 color: fg,
               ),
@@ -2017,7 +2014,7 @@ class PdfExporter {
     }
 
     final headers = <String>[
-      'Rank',
+      'D.Rk',
       'Date',
       'M#',
       'DAY Op',
@@ -2029,6 +2026,7 @@ class PdfExporter {
       if (includeRateAndAmount) 'DAY Amt',
       'DAY Mtr/Pcs',
       'DAY Note',
+      'N.Rk',
       'M#',
       'NIGHT Op',
       'Fr',
@@ -2138,19 +2136,38 @@ class PdfExporter {
             if (separatePagePerDepartment && deptIdx > 0) {
               widgets.add(pw.NewPage());
             }
-            // 1. Compute stitch-wise rank (#1 = highest combined stitch)
-            final rankedKeys = List<String>.from(keysByDept[dept]!)
+            // 1. Compute SEPARATE Day & Night stitch-wise ranks (#1 = highest in that shift)
+            int shiftScoreStitch(List<ProductionRecord> list) =>
+                list.fold<int>(0, (s, r) => s + r.totalStitch);
+            double shiftScoreAmt(List<ProductionRecord> list) =>
+                list.fold<double>(0.0, (s, r) => s + r.finalAmount);
+
+            final dayRankedKeys = keysByDept[dept]!
+                .where((k) => (dayByKey[k] ?? const []).isNotEmpty)
+                .toList()
               ..sort((a, b) {
-                final stCmp = combinedStitchFor(b).compareTo(combinedStitchFor(a));
+                final stCmp = shiftScoreStitch(dayByKey[b]!).compareTo(shiftScoreStitch(dayByKey[a]!));
                 if (stCmp != 0) return stCmp;
-                final pa = a.split('|');
-                final pb = b.split('|');
-                final dateCmp = pb[1].compareTo(pa[1]);
-                if (dateCmp != 0) return dateCmp;
-                return extractMachineNum(pa[2]).compareTo(extractMachineNum(pb[2]));
+                final amtCmp = shiftScoreAmt(dayByKey[b]!).compareTo(shiftScoreAmt(dayByKey[a]!));
+                if (amtCmp != 0) return amtCmp;
+                return a.compareTo(b);
               });
-            final Map<String, int> rankByKey = {
-              for (int r = 0; r < rankedKeys.length; r++) rankedKeys[r]: r + 1,
+            final Map<String, int> dayRankByKey = {
+              for (int r = 0; r < dayRankedKeys.length; r++) dayRankedKeys[r]: r + 1,
+            };
+
+            final nightRankedKeys = keysByDept[dept]!
+                .where((k) => (nightByKey[k] ?? const []).isNotEmpty)
+                .toList()
+              ..sort((a, b) {
+                final stCmp = shiftScoreStitch(nightByKey[b]!).compareTo(shiftScoreStitch(nightByKey[a]!));
+                if (stCmp != 0) return stCmp;
+                final amtCmp = shiftScoreAmt(nightByKey[b]!).compareTo(shiftScoreAmt(nightByKey[a]!));
+                if (amtCmp != 0) return amtCmp;
+                return a.compareTo(b);
+              });
+            final Map<String, int> nightRankByKey = {
+              for (int r = 0; r < nightRankedKeys.length; r++) nightRankedKeys[r]: r + 1,
             };
 
             // 2. Display rows in Machine-wise order (Date desc, then Machine No asc)
@@ -2220,50 +2237,52 @@ class PdfExporter {
                 border: pw.TableBorder.all(color: PdfColors.grey400, width: 0.5),
                 columnWidths: includeRateAndAmount
                     ? const {
-                        0: pw.FlexColumnWidth(0.56), // Rank
+                        0: pw.FlexColumnWidth(0.54), // D.Rk
+                        1: pw.FlexColumnWidth(0.72), // Date
+                        2: pw.FlexColumnWidth(0.50), // M#
+                        3: pw.FlexColumnWidth(0.92), // DAY Op
+                        4: pw.FlexColumnWidth(0.36), // Fr
+                        5: pw.FlexColumnWidth(0.36), // TB
+                        6: pw.FlexColumnWidth(0.88), // DAY Stitch
+                        7: pw.FlexColumnWidth(0.66), // D.No
+                        8: pw.FlexColumnWidth(0.52), // Time
+                        9: pw.FlexColumnWidth(0.82), // DAY Amt
+                        10: pw.FlexColumnWidth(0.74), // DAY Mtr/Pcs
+                        11: pw.FlexColumnWidth(1.95), // DAY Note (wraps 2-3+ lines cleanly)
+                        12: pw.FlexColumnWidth(0.54), // N.Rk
+                        13: pw.FlexColumnWidth(0.48), // NIGHT M#
+                        14: pw.FlexColumnWidth(0.90), // NIGHT Op
+                        15: pw.FlexColumnWidth(0.36), // Fr
+                        16: pw.FlexColumnWidth(0.36), // TB
+                        17: pw.FlexColumnWidth(0.86), // NIGHT Stitch
+                        18: pw.FlexColumnWidth(0.66), // D.No
+                        19: pw.FlexColumnWidth(0.52), // Time
+                        20: pw.FlexColumnWidth(0.80), // NIGHT Amt
+                        21: pw.FlexColumnWidth(0.74), // NIGHT Mtr/Pcs
+                        22: pw.FlexColumnWidth(1.95), // NIGHT Note (wraps 2-3+ lines cleanly)
+                      }
+                    : const {
+                        0: pw.FlexColumnWidth(0.56), // D.Rk
                         1: pw.FlexColumnWidth(0.74), // Date
                         2: pw.FlexColumnWidth(0.52), // M#
                         3: pw.FlexColumnWidth(0.96), // DAY Op
                         4: pw.FlexColumnWidth(0.38), // Fr
                         5: pw.FlexColumnWidth(0.38), // TB
-                        6: pw.FlexColumnWidth(0.90), // DAY Stitch
+                        6: pw.FlexColumnWidth(0.92), // DAY Stitch
                         7: pw.FlexColumnWidth(0.68), // D.No
                         8: pw.FlexColumnWidth(0.54), // Time
-                        9: pw.FlexColumnWidth(0.84), // DAY Amt
-                        10: pw.FlexColumnWidth(0.76), // DAY Mtr/Pcs
-                        11: pw.FlexColumnWidth(2.15), // DAY Note (wraps 2-3+ lines cleanly)
-                        12: pw.FlexColumnWidth(0.48), // NIGHT M#
-                        13: pw.FlexColumnWidth(0.90), // NIGHT Op
-                        14: pw.FlexColumnWidth(0.36), // Fr
-                        15: pw.FlexColumnWidth(0.36), // TB
-                        16: pw.FlexColumnWidth(0.86), // NIGHT Stitch
-                        17: pw.FlexColumnWidth(0.66), // D.No
-                        18: pw.FlexColumnWidth(0.52), // Time
-                        19: pw.FlexColumnWidth(0.80), // NIGHT Amt
-                        20: pw.FlexColumnWidth(0.76), // NIGHT Mtr/Pcs
-                        21: pw.FlexColumnWidth(2.15), // NIGHT Note (wraps 2-3+ lines cleanly)
-                      }
-                    : const {
-                        0: pw.FlexColumnWidth(0.58), // Rank
-                        1: pw.FlexColumnWidth(0.76), // Date
-                        2: pw.FlexColumnWidth(0.54), // M#
-                        3: pw.FlexColumnWidth(1.00), // DAY Op
-                        4: pw.FlexColumnWidth(0.40), // Fr
-                        5: pw.FlexColumnWidth(0.40), // TB
-                        6: pw.FlexColumnWidth(0.94), // DAY Stitch
-                        7: pw.FlexColumnWidth(0.70), // D.No
-                        8: pw.FlexColumnWidth(0.56), // Time
-                        9: pw.FlexColumnWidth(0.84), // DAY Mtr/Pcs
-                        10: pw.FlexColumnWidth(2.05), // DAY Note (wide full wrap)
-                        11: pw.FlexColumnWidth(0.52), // NIGHT M#
-                        12: pw.FlexColumnWidth(1.00), // NIGHT Op
-                        13: pw.FlexColumnWidth(0.40), // Fr
-                        14: pw.FlexColumnWidth(0.40), // TB
-                        15: pw.FlexColumnWidth(0.94), // NIGHT Stitch
-                        16: pw.FlexColumnWidth(0.70), // D.No
-                        17: pw.FlexColumnWidth(0.56), // Time
-                        18: pw.FlexColumnWidth(0.84), // NIGHT Mtr/Pcs
-                        19: pw.FlexColumnWidth(2.05), // NIGHT Note (wide full wrap)
+                        9: pw.FlexColumnWidth(0.82), // DAY Mtr/Pcs
+                        10: pw.FlexColumnWidth(1.90), // DAY Note (wide full wrap)
+                        11: pw.FlexColumnWidth(0.56), // N.Rk
+                        12: pw.FlexColumnWidth(0.52), // NIGHT M#
+                        13: pw.FlexColumnWidth(0.96), // NIGHT Op
+                        14: pw.FlexColumnWidth(0.38), // Fr
+                        15: pw.FlexColumnWidth(0.38), // TB
+                        16: pw.FlexColumnWidth(0.92), // NIGHT Stitch
+                        17: pw.FlexColumnWidth(0.68), // D.No
+                        18: pw.FlexColumnWidth(0.54), // Time
+                        19: pw.FlexColumnWidth(0.82), // NIGHT Mtr/Pcs
+                        20: pw.FlexColumnWidth(1.90), // NIGHT Note (wide full wrap)
                       },
                 children: [
                   pw.TableRow(
@@ -2275,7 +2294,8 @@ class PdfExporter {
                   for (int i = 0; i < deptKeys.length; i++)
                     () {
                       final key = deptKeys[i];
-                      final rank = rankByKey[key] ?? (i + 1);
+                      final dRank = dayRankByKey[key];
+                      final nRank = nightRankByKey[key];
                       final parts = key.split('|');
                       final dateFormatted = DateFormat('dd-MM-yy').format(DateTime.parse(parts[1]));
                       final machineNo = parts[2];
@@ -2333,7 +2353,7 @@ class PdfExporter {
 
                       return pw.TableRow(
                         children: [
-                          rankCell(rank, deptKeys.length),
+                          rankCell(dRank, dayRankedKeys.length),
                           cell(dateFormatted),
                           cell(machineNo, bold: true),
                           cell(dayList.isEmpty ? '-' : joinVals(dayList, (r) => r.operatorName)),
@@ -2366,6 +2386,7 @@ class PdfExporter {
                             ),
                           cell(dMp.isEmpty ? '-' : dMp, fontSize: 6.3, align: pw.TextAlign.center),
                           cell(dNote.isEmpty ? '-' : dNote, fontSize: 6.6),
+                          rankCell(nRank, nightRankedKeys.length),
                           cell(nightList.isEmpty ? '-' : machineNo, bold: nightList.isNotEmpty),
                           cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.operatorName)),
                           cell(nightList.isEmpty ? '-' : joinVals(nightList, (r) => r.frame)),
