@@ -1194,6 +1194,46 @@ class PdfExporter {
     );
   }
 
+  /// Simple ranking table PDF (Karigar / Machine ranking). ASCII-safe text only.
+  static Future<String?> exportAndOpenRankingPdf({
+    required String title,
+    required String subtitle,
+    required List<String> headers,
+    required List<List<String>> rows,
+  }) async {
+    final doc = pw.Document();
+    String safe(String s) => s.replaceAll(RegExp(r'[^\x20-\x7E]'), '-');
+    doc.addPage(
+      pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(24),
+        header: (ctx) => pw.Column(
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Text(safe(title), style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold)),
+            pw.Text(safe(subtitle), style: const pw.TextStyle(fontSize: 9)),
+            pw.SizedBox(height: 8),
+          ],
+        ),
+        build: (ctx) => [
+          pw.TableHelper.fromTextArray(
+            headers: headers.map(safe).toList(),
+            data: rows.map((r) => r.map(safe).toList()).toList(),
+            headerStyle: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.white),
+            headerDecoration: const pw.BoxDecoration(color: PdfColors.blue900),
+            cellStyle: const pw.TextStyle(fontSize: 9),
+            cellPadding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+          ),
+        ],
+      ),
+    );
+    final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+    return _fallbackSaveAndOpenPdf(
+      pdfBytes: await doc.save(),
+      filename: 'Ranking_$stamp.pdf',
+    );
+  }
+
   /// Fallback: saves PDF to Storage/PDF_Statements and opens in system default viewer
   static Future<String?> _fallbackSaveAndOpenPdf({
     required Uint8List pdfBytes,

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../data/pdf_exporter.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
 
@@ -168,6 +169,13 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
               const SizedBox(width: 8),
               _chip(_Txt.byTotal, !_perDay, accent, () => setState(() => _perDay = false)),
               _chip(_Txt.byPerDay, _perDay, accent, () => setState(() => _perDay = true)),
+              const SizedBox(width: 8),
+              _chip(
+                'Export PDF',
+                false,
+                accent,
+                ranking.isEmpty ? () {} : () => _exportPdf(ranking, low),
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -285,6 +293,40 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _exportPdf(List<PerformanceStat> ranking, Set<String> low) async {
+    final fmt = NumberFormat.decimalPattern('en_IN');
+    final rows = <List<String>>[];
+    var rank = 0;
+    for (final s in ranking) {
+      if (s.hasStitchWork) rank++;
+      rows.add([
+        s.hasStitchWork ? '$rank' : '-',
+        s.name,
+        fmt.format(s.stitches),
+        fmt.format(s.avgPerDay.round()),
+        s.meter > 0 ? s.meter.toStringAsFixed(2) : '-',
+        s.pieces > 0 ? fmt.format(s.pieces) : '-',
+        '${s.batches}',
+        low.contains(s.name) ? 'Needs attention' : '',
+      ]);
+    }
+    await PdfExporter.exportAndOpenRankingPdf(
+      title: '${_byMachine ? _Txt.machine : _Txt.karigar} Ranking (${_perDay ? _Txt.byPerDay : _Txt.byTotal})',
+      subtitle: '$_preset | $_khata | $_shift',
+      headers: [
+        'Rank',
+        _byMachine ? _Txt.machine : _Txt.karigar,
+        'Stitches',
+        'Per Day',
+        'Meter',
+        'Pcs',
+        'Entries',
+        'Note',
+      ],
+      rows: rows,
     );
   }
 

@@ -621,8 +621,21 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   /// Asks the user before saving a true duplicate (same Date + Shift + Operator + Design No.).
   /// Returns true when there is no duplicate or the user chose to save anyway.
   Future<bool> _confirmIfDuplicate(_InlineRowDraft draft, ProductionProvider provider) async {
-    if (draft.existingId != null) return true;
+    // For an existing row, only warn when the duplicate key (date/shift/operator/design) was changed.
+    if (draft.existingId != null) {
+      final stored = provider.allRecords.where((r) => r.id == draft.existingId).firstOrNull;
+      if (stored != null) {
+        final sameKey = stored.date.year == draft.date.year &&
+            stored.date.month == draft.date.month &&
+            stored.date.day == draft.date.day &&
+            stored.shift.toLowerCase() == draft.shift.toLowerCase() &&
+            stored.operatorName.trim().toLowerCase() == draft.operatorCtrl.text.trim().toLowerCase() &&
+            stored.designNo.trim().toLowerCase() == draft.designCtrl.text.trim().toLowerCase();
+        if (sameKey) return true;
+      }
+    }
     final dup = provider.findDuplicateEntry(
+      excludeId: draft.existingId,
       date: draft.date,
       shift: draft.shift,
       operatorName: draft.operatorCtrl.text,
@@ -763,6 +776,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     if (draft.existingId != null) {
       final confirmed = await _confirmActionWithPassword(provider, draft);
       if (!confirmed || !mounted) return;
+      if (!await _confirmIfDuplicate(draft, provider)) return;
     } else if (!await _confirmIfDuplicate(draft, provider)) {
       return;
     }
