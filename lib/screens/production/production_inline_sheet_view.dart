@@ -236,6 +236,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   String _activeKhata = '';
   String _machineFilter = 'All Machines';
   String _shiftFilter = 'All Shifts';
+  bool _unassignedOpOnly = false;
   String _dateScopeMode = 'range'; // 'range' (Date Range), 'date' (Single Date), 'month', 'all'
   String? _selectedMonthKey; // null = All Months, or 'yyyy-MM' (e.g. '2026-12')
   DateTime? _selectedDate; // null = controlled by _dateScopeMode
@@ -1377,12 +1378,16 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     final yesterday = today.subtract(const Duration(days: 1));
     final q = _searchCtrl.text.trim().toLowerCase();
     final summaryKey =
-        '${provider.recordsVersion}|$_dateScopeMode|${_selectedDate?.millisecondsSinceEpoch}|${_rangeStart?.millisecondsSinceEpoch}|${_rangeEnd?.millisecondsSinceEpoch}|$_selectedMonthKey|$_machineFilter|$_shiftFilter|$q|${today.year}-${today.month}-${today.day}';
+        '${provider.recordsVersion}|$_dateScopeMode|${_selectedDate?.millisecondsSinceEpoch}|${_rangeStart?.millisecondsSinceEpoch}|${_rangeEnd?.millisecondsSinceEpoch}|$_selectedMonthKey|$_machineFilter|$_shiftFilter|$_unassignedOpOnly|$q|${today.year}-${today.month}-${today.day}';
     if (_cachedSummaryKey != summaryKey) {
       final filtered = provider.allRecords.where((r) {
         if (!_matchesDateScope(r.date, today, yesterday)) return false;
         if (_machineFilter != 'All Machines' && r.machineNo != _machineFilter) return false;
         if (_shiftFilter != 'All Shifts' && r.shift != _shiftFilter) return false;
+        if (_unassignedOpOnly) {
+          final op = r.operatorName.trim().toUpperCase();
+          if (op.isNotEmpty && op != 'NONE') return false;
+        }
         if (q.isNotEmpty) {
           final match = r.machineNo.toLowerCase().contains(q) ||
               r.operatorName.toLowerCase().contains(q) ||
@@ -1443,6 +1448,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     final visibleDrafts = _drafts.where((d) {
       if (_machineFilter != 'All Machines' && d.machineNo != _machineFilter) return false;
       if (_shiftFilter != 'All Shifts' && d.shift != _shiftFilter) return false;
+      if (_unassignedOpOnly) {
+        final op = d.operatorCtrl.text.trim().toUpperCase();
+        if (op.isNotEmpty && op != 'NONE') return false;
+      }
       if (q.isNotEmpty) {
         return d.machineNo.toLowerCase().contains(q) ||
             d.operatorCtrl.text.toLowerCase().contains(q) ||
@@ -1913,6 +1922,24 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       },
                     );
                   }),
+                  FilterChip(
+                    label: Text(
+                      'No Operator',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: _unassignedOpOnly ? FontWeight.w800 : FontWeight.w600,
+                        color: _unassignedOpOnly ? Colors.white : AppTheme.textPrimary(context),
+                      ),
+                    ),
+                    selected: _unassignedOpOnly,
+                    backgroundColor: AppTheme.cardBg(context),
+                    selectedColor: AppTheme.dangerRed,
+                    checkmarkColor: Colors.white,
+                    side: BorderSide(color: _unassignedOpOnly ? AppTheme.dangerRed : AppTheme.border(context)),
+                    onSelected: (v) {
+                      setState(() => _unassignedOpOnly = v);
+                    },
+                  ),
                   // Default Entry Date (DD-MM-YYYY) for new rows — direct type or pick calendar
                   SizedBox(
                     width: 155,

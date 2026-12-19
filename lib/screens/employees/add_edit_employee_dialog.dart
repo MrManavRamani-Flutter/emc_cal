@@ -99,7 +99,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
     final isOperator = roleUpper.contains('OPERATOR') ||
         roleUpper.contains('KARIGAR') ||
         roleUpper.contains('MASTER');
-    if (isOperator) {
+    if (isOperator && _isActive) {
       final prodProvider = context.read<ProductionProvider>();
       if (prodProvider.accounts.isNotEmpty && _allowedAccounts.isEmpty) {
         AppSnackBar.showError(
@@ -719,13 +719,17 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                           style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: labelColor),
                                         ),
                                         Text(
-                                          _assignedMachines.isEmpty
-                                              ? 'Select at least 1 Machine *'
-                                              : '${_assignedMachines.length} Machine(s) Selected',
+                                          !_isActive
+                                              ? 'Optional (Inactive)'
+                                              : (_assignedMachines.isEmpty
+                                                  ? 'Select at least 1 Machine *'
+                                                  : '${_assignedMachines.length} Machine(s) Selected'),
                                           style: TextStyle(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.w600,
-                                            color: _assignedMachines.isEmpty ? AppTheme.dangerRed : const Color(0xFF0EA5E9),
+                                            color: !_isActive
+                                                ? AppTheme.textMuted(context)
+                                                : (_assignedMachines.isEmpty ? AppTheme.dangerRed : const Color(0xFF0EA5E9)),
                                           ),
                                         ),
                                       ],
