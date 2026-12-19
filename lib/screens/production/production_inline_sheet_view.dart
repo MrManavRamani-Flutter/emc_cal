@@ -54,6 +54,8 @@ class _InlineRowDraft {
   final FocusNode headsFocus = FocusNode();
   final FocusNode rateFocus = FocusNode();
   final FocusNode notesFocus = FocusNode();
+  // Keeps the Notes TextField state alive when its Tooltip wrapper appears/disappears.
+  final GlobalKey notesFieldKey = GlobalKey();
   final FocusNode saveBtnFocus = FocusNode();
   final FocusNode deleteBtnFocus = FocusNode();
 
@@ -616,6 +618,35 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     return missing;
   }
 
+  /// Asks the user before saving a true duplicate (same Date + Shift + Operator + Design No.).
+  /// Returns true when there is no duplicate or the user chose to save anyway.
+  Future<bool> _confirmIfDuplicate(_InlineRowDraft draft, ProductionProvider provider) async {
+    if (draft.existingId != null) return true;
+    final dup = provider.findDuplicateEntry(
+      date: draft.date,
+      shift: draft.shift,
+      operatorName: draft.operatorCtrl.text,
+      designNo: draft.designCtrl.text,
+    );
+    if (dup == null) return true;
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Duplicate Entry Warning'),
+        content: Text(
+          'Entry already exists for ${DateParseUtils.formatDmy(draft.date)} • ${draft.shift} • '
+          '${draft.operatorCtrl.text.trim()} • D.No ${draft.designCtrl.text.trim().toUpperCase()} '
+          '(${dup.machineNo}, ${dup.accountName}).\n\nDo you still want to save this entry?',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+          ElevatedButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Save Anyway')),
+        ],
+      ),
+    );
+    return proceed == true && mounted;
+  }
+
   Future<void> _saveAllNewRows(ProductionProvider provider) async {
     final isAllKhatas = _activeKhata == 'All Khatas';
     final candidates = _drafts
@@ -645,6 +676,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
 
       draft.hasValidationError = false;
       draft.missingFields = {};
+      if (!await _confirmIfDuplicate(draft, provider)) continue;
       final rawItem = draft.itemCtrl.text.trim().toUpperCase();
       final cleanItemType = rawItem == 'NONE' ? '' : rawItem;
 
@@ -717,6 +749,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     if (draft.existingId != null) {
       final confirmed = await _confirmActionWithPassword(provider, draft);
       if (!confirmed || !mounted) return;
+    } else if (!await _confirmIfDuplicate(draft, provider)) {
+      return;
     }
 
     final rawItem = draft.itemCtrl.text.trim().toUpperCase();
@@ -2825,13 +2859,16 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     child: child!,
                                   );
                                 },
-                                child: _cellInput(
-                                  d.notesCtrl,
-                                  colW(86),
-                                  d,
-                                  hint: 'Notes',
-                                  focusNode: d.notesFocus,
-                                  nextFocus: d.saveBtnFocus,
+                                child: KeyedSubtree(
+                                  key: d.notesFieldKey,
+                                  child: _cellInput(
+                                    d.notesCtrl,
+                                    colW(86),
+                                    d,
+                                    hint: 'Notes',
+                                    focusNode: d.notesFocus,
+                                    nextFocus: d.saveBtnFocus,
+                                  ),
                                 ),
                               ),
                               SizedBox(

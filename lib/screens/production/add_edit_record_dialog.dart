@@ -211,13 +211,13 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         : _parsedHeads;
 
     if (!isEdit) {
-      final hasDuplicate = provider.allRecords.any((r) =>
-          r.date.year == entryDate.year &&
-          r.date.month == entryDate.month &&
-          r.date.day == entryDate.day &&
-          r.accountName.toLowerCase() == _selectedAccount.toLowerCase() &&
-          r.machineNo == _selectedMachine &&
-          r.shift.toLowerCase() == _selectedShift.toLowerCase());
+      final hasDuplicate = provider.findDuplicateEntry(
+            date: entryDate,
+            shift: _selectedShift,
+            operatorName: _operatorController.text,
+            designNo: _designController.text,
+          ) !=
+          null;
       if (hasDuplicate) {
         final proceed = await showDialog<bool>(
           context: context,

@@ -5,6 +5,7 @@ import '../../core/app_theme.dart';
 import '../../providers/production_provider.dart';
 import 'analytics_screen.dart';
 import 'excel_export_screen.dart';
+import 'karigar_performance_screen.dart';
 
 /// Unified Analytics & Excel Report Export Hub
 class AnalyticsHubScreen extends StatefulWidget {
@@ -55,11 +56,21 @@ class _AnalyticsHubScreenState extends State<AnalyticsHubScreen> {
                 accent: accent,
                 onTap: () => setState(() => _tabIndex = 1),
               ),
+              const SizedBox(width: 10),
+              _tabPill(
+                label: 'Karigar Ranking',
+                icon: Icons.emoji_events_rounded,
+                selected: _tabIndex == 2,
+                accent: accent,
+                onTap: () => setState(() => _tabIndex = 2),
+              ),
             ],
           ),
         ),
         Expanded(
-          child: _tabIndex == 0 ? const AnalyticsScreen() : const ExcelExportScreen(),
+          child: _tabIndex == 0
+              ? const AnalyticsScreen()
+              : (_tabIndex == 1 ? const ExcelExportScreen() : const KarigarPerformanceScreen()),
         ),
       ],
     );

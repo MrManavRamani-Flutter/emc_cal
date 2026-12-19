@@ -1371,6 +1371,33 @@ class ProductionProvider extends ChangeNotifier {
     return null;
   }
 
+  /// Returns an existing record only when Date + Shift + Operator + Design No.
+  /// are ALL identical (a true duplicate). Blank/NONE operator or blank design
+  /// never counts as duplicate.
+  ProductionRecord? findDuplicateEntry({
+    required DateTime date,
+    required String shift,
+    required String operatorName,
+    required String designNo,
+    int? excludeId,
+  }) {
+    final op = operatorName.trim().toLowerCase();
+    final design = designNo.trim().toLowerCase();
+    if (op.isEmpty || op == 'none' || design.isEmpty) return null;
+    for (final r in _records) {
+      if (excludeId != null && r.id == excludeId) continue;
+      if (r.date.year == date.year &&
+          r.date.month == date.month &&
+          r.date.day == date.day &&
+          r.shift.toLowerCase() == shift.toLowerCase() &&
+          r.operatorName.trim().toLowerCase() == op &&
+          r.designNo.trim().toLowerCase() == design) {
+        return r;
+      }
+    }
+    return null;
+  }
+
   // CRUD Operations - Records
   Future<void> addRecord({
     required DateTime date,
