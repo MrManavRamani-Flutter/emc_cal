@@ -211,12 +211,14 @@ class ProductionInlineSheetView extends StatefulWidget {
   final void Function(String activeKhata, String? selectedMonthKey, DateTime? selectedDate)? onScopeChanged;
   final void Function(String machineFilter, String shiftFilter, String searchQuery)? onFiltersChanged;
   final void Function(String dateScopeMode)? onDateScopeModeChanged;
+  final void Function(DateTime? rangeStart, DateTime? rangeEnd)? onDateRangeChanged;
 
   const ProductionInlineSheetView({
     super.key,
     this.onScopeChanged,
     this.onFiltersChanged,
     this.onDateScopeModeChanged,
+    this.onDateRangeChanged,
   });
 
   @override
@@ -234,9 +236,11 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   String _activeKhata = '';
   String _machineFilter = 'All Machines';
   String _shiftFilter = 'All Shifts';
-  String _dateScopeMode = 'recent_2days'; // 'recent_2days' (Today + Yesterday), 'today', 'month', 'date', 'all'
+  String _dateScopeMode = 'range'; // 'range' (Date Range), 'date' (Single Date), 'month', 'all'
   String? _selectedMonthKey; // null = All Months, or 'yyyy-MM' (e.g. '2026-12')
   DateTime? _selectedDate; // null = controlled by _dateScopeMode
+  DateTime? _rangeStart = DateTime.now().subtract(const Duration(days: 1));
+  DateTime? _rangeEnd = DateTime.now();
   DateTime _defaultEntryDate = DateTime.now();
   int _renderLimit = 60;
   int _totalMatchingSavedCount = 0;
@@ -255,10 +259,17 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
 
   bool _matchesDateScope(DateTime d, DateTime today, DateTime yesterday) {
     switch (_dateScopeMode) {
-      case 'today':
-        return _isSameDay(d, today);
-      case 'recent_2days':
-        return _isSameDay(d, today) || _isSameDay(d, yesterday);
+      case 'range':
+        final rDay = DateTime(d.year, d.month, d.day);
+        if (_rangeStart != null) {
+          final sDay = DateTime(_rangeStart!.year, _rangeStart!.month, _rangeStart!.day);
+          if (rDay.isBefore(sDay)) return false;
+        }
+        if (_rangeEnd != null) {
+          final eDay = DateTime(_rangeEnd!.year, _rangeEnd!.month, _rangeEnd!.day);
+          if (rDay.isAfter(eDay)) return false;
+        }
+        return true;
       case 'date':
         return _selectedDate == null || _isSameDay(d, _selectedDate!);
       case 'month':
@@ -277,6 +288,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     widget.onScopeChanged?.call(_activeKhata, _selectedMonthKey, _selectedDate);
     widget.onFiltersChanged?.call(_machineFilter, _shiftFilter, _searchCtrl.text.trim());
     widget.onDateScopeModeChanged?.call(_dateScopeMode);
+    widget.onDateRangeChanged?.call(_rangeStart, _rangeEnd);
   }
 
   @override
@@ -313,7 +325,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     if (trimmed.isEmpty) {
       setState(() {
         _selectedDate = null;
-        _dateScopeMode = 'recent_2days';
+        _rangeStart = null;
+        _rangeEnd = null;
+        _dateScopeMode = 'all';
         _renderLimit = 60;
         _filterDateCtrl.clear();
         _lastSyncSignature = '';
@@ -367,7 +381,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
-    final dateKey = '${_dateScopeMode}_${_selectedDate != null ? "${_selectedDate!.year}-${_selectedDate!.month}-${_selectedDate!.day}" : (_selectedMonthKey ?? "NONE")}';
+    final dateKey =
+        '${_dateScopeMode}_${_selectedDate != null ? "${_selectedDate!.year}-${_selectedDate!.month}-${_selectedDate!.day}" : (_dateScopeMode == 'range' ? "${_rangeStart?.millisecondsSinceEpoch}_${_rangeEnd?.millisecondsSinceEpoch}" : (_selectedMonthKey ?? "NONE"))}';
     final matchingRecords = provider.allRecords.where((r) {
       final khataOk = isAllKhatas ||
           (_activeKhata.isNotEmpty &&
@@ -424,16 +439,17 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   }
 
   void _sortDrafts() {
-    // Sort strictly Date-wise (newest first), then Day shift BEFORE Night shift, then M.No ascending
+    // Sort Date-wise (newest first), then Machine No. ascending (Day & Night together per machine), then Day before Night
     _drafts.sort((a, b) {
       final aDate = DateTime(a.date.year, a.date.month, a.date.day);
       final bDate = DateTime(b.date.year, b.date.month, b.date.day);
       final dateCmp = bDate.compareTo(aDate);
       if (dateCmp != 0) return dateCmp;
+      final machineCmp = a.machineNo.compareTo(b.machineNo);
+      if (machineCmp != 0) return machineCmp;
       final aShiftRank = a.shift.toLowerCase() == 'day' ? 0 : 1;
       final bShiftRank = b.shift.toLowerCase() == 'day' ? 0 : 1;
-      if (aShiftRank != bShiftRank) return aShiftRank.compareTo(bShiftRank);
-      return a.machineNo.compareTo(b.machineNo);
+      return aShiftRank.compareTo(bShiftRank);
     });
   }
 
@@ -1361,7 +1377,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     final yesterday = today.subtract(const Duration(days: 1));
     final q = _searchCtrl.text.trim().toLowerCase();
     final summaryKey =
-        '${provider.recordsVersion}|$_dateScopeMode|${_selectedDate?.millisecondsSinceEpoch}|$_selectedMonthKey|$_machineFilter|$_shiftFilter|$q|${today.year}-${today.month}-${today.day}';
+        '${provider.recordsVersion}|$_dateScopeMode|${_selectedDate?.millisecondsSinceEpoch}|${_rangeStart?.millisecondsSinceEpoch}|${_rangeEnd?.millisecondsSinceEpoch}|$_selectedMonthKey|$_machineFilter|$_shiftFilter|$q|${today.year}-${today.month}-${today.day}';
     if (_cachedSummaryKey != summaryKey) {
       final filtered = provider.allRecords.where((r) {
         if (!_matchesDateScope(r.date, today, yesterday)) return false;
@@ -1402,15 +1418,13 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       _cachedSummaryKey = summaryKey;
     }
     final filteredSummaryRecords = _cachedSummaryRecords;
-    final scopeTitleSuffix = _dateScopeMode == 'today'
-        ? ' • Today (${DateFormat('dd-MM-yyyy').format(today)})'
-        : (_dateScopeMode == 'recent_2days'
-            ? ' • Today & Yesterday'
-            : (_selectedDate != null
-                ? ' • ${DateFormat('dd-MM-yyyy').format(_selectedDate!)}'
-                : (_selectedMonthKey != null
-                    ? ' • ${DateFormat('MMM yyyy').format(DateTime.parse('$_selectedMonthKey-01'))}'
-                    : ' • All Records')));
+    final scopeTitleSuffix = (_dateScopeMode == 'range' && _rangeStart != null && _rangeEnd != null)
+        ? ' • ${DateFormat('dd-MM-yyyy').format(_rangeStart!)} to ${DateFormat('dd-MM-yyyy').format(_rangeEnd!)}'
+        : (_selectedDate != null
+            ? ' • ${DateFormat('dd-MM-yyyy').format(_selectedDate!)}'
+            : (_selectedMonthKey != null
+                ? ' • ${DateFormat('MMM yyyy').format(DateTime.parse('$_selectedMonthKey-01'))}'
+                : ' • All Records'));
     final grandStitch = _cachedGrandStitch;
     final grandMeter = _cachedGrandMeter;
     final grandPieces = _cachedGrandPieces;
@@ -1617,28 +1631,44 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       },
                     );
                   }),
-                  for (final scopeOpt in const [
-                    ('recent_2days', 'Today + Yesterday'),
-                    ('today', 'Today'),
-                    ('all', 'All Dates'),
-                  ])
-                    ChoiceChip(
-                      label: Text(
-                        scopeOpt.$2,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: _dateScopeMode == scopeOpt.$1 ? FontWeight.w800 : FontWeight.w600,
-                          color: _dateScopeMode == scopeOpt.$1 ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
-                        ),
+                  ChoiceChip(
+                    label: Text(
+                      (_dateScopeMode == 'range' && _rangeStart != null && _rangeEnd != null)
+                          ? '${DateFormat('dd-MM').format(_rangeStart!)} → ${DateFormat('dd-MM').format(_rangeEnd!)}'
+                          : 'Date Range',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: _dateScopeMode == 'range' ? FontWeight.w800 : FontWeight.w600,
+                        color: _dateScopeMode == 'range' ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
                       ),
-                      selected: _dateScopeMode == scopeOpt.$1,
-                      backgroundColor: AppTheme.cardBg(context),
-                      selectedColor: highlight,
-                      checkmarkColor: AppTheme.contrastText(highlight),
-                      side: BorderSide(color: _dateScopeMode == scopeOpt.$1 ? highlight : AppTheme.border(context)),
-                      onSelected: (_) {
+                    ),
+                    avatar: Icon(
+                      Icons.date_range_rounded,
+                      size: 15,
+                      color: _dateScopeMode == 'range' ? AppTheme.contrastText(highlight) : AppTheme.textSecondary(context),
+                    ),
+                    selected: _dateScopeMode == 'range',
+                    backgroundColor: AppTheme.cardBg(context),
+                    selectedColor: highlight,
+                    checkmarkColor: AppTheme.contrastText(highlight),
+                    side: BorderSide(color: _dateScopeMode == 'range' ? highlight : AppTheme.border(context)),
+                    onSelected: (_) async {
+                      final picked = await showDateRangePicker(
+                        context: context,
+                        firstDate: DateTime(2015),
+                        lastDate: DateTime(2050),
+                        initialDateRange: (_rangeStart != null && _rangeEnd != null)
+                            ? DateTimeRange(start: _rangeStart!, end: _rangeEnd!)
+                            : DateTimeRange(
+                                start: DateTime.now().subtract(const Duration(days: 6)),
+                                end: DateTime.now(),
+                              ),
+                      );
+                      if (picked != null && mounted) {
                         setState(() {
-                          _dateScopeMode = scopeOpt.$1;
+                          _dateScopeMode = 'range';
+                          _rangeStart = picked.start;
+                          _rangeEnd = picked.end;
                           _selectedDate = null;
                           _selectedMonthKey = null;
                           _renderLimit = 60;
@@ -1646,8 +1676,37 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                           _lastSyncSignature = '';
                         });
                         _notifyScope();
-                      },
+                      }
+                    },
+                  ),
+                  ChoiceChip(
+                    label: Text(
+                      'All Dates',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: _dateScopeMode == 'all' ? FontWeight.w800 : FontWeight.w600,
+                        color: _dateScopeMode == 'all' ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                      ),
                     ),
+                    selected: _dateScopeMode == 'all',
+                    backgroundColor: AppTheme.cardBg(context),
+                    selectedColor: highlight,
+                    checkmarkColor: AppTheme.contrastText(highlight),
+                    side: BorderSide(color: _dateScopeMode == 'all' ? highlight : AppTheme.border(context)),
+                    onSelected: (_) {
+                      setState(() {
+                        _dateScopeMode = 'all';
+                        _selectedDate = null;
+                        _rangeStart = null;
+                        _rangeEnd = null;
+                        _selectedMonthKey = null;
+                        _renderLimit = 60;
+                        _filterDateCtrl.clear();
+                        _lastSyncSignature = '';
+                      });
+                      _notifyScope();
+                    },
+                  ),
                   // Month Filter (All Records vs Selected Month)
                   Container(
                     height: 36,
@@ -1703,7 +1762,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         onSubmitted: _applyFilterDateInput,
                         style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                         decoration: InputDecoration(
-                          hintText: 'All Dates (DD-MM-YYYY)',
+                          hintText: 'Single Date (DD-MM-YYYY)',
                           hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
                           filled: true,
                           fillColor: AppTheme.cardBg(context),

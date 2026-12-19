@@ -26,7 +26,9 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   String _inlineKhata = '';
   String? _inlineMonthKey;
   DateTime? _inlineDate;
-  String _inlineDateScopeMode = 'recent_2days';
+  String _inlineDateScopeMode = 'range';
+  DateTime? _inlineRangeStart = DateTime.now().subtract(const Duration(days: 1));
+  DateTime? _inlineRangeEnd = DateTime.now();
   String _inlineMachine = 'All Machines';
   String _inlineShift = 'All Shifts';
   String _inlineSearch = '';
@@ -44,21 +46,17 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     final activeKhata = _inlineKhata.isNotEmpty
         ? _inlineKhata
         : (provider.accounts.isNotEmpty ? provider.accounts.first.name : '');
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final yesterday = today.subtract(const Duration(days: 1));
     return provider.allRecords.where((r) {
       if (!allKhatas && activeKhata.isNotEmpty && activeKhata != 'All Khatas') {
         if (r.accountName.trim().toLowerCase() != activeKhata.trim().toLowerCase()) {
           return false;
         }
       }
-      if (_inlineDateScopeMode == 'today') {
-        return r.date.year == today.year && r.date.month == today.month && r.date.day == today.day;
-      } else if (_inlineDateScopeMode == 'recent_2days') {
-        final isToday = r.date.year == today.year && r.date.month == today.month && r.date.day == today.day;
-        final isYest = r.date.year == yesterday.year && r.date.month == yesterday.month && r.date.day == yesterday.day;
-        return isToday || isYest;
+      if (_inlineDateScopeMode == 'range' && _inlineRangeStart != null && _inlineRangeEnd != null) {
+        final rDay = DateTime(r.date.year, r.date.month, r.date.day);
+        final sDay = DateTime(_inlineRangeStart!.year, _inlineRangeStart!.month, _inlineRangeStart!.day);
+        final eDay = DateTime(_inlineRangeEnd!.year, _inlineRangeEnd!.month, _inlineRangeEnd!.day);
+        return !rDay.isBefore(sDay) && !rDay.isAfter(eDay);
       } else if (_inlineDate != null) {
         return r.date.year == _inlineDate!.year &&
             r.date.month == _inlineDate!.month &&
@@ -74,8 +72,9 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   }
 
   String _inlinePeriodLabel() {
-    if (_inlineDateScopeMode == 'today') return 'Today';
-    if (_inlineDateScopeMode == 'recent_2days') return 'Today & Yesterday';
+    if (_inlineDateScopeMode == 'range' && _inlineRangeStart != null && _inlineRangeEnd != null) {
+      return '${DateFormat('dd-MM-yyyy').format(_inlineRangeStart!)} to ${DateFormat('dd-MM-yyyy').format(_inlineRangeEnd!)}';
+    }
     if (_inlineDate != null) return DateFormat('dd-MM-yyyy').format(_inlineDate!);
     if (_inlineMonthKey != null) return DateFormat('MMM yyyy').format(DateTime.parse('$_inlineMonthKey-01'));
     return 'All Records';
@@ -512,6 +511,13 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                   onDateScopeModeChanged: (mode) {
                     if (!mounted) return;
                     setState(() => _inlineDateScopeMode = mode);
+                  },
+                  onDateRangeChanged: (start, end) {
+                    if (!mounted) return;
+                    setState(() {
+                      _inlineRangeStart = start;
+                      _inlineRangeEnd = end;
+                    });
                   },
                 ),
 
