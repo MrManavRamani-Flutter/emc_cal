@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:emb_cal/models/employee_model.dart';
 import 'package:emb_cal/models/production_record.dart';
 import 'package:emb_cal/providers/production_provider.dart';
 import 'package:emb_cal/screens/analytics/karigar_performance_screen.dart';
@@ -102,5 +103,48 @@ void main() {
     expect(p.findDuplicateEntry(date: day, shift: 'Day', operatorName: 'SINTU', designNo: '759'), isNull);
     expect(p.findDuplicateEntry(date: day, shift: 'Day', operatorName: 'NONE', designNo: '758'), isNull);
     expect(p.findDuplicateEntry(date: day, shift: 'Day', operatorName: 'SINTU', designNo: ''), isNull);
+  });
+
+  test('Inactivating an operator preserves old records and skips auto-fill on new rows', () async {
+    final p = ProductionProvider();
+    await p.init();
+    await p.addEmployee(EmployeeModel(
+      name: 'OLD_OP',
+      role: 'OPERATOR',
+      monthlySalary: 15000,
+      allowedAccounts: ['Beads'],
+      assignedMachines: [EmployeeModel.machineKey('Beads', 'M-01')],
+      isActive: true,
+    ));
+    final day = DateTime(2026, 6, 10);
+    await p.addRecord(
+      date: day,
+      designNo: '501',
+      machineNo: 'M-01',
+      totalStitch: 250000,
+      rate: 1.5,
+      heads: 12,
+      accountName: 'Beads',
+      shift: 'Day',
+      operatorName: 'OLD_OP',
+    );
+    final emp = p.employees.firstWhere((e) => e.name == 'OLD_OP');
+    await p.updateEmployee(emp.copyWith(isActive: false));
+
+    // Old record must remain completely unchanged
+    final oldRec = p.allRecords.firstWhere((r) => r.designNo == '501');
+    expect(oldRec.operatorName, 'OLD_OP');
+    expect(oldRec.totalStitch, 250000);
+
+    // Inactive operator must NOT auto-fill or appear in active operator list for new rows
+    expect(p.isEmployeeInactive('OLD_OP'), isTrue);
+    expect(
+      p.singleAutoOperatorForMachine('Beads', 'M-01', fallbackDefault: 'OLD_OP'),
+      isNull,
+    );
+    expect(
+      p.operatorNamesForMachine('Beads', 'M-01', fallbackDefault: 'OLD_OP'),
+      isNot(contains('OLD_OP')),
+    );
   });
 }

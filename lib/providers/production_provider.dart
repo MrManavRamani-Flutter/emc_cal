@@ -264,6 +264,15 @@ class ProductionProvider extends ChangeNotifier {
     return filtered;
   }
 
+  /// Returns true if [name] belongs to an inactive employee (and no active employee shares that name).
+  bool isEmployeeInactive(String name) {
+    final key = name.trim().toLowerCase();
+    if (key.isEmpty) return false;
+    final matches = _employees.where((e) => e.name.trim().toLowerCase() == key).toList();
+    if (matches.isEmpty) return false;
+    return matches.every((e) => !e.isActive);
+  }
+
   /// Returns all operator names assigned to [machineNo] in [accountName] (for display).
   List<String> operatorNamesForMachine(String accountName, String machineNo, {String fallbackDefault = ''}) {
     final names = <String>[];
@@ -275,17 +284,20 @@ class ProductionProvider extends ChangeNotifier {
       }
     }
 
-    addName(fallbackDefault);
+    if (!isEmployeeInactive(fallbackDefault)) {
+      addName(fallbackDefault);
+    }
     for (final op in assignedOperatorsForMachine(accountName, machineNo)) {
       addName(op.name);
     }
     return names;
   }
 
-  /// Returns a single auto-fill operator name if [machineNo] has a defaultOperator
-  /// or exactly 1 explicitly assigned operator; otherwise null.
+  /// Returns a single auto-fill operator name if [machineNo] has an active defaultOperator
+  /// or exactly 1 explicitly assigned active operator; otherwise null.
   String? singleAutoOperatorForMachine(String accountName, String machineNo, {String fallbackDefault = ''}) {
-    if (fallbackDefault.trim().isNotEmpty) return fallbackDefault.trim();
+    final def = fallbackDefault.trim();
+    if (def.isNotEmpty && !isEmployeeInactive(def)) return def;
     final assigned = assignedOperatorsForMachine(accountName, machineNo);
     if (assigned.length == 1) return assigned.first.name;
     return null;

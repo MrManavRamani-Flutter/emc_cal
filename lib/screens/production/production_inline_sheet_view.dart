@@ -588,11 +588,17 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
 
     final enteredOp = draft.operatorCtrl.text.trim();
     if (!draft.isBreakdown && enteredOp.isNotEmpty && enteredOp.toUpperCase() != 'NONE') {
-      final exactMatch = allowedOps.where((op) => op.toLowerCase() == enteredOp.toLowerCase()).firstOrNull;
-      if (exactMatch == null) {
-        missing.add('operator');
-      } else {
-        draft.operatorCtrl.text = exactMatch;
+      final storedOp = draft.existingId != null
+          ? provider.allRecords.where((r) => r.id == draft.existingId).firstOrNull?.operatorName.trim()
+          : null;
+      final keptHistoricalOp = storedOp != null && storedOp.toLowerCase() == enteredOp.toLowerCase();
+      if (!keptHistoricalOp) {
+        final exactMatch = allowedOps.where((op) => op.toLowerCase() == enteredOp.toLowerCase()).firstOrNull;
+        if (exactMatch == null) {
+          missing.add('operator');
+        } else {
+          draft.operatorCtrl.text = exactMatch;
+        }
       }
     }
 
@@ -2441,14 +2447,23 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     focusNode: d.operatorFocus,
                                     style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                     optionsBuilder: (q) {
-                                      final opsWithNone = <String>['NONE', ...allowedOps];
+                                      final currentOp = d.operatorCtrl.text.trim();
+                                      final opsWithNone = <String>[
+                                        'NONE',
+                                        ...allowedOps,
+                                        if (d.existingId != null &&
+                                            currentOp.isNotEmpty &&
+                                            currentOp.toUpperCase() != 'NONE' &&
+                                            !allowedOps.any((op) => op.toLowerCase() == currentOp.toLowerCase()))
+                                          currentOp,
+                                      ];
                                       final t = q.trim().toLowerCase();
                                       if (t.isEmpty || opsWithNone.any((op) => op.toLowerCase() == t)) {
                                         return opsWithNone;
                                       }
                                       return [
                                         'NONE',
-                                        ...allowedOps.where((op) => op.toLowerCase().contains(t)),
+                                        ...opsWithNone.where((op) => op != 'NONE' && op.toLowerCase().contains(t)),
                                       ];
                                     },
                                     displayStringForOption: (op) => op == 'NONE' ? 'NONE (Optional)' : op,
