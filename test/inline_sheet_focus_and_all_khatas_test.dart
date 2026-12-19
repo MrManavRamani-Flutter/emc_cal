@@ -115,6 +115,14 @@ void main() {
     }).first;
     await tester.tap(notesTextField);
     await tester.pump();
+    // Typing letter-by-letter must keep focus (tooltip appearing must not rebuild the field)
+    for (final t in ['A', 'Ab', 'Abc']) {
+      await tester.enterText(notesTextField, t);
+      await tester.pump(const Duration(milliseconds: 200));
+      final nTf = tester.widget<TextField>(notesTextField);
+      expect(nTf.controller?.text, t);
+      expect(nTf.focusNode?.hasFocus, isTrue);
+    }
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
     final saveBtn = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Save').first);

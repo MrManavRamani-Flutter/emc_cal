@@ -1,0 +1,86 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'package:emb_cal/models/production_record.dart';
+import 'package:emb_cal/providers/production_provider.dart';
+import 'package:emb_cal/screens/analytics/karigar_performance_screen.dart';
+
+ProductionRecord rec(String op, int stitch, DateTime d,
+    {String method = ProductionRecord.methodStitch, double meter = 0, int pcs = 0}) {
+  return ProductionRecord(
+    date: d,
+    designNo: '1',
+    machineNo: 'M-01',
+    totalStitch: stitch,
+    finalStitch: stitch.toDouble(),
+    rate: 1,
+    amount: 0,
+    heads: 1,
+    finalAmount: 0,
+    accountName: 'Beads',
+    shift: 'Day',
+    operatorName: op,
+    calculationMethod: method,
+    meter: meter,
+    pieces: pcs,
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  });
+
+  test('Ranking merges spelling variants, ignores NONE, separates meter/pcs work', () {
+    final d1 = DateTime(2026, 12, 1);
+    final d2 = DateTime(2026, 12, 2);
+    final r = buildPerformanceRanking([
+      rec('Sintu', 100, d1),
+      rec(' SINTU ', 200, d2),
+      rec('Dipak', 500, d1),
+      rec('NONE', 999, d1),
+      rec('Arjun', 0, d1, method: ProductionRecord.methodRateMeter, meter: 12.5),
+    ], byMachine: false);
+    expect(r.map((e) => e.name).toList(), ['DIPAK', 'SINTU', 'ARJUN']);
+    expect(r[1].stitches, 300);
+    expect(r[1].stitchDays.length, 2);
+    expect(r[2].hasStitchWork, false);
+    expect(r[2].meter, 12.5);
+  });
+
+  test('lowPerformers flags only clearly low per-day averages', () {
+    final d1 = DateTime(2026, 12, 1);
+    final d2 = DateTime(2026, 12, 2);
+    final r = buildPerformanceRanking([
+      for (final n in ['A', 'B', 'C']) ...[rec(n, 300000, d1), rec(n, 300000, d2)],
+      rec('SLOW', 50000, d1),
+      rec('SLOW', 50000, d2),
+    ], byMachine: false);
+    expect(lowPerformers(r), {'SLOW'});
+  });
+
+  test('findDuplicateEntry matches only date+shift+operator+design', () async {
+    final p = ProductionProvider();
+    await p.init();
+    final day = DateTime(2026, 5, 5);
+    await p.addRecord(
+      date: day,
+      designNo: '758',
+      machineNo: 'M-09',
+      totalStitch: 1000,
+      rate: 1,
+      heads: 1,
+      accountName: 'Beads',
+      shift: 'Day',
+      operatorName: 'SINTU',
+    );
+    expect(p.findDuplicateEntry(date: day, shift: 'Day', operatorName: 'sintu', designNo: '758'), isNotNull);
+    expect(p.findDuplicateEntry(date: day, shift: 'Night', operatorName: 'SINTU', designNo: '758'), isNull);
+    expect(p.findDuplicateEntry(date: day, shift: 'Day', operatorName: 'SINTU', designNo: '759'), isNull);
+    expect(p.findDuplicateEntry(date: day, shift: 'Day', operatorName: 'NONE', designNo: '758'), isNull);
+    expect(p.findDuplicateEntry(date: day, shift: 'Day', operatorName: 'SINTU', designNo: ''), isNull);
+  });
+}

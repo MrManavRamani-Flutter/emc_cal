@@ -6,44 +6,95 @@ import '../../core/app_theme.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
 
-/// One ranked row (a karigar/operator or a machine).
-class PerformanceStat {
-  final String name;
-  int stitches = 0;
-  double amount = 0;
-  int batches = 0;
-  final Set<String> days = {};
-  PerformanceStat(this.name);
-
-  /// Average stitches per working day (day+night of one date count as one day).
-  double get avgPerDay => days.isEmpty ? 0 : stitches / days.length;
+/// All user-visible text of this screen lives here (single place to edit).
+class _Txt {
+  static const karigar = 'Karigar';
+  static const machine = 'Machine';
+  static const byTotal = 'Total stitches';
+  static const byPerDay = 'Per-day average';
+  static const noData = 'No data for this filter.';
+  static const needsAttention = 'Needs attention';
+  static const meterPcsOnly = 'Meter / Pcs work (not ranked by stitch)';
+  static const hintKarigar =
+      'Ranked by stitch-mode work. "Needs attention" = per-day average below 70% of the group average (min 2 working days). Tap a row for the daily graph.';
+  static const hintMachine = 'Ranked by stitch-mode work. Tap a row for the daily graph.';
+  static const presets = ['Today', 'Last 7 Days', 'This Month', 'All Time'];
 }
 
-/// Pure ranking helper (unit-testable): groups [records] by operator or machine
-/// and sorts by total stitches (highest first).
+/// One ranked row (a karigar/operator or a machine).
+class PerformanceStat {
+  String name;
+  int stitches = 0; // stitch-mode work only
+  double meter = 0;
+  int pieces = 0;
+  double amount = 0;
+  int batches = 0;
+  final Set<String> stitchDays = {};
+  final Map<String, int> dailyStitch = {}; // yyyyMMdd -> stitches
+  PerformanceStat(this.name);
+
+  bool get hasStitchWork => stitchDays.isNotEmpty;
+
+  /// Average stitches per working day (day+night of one date count as one day).
+  double get avgPerDay => stitchDays.isEmpty ? 0 : stitches / stitchDays.length;
+}
+
+String _normKey(String s) => s.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
+/// Pure ranking helper (unit-testable). Groups [records] by operator or machine
+/// (case/space-insensitive), counts stitch-mode stitches separately from
+/// meter/pieces work, and sorts stitch workers first.
 List<PerformanceStat> buildPerformanceRanking(
   Iterable<ProductionRecord> records, {
   required bool byMachine,
+  bool sortByPerDay = false,
 }) {
   final map = <String, PerformanceStat>{};
+  final dayFmt = DateFormat('yyyyMMdd');
   for (final r in records) {
-    final key = byMachine ? r.machineNo.trim() : r.operatorName.trim();
-    if (key.isEmpty || key.toUpperCase() == 'NONE') continue;
-    final s = map.putIfAbsent(key, () => PerformanceStat(key));
-    s.stitches += r.totalStitch;
+    final raw = byMachine ? r.machineNo : r.operatorName;
+    final key = _normKey(raw);
+    if (key.isEmpty || key == 'none') continue;
+    final s = map.putIfAbsent(
+      key,
+      () => PerformanceStat(raw.trim().replaceAll(RegExp(r'\s+'), ' ').toUpperCase()),
+    );
     s.amount += r.finalAmount;
     s.batches++;
-    s.days.add(DateFormat('yyyyMMdd').format(r.date));
+    if (r.isCustomCalcMethod) {
+      s.meter += r.meter;
+      s.pieces += r.pieces;
+    } else {
+      final d = dayFmt.format(r.date);
+      s.stitches += r.totalStitch;
+      s.stitchDays.add(d);
+      s.dailyStitch[d] = (s.dailyStitch[d] ?? 0) + r.totalStitch;
+    }
   }
   final list = map.values.toList()
     ..sort((a, b) {
-      final c = b.stitches.compareTo(a.stitches);
-      return c != 0 ? c : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      if (a.hasStitchWork != b.hasStitchWork) return a.hasStitchWork ? -1 : 1;
+      final c = sortByPerDay
+          ? b.avgPerDay.compareTo(a.avgPerDay)
+          : b.stitches.compareTo(a.stitches);
+      return c != 0 ? c : a.name.compareTo(b.name);
     });
   return list;
 }
 
-/// Karigar & Machine performance: stitch based ranking + bar (poll) graph.
+/// Names that need attention: stitch workers with at least 2 working days whose
+/// per-day average is below 70% of the group average.
+Set<String> lowPerformers(List<PerformanceStat> ranking) {
+  final workers = ranking.where((s) => s.hasStitchWork).toList();
+  if (workers.length < 3) return {};
+  final groupAvg = workers.fold<double>(0, (a, s) => a + s.avgPerDay) / workers.length;
+  return {
+    for (final s in workers)
+      if (s.stitchDays.length >= 2 && s.avgPerDay < groupAvg * 0.7) s.name,
+  };
+}
+
+/// Karigar & Machine performance: stitch based ranking + bar graph.
 class KarigarPerformanceScreen extends StatefulWidget {
   const KarigarPerformanceScreen({super.key});
 
@@ -56,6 +107,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
   String _khata = 'All Accounts';
   String _shift = 'All Shifts';
   bool _byMachine = false;
+  bool _perDay = false;
 
   DateTimeRange? _range() {
     final now = DateTime.now();
@@ -81,15 +133,20 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
       accountName: _khata,
       machineNo: 'All Machines',
       startDate: range?.start,
-      endDate: range == null
-          ? null
-          : DateTime(range.end.year, range.end.month, range.end.day, 23, 59, 59),
+      endDate: range?.end,
       shift: _shift,
       searchQuery: '',
     );
-    final ranking = buildPerformanceRanking(records, byMachine: _byMachine);
-    final maxStitch = ranking.isEmpty ? 1 : (ranking.first.stitches <= 0 ? 1 : ranking.first.stitches);
+    final ranking = buildPerformanceRanking(records, byMachine: _byMachine, sortByPerDay: _perDay);
+    final low = _byMachine ? <String>{} : lowPerformers(ranking);
+    final maxVal = ranking.fold<double>(
+      1,
+      (m, s) => (_perDay ? s.avgPerDay : s.stitches.toDouble()) > m
+          ? (_perDay ? s.avgPerDay : s.stitches.toDouble())
+          : m,
+    );
     final accounts = ['All Accounts', ...provider.accounts.map((a) => a.name)];
+    final stitchWorkers = ranking.where((s) => s.hasStitchWork).length;
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -101,36 +158,35 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              _chip('Karigar', !_byMachine, accent, () => setState(() => _byMachine = false)),
-              _chip('Machine', _byMachine, accent, () => setState(() => _byMachine = true)),
-              const SizedBox(width: 12),
-              for (final p in const ['Today', 'Last 7 Days', 'This Month', 'All Time'])
-                _chip(p, _preset == p, accent, () => setState(() => _preset = p)),
-              const SizedBox(width: 12),
+              _chip(_Txt.karigar, !_byMachine, accent, () => setState(() => _byMachine = false)),
+              _chip(_Txt.machine, _byMachine, accent, () => setState(() => _byMachine = true)),
+              const SizedBox(width: 8),
+              for (final p in _Txt.presets) _chip(p, _preset == p, accent, () => setState(() => _preset = p)),
+              const SizedBox(width: 8),
               _dropdown(accounts, _khata, (v) => setState(() => _khata = v)),
               _dropdown(const ['All Shifts', 'Day', 'Night'], _shift, (v) => setState(() => _shift = v)),
+              const SizedBox(width: 8),
+              _chip(_Txt.byTotal, !_perDay, accent, () => setState(() => _perDay = false)),
+              _chip(_Txt.byPerDay, _perDay, accent, () => setState(() => _perDay = true)),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Text(
-            _byMachine
-                ? 'Machine ranking by total stitches'
-                : 'Karigar ranking by total stitches \u2022 bottom performers are marked "Needs attention"',
+            _byMachine ? _Txt.hintMachine : _Txt.hintKarigar,
             style: TextStyle(fontSize: 12, color: AppTheme.textSecondary(context)),
           ),
           const SizedBox(height: 8),
           Expanded(
             child: ranking.isEmpty
                 ? Center(
-                    child: Text(
-                      'No data for this filter.',
-                      style: TextStyle(color: AppTheme.textSecondary(context)),
-                    ),
+                    child: Text(_Txt.noData, style: TextStyle(color: AppTheme.textSecondary(context))),
                   )
                 : ListView.builder(
                     itemCount: ranking.length,
-                    itemBuilder: (context, i) =>
-                        _row(context, i, ranking[i], ranking.length, maxStitch, accent),
+                    itemBuilder: (context, i) {
+                      final s = ranking[i];
+                      return _row(context, i, s, stitchWorkers, maxVal, accent, low.contains(s.name));
+                    },
                   ),
           ),
         ],
@@ -138,72 +194,149 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
     );
   }
 
-  Widget _row(BuildContext context, int i, PerformanceStat s, int total, int maxStitch, Color accent) {
-    final isTop = i < 3 && total > 3;
-    final isBottom = !_byMachine && total >= 4 && i >= total - 3;
-    final barColor = isTop
-        ? const Color(0xFF10B981)
-        : (isBottom ? const Color(0xFFEF4444) : accent);
+  Widget _row(BuildContext context, int i, PerformanceStat s, int stitchWorkers, double maxVal,
+      Color accent, bool isLow) {
     final fmt = NumberFormat.decimalPattern('en_IN');
-    final frac = (s.stitches / maxStitch).clamp(0.0, 1.0);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppTheme.cardBg(context),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppTheme.border(context)),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 34,
-            child: Text(
-              '#${i + 1}',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: barColor),
+    final ranked = s.hasStitchWork;
+    final isTop = ranked && i < 3 && stitchWorkers > 3;
+    final barColor = isLow
+        ? AppTheme.dangerRed
+        : (isTop ? AppTheme.successGreen : accent);
+    final value = _perDay ? s.avgPerDay : s.stitches.toDouble();
+    final frac = (value / maxVal).clamp(0.0, 1.0);
+
+    final parts = <String>[
+      if (ranked) '${fmt.format(s.stitches)} st',
+      if (ranked) '${fmt.format(s.avgPerDay.round())}/day',
+      if (s.meter > 0) '${s.meter.toStringAsFixed(2)} m',
+      if (s.pieces > 0) '${fmt.format(s.pieces)} pcs',
+      '${s.batches} entries',
+    ];
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: ranked ? () => _showTrend(context, s, accent) : null,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppTheme.cardBg(context),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppTheme.border(context)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                SizedBox(
+                  width: 36,
+                  child: Text(
+                    ranked ? '#${i + 1}' : '-',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: barColor),
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: Text(
+                    s.name,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                      color: AppTheme.textPrimary(context),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  flex: 5,
+                  child: ranked
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: frac,
+                            minHeight: 14,
+                            color: barColor,
+                            backgroundColor: barColor.withValues(alpha: 0.12),
+                          ),
+                        )
+                      : Text(
+                          _Txt.meterPcsOnly,
+                          style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                        ),
+                ),
+                if (isLow)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Text(
+                      _Txt.needsAttention,
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: barColor),
+                    ),
+                  ),
+              ],
             ),
-          ),
-          SizedBox(
-            width: 130,
-            child: Text(
-              s.name,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-                color: AppTheme.textPrimary(context),
-              ),
-            ),
-          ),
-          Expanded(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: frac,
-                minHeight: 14,
-                color: barColor,
-                backgroundColor: barColor.withValues(alpha: 0.12),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          SizedBox(
-            width: 210,
-            child: Text(
-              '${fmt.format(s.stitches)} st \u2022 ${fmt.format(s.avgPerDay.round())}/day \u2022 ${s.batches} entries',
-              textAlign: TextAlign.right,
-              style: TextStyle(fontSize: 12, color: AppTheme.textSecondary(context)),
-            ),
-          ),
-          if (isBottom)
             Padding(
-              padding: const EdgeInsets.only(left: 8),
+              padding: const EdgeInsets.only(left: 36, top: 4),
               child: Text(
-                'Needs attention',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: barColor),
+                parts.join(' \u2022 '),
+                style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
               ),
             ),
-        ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showTrend(BuildContext context, PerformanceStat s, Color accent) {
+    final days = s.dailyStitch.keys.toList()..sort();
+    final shown = days.length > 14 ? days.sublist(days.length - 14) : days;
+    final maxV = shown.fold<int>(1, (m, d) => s.dailyStitch[d]! > m ? s.dailyStitch[d]! : m);
+    final fmt = NumberFormat.decimalPattern('en_IN');
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${s.name} \u2022 daily stitches'),
+        content: SizedBox(
+          width: 420,
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              for (final d in shown)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 64,
+                        child: Text(
+                          '${d.substring(6, 8)}-${d.substring(4, 6)}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      Expanded(
+                        child: LinearProgressIndicator(
+                          value: s.dailyStitch[d]! / maxV,
+                          minHeight: 10,
+                          color: accent,
+                          backgroundColor: accent.withValues(alpha: 0.12),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 90,
+                        child: Text(
+                          fmt.format(s.dailyStitch[d]),
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
       ),
     );
   }
