@@ -52,9 +52,9 @@ List<PerformanceStat> buildPerformanceRanking(
   final map = <String, PerformanceStat>{};
   final dayFmt = DateFormat('yyyyMMdd');
   for (final r in records) {
-    final raw = byMachine ? r.machineNo : r.operatorName;
+    final raw = byMachine ? '${r.machineNo.trim()} (${r.accountName.trim()})' : r.operatorName;
     final key = _normKey(raw);
-    if (key.isEmpty || key == 'none') continue;
+    if (_normKey(byMachine ? r.machineNo : raw).isEmpty || key == 'none') continue;
     final s = map.putIfAbsent(
       key,
       () => PerformanceStat(raw.trim().replaceAll(RegExp(r'\s+'), ' ').toUpperCase()),

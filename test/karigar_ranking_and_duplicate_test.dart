@@ -51,6 +51,26 @@ void main() {
     expect(r[2].meter, 12.5);
   });
 
+  test('Machine ranking keeps same machine number of different Khatas separate', () {
+    final d = DateTime(2026, 12, 1);
+    final a = rec('X', 100, d);
+    final b = ProductionRecord(
+      date: d,
+      designNo: '1',
+      machineNo: 'M-01',
+      totalStitch: 200,
+      finalStitch: 200,
+      rate: 1,
+      amount: 0,
+      heads: 1,
+      finalAmount: 0,
+      accountName: '400 Area',
+    );
+    final r = buildPerformanceRanking([a, b], byMachine: true);
+    expect(r.length, 2);
+    expect(r.first.stitches, 200);
+  });
+
   test('lowPerformers flags only clearly low per-day averages', () {
     final d1 = DateTime(2026, 12, 1);
     final d2 = DateTime(2026, 12, 2);

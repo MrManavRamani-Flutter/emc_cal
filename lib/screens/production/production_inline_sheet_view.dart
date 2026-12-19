@@ -663,6 +663,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
 
     int savedCount = 0;
     int incompleteCount = 0;
+    int skippedCount = 0;
     final toRemove = <_InlineRowDraft>[];
 
     for (final draft in candidates) {
@@ -676,7 +677,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
 
       draft.hasValidationError = false;
       draft.missingFields = {};
-      if (!await _confirmIfDuplicate(draft, provider)) continue;
+      if (!await _confirmIfDuplicate(draft, provider)) {
+        skippedCount++;
+        continue;
+      }
       final rawItem = draft.itemCtrl.text.trim().toUpperCase();
       final cleanItemType = rawItem == 'NONE' ? '' : rawItem;
 
@@ -712,8 +716,18 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       _lastSyncSignature = '';
     });
 
-    if (savedCount > 0 && incompleteCount == 0) {
-      AppSnackBar.showSuccess(context, message: 'Saved all $savedCount new row(s) successfully!');
+    if (savedCount == 0 && incompleteCount == 0) {
+      AppSnackBar.showWarning(
+        context,
+        message: '$skippedCount duplicate row(s) not saved (cancelled).',
+      );
+    } else if (savedCount > 0 && incompleteCount == 0) {
+      AppSnackBar.showSuccess(
+        context,
+        message: skippedCount > 0
+            ? 'Saved $savedCount row(s). $skippedCount duplicate row(s) skipped.'
+            : 'Saved all $savedCount new row(s) successfully!',
+      );
     } else if (savedCount > 0 && incompleteCount > 0) {
       AppSnackBar.showWarning(
         context,
