@@ -7,8 +7,10 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
+import '../../data/pdf_exporter.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/app_snack_bar.dart';
 import '../../widgets/table_pagination_bar.dart';
 
 class AnalyticsScreen extends StatefulWidget {
@@ -214,6 +216,30 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     ],
                   ),
                 ),
+                if (records.isNotEmpty) ...[
+                  ElevatedButton.icon(
+                    onPressed: () async {
+                      final path = await PdfExporter.exportAndShareDayNightComparisonPdf(
+                        records: records,
+                        companyName: provider.settings.companyName,
+                        filterInfo: '$_selectedAccount | $_selectedMachine | $_selectedShift | $_datePreset',
+                        lowStitchThreshold: provider.settings.lowProductionStitchThreshold,
+                      );
+                      if (context.mounted && path != null) {
+                        AppSnackBar.showSuccess(context, message: 'PDF exported: $path');
+                      }
+                    },
+                    icon: const Icon(Icons.picture_as_pdf_rounded, size: 15),
+                    label: const Text('Export PDF', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFDC2626),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 if (hasActiveFilter)
                   OutlinedButton.icon(
                     onPressed: _clearAllFilters,

@@ -1,9 +1,11 @@
 import 'dart:io';
 import 'package:excel/excel.dart';
 import 'package:intl/intl.dart';
+import 'package:path/path.dart' as p;
 import '../core/utils/decimal_utils.dart';
 import '../models/material_item.dart';
 import '../models/production_record.dart';
+import 'database_helper.dart';
 
 class ExcelExporter {
   static final CellStyle _redAlertCellStyle = CellStyle(
@@ -339,6 +341,44 @@ class ExcelExporter {
     final file = File(filePath);
     await file.writeAsBytes(bytes);
     return true;
+  }
+
+  /// Generic tabular Excel export saved into Storage/Excel_Reports and opened.
+  static Future<String?> exportTableExcelAndOpen({
+    required String filePrefix,
+    required String title,
+    required String subtitle,
+    required List<String> headers,
+    required List<List<String>> rows,
+  }) async {
+    final excel = Excel.createExcel();
+    const sheetName = 'Report';
+    excel.rename('Sheet1', sheetName);
+    final sheet = excel[sheetName];
+    sheet.appendRow([TextCellValue(title)]);
+    sheet.appendRow([TextCellValue(subtitle)]);
+    sheet.appendRow([]);
+    sheet.appendRow(headers.map((h) => TextCellValue(h)).toList());
+    for (final r in rows) {
+      sheet.appendRow(r.map((c) => TextCellValue(c)).toList());
+    }
+    final bytes = excel.encode();
+    if (bytes == null) return null;
+
+    final baseDir = await DatabaseHelper.getStorageDirectory();
+    final outDir = Directory(p.join(baseDir.path, 'Excel_Reports'));
+    if (!await outDir.exists()) {
+      await outDir.create(recursive: true);
+    }
+    final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
+    final file = File(p.join(outDir.path, '${filePrefix}_$stamp.xlsx'));
+    await file.writeAsBytes(bytes);
+    if (Platform.isMacOS) {
+      await Process.run('open', [file.path]);
+    } else if (Platform.isWindows) {
+      await Process.run('cmd', ['/c', 'start', '', file.path]);
+    }
+    return file.path;
   }
 
   /// Generates a Day vs Night side-by-side comparison Excel workbook (Sheet 1)

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../data/excel_exporter.dart';
 import '../../data/pdf_exporter.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/app_snack_bar.dart';
@@ -846,6 +847,58 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                 'Income: $currency${fmt.format(totalIn)}  |  Expense: $currency${fmt.format(totalOut)}',
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
               ),
+              OutlinedButton.icon(
+                onPressed: filtered.isEmpty
+                    ? null
+                    : () async {
+                        final rows = filtered
+                            .map((e) => [
+                                  DateFormat('dd-MM-yyyy').format(e['date'] as DateTime),
+                                  e['type'].toString(),
+                                  e['source'].toString(),
+                                  e['party'].toString(),
+                                  e['detail'].toString(),
+                                  fmt.format(e['amount']),
+                                ])
+                            .toList();
+                        await PdfExporter.exportAndOpenRankingPdf(
+                          title: 'Income & Expense Ledger ($_ledgerTypeFilter)',
+                          subtitle: '$_datePreset | $_selectedAccount | Entries: ${filtered.length}',
+                          headers: ['Date', 'Type', 'Source', 'Party / M.No', 'Detail', 'Amount'],
+                          rows: rows,
+                        );
+                      },
+                icon: const Icon(Icons.picture_as_pdf_rounded, size: 15),
+                label: const Text('Export PDF', style: TextStyle(fontSize: 12)),
+              ),
+              OutlinedButton.icon(
+                onPressed: filtered.isEmpty
+                    ? null
+                    : () async {
+                        final rows = filtered
+                            .map((e) => [
+                                  DateFormat('dd-MM-yyyy').format(e['date'] as DateTime),
+                                  e['type'].toString(),
+                                  e['source'].toString(),
+                                  e['party'].toString(),
+                                  e['detail'].toString(),
+                                  fmt.format(e['amount']),
+                                ])
+                            .toList();
+                        final path = await ExcelExporter.exportTableExcelAndOpen(
+                          filePrefix: 'Income_Expense_Ledger',
+                          title: 'Income & Expense Ledger ($_ledgerTypeFilter)',
+                          subtitle: '$_datePreset | $_selectedAccount | Entries: ${filtered.length}',
+                          headers: ['Date', 'Type', 'Source', 'Party / M.No', 'Detail', 'Amount'],
+                          rows: rows,
+                        );
+                        if (context.mounted && path != null) {
+                          AppSnackBar.showSuccess(context, message: 'Excel exported: $path');
+                        }
+                      },
+                icon: const Icon(Icons.table_view_rounded, size: 15),
+                label: const Text('Export Excel', style: TextStyle(fontSize: 12)),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -958,7 +1011,10 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
       padding: AppTheme.pagePadding,
       child: Column(
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               SizedBox(
                 width: 300,
@@ -977,6 +1033,74 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                   ),
                 ),
               ),
+              OutlinedButton.icon(
+                onPressed: (custList.isEmpty && supList.isEmpty)
+                    ? null
+                    : () async {
+                        final rows = <List<String>>[
+                          for (final c in custList)
+                            [
+                              'Customer (Income)',
+                              c.key,
+                              fmt.format(c.value['total']),
+                              fmt.format(c.value['paid']),
+                              fmt.format(c.value['due']),
+                            ],
+                          for (final s in supList)
+                            [
+                              'Supplier (Expense)',
+                              s.key,
+                              fmt.format(s.value['total']),
+                              fmt.format(s.value['paid']),
+                              fmt.format(s.value['due']),
+                            ],
+                        ];
+                        await PdfExporter.exportAndOpenRankingPdf(
+                          title: 'Party-wise Summary',
+                          subtitle: '$_datePreset | Customers: ${custList.length} | Suppliers: ${supList.length}',
+                          headers: ['Type', 'Party', 'Total', 'Paid', 'Due'],
+                          rows: rows,
+                        );
+                      },
+                icon: const Icon(Icons.picture_as_pdf_rounded, size: 15),
+                label: const Text('Export PDF', style: TextStyle(fontSize: 12)),
+              ),
+              OutlinedButton.icon(
+                onPressed: (custList.isEmpty && supList.isEmpty)
+                    ? null
+                    : () async {
+                        final rows = <List<String>>[
+                          for (final c in custList)
+                            [
+                              'Customer (Income)',
+                              c.key,
+                              fmt.format(c.value['total']),
+                              fmt.format(c.value['paid']),
+                              fmt.format(c.value['due']),
+                            ],
+                          for (final s in supList)
+                            [
+                              'Supplier (Expense)',
+                              s.key,
+                              fmt.format(s.value['total']),
+                              fmt.format(s.value['paid']),
+                              fmt.format(s.value['due']),
+                            ],
+                        ];
+                        final path = await ExcelExporter.exportTableExcelAndOpen(
+                          filePrefix: 'Party_Wise_Summary',
+                          title: 'Party-wise Summary',
+                          subtitle: '$_datePreset | Customers: ${custList.length} | Suppliers: ${supList.length}',
+                          headers: ['Type', 'Party', 'Total', 'Paid', 'Due'],
+                          rows: rows,
+                        );
+                        if (context.mounted && path != null) {
+                          AppSnackBar.showSuccess(context, message: 'Excel exported: $path');
+                        }
+                      },
+                icon: const Icon(Icons.table_view_rounded, size: 15),
+                label: const Text('Export Excel', style: TextStyle(fontSize: 12)),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -993,6 +1117,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                     fmt: fmt,
                     color: AppTheme.successGreen,
                     emptyText: 'No customer bills in this period.',
+                    onPartyTap: (partyName) => _showCustomerPartyDetail(context, partyName, bills, currency, fmt),
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -1005,6 +1130,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                     fmt: fmt,
                     color: AppTheme.dangerRed,
                     emptyText: 'No supplier purchases in this period.',
+                    onPartyTap: (partyName) => _showSupplierPartyDetail(context, partyName, materialList, currency, fmt),
                   ),
                 ),
               ],
@@ -1023,6 +1149,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
     required NumberFormat fmt,
     required Color color,
     required String emptyText,
+    required void Function(String partyName) onPartyTap,
   }) {
     return Container(
       padding: AppTheme.cardPadding,
@@ -1044,37 +1171,117 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                     separatorBuilder: (_, __) => const Divider(height: 1),
                     itemBuilder: (context, idx) {
                       final e = entries[idx];
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                e.key,
-                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                                overflow: TextOverflow.ellipsis,
+                      return InkWell(
+                        onTap: () => onPartyTap(e.key),
+                        borderRadius: BorderRadius.circular(6),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  e.key,
+                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  'Total: $currency${fmt.format(e.value['total'])}',
-                                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: color),
-                                ),
-                                Text(
-                                  'Paid: $currency${fmt.format(e.value['paid'])} • Due: $currency${fmt.format(e.value['due'])}',
-                                  style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
-                                ),
-                              ],
-                            ),
-                          ],
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    'Total: $currency${fmt.format(e.value['total'])}',
+                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: color),
+                                  ),
+                                  Text(
+                                    'Paid: $currency${fmt.format(e.value['paid'])} • Due: $currency${fmt.format(e.value['due'])}',
+                                    style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     },
                   ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showCustomerPartyDetail(
+    BuildContext context,
+    String partyName,
+    List<dynamic> bills,
+    String currency,
+    NumberFormat fmt,
+  ) {
+    final items = bills
+        .where((b) => ((b.customerName as String).trim().isEmpty ? 'Unknown Customer' : (b.customerName as String).trim()) == partyName)
+        .toList();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('$partyName • Bills (${items.length})'),
+        content: SizedBox(
+          width: 460,
+          height: 320,
+          child: items.isEmpty
+              ? const Center(child: Text('No bills found.'))
+              : ListView.separated(
+                  itemCount: items.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (_, i) {
+                    final b = items[i];
+                    return ListTile(
+                      dense: true,
+                      title: Text('Bill ${b.billNo} • ${DateFormat('dd-MM-yyyy').format(b.date)}'),
+                      subtitle: Text('Paid: $currency${fmt.format(b.paidAmount)} • Due: $currency${fmt.format(b.remainingAmount)}'),
+                      trailing: Text('$currency${fmt.format(b.totalAmount)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    );
+                  },
+                ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
+      ),
+    );
+  }
+
+  void _showSupplierPartyDetail(
+    BuildContext context,
+    String partyName,
+    List<dynamic> materialList,
+    String currency,
+    NumberFormat fmt,
+  ) {
+    final items = materialList
+        .where((m) => ((m.supplierName as String).trim().isEmpty ? 'Unknown Supplier' : (m.supplierName as String).trim()) == partyName)
+        .toList();
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('$partyName • Challans (${items.length})'),
+        content: SizedBox(
+          width: 460,
+          height: 320,
+          child: items.isEmpty
+              ? const Center(child: Text('No challans found.'))
+              : ListView.separated(
+                  itemCount: items.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (_, i) {
+                    final m = items[i];
+                    return ListTile(
+                      dense: true,
+                      title: Text('${m.productName} (${m.category}) • ${DateFormat('dd-MM-yyyy').format(m.date)}'),
+                      subtitle: Text('Challan: ${m.challanNo} • Paid: $currency${fmt.format(m.paidAmount)} • Due: $currency${fmt.format(m.remainingAmount)}'),
+                      trailing: Text('$currency${fmt.format(m.amount)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    );
+                  },
+                ),
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
       ),
     );
   }

@@ -20,6 +20,7 @@ class EmployeesScreen extends StatefulWidget {
 class _EmployeesScreenState extends State<EmployeesScreen> {
   final TextEditingController _searchController = TextEditingController();
   int _activeTab = 0; // 0 = Operators Directory, 1 = Operator & Machine Ranking
+  String _statusFilter = 'All'; // 'All', 'Active', 'Inactive'
 
   @override
   void dispose() {
@@ -83,7 +84,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
 
     final q = _searchController.text.trim().toLowerCase();
     final allEmps = provider.employees.where((e) {
-      if (provider.employeeActiveOnlyFilter && !e.isActive) return false;
+      if (_statusFilter == 'Active' && !e.isActive) return false;
+      if (_statusFilter == 'Inactive' && e.isActive) return false;
       if (q.isEmpty) return true;
       return e.name.toLowerCase().contains(q) ||
           e.phone.toLowerCase().contains(q) ||
@@ -221,22 +223,23 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                               ),
                             ),
                             const SizedBox(width: 12),
-                            FilterChip(
-                              label: Text(
-                                'Active Only',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: provider.employeeActiveOnlyFilter
-                                      ? Colors.white
-                                      : AppTheme.textPrimary(context),
+                            for (final st in const ['All', 'Active', 'Inactive']) ...[
+                              ChoiceChip(
+                                label: Text(
+                                  st,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: _statusFilter == st ? Colors.white : AppTheme.textPrimary(context),
+                                  ),
                                 ),
+                                selected: _statusFilter == st,
+                                selectedColor: st == 'Inactive' ? AppTheme.dangerRed : accent,
+                                checkmarkColor: Colors.white,
+                                onSelected: (_) => setState(() => _statusFilter = st),
                               ),
-                              selected: provider.employeeActiveOnlyFilter,
-                              selectedColor: accent,
-                              checkmarkColor: Colors.white,
-                              onSelected: (v) => provider.setEmployeeActiveOnlyFilter(v),
-                            ),
+                              const SizedBox(width: 6),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 12),

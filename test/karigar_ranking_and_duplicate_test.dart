@@ -1,10 +1,14 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:emb_cal/models/employee_model.dart';
 import 'package:emb_cal/models/production_record.dart';
 import 'package:emb_cal/providers/production_provider.dart';
 import 'package:emb_cal/screens/analytics/karigar_performance_screen.dart';
+import 'package:emb_cal/screens/employees/employees_screen.dart';
+import 'package:emb_cal/screens/finance/financial_summary_screen.dart';
 
 ProductionRecord rec(String op, int stitch, DateTime d,
     {String method = ProductionRecord.methodStitch, double meter = 0, int pcs = 0}) {
@@ -146,5 +150,71 @@ void main() {
       p.operatorNamesForMachine('Beads', 'M-01', fallbackDefault: 'OLD_OP'),
       isNot(contains('OLD_OP')),
     );
+  });
+
+  testWidgets('Operators screen renders All/Active/Inactive filters and Ranking tab', (tester) async {
+    late ProductionProvider p;
+    await tester.runAsync(() async {
+      p = ProductionProvider();
+      await p.init();
+      await p.addEmployee(EmployeeModel(name: 'ACTIVE_OP', monthlySalary: 12000, isActive: true));
+      await p.addEmployee(EmployeeModel(name: 'INACTIVE_OP', monthlySalary: 10000, isActive: false));
+    });
+
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ProductionProvider>.value(
+        value: p,
+        child: const MaterialApp(home: EmployeesScreen()),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('ACTIVE_OP'), findsOneWidget);
+    expect(find.text('INACTIVE_OP'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Inactive'));
+    await tester.pump();
+    expect(find.text('ACTIVE_OP'), findsNothing);
+    expect(find.text('INACTIVE_OP'), findsOneWidget);
+
+    await tester.tap(find.textContaining('Operator & Machine Ranking'));
+    await tester.pump();
+    expect(find.text('Export PDF'), findsOneWidget);
+    expect(find.text('Export Excel'), findsOneWidget);
+  });
+
+  testWidgets('Unified Profit & Expenses screen switches across all 4 tabs', (tester) async {
+    late ProductionProvider p;
+    await tester.runAsync(() async {
+      p = ProductionProvider();
+      await p.init();
+    });
+
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<ProductionProvider>.value(
+        value: p,
+        child: const MaterialApp(home: Scaffold(body: FinancialSummaryScreen())),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Profit & Loss'), findsOneWidget);
+    expect(find.text('Income & Expense Ledger'), findsOneWidget);
+    expect(find.text('Party-wise Summary'), findsOneWidget);
+
+    await tester.tap(find.text('Income & Expense Ledger'));
+    await tester.pump();
+    expect(find.text('Export Excel'), findsOneWidget);
+
+    await tester.tap(find.text('Party-wise Summary'));
+    await tester.pump();
+    expect(find.textContaining('Customer Parties'), findsOneWidget);
+    expect(find.textContaining('Supplier Parties'), findsOneWidget);
   });
 }

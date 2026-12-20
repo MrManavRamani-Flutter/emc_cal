@@ -3,9 +3,11 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../data/excel_exporter.dart';
 import '../../data/pdf_exporter.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
+import '../../widgets/app_snack_bar.dart';
 
 /// All user-visible text of this screen lives here (single place to edit).
 class _Txt {
@@ -117,6 +119,7 @@ class KarigarPerformanceScreen extends StatefulWidget {
 
 class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
   String _preset = 'This Month';
+  DateTimeRange? _customRange;
   String _khata = 'All Accounts';
   String _machine = 'All Machines';
   String _shift = 'All Shifts';
@@ -133,8 +136,27 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
         return DateTimeRange(start: today.subtract(const Duration(days: 6)), end: today);
       case 'This Month':
         return DateTimeRange(start: DateTime(now.year, now.month, 1), end: today);
+      case 'Custom':
+        return _customRange;
       default:
         return null;
+    }
+  }
+
+  Future<void> _pickCustomRange() async {
+    final now = DateTime.now();
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2015),
+      lastDate: DateTime(2050),
+      initialDateRange: _customRange ??
+          DateTimeRange(start: DateTime(now.year, now.month, 1), end: now),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _customRange = picked;
+        _preset = 'Custom';
+      });
     }
   }
 
@@ -187,6 +209,14 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
               _chip(_Txt.machine, _byMachine, accent, () => setState(() => _byMachine = true)),
               const SizedBox(width: 8),
               for (final p in _Txt.presets) _chip(p, _preset == p, accent, () => setState(() => _preset = p)),
+              _chip(
+                _preset == 'Custom' && _customRange != null
+                    ? '${DateFormat('dd/MM').format(_customRange!.start)}-${DateFormat('dd/MM').format(_customRange!.end)}'
+                    : 'Custom',
+                _preset == 'Custom',
+                accent,
+                _pickCustomRange,
+              ),
               const SizedBox(width: 8),
               _dropdown(accounts, _khata, (v) => setState(() {
                     _khata = v;
@@ -204,9 +234,49 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                 accent,
                 ranking.isEmpty ? () {} : () => _exportPdf(ranking, low),
               ),
+              _chip(
+                'Export Excel',
+                false,
+                accent,
+                ranking.isEmpty ? () {} : () => _exportExcel(ranking, low),
+              ),
             ],
           ),
           const SizedBox(height: 10),
+          if (ranking.isNotEmpty)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppTheme.cardBg(context),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppTheme.border(context)),
+              ),
+              child: Wrap(
+                spacing: 18,
+                runSpacing: 6,
+                children: [
+                  Text(
+                    'Top ${_byMachine ? _Txt.machine : _Txt.karigar}: ${ranking.first.name}',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.successGreen),
+                  ),
+                  Text(
+                    'Ranked: $stitchWorkers',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                  ),
+                  if (!_byMachine)
+                    Text(
+                      'Needs Attention: ${low.length}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: low.isEmpty ? AppTheme.textMuted(context) : AppTheme.dangerRed,
+                      ),
+                    ),
+                ],
+              ),
+            ),
           Text(
             _byMachine ? _Txt.hintMachine : _Txt.hintKarigar,
             style: TextStyle(fontSize: 12, color: AppTheme.textSecondary(context)),
@@ -326,7 +396,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
     );
   }
 
-  Future<void> _exportPdf(List<PerformanceStat> ranking, Set<String> low) async {
+  List<List<String>> _buildExportRows(List<PerformanceStat> ranking, Set<String> low) {
     final fmt = NumberFormat.decimalPattern('en_IN');
     final rows = <List<String>>[];
     var rank = 0;
@@ -345,6 +415,11 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
         low.contains(s.name) ? 'Needs attention' : '',
       ]);
     }
+    return rows;
+  }
+
+  Future<void> _exportPdf(List<PerformanceStat> ranking, Set<String> low) async {
+    final rows = _buildExportRows(ranking, low);
     await PdfExporter.exportAndOpenRankingPdf(
       title: '${_byMachine ? _Txt.machine : _Txt.karigar} Ranking (${_perDay ? _Txt.byPerDay : _Txt.byTotal})',
       subtitle: '$_preset | $_khata | $_machine | $_shift',
@@ -362,6 +437,31 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
       ],
       rows: rows,
     );
+  }
+
+  Future<void> _exportExcel(List<PerformanceStat> ranking, Set<String> low) async {
+    final rows = _buildExportRows(ranking, low);
+    final path = await ExcelExporter.exportTableExcelAndOpen(
+      filePrefix: _byMachine ? 'Machine_Ranking' : 'Operator_Ranking',
+      title: '${_byMachine ? _Txt.machine : _Txt.karigar} Ranking (${_perDay ? _Txt.byPerDay : _Txt.byTotal})',
+      subtitle: '$_preset | $_khata | $_machine | $_shift',
+      headers: [
+        'Rank',
+        _byMachine ? _Txt.machine : _Txt.karigar,
+        'Day St',
+        'Night St',
+        'Total St',
+        'Per Day',
+        'Meter',
+        'Pcs',
+        'Entries',
+        'Note',
+      ],
+      rows: rows,
+    );
+    if (mounted && path != null) {
+      AppSnackBar.showSuccess(context, message: 'Excel exported: $path');
+    }
   }
 
   void _showTrend(BuildContext context, PerformanceStat s, Color accent) {
