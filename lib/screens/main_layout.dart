@@ -584,7 +584,6 @@ class _MainLayoutState extends State<MainLayout> {
                     currentIndex: provider.activeNavIndex,
                     accentColor: accent,
                     isDark: isDark,
-                    badgeCount: provider.employees.length,
                     shortcutHint: Platform.isMacOS ? '⌘3' : '^3',
                     onTap: () => provider.setActiveNavIndex(12),
                   ),

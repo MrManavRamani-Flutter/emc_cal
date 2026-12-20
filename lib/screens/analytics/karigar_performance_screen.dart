@@ -125,6 +125,15 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
   String _shift = 'All Shifts';
   bool _byMachine = false;
   bool _perDay = false;
+  bool _compactTable = true;
+  bool _needsAttentionOnly = false;
+  final TextEditingController _searchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
   DateTimeRange? _range() {
     final now = DateTime.now();
@@ -194,6 +203,16 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
     );
     final accounts = ['All Accounts', ...provider.accounts.map((a) => a.name)];
     final stitchWorkers = ranking.where((s) => s.hasStitchWork).length;
+    final rankIndex = <String, int>{
+      for (var idx = 0; idx < ranking.length; idx++) ranking[idx].name: idx,
+    };
+    final q = _searchCtrl.text.trim().toLowerCase();
+    final visibleRanking = ranking.where((s) {
+      if (_needsAttentionOnly && !low.contains(s.name)) return false;
+      if (q.isEmpty) return true;
+      return s.name.toLowerCase().contains(q) ||
+          s.machineKeys.any((m) => m.toLowerCase().contains(q));
+    }).toList();
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -228,18 +247,58 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
               _chip(_Txt.byTotal, !_perDay, accent, () => setState(() => _perDay = false)),
               _chip(_Txt.byPerDay, _perDay, accent, () => setState(() => _perDay = true)),
               const SizedBox(width: 8),
+              _chip('Compact Table', _compactTable, accent, () => setState(() => _compactTable = true)),
+              _chip('Visual Bars', !_compactTable, accent, () => setState(() => _compactTable = false)),
+              const SizedBox(width: 8),
               _chip(
                 'Export PDF',
                 false,
                 accent,
-                ranking.isEmpty ? () {} : () => _exportPdf(ranking, low),
+                visibleRanking.isEmpty ? () {} : () => _exportPdf(visibleRanking, low),
               ),
               _chip(
                 'Export Excel',
                 false,
                 accent,
-                ranking.isEmpty ? () {} : () => _exportExcel(ranking, low),
+                visibleRanking.isEmpty ? () {} : () => _exportExcel(visibleRanking, low),
               ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SizedBox(
+                width: 230,
+                height: 32,
+                child: TextField(
+                  controller: _searchCtrl,
+                  onChanged: (_) => setState(() {}),
+                  style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
+                  decoration: InputDecoration(
+                    hintText: 'Search ${_byMachine ? 'machine' : 'karigar'}...',
+                    hintStyle: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                    prefixIcon: const Icon(Icons.search_rounded, size: 15),
+                    filled: true,
+                    fillColor: AppTheme.cardBg(context),
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: AppTheme.border(context)),
+                    ),
+                  ),
+                ),
+              ),
+              if (!_byMachine)
+                _chip(
+                  'Needs Attention Only (${low.length})',
+                  _needsAttentionOnly,
+                  AppTheme.dangerRed,
+                  () => setState(() => _needsAttentionOnly = !_needsAttentionOnly),
+                ),
             ],
           ),
           const SizedBox(height: 10),
@@ -283,17 +342,201 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
           ),
           const SizedBox(height: 8),
           Expanded(
-            child: ranking.isEmpty
+            child: visibleRanking.isEmpty
                 ? Center(
                     child: Text(_Txt.noData, style: TextStyle(color: AppTheme.textSecondary(context))),
                   )
-                : ListView.builder(
-                    itemCount: ranking.length,
-                    itemBuilder: (context, i) {
-                      final s = ranking[i];
-                      return _row(context, i, s, stitchWorkers, maxVal, accent, low.contains(s.name));
-                    },
+                : (_compactTable
+                    ? _buildCompactTable(context, visibleRanking, rankIndex, stitchWorkers, maxVal, accent, low)
+                    : ListView.builder(
+                        itemCount: visibleRanking.length,
+                        itemBuilder: (context, idx) {
+                          final s = visibleRanking[idx];
+                          final origIdx = rankIndex[s.name] ?? idx;
+                          return _row(context, origIdx, s, stitchWorkers, maxVal, accent, low.contains(s.name));
+                        },
+                      )),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompactTable(
+    BuildContext context,
+    List<PerformanceStat> items,
+    Map<String, int> rankIndex,
+    int stitchWorkers,
+    double maxVal,
+    Color accent,
+    Set<String> low,
+  ) {
+    final fmt = NumberFormat.decimalPattern('en_IN');
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.cardBg(context),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.border(context)),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: AppTheme.tableHeaderBg(context),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+              border: Border(bottom: BorderSide(color: AppTheme.border(context))),
+            ),
+            child: Row(
+              children: [
+                const SizedBox(width: 38, child: Text('Rank', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                Expanded(flex: 2, child: Text(_byMachine ? _Txt.machine : _Txt.karigar, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                const Expanded(flex: 2, child: Text('Graph', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                const SizedBox(width: 82, child: Text('Day St', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                const SizedBox(width: 82, child: Text('Night St', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                const SizedBox(width: 88, child: Text('Total St', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                const SizedBox(width: 78, child: Text('Avg/Day', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                const SizedBox(width: 74, child: Text('Mtr/Pcs', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                if (!_byMachine)
+                  const Expanded(flex: 2, child: Padding(padding: EdgeInsets.only(left: 10), child: Text('Machines', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)))),
+                const SizedBox(width: 48, child: Text('Ent', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                const SizedBox(width: 96, child: Text('Status', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView.separated(
+              itemCount: items.length,
+              separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context).withValues(alpha: 0.45)),
+              itemBuilder: (context, idx) {
+                final s = items[idx];
+                final origIdx = rankIndex[s.name] ?? idx;
+                final ranked = s.hasStitchWork;
+                final isLow = low.contains(s.name);
+                final isTop = ranked && origIdx < 3 && stitchWorkers > 3;
+                final barColor = isLow
+                    ? AppTheme.dangerRed
+                    : (isTop ? AppTheme.successGreen : accent);
+                final value = _perDay ? s.avgPerDay : s.stitches.toDouble();
+                final frac = (value / maxVal).clamp(0.0, 1.0);
+                final mtrPcs = [
+                  if (s.meter > 0) '${s.meter.toStringAsFixed(0)}m',
+                  if (s.pieces > 0) '${s.pieces}p',
+                ].join(' ');
+                return InkWell(
+                  onTap: ranked ? () => _showTrend(context, s, accent) : null,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 38,
+                          child: Text(
+                            ranked ? '#${origIdx + 1}' : '-',
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: barColor),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 2,
+                          child: Text(
+                            s.name,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 2,
+                          child: ranked
+                              ? Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(3),
+                                    child: LinearProgressIndicator(
+                                      value: frac,
+                                      minHeight: 8,
+                                      color: barColor,
+                                      backgroundColor: barColor.withValues(alpha: 0.14),
+                                    ),
+                                  ),
+                                )
+                              : Text('Mtr/Pcs', style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted(context))),
+                        ),
+                        SizedBox(
+                          width: 82,
+                          child: Text(
+                            ranked ? fmt.format(s.dayStitches) : '-',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 82,
+                          child: Text(
+                            ranked ? fmt.format(s.nightStitches) : '-',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 88,
+                          child: Text(
+                            ranked ? fmt.format(s.stitches) : '-',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 78,
+                          child: Text(
+                            ranked ? fmt.format(s.avgPerDay.round()) : '-',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 74,
+                          child: Text(
+                            mtrPcs.isEmpty ? '-' : mtrPcs,
+                            textAlign: TextAlign.right,
+                            style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                          ),
+                        ),
+                        if (!_byMachine)
+                          Expanded(
+                            flex: 2,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 10),
+                              child: Text(
+                                s.machineKeys.join(', '),
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                              ),
+                            ),
+                          ),
+                        SizedBox(
+                          width: 48,
+                          child: Text(
+                            '${s.batches}',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 96,
+                          child: Center(
+                            child: isLow
+                                ? Text(_Txt.needsAttention, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.dangerRed))
+                                : (isTop
+                                    ? Text('Top ${origIdx + 1}', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.successGreen))
+                                    : Text('OK', style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted(context)))),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                );
+              },
+            ),
           ),
         ],
       ),
