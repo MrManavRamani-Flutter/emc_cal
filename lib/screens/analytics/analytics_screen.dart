@@ -23,8 +23,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   String _selectedAccount = 'All Accounts';
   String _selectedMachine = 'All Machines';
   String _selectedShift = 'All Shifts';
-  String _datePreset = 'Last 7 Days'; // 'All Time', 'Today', 'Last 7 Days', 'This Month', 'Custom'
-  late DateTime? _startDate = DateTime.now().subtract(const Duration(days: 7));
+  String _datePreset = 'This Month'; // 'All Time', 'Today', 'Last 7 Days', 'This Month', 'Custom'
+  late DateTime? _startDate = DateTime(DateTime.now().year, DateTime.now().month, 1);
   late DateTime? _endDate = DateTime.now();
   final TextEditingController _searchCtrl = TextEditingController();
 
@@ -196,7 +196,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           Icon(Icons.insights_rounded, size: 24, color: accent),
                           const SizedBox(width: 10),
                           Text(
-                            AppStrings.t(lang, en: 'Analytics & Production Reports', gu: 'એનાલિટિક્સ અને પ્રોડક્શન રિપોર્ટ્સ', hi: 'उत्पादन विश्लेषण एवं रिपोर्ट्स'),
+                            AppStrings.t(lang, en: 'Production Reports & Charts', gu: 'પ્રોડક્શન રિપોર્ટ્સ અને ચાર્ટ્સ', hi: 'उत्पादन रिपोर्ट्स और चार्ट्स'),
                             style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
@@ -206,10 +206,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 3),
                       Text(
-                        AppStrings.t(lang, en: 'Filter by Khata, Machine, Date & Shift together with live interactive visual charts', gu: 'ખાતાવહી, મશીન, તારીખ અને શિફ્ટ ફિલ્ટર સાથે લાઈવ ચાર્ટ્સ', hi: 'खाता, मशीन, तारीख एवं शिफ्ट अनुसार लाइव इंटरैक्टिव चार्ट्स'),
-                        style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted(context)),
+                        AppStrings.t(lang, en: 'Simple Khata, Machine & Shift summary with charts', gu: 'ખાતા, મશીન અને શિફ્ટ પ્રમાણે સરળ રિપોર્ટ', hi: 'खाता, मशीन और शिफ्ट के अनुसार सरल रिपोर्ट'),
+                        style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
                       ),
                     ],
                   ),
@@ -251,7 +251,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       Icon(Icons.tune_rounded, size: 18, color: accent),
                       const SizedBox(width: 8),
                       Text(
-                        AppStrings.t(lang, en: 'Multi-Filter Console', gu: 'મલ્ટી-ફિલ્ટર કન્સોલ', hi: 'मल्टी-फ़िल्टर कंसोल'),
+                        AppStrings.t(lang, en: 'Filters', gu: 'ફિલ્ટર', hi: 'फ़िल्टर'),
                         style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                       ),
                       const Spacer(),

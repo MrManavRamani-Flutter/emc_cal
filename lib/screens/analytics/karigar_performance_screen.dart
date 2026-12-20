@@ -26,11 +26,14 @@ class _Txt {
 class PerformanceStat {
   String name;
   int stitches = 0; // stitch-mode work only
+  int dayStitches = 0;
+  int nightStitches = 0;
   double meter = 0;
   int pieces = 0;
   double amount = 0;
   int batches = 0;
   final Set<String> stitchDays = {};
+  final Set<String> machineKeys = {};
   final Map<String, int> dailyStitch = {}; // yyyyMMdd -> stitches
   PerformanceStat(this.name);
 
@@ -62,12 +65,21 @@ List<PerformanceStat> buildPerformanceRanking(
     );
     s.amount += r.finalAmount;
     s.batches++;
+    if (r.machineNo.trim().isNotEmpty) {
+      final acc = r.accountName.trim();
+      s.machineKeys.add(acc.isEmpty ? r.machineNo.trim() : '$acc:${r.machineNo.trim()}');
+    }
     if (r.isCustomCalcMethod) {
       s.meter += r.meter;
       s.pieces += r.pieces;
     } else {
       final d = dayFmt.format(r.date);
       s.stitches += r.totalStitch;
+      if (r.shift.toLowerCase() == 'night') {
+        s.nightStitches += r.totalStitch;
+      } else {
+        s.dayStitches += r.totalStitch;
+      }
       s.stitchDays.add(d);
       s.dailyStitch[d] = (s.dailyStitch[d] ?? 0) + r.totalStitch;
     }
@@ -106,6 +118,7 @@ class KarigarPerformanceScreen extends StatefulWidget {
 class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
   String _preset = 'This Month';
   String _khata = 'All Accounts';
+  String _machine = 'All Machines';
   String _shift = 'All Shifts';
   bool _byMachine = false;
   bool _perDay = false;
@@ -130,9 +143,20 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
     final provider = context.watch<ProductionProvider>();
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
     final range = _range();
+    final machineList = <String>{
+      'All Machines',
+      ...(_khata == 'All Accounts'
+              ? provider.machines
+              : provider.getMachinesForAccount(_khata))
+          .map((m) => m.machineNo.trim())
+          .where((m) => m.isNotEmpty),
+    }.toList()
+      ..sort((a, b) => a == 'All Machines' ? -1 : (b == 'All Machines' ? 1 : a.compareTo(b)));
+    final safeMachine = machineList.contains(_machine) ? _machine : 'All Machines';
+
     final records = provider.getFilteredAnalyticsRecords(
       accountName: _khata,
-      machineNo: 'All Machines',
+      machineNo: safeMachine,
       startDate: range?.start,
       endDate: range?.end,
       shift: _shift,
@@ -164,7 +188,11 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
               const SizedBox(width: 8),
               for (final p in _Txt.presets) _chip(p, _preset == p, accent, () => setState(() => _preset = p)),
               const SizedBox(width: 8),
-              _dropdown(accounts, _khata, (v) => setState(() => _khata = v)),
+              _dropdown(accounts, _khata, (v) => setState(() {
+                    _khata = v;
+                    _machine = 'All Machines';
+                  })),
+              _dropdown(machineList, safeMachine, (v) => setState(() => _machine = v)),
               _dropdown(const ['All Shifts', 'Day', 'Night'], _shift, (v) => setState(() => _shift = v)),
               const SizedBox(width: 8),
               _chip(_Txt.byTotal, !_perDay, accent, () => setState(() => _perDay = false)),
@@ -215,7 +243,9 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
 
     final parts = <String>[
       if (ranked) '${fmt.format(s.stitches)} st',
+      if (ranked && _shift == 'All Shifts') 'Day: ${fmt.format(s.dayStitches)} | Night: ${fmt.format(s.nightStitches)}',
       if (ranked) '${fmt.format(s.avgPerDay.round())}/day',
+      if (!_byMachine && s.machineKeys.isNotEmpty) 'M: ${s.machineKeys.take(3).join(', ')}${s.machineKeys.length > 3 ? '...' : ''}',
       if (s.meter > 0) '${s.meter.toStringAsFixed(2)} m',
       if (s.pieces > 0) '${fmt.format(s.pieces)} pcs',
       '${s.batches} entries',
@@ -305,6 +335,8 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
       rows.add([
         s.hasStitchWork ? '$rank' : '-',
         s.name,
+        fmt.format(s.dayStitches),
+        fmt.format(s.nightStitches),
         fmt.format(s.stitches),
         fmt.format(s.avgPerDay.round()),
         s.meter > 0 ? s.meter.toStringAsFixed(2) : '-',
@@ -315,11 +347,13 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
     }
     await PdfExporter.exportAndOpenRankingPdf(
       title: '${_byMachine ? _Txt.machine : _Txt.karigar} Ranking (${_perDay ? _Txt.byPerDay : _Txt.byTotal})',
-      subtitle: '$_preset | $_khata | $_shift',
+      subtitle: '$_preset | $_khata | $_machine | $_shift',
       headers: [
         'Rank',
         _byMachine ? _Txt.machine : _Txt.karigar,
-        'Stitches',
+        'Day St',
+        'Night St',
+        'Total St',
         'Per Day',
         'Meter',
         'Pcs',

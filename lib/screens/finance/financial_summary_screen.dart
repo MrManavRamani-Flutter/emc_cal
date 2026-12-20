@@ -6,20 +6,47 @@ import '../../core/app_theme.dart';
 import '../../data/pdf_exporter.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/app_snack_bar.dart';
+import '../expenses/expenses_screen.dart';
 
-/// Financial Summary & Profit & Loss (Income, Expenses, Net Profit/Loss, Cash Flow, Receivables & Payables)
+/// Unified Profit & Loss, Auto Income/Expense Ledger, Party-wise Summary & General Expenses
 class FinancialSummaryScreen extends StatefulWidget {
-  const FinancialSummaryScreen({super.key});
+  final int initialTab;
+  const FinancialSummaryScreen({super.key, this.initialTab = 0});
 
   @override
   State<FinancialSummaryScreen> createState() => _FinancialSummaryScreenState();
 }
 
 class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
+  late int _tabIndex;
   String _datePreset = 'All Time';
   DateTimeRange? _customRange;
   String _selectedAccount = 'All Accounts';
   bool _avoidDoubleCountIncome = true;
+  String _ledgerTypeFilter = 'All'; // 'All', 'Income', 'Expense'
+  final TextEditingController _ledgerSearchCtrl = TextEditingController();
+  final TextEditingController _partySearchCtrl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _tabIndex = widget.initialTab;
+  }
+
+  @override
+  void didUpdateWidget(covariant FinancialSummaryScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialTab != widget.initialTab) {
+      _tabIndex = widget.initialTab;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ledgerSearchCtrl.dispose();
+    _partySearchCtrl.dispose();
+    super.dispose();
+  }
 
   DateTimeRange? _effectiveRange() {
     final now = DateTime.now();
@@ -146,7 +173,57 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
     final payableEntries = payableBySupplier.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
 
-    return SingleChildScrollView(
+    return Column(
+      children: [
+        // Unified Profit & Expenses Tab Bar
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppTheme.cardBg(context),
+            border: Border(bottom: BorderSide(color: AppTheme.border(context))),
+          ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _topTab(0, Icons.analytics_outlined, 'Profit & Loss', accent),
+                const SizedBox(width: 8),
+                _topTab(1, Icons.swap_vert_rounded, 'Income & Expense Ledger', accent),
+                const SizedBox(width: 8),
+                _topTab(2, Icons.groups_rounded, 'Party-wise Summary', accent),
+                const SizedBox(width: 8),
+                _topTab(3, Icons.receipt_long_rounded, 'General Expenses (${provider.expenses.length})', accent),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: _tabIndex == 3
+              ? const ExpensesScreen()
+              : (_tabIndex == 1
+                  ? _buildAutoLedgerTab(
+                      context,
+                      provider: provider,
+                      prodRecords: prodRecords,
+                      bills: bills,
+                      generalExpList: generalExpList,
+                      materialList: materialList,
+                      currency: currency,
+                      fmt: fmt,
+                      accent: accent,
+                    )
+                  : (_tabIndex == 2
+                      ? _buildPartyWiseTab(
+                          context,
+                          provider: provider,
+                          bills: bills,
+                          materialList: materialList,
+                          currency: currency,
+                          fmt: fmt,
+                          accent: accent,
+                        )
+                      : SingleChildScrollView(
       padding: AppTheme.pagePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -626,6 +703,376 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                 ],
               );
             },
+          ),
+        ],
+      ),
+    )))),
+      ],
+    );
+  }
+
+  Widget _topTab(int idx, IconData icon, String label, Color accent) {
+    final sel = _tabIndex == idx;
+    return InkWell(
+      onTap: () => setState(() => _tabIndex = idx),
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: sel ? accent.withValues(alpha: 0.14) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: sel ? accent.withValues(alpha: 0.55) : AppTheme.border(context)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: sel ? accent : AppTheme.textSecondary(context)),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: sel ? FontWeight.bold : FontWeight.w500,
+                color: sel ? accent : AppTheme.textPrimary(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAutoLedgerTab(
+    BuildContext context, {
+    required ProductionProvider provider,
+    required List<dynamic> prodRecords,
+    required List<dynamic> bills,
+    required List<dynamic> generalExpList,
+    required List<dynamic> materialList,
+    required String currency,
+    required NumberFormat fmt,
+    required Color accent,
+  }) {
+    final entries = <Map<String, dynamic>>[];
+    for (final r in prodRecords) {
+      entries.add({
+        'date': r.date as DateTime,
+        'type': 'Income',
+        'source': 'Production (${r.accountName})',
+        'party': r.machineNo,
+        'detail': 'D.No ${r.designNo.isEmpty ? '-' : r.designNo} • ${r.operatorName.isEmpty ? '-' : r.operatorName}',
+        'amount': r.finalAmount as double,
+      });
+    }
+    for (final b in bills) {
+      entries.add({
+        'date': b.date as DateTime,
+        'type': 'Income',
+        'source': 'Customer Bill (${b.billNo})',
+        'party': b.customerName,
+        'detail': 'Paid: $currency${fmt.format(b.paidAmount)} • Due: $currency${fmt.format(b.remainingAmount)}',
+        'amount': b.totalAmount as double,
+      });
+    }
+    for (final m in materialList) {
+      entries.add({
+        'date': m.date as DateTime,
+        'type': 'Expense',
+        'source': 'Material (${m.category})',
+        'party': m.supplierName,
+        'detail': '${m.productName} • Paid: $currency${fmt.format(m.paidAmount)}',
+        'amount': m.amount as double,
+      });
+    }
+    for (final e in generalExpList) {
+      entries.add({
+        'date': e.date as DateTime,
+        'type': 'Expense',
+        'source': 'General (${e.category})',
+        'party': e.paidTo.isEmpty ? e.title : e.paidTo,
+        'detail': e.notes.isEmpty ? e.paymentMode : '${e.paymentMode} • ${e.notes}',
+        'amount': e.amount as double,
+      });
+    }
+
+    final q = _ledgerSearchCtrl.text.trim().toLowerCase();
+    final filtered = entries.where((item) {
+      if (_ledgerTypeFilter != 'All' && item['type'] != _ledgerTypeFilter) return false;
+      if (q.isEmpty) return true;
+      return item['source'].toString().toLowerCase().contains(q) ||
+          item['party'].toString().toLowerCase().contains(q) ||
+          item['detail'].toString().toLowerCase().contains(q);
+    }).toList()
+      ..sort((a, b) => (b['date'] as DateTime).compareTo(a['date'] as DateTime));
+
+    final totalIn = filtered.where((e) => e['type'] == 'Income').fold<double>(0, (s, e) => s + (e['amount'] as double));
+    final totalOut = filtered.where((e) => e['type'] == 'Expense').fold<double>(0, (s, e) => s + (e['amount'] as double));
+
+    return Padding(
+      padding: AppTheme.pagePadding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final t in const ['All', 'Income', 'Expense'])
+                ChoiceChip(
+                  label: Text(t, style: const TextStyle(fontSize: 12)),
+                  selected: _ledgerTypeFilter == t,
+                  selectedColor: accent,
+                  onSelected: (_) => setState(() => _ledgerTypeFilter = t),
+                ),
+              SizedBox(
+                width: 260,
+                height: 36,
+                child: TextField(
+                  controller: _ledgerSearchCtrl,
+                  onChanged: (_) => setState(() {}),
+                  style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
+                  decoration: InputDecoration(
+                    hintText: 'Search party, source, detail...',
+                    prefixIcon: const Icon(Icons.search_rounded, size: 16),
+                    filled: true,
+                    fillColor: AppTheme.cardBg(context),
+                    isDense: true,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+              ),
+              Text(
+                'Income: $currency${fmt.format(totalIn)}  |  Expense: $currency${fmt.format(totalOut)}',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: filtered.isEmpty
+                ? Center(child: Text('No ledger entries for this filter.', style: TextStyle(color: AppTheme.textMuted(context))))
+                : ListView.separated(
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 6),
+                    itemBuilder: (context, idx) {
+                      final item = filtered[idx];
+                      final isInc = item['type'] == 'Income';
+                      final c = isInc ? AppTheme.successGreen : AppTheme.dangerRed;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                        decoration: BoxDecoration(
+                          color: AppTheme.cardBg(context),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppTheme.border(context)),
+                        ),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 82,
+                              child: Text(
+                                DateFormat('dd-MM-yyyy').format(item['date'] as DateTime),
+                                style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: c.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                              child: Text(
+                                item['type'] as String,
+                                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: c),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                '${item['source']} • ${item['party']}',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                item['detail'] as String,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
+                              ),
+                            ),
+                            Text(
+                              '${isInc ? '+' : '-'}$currency${fmt.format(item['amount'])}',
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: c),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPartyWiseTab(
+    BuildContext context, {
+    required ProductionProvider provider,
+    required List<dynamic> bills,
+    required List<dynamic> materialList,
+    required String currency,
+    required NumberFormat fmt,
+    required Color accent,
+  }) {
+    final custMap = <String, Map<String, double>>{};
+    for (final b in bills) {
+      final name = (b.customerName as String).trim().isEmpty ? 'Unknown Customer' : (b.customerName as String).trim();
+      final bucket = custMap.putIfAbsent(name, () => {'total': 0.0, 'paid': 0.0, 'due': 0.0});
+      bucket['total'] = bucket['total']! + (b.totalAmount as double);
+      bucket['paid'] = bucket['paid']! + (b.paidAmount as double);
+      bucket['due'] = bucket['due']! + (b.remainingAmount as double);
+    }
+    final supMap = <String, Map<String, double>>{};
+    for (final m in materialList) {
+      final name = (m.supplierName as String).trim().isEmpty ? 'Unknown Supplier' : (m.supplierName as String).trim();
+      final bucket = supMap.putIfAbsent(name, () => {'total': 0.0, 'paid': 0.0, 'due': 0.0});
+      bucket['total'] = bucket['total']! + (m.amount as double);
+      bucket['paid'] = bucket['paid']! + (m.paidAmount as double);
+      bucket['due'] = bucket['due']! + (m.remainingAmount as double);
+    }
+
+    final q = _partySearchCtrl.text.trim().toLowerCase();
+    final custList = custMap.entries
+        .where((e) => q.isEmpty || e.key.toLowerCase().contains(q))
+        .toList()
+      ..sort((a, b) => b.value['total']!.compareTo(a.value['total']!));
+    final supList = supMap.entries
+        .where((e) => q.isEmpty || e.key.toLowerCase().contains(q))
+        .toList()
+      ..sort((a, b) => b.value['total']!.compareTo(a.value['total']!));
+
+    return Padding(
+      padding: AppTheme.pagePadding,
+      child: Column(
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: 300,
+                height: 36,
+                child: TextField(
+                  controller: _partySearchCtrl,
+                  onChanged: (_) => setState(() {}),
+                  style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
+                  decoration: InputDecoration(
+                    hintText: 'Search Customer or Supplier party...',
+                    prefixIcon: const Icon(Icons.search_rounded, size: 16),
+                    filled: true,
+                    fillColor: AppTheme.cardBg(context),
+                    isDense: true,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _partyColumn(
+                    context,
+                    title: 'Customer Parties (Income / Receivable)',
+                    entries: custList,
+                    currency: currency,
+                    fmt: fmt,
+                    color: AppTheme.successGreen,
+                    emptyText: 'No customer bills in this period.',
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: _partyColumn(
+                    context,
+                    title: 'Supplier Parties (Material / Payable)',
+                    entries: supList,
+                    currency: currency,
+                    fmt: fmt,
+                    color: AppTheme.dangerRed,
+                    emptyText: 'No supplier purchases in this period.',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _partyColumn(
+    BuildContext context, {
+    required String title,
+    required List<MapEntry<String, Map<String, double>>> entries,
+    required String currency,
+    required NumberFormat fmt,
+    required Color color,
+    required String emptyText,
+  }) {
+    return Container(
+      padding: AppTheme.cardPadding,
+      decoration: BoxDecoration(
+        color: AppTheme.cardBg(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.border(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context))),
+          const SizedBox(height: 10),
+          Expanded(
+            child: entries.isEmpty
+                ? Center(child: Text(emptyText, style: TextStyle(color: AppTheme.textMuted(context))))
+                : ListView.separated(
+                    itemCount: entries.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, idx) {
+                      final e = entries[idx];
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                e.key,
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  'Total: $currency${fmt.format(e.value['total'])}',
+                                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: color),
+                                ),
+                                Text(
+                                  'Paid: $currency${fmt.format(e.value['paid'])} • Due: $currency${fmt.format(e.value['due'])}',
+                                  style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
           ),
         ],
       ),

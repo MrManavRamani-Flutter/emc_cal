@@ -17,7 +17,6 @@ import 'production/calculation_details_screen.dart';
 import 'production/dashboard_screen.dart';
 import 'customers/customers_screen.dart';
 import 'employees/employees_screen.dart';
-import 'expenses/expenses_screen.dart';
 import 'finance/financial_summary_screen.dart';
 import 'masters/machines_screen.dart';
 import 'materials/materials_screen.dart';
@@ -951,11 +950,11 @@ class _MainLayoutState extends State<MainLayout> {
       case 13:
         return const CustomersScreen();
       case 14:
-        return const ExpensesScreen();
+        return const FinancialSummaryScreen(initialTab: 3);
       case 15:
         return const BankAccountsScreen();
       case 16:
-        return const FinancialSummaryScreen();
+        return const FinancialSummaryScreen(initialTab: 0);
       default:
         return const DashboardScreen();
     }
