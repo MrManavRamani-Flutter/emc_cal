@@ -306,16 +306,25 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       ),
                       const SizedBox(width: 12),
 
-                      // 2. Machine Filter
+                      // 2. Machine Filter (Khata-scoped so identical machine numbers never collapse)
                       Expanded(
                         flex: 3,
-                        child: _dropdownField(
-                          label: AppStrings.t(lang, en: 'Machine No.', gu: 'મશીન નંબર', hi: 'मशीन नंबर'),
-                          icon: Icons.precision_manufacturing_outlined,
-                          value: _selectedMachine,
-                          items: ['All Machines', ...provider.machines.map((m) => m.machineNo)],
-                          onChanged: (val) => setState(() => _selectedMachine = val!),
-                          context: context,
+                        child: Builder(
+                          builder: (context) {
+                            final machineOpts = [
+                              (value: 'All Machines', label: 'All Machines'),
+                              ...provider.machineFilterOptions(_selectedAccount),
+                            ];
+                            return _dropdownField(
+                              label: AppStrings.t(lang, en: 'Machine No.', gu: 'મશીન નંબર', hi: 'मशीन नंबर'),
+                              icon: Icons.precision_manufacturing_outlined,
+                              value: _selectedMachine,
+                              items: machineOpts.map((o) => o.value).toList(),
+                              itemLabels: {for (final o in machineOpts) o.value: o.label},
+                              onChanged: (val) => setState(() => _selectedMachine = val!),
+                              context: context,
+                            );
+                          },
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -1262,6 +1271,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     required IconData icon,
     required String value,
     required List<String> items,
+    Map<String, String>? itemLabels,
     required ValueChanged<String?> onChanged,
     required BuildContext context,
   }) {
@@ -1292,7 +1302,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          it,
+                          itemLabels?[it] ?? it,
                           style: TextStyle(fontSize: 12, fontWeight: it == value ? FontWeight.bold : FontWeight.normal),
                           overflow: TextOverflow.ellipsis,
                         ),

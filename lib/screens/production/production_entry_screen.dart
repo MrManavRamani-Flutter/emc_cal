@@ -87,7 +87,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     );
     final q = _inlineSearch.trim().toLowerCase();
     return base.where((r) {
-      if (_inlineMachine != 'All Machines' && r.machineNo.toLowerCase() != _inlineMachine.toLowerCase()) {
+      if (!ProductionProvider.matchesMachineFilter(r, _inlineMachine)) {
         return false;
       }
       if (_inlineShift != 'All Shifts' && r.shift.toLowerCase() != _inlineShift.toLowerCase()) {
@@ -110,7 +110,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     final parts = <String>[
       _inlineKhata.isEmpty ? 'All Khatas' : _inlineKhata,
       _inlinePeriodLabel(),
-      if (_inlineMachine != 'All Machines') _inlineMachine,
+      if (_inlineMachine != 'All Machines') ProductionProvider.formatMachineFilterLabel(_inlineMachine),
       if (_inlineShift != 'All Shifts') _inlineShift,
       if (_inlineSearch.trim().isNotEmpty) 'Search: ${_inlineSearch.trim()}',
     ];

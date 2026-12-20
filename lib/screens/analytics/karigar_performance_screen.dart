@@ -174,16 +174,11 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
     final provider = context.watch<ProductionProvider>();
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
     final range = _range();
-    final machineList = <String>{
-      'All Machines',
-      ...(_khata == 'All Accounts'
-              ? provider.machines
-              : provider.getMachinesForAccount(_khata))
-          .map((m) => m.machineNo.trim())
-          .where((m) => m.isNotEmpty),
-    }.toList()
-      ..sort((a, b) => a == 'All Machines' ? -1 : (b == 'All Machines' ? 1 : a.compareTo(b)));
-    final safeMachine = machineList.contains(_machine) ? _machine : 'All Machines';
+    final machineOpts = [
+      (value: 'All Machines', label: 'All Machines'),
+      ...provider.machineFilterOptions(_khata),
+    ];
+    final safeMachine = machineOpts.any((o) => o.value == _machine) ? _machine : 'All Machines';
 
     final records = provider.getFilteredAnalyticsRecords(
       accountName: _khata,
@@ -241,7 +236,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     _khata = v;
                     _machine = 'All Machines';
                   })),
-              _dropdown(machineList, safeMachine, (v) => setState(() => _machine = v)),
+              _dropdownPairs(machineOpts, safeMachine, (v) => setState(() => _machine = v)),
               _dropdown(const ['All Shifts', 'Day', 'Night'], _shift, (v) => setState(() => _shift = v)),
               const SizedBox(width: 8),
               _chip(_Txt.byTotal, !_perDay, accent, () => setState(() => _perDay = false)),
@@ -665,7 +660,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
     final rows = _buildExportRows(ranking, low);
     await PdfExporter.exportAndOpenRankingPdf(
       title: '${_byMachine ? _Txt.machine : _Txt.karigar} Ranking (${_perDay ? _Txt.byPerDay : _Txt.byTotal})',
-      subtitle: '$_preset | $_khata | $_machine | $_shift',
+      subtitle: '$_preset | $_khata | ${ProductionProvider.formatMachineFilterLabel(_machine)} | $_shift',
       headers: [
         'Rank',
         _byMachine ? _Txt.machine : _Txt.karigar,
@@ -687,7 +682,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
     final path = await ExcelExporter.exportTableExcelAndOpen(
       filePrefix: _byMachine ? 'Machine_Ranking' : 'Operator_Ranking',
       title: '${_byMachine ? _Txt.machine : _Txt.karigar} Ranking (${_perDay ? _Txt.byPerDay : _Txt.byTotal})',
-      subtitle: '$_preset | $_khata | $_machine | $_shift',
+      subtitle: '$_preset | $_khata | ${ProductionProvider.formatMachineFilterLabel(_machine)} | $_shift',
       headers: [
         'Rank',
         _byMachine ? _Txt.machine : _Txt.karigar,
@@ -791,6 +786,24 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
       underline: const SizedBox.shrink(),
       style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
       items: [for (final i in items) DropdownMenuItem(value: i, child: Text(i))],
+      onChanged: (v) {
+        if (v != null) onChanged(v);
+      },
+    );
+  }
+
+  Widget _dropdownPairs(
+    List<({String value, String label})> items,
+    String value,
+    ValueChanged<String> onChanged,
+  ) {
+    final safe = items.any((i) => i.value == value) ? value : items.first.value;
+    return DropdownButton<String>(
+      value: safe,
+      isDense: true,
+      underline: const SizedBox.shrink(),
+      style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
+      items: [for (final i in items) DropdownMenuItem(value: i.value, child: Text(i.label))],
       onChanged: (v) {
         if (v != null) onChanged(v);
       },

@@ -1265,7 +1265,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
       if (!matchDesign && !matchOperator && !matchMachine && !matchAccount && !matchNotes && !matchShift) {
         return false;
       }
-      if (provider.selectedMachineFilter != 'All Machines' && r.machineNo != provider.selectedMachineFilter) {
+      if (!ProductionProvider.matchesMachineFilter(r, provider.selectedMachineFilter)) {
         return false;
       }
       if (provider.fromDate != null) {
@@ -2075,11 +2075,11 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
 
   // --- 1. Top Action & Filter Toolbar ---
   Widget _buildTopToolbar(ProductionProvider provider) {
-    final machineOptions = <String>[
-      'All Machines',
-      ...provider.machines.map((m) => m.machineNo).toSet(),
+    final machineOpts = [
+      (value: 'All Machines', label: 'All Machines'),
+      ...provider.machineFilterOptions('All Accounts'),
     ];
-    final currentMachine = machineOptions.contains(provider.selectedMachineFilter)
+    final currentMachine = machineOpts.any((o) => o.value == provider.selectedMachineFilter)
         ? provider.selectedMachineFilter
         : 'All Machines';
 
@@ -2230,18 +2230,18 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               color: currentMachine != 'All Machines' ? accent : AppTheme.textPrimary(context),
             ),
             icon: Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: AppTheme.textMuted(context)),
-            items: machineOptions.map((no) {
+            items: machineOpts.map((opt) {
               return DropdownMenuItem<String>(
-                value: no,
+                value: opt.value,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (no == 'All Machines')
+                    if (opt.value == 'All Machines')
                       Icon(Icons.precision_manufacturing_outlined, size: 14, color: AppTheme.textMuted(context))
                     else
                       Icon(Icons.circle, size: 8, color: accent),
                     const SizedBox(width: 6),
-                    Text(no, style: TextStyle(color: AppTheme.textPrimary(context))),
+                    Text(opt.label, style: TextStyle(color: AppTheme.textPrimary(context))),
                   ],
                 ),
               );

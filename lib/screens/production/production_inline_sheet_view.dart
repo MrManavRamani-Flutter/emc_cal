@@ -1362,9 +1362,12 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
     final highlight = AppTheme.boldHighlight(context, accent);
     final khatas = provider.accounts.map((a) => a.name).toList();
-    final uniqueMachines = _activeKhata.isNotEmpty
-        ? _uniqueMachinesForKhata(provider, _activeKhata)
-        : <String>[];
+    final machineOpts = _activeKhata.isNotEmpty
+        ? [
+            (value: 'All Machines', label: 'All Machines'),
+            ...provider.machineFilterOptions(_activeKhata),
+          ]
+        : [(value: 'All Machines', label: 'All Machines')];
 
     final availableMonths = provider.allRecords
         .map((r) => '${r.date.year.toString().padLeft(4, '0')}-${r.date.month.toString().padLeft(2, '0')}')
@@ -1382,7 +1385,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     if (_cachedSummaryKey != summaryKey) {
       final filtered = provider.allRecords.where((r) {
         if (!_matchesDateScope(r.date, today, yesterday)) return false;
-        if (_machineFilter != 'All Machines' && r.machineNo != _machineFilter) return false;
+        if (!ProductionProvider.matchesMachineFilter(r, _machineFilter)) return false;
         if (_shiftFilter != 'All Shifts' && r.shift != _shiftFilter) return false;
         if (_unassignedOpOnly) {
           final op = r.operatorName.trim().toUpperCase();
@@ -1446,7 +1449,19 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     final Map<String, List<String>> opCache = {};
 
     final visibleDrafts = _drafts.where((d) {
-      if (_machineFilter != 'All Machines' && d.machineNo != _machineFilter) return false;
+      if (_machineFilter != 'All Machines') {
+        final pipeIdx = _machineFilter.indexOf('|');
+        if (pipeIdx > 0) {
+          final fKhata = _machineFilter.substring(0, pipeIdx).trim().toLowerCase();
+          final fMachine = _machineFilter.substring(pipeIdx + 1).trim().toLowerCase();
+          if (d.khata.trim().toLowerCase() != fKhata ||
+              d.machineNo.trim().toLowerCase() != fMachine) {
+            return false;
+          }
+        } else if (d.machineNo != _machineFilter) {
+          return false;
+        }
+      }
       if (_shiftFilter != 'All Shifts' && d.shift != _shiftFilter) return false;
       if (_unassignedOpOnly) {
         final op = d.operatorCtrl.text.trim().toUpperCase();
@@ -1885,11 +1900,11 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
-                        value: ['All Machines', ...uniqueMachines].contains(_machineFilter) ? _machineFilter : 'All Machines',
+                        value: machineOpts.any((o) => o.value == _machineFilter) ? _machineFilter : 'All Machines',
                         dropdownColor: AppTheme.cardBg(context),
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                        items: ['All Machines', ...uniqueMachines]
-                            .map((m) => DropdownMenuItem(value: m, child: Text(m, style: const TextStyle(fontSize: 12))))
+                        items: machineOpts
+                            .map((o) => DropdownMenuItem(value: o.value, child: Text(o.label, style: const TextStyle(fontSize: 12))))
                             .toList(),
                         onChanged: (v) {
                           if (v != null) {
@@ -1997,12 +2012,17 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         _defaultEntryDate = parsedDefault;
                         _defaultEntryDateCtrl.text = DateParseUtils.formatDmy(parsedDefault);
                       }
-                      final targetKhata = (_activeKhata.isNotEmpty && _activeKhata != 'All Khatas')
-                          ? _activeKhata
-                          : (khatas.isNotEmpty ? khatas.first : '400 Area');
-                      final targetM = _machineFilter != 'All Machines'
-                          ? _machineFilter
-                          : (uniqueMachines.isNotEmpty ? uniqueMachines.first : 'M-01');
+                      final pipeIdx = _machineFilter.indexOf('|');
+                      final targetKhata = pipeIdx > 0
+                          ? _machineFilter.substring(0, pipeIdx)
+                          : ((_activeKhata.isNotEmpty && _activeKhata != 'All Khatas')
+                              ? _activeKhata
+                              : (khatas.isNotEmpty ? khatas.first : '400 Area'));
+                      final targetM = pipeIdx > 0
+                          ? _machineFilter.substring(pipeIdx + 1)
+                          : (_machineFilter != 'All Machines'
+                              ? _machineFilter
+                              : (machineOpts.length > 1 ? machineOpts[1].value.split('|').last : 'M-01'));
                       final targetShift = _shiftFilter == 'Night' ? 'Night' : 'Day';
                       final newDraft = _InlineRowDraft(
                         khata: targetKhata,

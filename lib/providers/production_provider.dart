@@ -907,8 +907,7 @@ class ProductionProvider extends ChangeNotifier {
 
     final list = _records.where((record) {
       // Machine filter
-      if (_selectedMachineFilter != 'All Machines' &&
-          record.machineNo != _selectedMachineFilter) {
+      if (!matchesMachineFilter(record, _selectedMachineFilter)) {
         return false;
       }
 
@@ -2458,6 +2457,60 @@ class ProductionProvider extends ChangeNotifier {
   }
 
   // --- Multi-Filter Analytics & Chart Query ---
+  /// Matches a record against a machine filter that may be `'All Machines'`,
+  /// a plain machine number (`'M-01'`), or a Khata-scoped key (`'Beads|M-01'`).
+  static bool matchesMachineFilter(ProductionRecord r, String filter) {
+    final f = filter.trim();
+    if (f.isEmpty || f == 'All' || f == 'All Machines') return true;
+    final pipeIdx = f.indexOf('|');
+    if (pipeIdx > 0) {
+      final fKhata = f.substring(0, pipeIdx).trim().toLowerCase();
+      final fMachine = f.substring(pipeIdx + 1).trim().toLowerCase();
+      return r.accountName.trim().toLowerCase() == fKhata &&
+          r.machineNo.trim().toLowerCase() == fMachine;
+    }
+    return r.machineNo.trim().toLowerCase() == f.toLowerCase();
+  }
+
+  /// Human-readable label for a machine filter (`'Beads|M-01'` -> `'M-01 (Beads)'`).
+  static String formatMachineFilterLabel(String filter) {
+    final pipeIdx = filter.indexOf('|');
+    if (pipeIdx > 0) {
+      final khata = filter.substring(0, pipeIdx).trim();
+      final machine = filter.substring(pipeIdx + 1).trim();
+      return '$machine ($khata)';
+    }
+    return filter;
+  }
+
+  /// Returns Khata-scoped machine filter options `(value, label)` for [accountName].
+  /// When [accountName] is `'All'` / `'All Accounts'` / `'All Khatas'`, every Khata's
+  /// machines are returned with `'Khata|M-01'` values so identical machine numbers
+  /// across different Khatas (e.g. Beads M-01..M-08 and 400 Area M-01..M-08) never collapse.
+  List<({String value, String label})> machineFilterOptions(String accountName) {
+    final acc = accountName.trim();
+    final isAll = acc.isEmpty ||
+        acc == 'All' ||
+        acc == 'All Accounts' ||
+        acc == 'All Khatas';
+    final source = isAll ? _machines : getMachinesForAccount(acc);
+    final seen = <String>{};
+    final out = <({String value, String label})>[];
+    for (final m in source) {
+      final mNo = m.machineNo.trim();
+      if (mNo.isEmpty) continue;
+      final mAcc = m.accountName.trim();
+      final val = isAll && mAcc.isNotEmpty ? '$mAcc|$mNo' : mNo;
+      final key = val.toLowerCase();
+      if (seen.add(key)) {
+        final lbl = isAll && mAcc.isNotEmpty ? '$mNo ($mAcc)' : mNo;
+        out.add((value: val, label: lbl));
+      }
+    }
+    out.sort((a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()));
+    return out;
+  }
+
   List<ProductionRecord> getFilteredAnalyticsRecords({
     String? accountName,
     String? machineNo,
@@ -2473,11 +2526,8 @@ class ProductionProvider extends ChangeNotifier {
           accountName != 'All Accounts') {
         if (r.accountName != accountName) return false;
       }
-      if (machineNo != null &&
-          machineNo.isNotEmpty &&
-          machineNo != 'All' &&
-          machineNo != 'All Machines') {
-        if (r.machineNo != machineNo) return false;
+      if (machineNo != null && !matchesMachineFilter(r, machineNo)) {
+        return false;
       }
       if (shift != null &&
           shift.isNotEmpty &&

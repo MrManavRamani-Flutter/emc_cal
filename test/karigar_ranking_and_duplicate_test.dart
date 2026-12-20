@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:emb_cal/models/employee_model.dart';
+import 'package:emb_cal/models/machine_model.dart';
 import 'package:emb_cal/models/production_record.dart';
 import 'package:emb_cal/providers/production_provider.dart';
 import 'package:emb_cal/screens/analytics/karigar_performance_screen.dart';
@@ -216,5 +217,60 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Customer Parties'), findsOneWidget);
     expect(find.textContaining('Supplier Parties'), findsOneWidget);
+  });
+
+  test('machineFilterOptions preserves all 24 machines across 3 Khatas without collapsing duplicates', () async {
+    final p = ProductionProvider();
+    await p.init();
+    // Clear default machines and seed 3 Khatas x 8 machines = 24
+    for (final m in List.of(p.machines)) {
+      if (m.id != null) await p.deleteMachine(m.id!);
+    }
+    for (var i = 1; i <= 8; i++) {
+      final mNo = 'M-${i.toString().padLeft(2, '0')}';
+      await p.addMachine(MachineModel(machineNo: mNo, name: 'Beads $mNo', headCapacity: 12, accountName: 'Beads'));
+      await p.addMachine(MachineModel(machineNo: mNo, name: '400 $mNo', headCapacity: 18, accountName: '400 Area'));
+    }
+    for (var i = 9; i <= 16; i++) {
+      final mNo = 'M-${i.toString().padLeft(2, '0')}';
+      await p.addMachine(MachineModel(machineNo: mNo, name: '250 $mNo', headCapacity: 24, accountName: '250 Area'));
+    }
+
+    expect(p.machineFilterOptions('All Accounts').length, 24);
+    expect(p.machineFilterOptions('Beads').length, 8);
+    expect(p.machineFilterOptions('400 Area').length, 8);
+    expect(p.machineFilterOptions('250 Area').length, 8);
+
+    final day = DateTime(2026, 12, 19);
+    await p.addRecord(
+      date: day,
+      designNo: '101',
+      machineNo: 'M-01',
+      totalStitch: 300000,
+      rate: 1.5,
+      heads: 12,
+      accountName: 'Beads',
+      shift: 'Day',
+      operatorName: 'NITIN',
+    );
+    await p.addRecord(
+      date: day,
+      designNo: '102',
+      machineNo: 'M-01',
+      totalStitch: 250000,
+      rate: 1.5,
+      heads: 18,
+      accountName: '400 Area',
+      shift: 'Day',
+      operatorName: 'GOPAL',
+    );
+
+    final beadsOnly = p.getFilteredAnalyticsRecords(
+      accountName: 'All Accounts',
+      machineNo: 'Beads|M-01',
+    );
+    expect(beadsOnly.every((r) => r.accountName == 'Beads' && r.machineNo == 'M-01'), isTrue);
+    expect(beadsOnly.any((r) => r.operatorName == 'NITIN'), isTrue);
+    expect(beadsOnly.any((r) => r.operatorName == 'GOPAL'), isFalse);
   });
 }

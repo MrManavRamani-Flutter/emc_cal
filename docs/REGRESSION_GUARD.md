@@ -27,3 +27,8 @@ This document tracks critical solved issues and their automated test guards so n
 7. **1,00,000+ Record Scalability & Fast Startup**
    - *Rule:* Keep `ProductionInlineSheetView` scoped to **Today + Yesterday** by default (`_renderLimit = 60`), keep `AnalyticsScreen` defaulted to **Last 7 Days** with `TablePaginationBar` (50 rows/page), keep `MaterialsScreen` Challan Register paged (`Load +50 More`), maintain SQLite indexes, and keep `ProductionProvider.init()` parallel with deferred auto-backup.
    - *Guard:* `docs/PERFORMANCE_OPTIMIZATION_NOTES.md`.
+
+8. **Khata-Scoped Machine Filter Options (3 Khatas × 8 Machines = 24, Never Collapse to 16)**
+   - *Why it broke before:* `Beads` (`M-01..M-08`), `400 Area` (`M-01..M-08`), and `250 Area` (`M-09..M-16`) share machine numbers across Khatas. Deduplicating dropdowns by `machineNo` alone (e.g. `.map((m) => m.machineNo).toSet()`) collapsed 24 machines into 16 and mixed `Beads` and `400 Area` entries together.
+   - *Rule:* Every machine filter dropdown (`KarigarPerformanceScreen`, `AnalyticsScreen`, `DashboardScreen`, `ProductionInlineSheetView`, `ProductionPdfExportDialog`) MUST use `provider.machineFilterOptions(accountName)` (which keys all-account items as `'Khata|M-01'` and labels them `'M-01 (Khata)'`) and filter records with `ProductionProvider.matchesMachineFilter(r, filter)`. Never deduplicate machines by `machineNo` alone when `All Accounts` / `All Khatas` is selected.
+   - *Guard:* `test/karigar_ranking_and_duplicate_test.dart`.
