@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../data/excel_exporter.dart';
 import '../../models/employee_model.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/app_snack_bar.dart';
@@ -21,6 +22,21 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   final TextEditingController _searchController = TextEditingController();
   int _activeTab = 0; // 0 = Operators Directory, 1 = Operator & Machine Ranking
   String _statusFilter = 'All'; // 'All', 'Active', 'Inactive'
+  String _khataFilter = 'All Khatas';
+
+  String _khataText(EmployeeModel e) {
+    final set = <String>{
+      ...e.allowedAccounts.map((a) => a.trim()).where((a) => a.isNotEmpty),
+      for (final m in e.assignedMachines)
+        if (m.contains('::')) m.split('::').first.trim(),
+    };
+    return set.isEmpty ? '-' : set.join(', ');
+  }
+
+  String _machinesText(EmployeeModel e) {
+    if (e.assignedMachines.isEmpty) return '-';
+    return e.assignedMachines.map((m) => m.replaceAll('::', ': ')).join(', ');
+  }
 
   @override
   void dispose() {
@@ -86,6 +102,12 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     final allEmps = provider.employees.where((e) {
       if (_statusFilter == 'Active' && !e.isActive) return false;
       if (_statusFilter == 'Inactive' && e.isActive) return false;
+      if (_khataFilter != 'All Khatas') {
+        final kTarget = _khataFilter.trim().toLowerCase();
+        final inAllowed = e.allowedAccounts.any((a) => a.trim().toLowerCase() == kTarget);
+        final inMachines = e.assignedMachines.any((m) => m.trim().toLowerCase().startsWith('$kTarget::'));
+        if (!inAllowed && !inMachines) return false;
+      }
       if (q.isEmpty) return true;
       return e.name.toLowerCase().contains(q) ||
           e.phone.toLowerCase().contains(q) ||
@@ -96,6 +118,8 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         if (a.isActive != b.isActive) return a.isActive ? -1 : 1;
         return a.name.toLowerCase().compareTo(b.name.toLowerCase());
       });
+    final khataItems = ['All Khatas', ...provider.accounts.map((a) => a.name)];
+    final safeKhata = khataItems.contains(_khataFilter) ? _khataFilter : 'All Khatas';
 
     final activeCount = provider.employees.where((e) => e.isActive).length;
 
@@ -240,11 +264,64 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                               ),
                               const SizedBox(width: 6),
                             ],
+                            Container(
+                              height: 36,
+                              padding: const EdgeInsets.symmetric(horizontal: 10),
+                              decoration: BoxDecoration(
+                                color: AppTheme.cardBg(context),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppTheme.border(context)),
+                              ),
+                              child: DropdownButtonHideUnderline(
+                                child: DropdownButton<String>(
+                                  value: safeKhata,
+                                  dropdownColor: AppTheme.cardBg(context),
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                  items: khataItems
+                                      .map((k) => DropdownMenuItem(value: k, child: Text(k, style: const TextStyle(fontSize: 12))))
+                                      .toList(),
+                                  onChanged: (v) {
+                                    if (v != null) setState(() => _khataFilter = v);
+                                  },
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            OutlinedButton.icon(
+                              onPressed: allEmps.isEmpty
+                                  ? null
+                                  : () async {
+                                      final rows = <List<String>>[
+                                        for (var i = 0; i < allEmps.length; i++)
+                                          [
+                                            '${i + 1}',
+                                            allEmps[i].name,
+                                            allEmps[i].isActive ? 'Active' : 'Inactive',
+                                            _khataText(allEmps[i]),
+                                            _machinesText(allEmps[i]),
+                                            allEmps[i].phone.isEmpty ? '-' : allEmps[i].phone,
+                                            DateFormat('dd-MM-yyyy').format(allEmps[i].joiningDate),
+                                          ],
+                                      ];
+                                      final path = await ExcelExporter.exportTableExcelAndOpen(
+                                        filePrefix: 'Operators_Directory',
+                                        title: 'Operators Directory',
+                                        subtitle: 'Filter: $_statusFilter | $safeKhata | Total: ${allEmps.length}',
+                                        headers: ['#', 'Operator Name', 'Status', 'Khata', 'Assigned Machines', 'Phone', 'Joining Date'],
+                                        rows: rows,
+                                      );
+                                      if (context.mounted && path != null) {
+                                        AppSnackBar.showSuccess(context, message: 'Excel exported: $path');
+                                      }
+                                    },
+                              icon: const Icon(Icons.table_view_rounded, size: 15),
+                              label: const Text('Export Excel', style: TextStyle(fontSize: 12)),
+                            ),
                           ],
                         ),
                         const SizedBox(height: 12),
 
-                        // Operator Cards List
+                        // Excel-Style Operator Table
                         Expanded(
                           child: allEmps.isEmpty
                               ? Center(
@@ -253,11 +330,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                     style: TextStyle(color: AppTheme.textSecondary(context)),
                                   ),
                                 )
-                              : ListView.separated(
-                                  itemCount: allEmps.length,
-                                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                                  itemBuilder: (context, index) => _operatorCard(provider, allEmps[index], accent),
-                                ),
+                              : _buildExcelTable(provider, allEmps, accent, isDark),
                         ),
                       ],
                     ),
@@ -304,89 +377,155 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     );
   }
 
-  Widget _operatorCard(ProductionProvider provider, EmployeeModel emp, Color accent) {
-    final machineSummary = emp.assignedMachines.isNotEmpty
-        ? emp.assignedMachines.map((m) => m.replaceAll('::', ': ')).join('  •  ')
-        : (emp.allowedAccounts.isNotEmpty ? emp.allowedAccounts.join(', ') : 'No Khata/Machine assigned');
+  Widget _buildExcelTable(
+    ProductionProvider provider,
+    List<EmployeeModel> list,
+    Color accent,
+    bool isDark,
+  ) {
+    final borderColor = AppTheme.border(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: AppTheme.cardBg(context),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppTheme.border(context)),
+        border: Border.all(color: borderColor),
       ),
-      child: Row(
+      child: Column(
         children: [
-          CircleAvatar(
-            radius: 18,
-            backgroundColor: (emp.isActive ? accent : AppTheme.textMuted(context)).withValues(alpha: 0.15),
-            child: Text(
-              emp.name.isNotEmpty ? emp.name[0].toUpperCase() : '?',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: emp.isActive ? accent : AppTheme.textMuted(context),
-              ),
+          // Header Row
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppTheme.tableHeaderBg(context),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+              border: Border(bottom: BorderSide(color: borderColor)),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: const Row(
               children: [
-                Row(
-                  children: [
-                    Text(
-                      emp.name,
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.textPrimary(context),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: (emp.isActive ? AppTheme.successGreen : AppTheme.dangerRed).withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: Text(
-                        emp.isActive ? 'Active' : 'Inactive',
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.bold,
-                          color: emp.isActive ? AppTheme.successGreen : AppTheme.dangerRed,
-                        ),
-                      ),
-                    ),
-                    if (emp.phone.isNotEmpty) ...[
-                      const SizedBox(width: 10),
-                      Text(
-                        emp.phone,
-                        style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '$machineSummary  •  Joined: ${DateFormat('dd/MM/yyyy').format(emp.joiningDate)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
-                ),
+                SizedBox(width: 40, child: Text('#', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                Expanded(flex: 2, child: Text('Operator Name', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                SizedBox(width: 80, child: Text('Status', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                Expanded(flex: 2, child: Padding(padding: EdgeInsets.only(left: 10), child: Text('Khata', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)))),
+                Expanded(flex: 3, child: Padding(padding: EdgeInsets.only(left: 10), child: Text('Assigned Machines', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)))),
+                SizedBox(width: 112, child: Text('Phone', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                SizedBox(width: 96, child: Text('Joining Date', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                SizedBox(width: 96, child: Text('Actions', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
               ],
             ),
           ),
-          IconButton(
-            tooltip: 'Edit Operator',
-            icon: Icon(Icons.edit_outlined, size: 18, color: accent),
-            onPressed: () => _openAddEditOperator(emp),
-          ),
-          IconButton(
-            tooltip: 'Delete Operator',
-            icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppTheme.dangerRed),
-            onPressed: () => _confirmDeleteOperator(provider, emp),
+          // Rows
+          Expanded(
+            child: ListView.separated(
+              itemCount: list.length,
+              separatorBuilder: (_, __) => Divider(height: 1, color: borderColor.withValues(alpha: 0.55)),
+              itemBuilder: (context, idx) {
+                final emp = list[idx];
+                final rowBg = idx.isOdd
+                    ? (isDark ? Colors.white.withValues(alpha: 0.02) : Colors.black.withValues(alpha: 0.02))
+                    : Colors.transparent;
+                final statusColor = emp.isActive ? AppTheme.successGreen : AppTheme.dangerRed;
+                return Container(
+                  color: rowBg,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 40,
+                        child: Text(
+                          '${idx + 1}',
+                          style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Text(
+                          emp.name,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 80,
+                        child: Center(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: statusColor.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: Text(
+                              emp.isActive ? 'Active' : 'Inactive',
+                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: statusColor),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 10),
+                          child: Text(
+                            _khataText(emp),
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: AppTheme.textSecondary(context)),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        flex: 3,
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 10),
+                          child: Text(
+                            _machinesText(emp),
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 112,
+                        child: Text(
+                          emp.phone.isEmpty ? '-' : emp.phone,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 96,
+                        child: Text(
+                          DateFormat('dd-MM-yyyy').format(emp.joiningDate),
+                          style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 96,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints(minWidth: 32, minHeight: 28),
+                              tooltip: 'Edit Operator',
+                              icon: Icon(Icons.edit_outlined, size: 17, color: accent),
+                              onPressed: () => _openAddEditOperator(emp),
+                            ),
+                            IconButton(
+                              padding: EdgeInsets.zero,
+                              visualDensity: VisualDensity.compact,
+                              constraints: const BoxConstraints(minWidth: 32, minHeight: 28),
+                              tooltip: 'Delete Operator',
+                              icon: const Icon(Icons.delete_outline_rounded, size: 17, color: AppTheme.dangerRed),
+                              onPressed: () => _confirmDeleteOperator(provider, emp),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ),
