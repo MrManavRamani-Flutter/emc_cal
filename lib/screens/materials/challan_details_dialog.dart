@@ -200,7 +200,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                    color: AppTheme.successGreen.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Icon(Icons.payment_rounded, color: Color(0xFF10B981), size: 22),
@@ -218,14 +218,14 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                          color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                         ),
                       ),
                       Text(
                         'Challan #${challan.challanNo} • ${challan.supplierName}',
                         style: TextStyle(
                           fontSize: 12,
-                          color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                          color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                         ),
                       ),
                     ],
@@ -245,7 +245,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     decoration: BoxDecoration(
                       color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                      border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -255,14 +255,14 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                           children: [
                             Text(
                               AppStrings.t(lang, en: 'Total Bill', gu: 'કુલ બિલ', hi: 'कुल बिल'),
-                              style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                              style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                             ),
                             Text(
                               '₹${NumberFormat('#,##,##0.00##').format(totalBill)}',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                                color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                               ),
                             ),
                           ],
@@ -291,7 +291,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                               AppStrings.t(lang, en: 'Remaining Due', gu: 'બાકી રકમ', hi: 'शेष बाकी'),
                               style: TextStyle(
                                 fontSize: 11,
-                                color: remainingDue > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981),
+                                color: remainingDue > 0 ? AppTheme.dangerRed : AppTheme.successGreen,
                               ),
                             ),
                             Text(
@@ -299,7 +299,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
-                                color: remainingDue > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981),
+                                color: remainingDue > 0 ? AppTheme.dangerRed : AppTheme.successGreen,
                               ),
                             ),
                           ],
@@ -360,7 +360,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                      color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                     ),
                     decoration: InputDecoration(
                       labelText: AppStrings.t(lang, en: 'Payment Amount to Record (₹)', gu: 'ચૂકવણી રકમ (₹)', hi: 'भुगतान राशि (₹)'),
@@ -438,7 +438,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                   }
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF10B981),
+                  backgroundColor: AppTheme.successGreen,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -650,7 +650,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
           icon: const Icon(Icons.picture_as_pdf_rounded, size: 17),
           label: Text(AppStrings.t(lang, en: 'PDF Bill', gu: 'પીડીએફ બિલ', hi: 'पीडीएफ बिल')),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFFDC2626),
+            backgroundColor: AppTheme.dangerRedDark,
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -887,7 +887,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                         ? const Color(0xFF2563EB)
                         : cat == 'Beads'
                             ? const Color(0xFF7C3AED)
-                            : const Color(0xFF059669);
+                            : AppTheme.successGreenDark;
                     return Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
                       decoration: BoxDecoration(
@@ -935,17 +935,17 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: isPaid
-                          ? const Color(0xFF10B981).withValues(alpha: 0.14)
+                          ? AppTheme.successGreen.withValues(alpha: 0.14)
                           : isPartiallyPaid
                               ? Colors.amber.withValues(alpha: 0.14)
-                              : const Color(0xFFEF4444).withValues(alpha: 0.14),
+                              : AppTheme.dangerRed.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: isPaid
-                            ? const Color(0xFF10B981)
+                            ? AppTheme.successGreen
                             : isPartiallyPaid
                                 ? Colors.amber[700]!
-                                : const Color(0xFFEF4444),
+                                : AppTheme.dangerRed,
                         width: 1,
                       ),
                     ),
@@ -960,10 +960,10 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                   : Icons.pending_actions_rounded,
                           size: 14,
                           color: isPaid
-                              ? const Color(0xFF10B981)
+                              ? AppTheme.successGreen
                               : isPartiallyPaid
                                   ? Colors.amber[800]
-                                  : const Color(0xFFEF4444),
+                                  : AppTheme.dangerRed,
                         ),
                         const SizedBox(width: 5),
                         Text(
@@ -976,10 +976,10 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
                             color: isPaid
-                                ? const Color(0xFF10B981)
+                                ? AppTheme.successGreen
                                 : isPartiallyPaid
                                     ? Colors.amber[800]
-                                    : const Color(0xFFEF4444),
+                                    : AppTheme.dangerRed,
                           ),
                         ),
                         const SizedBox(width: 5),
@@ -987,10 +987,10 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                           Icons.swap_horiz_rounded,
                           size: 13,
                           color: isPaid
-                              ? const Color(0xFF10B981)
+                              ? AppTheme.successGreen
                               : isPartiallyPaid
                                   ? Colors.amber[800]
-                                  : const Color(0xFFEF4444),
+                                  : AppTheme.dangerRed,
                         ),
                       ],
                     ),
@@ -1078,9 +1078,9 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.12),
+                    color: AppTheme.successGreen.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
+                    border: Border.all(color: AppTheme.successGreen.withValues(alpha: 0.3)),
                   ),
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1181,7 +1181,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                           ? const Color(0xFF2563EB)
                           : item.category == 'Beads'
                               ? const Color(0xFF7C3AED)
-                              : const Color(0xFF059669);
+                              : AppTheme.successGreenDark;
 
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -1305,17 +1305,17 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                                   decoration: BoxDecoration(
                                     color: item.isPaid
-                                        ? const Color(0xFF10B981).withValues(alpha: 0.14)
+                                        ? AppTheme.successGreen.withValues(alpha: 0.14)
                                         : item.isPartiallyPaid
                                             ? Colors.amber.withValues(alpha: 0.14)
-                                            : const Color(0xFFEF4444).withValues(alpha: 0.14),
+                                            : AppTheme.dangerRed.withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(
                                       color: item.isPaid
-                                          ? const Color(0xFF10B981)
+                                          ? AppTheme.successGreen
                                           : item.isPartiallyPaid
                                               ? Colors.amber[700]!
-                                              : const Color(0xFFEF4444),
+                                              : AppTheme.dangerRed,
                                       width: 0.8,
                                     ),
                                   ),
@@ -1330,10 +1330,10 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                                 : Icons.pending_rounded,
                                         size: 11,
                                         color: item.isPaid
-                                            ? const Color(0xFF10B981)
+                                            ? AppTheme.successGreen
                                             : item.isPartiallyPaid
                                                 ? Colors.amber[800]
-                                                : const Color(0xFFEF4444),
+                                                : AppTheme.dangerRed,
                                       ),
                                       const SizedBox(width: 4),
                                       Flexible(
@@ -1349,10 +1349,10 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                             fontSize: 10,
                                             fontWeight: FontWeight.bold,
                                             color: item.isPaid
-                                                ? const Color(0xFF10B981)
+                                                ? AppTheme.successGreen
                                                 : item.isPartiallyPaid
                                                     ? Colors.amber[800]
-                                                    : const Color(0xFFEF4444),
+                                                    : AppTheme.dangerRed,
                                           ),
                                         ),
                                       ),
@@ -1574,12 +1574,12 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
               ),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isDark ? const Color(0xFF059669).withValues(alpha: 0.6) : const Color(0xFF86EFAC),
+                color: isDark ? AppTheme.successGreenDark.withValues(alpha: 0.6) : const Color(0xFF86EFAC),
                 width: 1.5,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.2 : 0.08),
+                  color: AppTheme.successGreen.withValues(alpha: isDark ? 0.2 : 0.08),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
@@ -1608,7 +1608,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.2),
+                        color: AppTheme.successGreen.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Row(
@@ -1881,8 +1881,8 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
-              ? [const Color(0xFF1E3A8A).withValues(alpha: 0.35), const Color(0xFF0F172A)]
-              : [const Color(0xFFEFF6FF), const Color(0xFFDBEAFE)],
+              ? [const Color(0xFF1E3A8A).withValues(alpha: 0.35), AppTheme.darkNavy]
+              : [AppTheme.primaryBlueLight, const Color(0xFFDBEAFE)],
         ),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: accent.withValues(alpha: 0.3)),
@@ -1943,7 +1943,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
             ? const Color(0xFF2563EB)
             : item.category == 'Beads'
                 ? const Color(0xFF7C3AED)
-                : const Color(0xFF059669);
+                : AppTheme.successGreenDark;
 
         return Container(
           padding: const EdgeInsets.all(14),
@@ -2059,11 +2059,11 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                   decoration: BoxDecoration(
                     color: item.isPaid
-                        ? const Color(0xFF10B981).withValues(alpha: 0.14)
-                        : const Color(0xFFEF4444).withValues(alpha: 0.14),
+                        ? AppTheme.successGreen.withValues(alpha: 0.14)
+                        : AppTheme.dangerRed.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: item.isPaid ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                      color: item.isPaid ? AppTheme.successGreen : AppTheme.dangerRed,
                       width: 0.8,
                     ),
                   ),
@@ -2072,7 +2072,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.bold,
-                      color: item.isPaid ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                      color: item.isPaid ? AppTheme.successGreen : AppTheme.dangerRed,
                     ),
                   ),
                 ),

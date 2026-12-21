@@ -152,12 +152,12 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                        color: AppTheme.dangerRed.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Icon(
                         isEdit ? Icons.edit_note_rounded : Icons.add_circle_outline_rounded,
-                        color: const Color(0xFFEF4444),
+                        color: AppTheme.dangerRed,
                         size: 20,
                       ),
                     ),
@@ -169,7 +169,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                        color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                       ),
                     ),
                   ],
@@ -201,7 +201,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                         autofocus: !isEdit,
                         style: TextStyle(
                           fontSize: 14,
-                          color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                          color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                         ),
                         decoration: InputDecoration(
                           labelText: '${AppStrings.t(lang, en: 'Expense Title / Description', gu: 'ખર્ચ વિગત / નામ', hi: 'खर्च विवरण / नाम')} *',
@@ -229,7 +229,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
-                                color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                                color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                               ),
                               decoration: InputDecoration(
                                 labelText: '${AppStrings.t(lang, en: 'Amount (₹)', gu: 'રકમ (₹)', hi: 'राशि (₹)')} *',
@@ -310,7 +310,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           autofocus: true,
                           style: TextStyle(
                             fontSize: 14,
-                            color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                            color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                           ),
                           decoration: InputDecoration(
                             labelText: '${AppStrings.t(lang, en: 'Enter New Category Name', gu: 'નવી કેટેગરીનું નામ લખો', hi: 'नई श्रेणी का नाम दर्ज करें')} *',
@@ -456,7 +456,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           controller: paidByController,
                           style: TextStyle(
                             fontSize: 14,
-                            color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                            color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                           ),
                           decoration: InputDecoration(
                             labelText: 'Enter Name Manually',
@@ -473,7 +473,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                         maxLines: 2,
                         style: TextStyle(
                           fontSize: 13,
-                          color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                          color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                         ),
                         decoration: InputDecoration(
                           labelText: AppStrings.t(lang, en: 'Bill No / Notes / Details', gu: 'બિલ નંબર / ખાસ નોંધ', hi: 'बिल नंबर / विवरण'),
@@ -500,7 +500,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                             ElevatedButton(
                               onPressed: submitExpense,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFEF4444),
+                                backgroundColor: AppTheme.dangerRed,
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -557,7 +557,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRedDark, foregroundColor: Colors.white),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(AppStrings.t(lang, en: 'Delete', gu: 'કાઢી નાખો', hi: 'हटाएं')),
           ),
@@ -643,7 +643,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                  color: AppTheme.dangerRed.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(Icons.picture_as_pdf_rounded, color: Color(0xFFEF4444), size: 22),
@@ -661,7 +661,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                        color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -669,7 +669,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                       '${currentFiltered.length} records selected  •  Total: ₹${NumberFormat("#,##,##0.00##").format(totalAmount)}',
                       style: TextStyle(
                         fontSize: 12,
-                        color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                        color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                       ),
                     ),
                   ],
@@ -764,16 +764,16 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF059669).withValues(alpha: isDark ? 0.2 : 0.08),
+                      color: AppTheme.successGreenDark.withValues(alpha: isDark ? 0.2 : 0.08),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF059669), width: 1.5),
+                      border: Border.all(color: AppTheme.successGreenDark, width: 1.5),
                     ),
                     child: Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF059669),
+                            color: AppTheme.successGreenDark,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Icon(Icons.table_rows_rounded, color: Colors.white, size: 22),
@@ -944,7 +944,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
         : SafeRangeUtils.safePageSlice(filtered, safeCurrentPage, _pageSize);
 
     return Scaffold(
-      backgroundColor: isDark ? AppTheme.darkScaffoldBg : const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? AppTheme.darkScaffoldBg : AppTheme.slateBackground,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -953,14 +953,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               color: isDark ? AppTheme.darkCardBg : Colors.white,
-              border: Border(bottom: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
+              border: Border(bottom: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder)),
             ),
             child: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEF4444).withValues(alpha: isDark ? 0.25 : 0.12),
+                    color: AppTheme.dangerRed.withValues(alpha: isDark ? 0.25 : 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Icon(Icons.receipt_long_rounded, color: Color(0xFFEF4444), size: 20),
@@ -979,7 +979,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                          color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                         ),
                       ),
                       const SizedBox(height: 1),
@@ -990,7 +990,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                             hi: 'बिजली, किराया, मरम्मत, चाय-नाश्ता, मशीन पार्ट्स और दैनिक खर्च हिसाब'),
                         style: TextStyle(
                           fontSize: 11,
-                          color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                          color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                         ),
                       ),
                     ],
@@ -1020,9 +1020,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   ),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    side: BorderSide(color: isDark ? const Color(0xFFDC2626).withValues(alpha: 0.5) : const Color(0xFFFECACA)),
+                    side: BorderSide(color: isDark ? AppTheme.dangerRedDark.withValues(alpha: 0.5) : const Color(0xFFFECACA)),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                    backgroundColor: isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.3) : const Color(0xFFFEF2F2),
+                    backgroundColor: isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.3) : AppTheme.dangerRedLight,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1034,7 +1034,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFEF4444),
+                    backgroundColor: AppTheme.dangerRed,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1064,8 +1064,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                         title: AppStrings.t(lang, en: "Today's Expense", gu: 'આજનો ખર્ચ', hi: 'आज का खर्च'),
                         amount: todayExpenses,
                         icon: Icons.today_rounded,
-                        color: const Color(0xFFEF4444),
-                        bgColor: isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.3) : const Color(0xFFFEF2F2),
+                        color: AppTheme.dangerRed,
+                        bgColor: isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.3) : AppTheme.dangerRedLight,
                         isDark: isDark,
                       );
                       final card2 = _buildKpiCard(
@@ -1088,8 +1088,8 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                         title: AppStrings.t(lang, en: 'Total Filtered Amount', gu: 'ફિલ્ટર કરેલ કુલ ખર્ચ', hi: 'फिल्टर किया गया खर्च'),
                         amount: totalFilteredAmount,
                         icon: Icons.filter_alt_rounded,
-                        color: const Color(0xFF10B981),
-                        bgColor: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.3) : const Color(0xFFECFDF5),
+                        color: AppTheme.successGreen,
+                        bgColor: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.3) : AppTheme.successGreenLight,
                         isDark: isDark,
                         subtitle: '${filtered.length} Records',
                       );
@@ -1125,7 +1125,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     decoration: BoxDecoration(
                       color: isDark ? AppTheme.darkCardBg : Colors.white,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                      border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1138,7 +1138,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                 controller: _searchController,
                                 style: TextStyle(
                                   fontSize: 13,
-                                  color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                                  color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                                 ),
                                 decoration: InputDecoration(
                                   hintText: AppStrings.t(lang,
@@ -1189,7 +1189,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569),
+                                  color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium,
                                 ),
                               ),
                               style: OutlinedButton.styleFrom(
@@ -1223,7 +1223,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                       style: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.bold,
-                                        color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF1E293B),
+                                        color: isDark ? AppTheme.darkTextPrimary : AppTheme.slateDark,
                                       ),
                                     ),
                                     const SizedBox(width: 8),
@@ -1231,12 +1231,12 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                       decoration: BoxDecoration(
                                         color: activeCategories.length == allCats.length
-                                            ? (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9))
+                                            ? (isDark ? AppTheme.slateDark : const Color(0xFFF1F5F9))
                                             : const Color(0xFF6366F1).withValues(alpha: 0.15),
                                         borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
                                           color: activeCategories.length == allCats.length
-                                              ? (isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))
+                                              ? (isDark ? AppTheme.darkBorder : AppTheme.slateBorder)
                                               : const Color(0xFF6366F1),
                                         ),
                                       ),
@@ -1246,7 +1246,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                           color: activeCategories.length == allCats.length
-                                              ? (isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))
+                                              ? (isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)
                                               : const Color(0xFF6366F1),
                                         ),
                                       ),
@@ -1264,7 +1264,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                                         ),
                                         style: TextButton.styleFrom(
-                                          foregroundColor: const Color(0xFF10B981),
+                                          foregroundColor: AppTheme.successGreen,
                                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                         ),
                                       ),
@@ -1277,7 +1277,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                                         ),
                                         style: TextButton.styleFrom(
-                                          foregroundColor: const Color(0xFFEF4444),
+                                          foregroundColor: AppTheme.dangerRed,
                                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                         ),
                                       ),
@@ -1286,7 +1286,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                     Icon(
                                       _isCategoryPanelExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
                                       size: 20,
-                                      color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                                      color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                                     ),
                                   ],
                                 ),
@@ -1322,12 +1322,12 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                       decoration: BoxDecoration(
                                         color: isChecked
                                             ? (isDark ? const Color(0xFF312E81).withValues(alpha: 0.35) : const Color(0xFFEEF2FF))
-                                            : (isDark ? AppTheme.darkCardBg : const Color(0xFFF8FAFC)),
+                                            : (isDark ? AppTheme.darkCardBg : AppTheme.slateBackground),
                                         borderRadius: BorderRadius.circular(8),
                                         border: Border.all(
                                           color: isChecked
                                               ? const Color(0xFF6366F1)
-                                              : (isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                                              : (isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                                           width: isChecked ? 1.4 : 1,
                                         ),
                                       ),
@@ -1352,7 +1352,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                               fontWeight: isChecked ? FontWeight.bold : FontWeight.w500,
                                               color: isChecked
                                                   ? (isDark ? Colors.white : const Color(0xFF1E1B4B))
-                                                  : (isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                                                  : (isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                                             ),
                                           ),
                                           if (count > 0) ...[
@@ -1362,7 +1362,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                               decoration: BoxDecoration(
                                                 color: isChecked
                                                     ? const Color(0xFF6366F1).withValues(alpha: 0.2)
-                                                    : (isDark ? Colors.white10 : const Color(0xFFE2E8F0)),
+                                                    : (isDark ? Colors.white10 : AppTheme.slateBorder),
                                                 borderRadius: BorderRadius.circular(10),
                                               ),
                                               child: Text(
@@ -1372,7 +1372,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                                   fontWeight: FontWeight.bold,
                                               color: isChecked
                                                   ? const Color(0xFF6366F1)
-                                                  : (isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                                                  : (isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                                             ),
                                           ),
                                         ),
@@ -1399,7 +1399,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     decoration: BoxDecoration(
                       color: isDark ? AppTheme.darkCardBg : Colors.white,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                      border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                     ),
                     sliver: SliverMainAxisGroup(
                       slivers: [
@@ -1408,9 +1408,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                             decoration: BoxDecoration(
-                              color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
+                              color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground,
                               borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                              border: Border(bottom: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
+                              border: Border(bottom: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder)),
                             ),
                             child: Row(
                               children: [
@@ -1441,7 +1441,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                   Icon(
                                     activeCategories.isEmpty ? Icons.checklist_rtl_rounded : Icons.inbox_rounded,
                                     size: 44,
-                                    color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8),
+                                    color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted,
                                   ),
                                   const SizedBox(height: 12),
                                   Text(
@@ -1456,7 +1456,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                             hi: 'वर्तमान फ़िल्टर के अनुसार कोई खर्च नहीं मिला'),
                                     style: TextStyle(
                                       fontWeight: FontWeight.w600,
-                                      color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                                      color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                                     ),
                                     textAlign: TextAlign.center,
                                   ),
@@ -1509,21 +1509,21 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                       flex: 1,
                                       child: Text(
                                         '$rowIdx',
-                                        style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
+                                        style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted),
                                       ),
                                     ),
                                     Expanded(
                                       flex: 2,
                                       child: Text(
                                         DateFormat('dd-MM-yyyy').format(exp.date),
-                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF1E293B)),
+                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? AppTheme.darkTextPrimary : AppTheme.slateDark),
                                       ),
                                     ),
                                     Expanded(
                                       flex: 4,
                                       child: Text(
                                         exp.title,
-                                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
@@ -1557,7 +1557,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                       flex: 2,
                                       child: Text(
                                         exp.paymentMode,
-                                        style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569)),
+                                        style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium),
                                       ),
                                     ),
                                     Expanded(
@@ -1566,7 +1566,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                         exp.notes.isNotEmpty
                                             ? exp.notes
                                             : (exp.paidBy.isNotEmpty ? 'Paid by: ${exp.paidBy}' : '-'),
-                                        style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                                        style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
@@ -1578,7 +1578,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                         children: [
                                           IconButton(
                                             icon: const Icon(Icons.copy_rounded, size: 15),
-                                            color: const Color(0xFF10B981),
+                                            color: AppTheme.successGreen,
                                             padding: EdgeInsets.zero,
                                             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                                             tooltip: 'Repeat Today (1-Click Duplicate)',
@@ -1608,7 +1608,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                                           ),
                                           IconButton(
                                             icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                                            color: const Color(0xFFEF4444),
+                                            color: AppTheme.dangerRed,
                                             padding: EdgeInsets.zero,
                                             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
                                             onPressed: () => _confirmDeleteExpense(exp),
@@ -1628,16 +1628,16 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                           decoration: BoxDecoration(
-                            color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
+                            color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground,
                             borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
-                            border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
+                            border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder)),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
                                 'Showing ${pageItems.length} of $totalRecords records (Total: ₹${NumberFormat('#,##,##0.00##').format(totalFilteredAmount)})',
-                                style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                                style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                               ),
                               Row(
                                 children: [
@@ -1721,7 +1721,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: isSelected ? const Color(0xFFEF4444) : null,
+                color: isSelected ? AppTheme.dangerRed : null,
               ),
             ),
             if (colKey.isNotEmpty) ...[
@@ -1731,7 +1731,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     ? (_sortAscending ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded)
                     : Icons.unfold_more_rounded,
                 size: 13,
-                color: isSelected ? const Color(0xFFEF4444) : Colors.grey,
+                color: isSelected ? AppTheme.dangerRed : Colors.grey,
               ),
             ],
           ],
@@ -1754,7 +1754,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkCardBg : Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
       ),
       child: Row(
         children: [
@@ -1779,7 +1779,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                    color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -1790,7 +1790,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                    color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                   ),
                 ),
                 if (subtitle != null) ...[
@@ -1799,7 +1799,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 10.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
+                    style: TextStyle(fontSize: 10.5, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted),
                   ),
                 ],
               ],

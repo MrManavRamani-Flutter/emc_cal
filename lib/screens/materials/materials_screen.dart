@@ -329,17 +329,17 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: isCurrentlyPaid ? const Color(0xFF10B981).withValues(alpha: 0.12) : const Color(0xFFEF4444).withValues(alpha: 0.12),
+                  color: isCurrentlyPaid ? AppTheme.successGreen.withValues(alpha: 0.12) : AppTheme.dangerRed.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(isCurrentlyPaid ? Icons.check_circle : Icons.pending, size: 14, color: isCurrentlyPaid ? const Color(0xFF10B981) : const Color(0xFFEF4444)),
+                    Icon(isCurrentlyPaid ? Icons.check_circle : Icons.pending, size: 14, color: isCurrentlyPaid ? AppTheme.successGreen : AppTheme.dangerRed),
                     const SizedBox(width: 6),
                     Text(
                       'Current Status: ${isCurrentlyPaid ? AppStrings.t(lang, en: "Paid to Supplier", gu: "સપ્લાયરને ચૂકતે થયેલ", hi: "सप्लायर को भुगतान किया") : AppStrings.t(lang, en: "Payable to Supplier / Due", gu: "સપ્લાયરને ચૂકવવાનું બાકી", hi: "सप्लायर को देय बाकी")}',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: isCurrentlyPaid ? const Color(0xFF10B981) : const Color(0xFFEF4444)),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: isCurrentlyPaid ? AppTheme.successGreen : AppTheme.dangerRed),
                     ),
                   ],
                 ),
@@ -363,7 +363,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               ElevatedButton.icon(
                 icon: const Icon(Icons.check_circle_outline, size: 16),
                 label: Text(AppStrings.t(lang, en: 'Mark as Paid to Supplier', gu: 'સપ્લાયરને ચૂકવી દીધું (Paid)', hi: 'सप्लायर को भुगतान किया चिह्नित करें')),
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.successGreen, foregroundColor: Colors.white),
                 onPressed: () async {
                   Navigator.of(ctx).pop();
                   await provider.updateChallanPaymentStatus(ch.challanNo, ch.supplierName, 'Paid');
@@ -376,7 +376,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               ElevatedButton.icon(
                 icon: const Icon(Icons.timelapse, size: 16),
                 label: Text(AppStrings.t(lang, en: 'Keep as Payable / Pending', gu: 'સપ્લાયરને ચૂકવવાનું બાકી રાખો', hi: 'सप्लायर को देय बाकी रखें')),
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEF4444), foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRed, foregroundColor: Colors.white),
                 onPressed: () async {
                   Navigator.of(ctx).pop();
                   await provider.updateChallanPaymentStatus(ch.challanNo, ch.supplierName, 'Pending');
@@ -423,17 +423,17 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: isCurrentlyPaid ? const Color(0xFF10B981).withValues(alpha: 0.12) : const Color(0xFFEF4444).withValues(alpha: 0.12),
+                  color: isCurrentlyPaid ? AppTheme.successGreen.withValues(alpha: 0.12) : AppTheme.dangerRed.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(isCurrentlyPaid ? Icons.check_circle : Icons.pending, size: 14, color: isCurrentlyPaid ? const Color(0xFF10B981) : const Color(0xFFEF4444)),
+                    Icon(isCurrentlyPaid ? Icons.check_circle : Icons.pending, size: 14, color: isCurrentlyPaid ? AppTheme.successGreen : AppTheme.dangerRed),
                     const SizedBox(width: 6),
                     Text(
                       'Payment Status: ${isCurrentlyPaid ? AppStrings.t(lang, en: "Paid to Supplier", gu: "સપ્લાયરને ચૂકતે થયેલ", hi: "सप्लायर को भुगतान किया") : AppStrings.t(lang, en: "Payable to Supplier / Due", gu: "સપ્લાયરને ચૂકવવાનું બાકી", hi: "सप्लायर को देय बाकी")}',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: isCurrentlyPaid ? const Color(0xFF10B981) : const Color(0xFFEF4444)),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: isCurrentlyPaid ? AppTheme.successGreen : AppTheme.dangerRed),
                     ),
                   ],
                 ),
@@ -449,7 +449,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               ElevatedButton.icon(
                 icon: const Icon(Icons.check_circle_outline, size: 16),
                 label: Text(AppStrings.t(lang, en: 'Mark as Paid to Supplier', gu: 'સપ્લાયરને ચૂકવી દીધું', hi: 'सप्लायर को भुगतान किया')),
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.successGreen, foregroundColor: Colors.white),
                 onPressed: () async {
                   Navigator.of(ctx).pop();
                   await provider.updateMaterialItemPaymentStatus(item.id!, 'Paid');
@@ -462,7 +462,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               ElevatedButton.icon(
                 icon: const Icon(Icons.timelapse, size: 16),
                 label: Text(AppStrings.t(lang, en: 'Keep as Payable', gu: 'સપ્લાયરને ચૂકવવાનું બાકી રાખો', hi: 'सप्लायर को देय बाकी रखें')),
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEF4444), foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRed, foregroundColor: Colors.white),
                 onPressed: () async {
                   Navigator.of(ctx).pop();
                   await provider.updateMaterialItemPaymentStatus(item.id!, 'Pending');
@@ -502,7 +502,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.successGreen, foregroundColor: Colors.white),
             onPressed: () async {
               Navigator.of(ctx).pop();
               await provider.updateSupplierAllPaymentStatus(supplierName, 'Paid');
@@ -852,7 +852,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               0 => _buildChallanRegisterTabSliver(context, challanList, accent),
               1 => _buildCategoryItemsTabSliver(context, 'Sequence', const Color(0xFF2563EB)),
               2 => _buildCategoryItemsTabSliver(context, 'Beads', const Color(0xFF7C3AED)),
-              3 => _buildCategoryItemsTabSliver(context, 'Dhaga', const Color(0xFF059669)),
+              3 => _buildCategoryItemsTabSliver(context, 'Dhaga', AppTheme.successGreenDark),
               _ => _buildSuppliersMasterTabSliver(context, provider.suppliers, accent),
             },
           ],
@@ -887,7 +887,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         case 2:
           return const Color(0xFF7C3AED);
         case 3:
-          return const Color(0xFF059669);
+          return AppTheme.successGreenDark;
         case 4:
           return const Color(0xFF6366F1);
         default:
@@ -900,7 +900,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0),
+        color: isDark ? AppTheme.darkNavy : AppTheme.slateBorder,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppTheme.border(context)),
       ),
@@ -928,7 +928,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           setState(() {});
         },
         indicator: BoxDecoration(
-          color: isDark ? const Color(0xFF1E293B) : Colors.white,
+          color: isDark ? AppTheme.slateDark : Colors.white,
           borderRadius: BorderRadius.circular(9),
           border: Border.all(
             color: activeColor.withValues(alpha: 0.6),
@@ -985,7 +985,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                   fontSize: 12.5,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                   color: isSelected
-                      ? (isDark ? Colors.white : const Color(0xFF0F172A))
+                      ? (isDark ? Colors.white : AppTheme.darkNavy)
                       : AppTheme.textMuted(context),
                 ),
                 overflow: TextOverflow.ellipsis,
@@ -997,7 +997,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               decoration: BoxDecoration(
                 color: isSelected
                     ? color.withValues(alpha: isDark ? 0.25 : 0.15)
-                    : (isDark ? const Color(0xFF1E293B) : const Color(0xFFCBD5E1)),
+                    : (isDark ? AppTheme.slateDark : const Color(0xFFCBD5E1)),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isSelected ? color.withValues(alpha: 0.5) : Colors.transparent,
@@ -1390,8 +1390,8 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                     icon: const Icon(Icons.picture_as_pdf_rounded, size: 16),
                     label: Text(AppStrings.t(provider.settings.appLanguage, en: 'PDF Statement', gu: 'પીડીએફ સ્ટેટમેન્ટ', hi: 'पीडीएफ स्टेटमेंट')),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFDC2626).withValues(alpha: 0.12),
-                      foregroundColor: const Color(0xFFDC2626),
+                      backgroundColor: AppTheme.dangerRedDark.withValues(alpha: 0.12),
+                      foregroundColor: AppTheme.dangerRedDark,
                       elevation: 0,
                       side: const BorderSide(color: Color(0xFFDC2626), width: 1),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -1404,8 +1404,8 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                     icon: const Icon(Icons.table_chart_rounded, size: 16),
                     label: Text(AppStrings.t(provider.settings.appLanguage, en: 'Excel Report', gu: 'એક્સેલ રિપોર્ટ', hi: 'एक्सेल रिपोर्ट')),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF059669).withValues(alpha: 0.12),
-                      foregroundColor: const Color(0xFF059669),
+                      backgroundColor: AppTheme.successGreenDark.withValues(alpha: 0.12),
+                      foregroundColor: AppTheme.successGreenDark,
                       elevation: 0,
                       side: const BorderSide(color: Color(0xFF059669), width: 1),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -1419,7 +1419,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                       icon: const Icon(Icons.check_circle_outline_rounded, size: 16),
                       label: Text(AppStrings.t(provider.settings.appLanguage, en: 'Mark All Paid to Supplier', gu: 'બધા ચૂકતે કરો', hi: 'सभी भुगतान करें')),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF10B981),
+                        backgroundColor: AppTheme.successGreen,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -1446,13 +1446,13 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
             children: [
               _miniKpi(context, AppStrings.t(provider.settings.appLanguage, en: 'Total Purchases', gu: 'કુલ ખરીદી બિલ', hi: 'कुल खरीद बिल'), '₹ ${NumberFormat("#,##,##0.00##").format(totalPurchases)}', const Color(0xFF2563EB)),
               const SizedBox(width: 12),
-              _miniKpi(context, AppStrings.t(provider.settings.appLanguage, en: 'Paid to Supplier', gu: 'સપ્લાયરને ચૂકવેલ', hi: 'सप्लायर को भुगतान'), '₹ ${NumberFormat("#,##,##0.00##").format(paidAmount)}', const Color(0xFF10B981)),
+              _miniKpi(context, AppStrings.t(provider.settings.appLanguage, en: 'Paid to Supplier', gu: 'સપ્લાયરને ચૂકવેલ', hi: 'सप्लायर को भुगतान'), '₹ ${NumberFormat("#,##,##0.00##").format(paidAmount)}', AppTheme.successGreen),
               const SizedBox(width: 12),
               _miniKpi(
                 context,
                 AppStrings.t(provider.settings.appLanguage, en: 'Payable Balance Due', gu: 'સપ્લાયરને ચૂકવવાનું બાકી', hi: 'सप्लायर को देय बाकी'),
                 '₹ ${NumberFormat("#,##,##0.00##").format(pendingAmount)}',
-                pendingAmount > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981),
+                pendingAmount > 0 ? AppTheme.dangerRed : AppTheme.successGreen,
               ),
             ],
           ),
@@ -1485,14 +1485,14 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           context,
           AppStrings.t(lang, en: 'Paid to Suppliers', gu: 'સપ્લાયરને ચૂકવેલ', hi: 'सप्लायर को भुगतान'),
           '₹ ${NumberFormat('#,##,##0.00##').format(paidAmount)}',
-          const Color(0xFF10B981),
+          AppTheme.successGreen,
         ),
         const SizedBox(width: 10),
         _miniKpi(
           context,
           AppStrings.t(lang, en: 'Payable Balance Due', gu: 'સપ્લાયરને ચૂકવવાનું બાકી', hi: 'सप्लायर को देय बाकी'),
           '₹ ${NumberFormat('#,##,##0.00##').format(pendingAmount)}',
-          pendingAmount > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981),
+          pendingAmount > 0 ? AppTheme.dangerRed : AppTheme.successGreen,
         ),
         const SizedBox(width: 10),
         _miniKpi(
@@ -1552,7 +1552,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     }
 
     final isDark = AppTheme.isDark(context);
-    final headerBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
+    final headerBg = isDark ? AppTheme.slateDark : const Color(0xFFF1F5F9);
     final headerStyle = TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.bold,
@@ -1720,7 +1720,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                       ? const Color(0xFF2563EB)
                                       : c == 'Beads'
                                           ? const Color(0xFF7C3AED)
-                                          : const Color(0xFF059669);
+                                          : AppTheme.successGreenDark;
                                   return Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                                     decoration: BoxDecoration(
@@ -1777,17 +1777,17 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                                     decoration: BoxDecoration(
                                       color: isPaid
-                                          ? const Color(0xFF10B981).withValues(alpha: 0.14)
+                                          ? AppTheme.successGreen.withValues(alpha: 0.14)
                                           : isPartial
                                               ? const Color(0xFFF59E0B).withValues(alpha: 0.14)
-                                              : const Color(0xFFEF4444).withValues(alpha: 0.14),
+                                              : AppTheme.dangerRed.withValues(alpha: 0.14),
                                       borderRadius: BorderRadius.circular(20),
                                       border: Border.all(
                                         color: isPaid
-                                            ? const Color(0xFF10B981).withValues(alpha: 0.45)
+                                            ? AppTheme.successGreen.withValues(alpha: 0.45)
                                             : isPartial
                                                 ? const Color(0xFFF59E0B).withValues(alpha: 0.45)
-                                                : const Color(0xFFEF4444).withValues(alpha: 0.45),
+                                                : AppTheme.dangerRed.withValues(alpha: 0.45),
                                       ),
                                     ),
                                     child: Row(
@@ -1801,10 +1801,10 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                                   : Icons.pending_rounded,
                                           size: 12,
                                           color: isPaid
-                                              ? const Color(0xFF10B981)
+                                              ? AppTheme.successGreen
                                               : isPartial
                                                   ? const Color(0xFFF59E0B)
-                                                  : const Color(0xFFEF4444),
+                                                  : AppTheme.dangerRed,
                                         ),
                                         const SizedBox(width: 4),
                                         Flexible(
@@ -1820,10 +1820,10 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                               fontSize: 11,
                                               fontWeight: FontWeight.w700,
                                               color: isPaid
-                                                  ? const Color(0xFF10B981)
+                                                  ? AppTheme.successGreen
                                                   : isPartial
                                                       ? const Color(0xFFF59E0B)
-                                                      : const Color(0xFFEF4444),
+                                                      : AppTheme.dangerRed,
                                             ),
                                           ),
                                         ),
@@ -1897,7 +1897,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     }
 
     final isDark = AppTheme.isDark(context);
-    final headerBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
+    final headerBg = isDark ? AppTheme.slateDark : const Color(0xFFF1F5F9);
     final headerStyle = TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.bold,
@@ -2100,13 +2100,13 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                     decoration: BoxDecoration(
                                       color: isPaid
-                                          ? const Color(0xFF10B981).withValues(alpha: 0.14)
-                                          : const Color(0xFFEF4444).withValues(alpha: 0.14),
+                                          ? AppTheme.successGreen.withValues(alpha: 0.14)
+                                          : AppTheme.dangerRed.withValues(alpha: 0.14),
                                       borderRadius: BorderRadius.circular(16),
                                       border: Border.all(
                                         color: isPaid
-                                            ? const Color(0xFF10B981).withValues(alpha: 0.45)
-                                            : const Color(0xFFEF4444).withValues(alpha: 0.45),
+                                            ? AppTheme.successGreen.withValues(alpha: 0.45)
+                                            : AppTheme.dangerRed.withValues(alpha: 0.45),
                                       ),
                                     ),
                                     child: Row(
@@ -2115,7 +2115,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                         Icon(
                                           isPaid ? Icons.check_circle_rounded : Icons.pending_rounded,
                                           size: 11,
-                                          color: isPaid ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                                          color: isPaid ? AppTheme.successGreen : AppTheme.dangerRed,
                                         ),
                                         const SizedBox(width: 4),
                                         Flexible(
@@ -2128,7 +2128,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                             style: TextStyle(
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.bold,
-                                              color: item.isPaid ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                                              color: item.isPaid ? AppTheme.successGreen : AppTheme.dangerRed,
                                             ),
                                           ),
                                         ),
@@ -2227,7 +2227,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     }
 
     final isDark = AppTheme.isDark(context);
-    final headerBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
+    final headerBg = isDark ? AppTheme.slateDark : const Color(0xFFF1F5F9);
     final headerStyle = TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.bold,
