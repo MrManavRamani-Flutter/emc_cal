@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:emb_cal/core/app_updater_service.dart';
 import 'package:emb_cal/core/calculation_engine.dart';
 import 'package:emb_cal/data/database_helper.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -503,5 +504,12 @@ void main() {
 
     final corrupt = DatabaseHelper.verifyBackupIntegrity('{not-json');
     expect(corrupt.isValid, isFalse);
+  });
+
+  test('AppUpdaterService.isNewerVersion compares semantic versions accurately', () {
+    expect(AppUpdaterService.isNewerVersion('v1.5.1', '1.5.0'), isTrue);
+    expect(AppUpdaterService.isNewerVersion('v2.0.0', '1.5.0'), isTrue);
+    expect(AppUpdaterService.isNewerVersion('v1.5.0', '1.5.0'), isFalse);
+    expect(AppUpdaterService.isNewerVersion('v1.4.9', '1.5.0'), isFalse);
   });
 }

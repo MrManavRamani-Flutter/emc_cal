@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
+import '../../core/app_updater_service.dart';
 import '../../core/app_version.dart';
 import '../../core/calculation_engine.dart';
 import '../../core/localization/app_strings.dart';
@@ -748,6 +749,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ],
                   ),
                 ),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    AppSnackBar.showSuccess(context, message: 'Checking for updates...');
+                    final info = await AppUpdaterService.checkForUpdate();
+                    if (!context.mounted) return;
+                    if (info != null) {
+                      await AppUpdaterService.showUpdateDialog(context, info);
+                    } else {
+                      AppSnackBar.showSuccess(
+                        context,
+                        message: 'You are on the latest version (${AppVersion.display}).',
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.system_update_alt_rounded, size: 15),
+                  label: const Text('Check Updates', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(

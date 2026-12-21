@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
+import '../core/app_updater_service.dart';
 import '../core/app_version.dart';
 import '../core/localization/app_strings.dart';
 import '../providers/production_provider.dart';
@@ -39,6 +40,19 @@ class _MainLayoutState extends State<MainLayout> {
   bool _isDraggingSidebar = false;
   bool _isSidebarCollapsed = false;
   String _sidebarGroupFilter = 'All'; // 'All', 'Primary', 'Daily', 'System'
+
+  @override
+  void initState() {
+    super.initState();
+    if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+      Future.delayed(const Duration(seconds: 3), () async {
+        final info = await AppUpdaterService.checkForUpdate();
+        if (info != null && mounted) {
+          AppUpdaterService.showUpdateDialog(context, info);
+        }
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
