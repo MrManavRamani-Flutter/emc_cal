@@ -241,6 +241,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   String _shiftFilter = 'All Shifts';
   bool _unassignedOpOnly = false;
   bool _showGrandSummary = false;
+  bool _showFilterSidebar = false;
   String _dateScopeMode = 'range'; // 'range' (Date Range), 'date' (Single Date), 'month', 'all'
   String? _selectedMonthKey; // null = All Months, or 'yyyy-MM' (e.g. '2026-12')
   DateTime? _selectedDate; // null = controlled by _dateScopeMode
@@ -1696,419 +1697,29 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         ),
         const SizedBox(height: 12),
 
-        // 1. Grouped Khata, Date, Machine/Shift & Entry Actions Bar
+        // 1. Compact Quick Entry Actions & Right Filter Sidebar Toggle Bar
         Container(
-          padding: const EdgeInsets.all(10),
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: AppTheme.surfaceSubtle(context),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: AppTheme.border(context)),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Wrap(
-                spacing: 10,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardBg(context).withValues(alpha: 0.7),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppTheme.border(context)),
-                    ),
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text('KHATA:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
-                  Transform.scale(
-                    scale: _activeKhata == 'All Khatas' ? 1.04 : 1.0,
-                    child: ChoiceChip(
-                    label: Text(
-                      'All Khatas (${khatas.fold<int>(0, (s, k) => s + _uniqueMachinesForKhata(provider, k).length)} M)',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: _activeKhata == 'All Khatas' ? FontWeight.w800 : FontWeight.w600,
-                        color: _activeKhata == 'All Khatas' ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
-                      ),
-                    ),
-                    selected: _activeKhata == 'All Khatas',
-                    backgroundColor: AppTheme.cardBg(context),
-                    selectedColor: highlight,
-                    checkmarkColor: AppTheme.contrastText(highlight),
-                    side: BorderSide(color: _activeKhata == 'All Khatas' ? highlight : AppTheme.border(context)),
-                    onSelected: (_) {
-                      setState(() {
-                        _activeKhata = 'All Khatas';
-                        _machineFilter = 'All Machines';
-                        _lastSyncSignature = '';
-                      });
-                      _notifyScope();
-                    },
-                  ),
-                  ),
-                  ...khatas.map((k) {
-                    final isSel = _activeKhata == k;
-                    final mCount = _uniqueMachinesForKhata(provider, k).length;
-                    return Transform.scale(
-                      scale: isSel ? 1.04 : 1.0,
-                      child: ChoiceChip(
-                        label: Text(
-                          '$k ($mCount M)',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
-                            color: isSel ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
-                          ),
-                        ),
-                        selected: isSel,
-                        backgroundColor: AppTheme.cardBg(context),
-                        selectedColor: highlight,
-                        checkmarkColor: AppTheme.contrastText(highlight),
-                        side: BorderSide(color: isSel ? highlight : AppTheme.border(context)),
-                        onSelected: (_) {
-                          setState(() {
-                            _activeKhata = k;
-                            _machineFilter = 'All Machines';
-                            _lastSyncSignature = '';
-                          });
-                          _notifyScope();
-                        },
-                      ),
-                    );
-                  }),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardBg(context).withValues(alpha: 0.7),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppTheme.border(context)),
-                    ),
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text('DATE FILTER:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
-                  Transform.scale(
-                    scale: _dateScopeMode == 'range' ? 1.04 : 1.0,
-                    child: ChoiceChip(
-                    label: Text(
-                      (_dateScopeMode == 'range' && _rangeStart != null && _rangeEnd != null)
-                          ? '${DateFormat('dd-MM').format(_rangeStart!)} → ${DateFormat('dd-MM').format(_rangeEnd!)}'
-                          : 'Date Range',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: _dateScopeMode == 'range' ? FontWeight.w800 : FontWeight.w600,
-                        color: _dateScopeMode == 'range' ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
-                      ),
-                    ),
-                    avatar: Icon(
-                      Icons.date_range_rounded,
-                      size: 15,
-                      color: _dateScopeMode == 'range' ? AppTheme.contrastText(highlight) : AppTheme.textSecondary(context),
-                    ),
-                    selected: _dateScopeMode == 'range',
-                    backgroundColor: AppTheme.cardBg(context),
-                    selectedColor: highlight,
-                    checkmarkColor: AppTheme.contrastText(highlight),
-                    side: BorderSide(color: _dateScopeMode == 'range' ? highlight : AppTheme.border(context)),
-                    onSelected: (_) async {
-                      final picked = await showDateRangePicker(
-                        context: context,
-                        firstDate: DateTime(2015),
-                        lastDate: DateTime(2050),
-                        initialDateRange: (_rangeStart != null && _rangeEnd != null)
-                            ? DateTimeRange(start: _rangeStart!, end: _rangeEnd!)
-                            : DateTimeRange(
-                                start: DateTime.now().subtract(const Duration(days: 6)),
-                                end: DateTime.now(),
-                              ),
-                      );
-                      if (picked != null && mounted) {
-                        setState(() {
-                          _dateScopeMode = 'range';
-                          _rangeStart = picked.start;
-                          _rangeEnd = picked.end;
-                          _selectedDate = null;
-                          _selectedMonthKey = null;
-                          _renderLimit = 60;
-                          _filterDateCtrl.clear();
-                          _lastSyncSignature = '';
-                        });
-                        _notifyScope();
-                      }
-                    },
-                  ),
-                  ),
-                  Transform.scale(
-                    scale: _dateScopeMode == 'all' ? 1.04 : 1.0,
-                    child: ChoiceChip(
-                    label: Text(
-                      'All Dates',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: _dateScopeMode == 'all' ? FontWeight.w800 : FontWeight.w600,
-                        color: _dateScopeMode == 'all' ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
-                      ),
-                    ),
-                    selected: _dateScopeMode == 'all',
-                    backgroundColor: AppTheme.cardBg(context),
-                    selectedColor: highlight,
-                    checkmarkColor: AppTheme.contrastText(highlight),
-                    side: BorderSide(color: _dateScopeMode == 'all' ? highlight : AppTheme.border(context)),
-                    onSelected: (_) {
-                      setState(() {
-                        _dateScopeMode = 'all';
-                        _selectedDate = null;
-                        _rangeStart = null;
-                        _rangeEnd = null;
-                        _selectedMonthKey = null;
-                        _renderLimit = 60;
-                        _filterDateCtrl.clear();
-                        _lastSyncSignature = '';
-                      });
-                      _notifyScope();
-                    },
-                  ),
-                  ),
-                  // Month Filter (All Records vs Selected Month)
-                  Container(
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardBg(context),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: _dateScopeMode == 'month' && _selectedMonthKey != null ? accent : AppTheme.border(context)),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String?>(
-                        value: _dateScopeMode == 'month' && availableMonths.contains(_selectedMonthKey) ? _selectedMonthKey : null,
-                        dropdownColor: AppTheme.cardBg(context),
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
-                        items: [
-                          const DropdownMenuItem<String?>(
-                            value: null,
-                            child: Text('Select Month'),
-                          ),
-                          ...availableMonths.map((ym) {
-                            final label = DateFormat('MMM yyyy').format(DateTime.parse('$ym-01'));
-                            return DropdownMenuItem<String?>(
-                              value: ym,
-                              child: Text(label),
-                            );
-                          }),
-                        ],
-                        onChanged: (ym) {
-                          setState(() {
-                            _selectedMonthKey = ym;
-                            _selectedDate = null;
-                            _dateScopeMode = ym == null ? 'all' : 'month';
-                            _renderLimit = 60;
-                            _filterDateCtrl.clear();
-                            _lastSyncSignature = '';
-                          });
-                          _notifyScope();
-                        },
-                      ),
-                    ),
-                  ),
-                  // Editable Filter Date (DD-MM-YYYY) + Calendar Picker + Clear
-                  SizedBox(
-                    width: 175,
-                    height: 36,
-                    child: Focus(
-                      skipTraversal: true,
-                      onFocusChange: (hasFocus) {
-                        if (!hasFocus) _applyFilterDateInput(_filterDateCtrl.text);
-                      },
-                      child: TextField(
-                        controller: _filterDateCtrl,
-                        onSubmitted: _applyFilterDateInput,
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                        decoration: InputDecoration(
-                          hintText: 'Single Date (DD-MM-YYYY)',
-                          hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
-                          filled: true,
-                          fillColor: AppTheme.cardBg(context),
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: _selectedDate != null ? accent : AppTheme.border(context))),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: _selectedDate != null ? accent : AppTheme.border(context))),
-                          suffixIconConstraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                          suffixIcon: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (_selectedDate != null || _filterDateCtrl.text.isNotEmpty)
-                                InkWell(
-                                  onTap: () => _applyFilterDateInput(''),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                                    child: Icon(Icons.close_rounded, size: 14, color: AppTheme.textMuted(context)),
-                                  ),
-                                ),
-                              InkWell(
-                                onTap: () async {
-                                  final picked = await showDatePicker(
-                                    context: context,
-                                    initialDate: _selectedDate ?? _defaultEntryDate,
-                                    firstDate: DateTime(2015),
-                                    lastDate: DateTime(2050),
-                                  );
-                                  if (picked != null) {
-                                    final fmt = DateParseUtils.formatDmy(picked);
-                                    setState(() {
-                                      _selectedDate = picked;
-                                      _selectedMonthKey = null;
-                                      _dateScopeMode = 'date';
-                                      _renderLimit = 60;
-                                      _defaultEntryDate = picked;
-                                      _filterDateCtrl.text = fmt;
-                                      _defaultEntryDateCtrl.text = fmt;
-                                      _lastSyncSignature = '';
-                                    });
-                                    _notifyScope();
-                                  }
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.only(left: 2, right: 6),
-                                  child: Icon(Icons.calendar_today_rounded, size: 14, color: accent),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                      ],
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _openDesignItemsManager(provider),
-                    icon: Icon(Icons.category_rounded, size: 16, color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706)),
-                    label: Text(
-                      'Design Items & Rates (${provider.settings.designItems.length})',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.20 : 0.14),
-                      side: BorderSide(color: const Color(0xFFF59E0B).withValues(alpha: 0.75), width: 1.5),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  // Default Entry Date (DD-MM-YYYY) for new rows
                   SizedBox(
-                    width: 220,
-                    height: 36,
-                    child: TextField(
-                      controller: _searchCtrl,
-                      onChanged: (_) {
-                        setState(() {});
-                        _notifyScope();
-                      },
-                      style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
-                      decoration: InputDecoration(
-                        hintText: 'Search M.No, Operator, D.No...',
-                        hintStyle: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
-                        prefixIcon: Icon(Icons.search_rounded, size: 16, color: AppTheme.textMuted(context)),
-                        filled: true,
-                        fillColor: AppTheme.cardBg(context),
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
-                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
-                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 1.5)),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    height: 36,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.cardBg(context),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppTheme.border(context)),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: machineOpts.any((o) => o.value == _machineFilter) ? _machineFilter : 'All Machines',
-                        dropdownColor: AppTheme.cardBg(context),
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                        items: machineOpts
-                            .map((o) => DropdownMenuItem(value: o.value, child: Text(o.label, style: const TextStyle(fontSize: 12))))
-                            .toList(),
-                        onChanged: (v) {
-                          if (v != null) {
-                            setState(() => _machineFilter = v);
-                            _notifyScope();
-                          }
-                        },
-                      ),
-                    ),
-                  ),
-                  ...['All Shifts', 'Day', 'Night'].map((sh) {
-                    final sel = _shiftFilter == sh;
-                    return ChoiceChip(
-                      label: Text(
-                        sh,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: sel ? FontWeight.w800 : FontWeight.w600,
-                          color: sel ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
-                        ),
-                      ),
-                      selected: sel,
-                      backgroundColor: AppTheme.cardBg(context),
-                      selectedColor: highlight,
-                      checkmarkColor: AppTheme.contrastText(highlight),
-                      side: BorderSide(color: sel ? highlight : AppTheme.border(context)),
-                      onSelected: (_) {
-                        setState(() => _shiftFilter = sh);
-                        _notifyScope();
-                      },
-                    );
-                  }),
-                  FilterChip(
-                    label: Text(
-                      'No Operator',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: _unassignedOpOnly ? FontWeight.w800 : FontWeight.w600,
-                        color: _unassignedOpOnly ? Colors.white : AppTheme.textPrimary(context),
-                      ),
-                    ),
-                    selected: _unassignedOpOnly,
-                    backgroundColor: AppTheme.cardBg(context),
-                    selectedColor: AppTheme.dangerRed,
-                    checkmarkColor: Colors.white,
-                    side: BorderSide(color: _unassignedOpOnly ? AppTheme.dangerRed : AppTheme.border(context)),
-                    onSelected: (v) {
-                      setState(() => _unassignedOpOnly = v);
-                    },
-                  ),
-                  // Default Entry Date (DD-MM-YYYY) for new rows — direct type or pick calendar
-                  SizedBox(
-                    width: 155,
+                    width: 150,
                     height: 36,
                     child: Focus(
                       skipTraversal: true,
@@ -2237,6 +1848,54 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                     ),
+                  OutlinedButton.icon(
+                    onPressed: () => _openDesignItemsManager(provider),
+                    icon: Icon(Icons.category_rounded, size: 16, color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706)),
+                    label: Text(
+                      'Design Items & Rates (${provider.settings.designItems.length})',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.20 : 0.14),
+                      side: BorderSide(color: const Color(0xFFF59E0B).withValues(alpha: 0.75), width: 1.5),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                ],
+              ),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: AppTheme.pillDecoration(context, color: accent),
+                    child: Text(
+                      '${_activeKhata.isEmpty ? "All Khatas" : _activeKhata} • $_shiftFilter${_machineFilter != "All Machines" ? " • $_machineFilter" : ""}${_unassignedOpOnly ? " • No Operator" : ""}',
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent),
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: () => setState(() => _showFilterSidebar = !_showFilterSidebar),
+                    icon: Icon(_showFilterSidebar ? Icons.chevron_right_rounded : Icons.tune_rounded, size: 16),
+                    label: Text(
+                      _showFilterSidebar ? 'Hide Filters' : 'Filters',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _showFilterSidebar ? highlight : AppTheme.cardBg(context),
+                      foregroundColor: _showFilterSidebar ? AppTheme.contrastText(highlight) : accent,
+                      side: BorderSide(color: _showFilterSidebar ? highlight : accent.withValues(alpha: 0.6)),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -2323,8 +1982,12 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         ),
         const SizedBox(height: 8),
 
-        // 2. Theme-Aligned Excel Inline Spreadsheet Table
-        CallbackShortcuts(
+        // 2. Theme-Aligned Excel Inline Spreadsheet Table + Collapsible Right Filter Sidebar
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: CallbackShortcuts(
           bindings: {
             const SingleActivator(LogicalKeyboardKey.keyY, alt: true): () => _loadYesterdaySetup(provider, khatas),
           },
@@ -3227,7 +2890,463 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           ),
         ),
         ),
+            ),
+            if (_showFilterSidebar) ...[
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 280,
+                child: _buildRightFilterSidebar(
+                  context,
+                  provider,
+                  khatas,
+                  availableMonths,
+                  machineOpts,
+                  accent,
+                  highlight,
+                ),
+              ),
+            ],
+          ],
+        ),
       ],
+    );
+  }
+
+  Widget _buildRightFilterSidebar(
+    BuildContext context,
+    ProductionProvider provider,
+    List<String> khatas,
+    List<String> availableMonths,
+    List<({String value, String label})> machineOpts,
+    Color accent,
+    Color highlight,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppTheme.cardBg(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: accent.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.tune_rounded, size: 16, color: accent),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Production Filters',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textPrimary(context)),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    _activeKhata = 'All Khatas';
+                    _machineFilter = 'All Machines';
+                    _shiftFilter = 'All Shifts';
+                    _unassignedOpOnly = false;
+                    _dateScopeMode = 'range';
+                    _rangeStart = DateTime.now().subtract(const Duration(days: 1));
+                    _rangeEnd = DateTime.now();
+                    _selectedDate = null;
+                    _selectedMonthKey = null;
+                    _filterDateCtrl.clear();
+                    _searchCtrl.clear();
+                    _renderLimit = 60;
+                    _lastSyncSignature = '';
+                  });
+                  _notifyScope();
+                },
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('Reset', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+              ),
+              IconButton(
+                onPressed: () => setState(() => _showFilterSidebar = false),
+                icon: const Icon(Icons.close_rounded, size: 16),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                tooltip: 'Hide Filters',
+              ),
+            ],
+          ),
+          Divider(height: 16, color: AppTheme.border(context)),
+          Text('1. SEARCH', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 36,
+            child: TextField(
+              controller: _searchCtrl,
+              onChanged: (_) {
+                setState(() {});
+                _notifyScope();
+              },
+              style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
+              decoration: InputDecoration(
+                hintText: 'M.No, Operator, D.No...',
+                hintStyle: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                prefixIcon: Icon(Icons.search_rounded, size: 16, color: AppTheme.textMuted(context)),
+                filled: true,
+                fillColor: AppTheme.surfaceSubtle(context),
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 1.5)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('2. KHATA', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              Transform.scale(
+                scale: _activeKhata == 'All Khatas' ? 1.04 : 1.0,
+                child: ChoiceChip(
+                  label: Text(
+                    'All Khatas (${khatas.fold<int>(0, (s, k) => s + _uniqueMachinesForKhata(provider, k).length)} M)',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: _activeKhata == 'All Khatas' ? FontWeight.w800 : FontWeight.w600,
+                      color: _activeKhata == 'All Khatas' ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                    ),
+                  ),
+                  selected: _activeKhata == 'All Khatas',
+                  backgroundColor: AppTheme.surfaceSubtle(context),
+                  selectedColor: highlight,
+                  checkmarkColor: AppTheme.contrastText(highlight),
+                  side: BorderSide(color: _activeKhata == 'All Khatas' ? highlight : AppTheme.border(context)),
+                  onSelected: (_) {
+                    setState(() {
+                      _activeKhata = 'All Khatas';
+                      _machineFilter = 'All Machines';
+                      _lastSyncSignature = '';
+                    });
+                    _notifyScope();
+                  },
+                ),
+              ),
+              ...khatas.map((k) {
+                final isSel = _activeKhata == k;
+                final mCount = _uniqueMachinesForKhata(provider, k).length;
+                return Transform.scale(
+                  scale: isSel ? 1.04 : 1.0,
+                  child: ChoiceChip(
+                    label: Text(
+                      '$k ($mCount M)',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
+                        color: isSel ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                      ),
+                    ),
+                    selected: isSel,
+                    backgroundColor: AppTheme.surfaceSubtle(context),
+                    selectedColor: highlight,
+                    checkmarkColor: AppTheme.contrastText(highlight),
+                    side: BorderSide(color: isSel ? highlight : AppTheme.border(context)),
+                    onSelected: (_) {
+                      setState(() {
+                        _activeKhata = k;
+                        _machineFilter = 'All Machines';
+                        _lastSyncSignature = '';
+                      });
+                      _notifyScope();
+                    },
+                  ),
+                );
+              }),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text('3. DATE FILTER', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              Transform.scale(
+                scale: _dateScopeMode == 'range' ? 1.04 : 1.0,
+                child: ChoiceChip(
+                  label: Text(
+                    (_dateScopeMode == 'range' && _rangeStart != null && _rangeEnd != null)
+                        ? '${DateFormat('dd-MM').format(_rangeStart!)} → ${DateFormat('dd-MM').format(_rangeEnd!)}'
+                        : 'Date Range',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: _dateScopeMode == 'range' ? FontWeight.w800 : FontWeight.w600,
+                      color: _dateScopeMode == 'range' ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                    ),
+                  ),
+                  selected: _dateScopeMode == 'range',
+                  backgroundColor: AppTheme.surfaceSubtle(context),
+                  selectedColor: highlight,
+                  checkmarkColor: AppTheme.contrastText(highlight),
+                  side: BorderSide(color: _dateScopeMode == 'range' ? highlight : AppTheme.border(context)),
+                  onSelected: (_) async {
+                    final picked = await showDateRangePicker(
+                      context: context,
+                      firstDate: DateTime(2015),
+                      lastDate: DateTime(2050),
+                      initialDateRange: (_rangeStart != null && _rangeEnd != null)
+                          ? DateTimeRange(start: _rangeStart!, end: _rangeEnd!)
+                          : DateTimeRange(
+                              start: DateTime.now().subtract(const Duration(days: 6)),
+                              end: DateTime.now(),
+                            ),
+                    );
+                    if (picked != null && mounted) {
+                      setState(() {
+                        _dateScopeMode = 'range';
+                        _rangeStart = picked.start;
+                        _rangeEnd = picked.end;
+                        _selectedDate = null;
+                        _selectedMonthKey = null;
+                        _renderLimit = 60;
+                        _filterDateCtrl.clear();
+                        _lastSyncSignature = '';
+                      });
+                      _notifyScope();
+                    }
+                  },
+                ),
+              ),
+              Transform.scale(
+                scale: _dateScopeMode == 'all' ? 1.04 : 1.0,
+                child: ChoiceChip(
+                  label: Text(
+                    'All Dates',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: _dateScopeMode == 'all' ? FontWeight.w800 : FontWeight.w600,
+                      color: _dateScopeMode == 'all' ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                    ),
+                  ),
+                  selected: _dateScopeMode == 'all',
+                  backgroundColor: AppTheme.surfaceSubtle(context),
+                  selectedColor: highlight,
+                  checkmarkColor: AppTheme.contrastText(highlight),
+                  side: BorderSide(color: _dateScopeMode == 'all' ? highlight : AppTheme.border(context)),
+                  onSelected: (_) {
+                    setState(() {
+                      _dateScopeMode = 'all';
+                      _selectedDate = null;
+                      _rangeStart = null;
+                      _rangeEnd = null;
+                      _selectedMonthKey = null;
+                      _renderLimit = 60;
+                      _filterDateCtrl.clear();
+                      _lastSyncSignature = '';
+                    });
+                    _notifyScope();
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceSubtle(context),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: _dateScopeMode == 'month' && _selectedMonthKey != null ? accent : AppTheme.border(context)),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String?>(
+                isExpanded: true,
+                value: _dateScopeMode == 'month' && availableMonths.contains(_selectedMonthKey) ? _selectedMonthKey : null,
+                dropdownColor: AppTheme.cardBg(context),
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                items: [
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('Select Month'),
+                  ),
+                  ...availableMonths.map((ym) {
+                    final label = DateFormat('MMM yyyy').format(DateTime.parse('$ym-01'));
+                    return DropdownMenuItem<String?>(
+                      value: ym,
+                      child: Text(label),
+                    );
+                  }),
+                ],
+                onChanged: (ym) {
+                  setState(() {
+                    _selectedMonthKey = ym;
+                    _selectedDate = null;
+                    _dateScopeMode = ym == null ? 'all' : 'month';
+                    _renderLimit = 60;
+                    _filterDateCtrl.clear();
+                    _lastSyncSignature = '';
+                  });
+                  _notifyScope();
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 36,
+            child: Focus(
+              skipTraversal: true,
+              onFocusChange: (hasFocus) {
+                if (!hasFocus) _applyFilterDateInput(_filterDateCtrl.text);
+              },
+              child: TextField(
+                controller: _filterDateCtrl,
+                onSubmitted: _applyFilterDateInput,
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                decoration: InputDecoration(
+                  hintText: 'Single Date (DD-MM-YYYY)',
+                  hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                  filled: true,
+                  fillColor: AppTheme.surfaceSubtle(context),
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: _selectedDate != null ? accent : AppTheme.border(context))),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: _selectedDate != null ? accent : AppTheme.border(context))),
+                  suffixIconConstraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_selectedDate != null || _filterDateCtrl.text.isNotEmpty)
+                        InkWell(
+                          onTap: () => _applyFilterDateInput(''),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: Icon(Icons.close_rounded, size: 14, color: AppTheme.textMuted(context)),
+                          ),
+                        ),
+                      InkWell(
+                        onTap: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: _selectedDate ?? _defaultEntryDate,
+                            firstDate: DateTime(2015),
+                            lastDate: DateTime(2050),
+                          );
+                          if (picked != null) {
+                            final fmt = DateParseUtils.formatDmy(picked);
+                            setState(() {
+                              _selectedDate = picked;
+                              _selectedMonthKey = null;
+                              _dateScopeMode = 'date';
+                              _renderLimit = 60;
+                              _defaultEntryDate = picked;
+                              _filterDateCtrl.text = fmt;
+                              _defaultEntryDateCtrl.text = fmt;
+                              _lastSyncSignature = '';
+                            });
+                            _notifyScope();
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 2, right: 6),
+                          child: Icon(Icons.calendar_today_rounded, size: 14, color: accent),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('4. MACHINE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceSubtle(context),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppTheme.border(context)),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                isExpanded: true,
+                value: machineOpts.any((o) => o.value == _machineFilter) ? _machineFilter : 'All Machines',
+                dropdownColor: AppTheme.cardBg(context),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                items: machineOpts
+                    .map((o) => DropdownMenuItem(value: o.value, child: Text(o.label, style: const TextStyle(fontSize: 12))))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) {
+                    setState(() => _machineFilter = v);
+                    _notifyScope();
+                  }
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('5. SHIFT & OPERATOR', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              ...['All Shifts', 'Day', 'Night'].map((sh) {
+                final sel = _shiftFilter == sh;
+                return Transform.scale(
+                  scale: sel ? 1.04 : 1.0,
+                  child: ChoiceChip(
+                    label: Text(
+                      sh,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: sel ? FontWeight.w800 : FontWeight.w600,
+                        color: sel ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                      ),
+                    ),
+                    selected: sel,
+                    backgroundColor: AppTheme.surfaceSubtle(context),
+                    selectedColor: highlight,
+                    checkmarkColor: AppTheme.contrastText(highlight),
+                    side: BorderSide(color: sel ? highlight : AppTheme.border(context)),
+                    onSelected: (_) {
+                      setState(() => _shiftFilter = sh);
+                      _notifyScope();
+                    },
+                  ),
+                );
+              }),
+              FilterChip(
+                label: Text(
+                  'No Operator',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: _unassignedOpOnly ? FontWeight.w800 : FontWeight.w600,
+                    color: _unassignedOpOnly ? Colors.white : AppTheme.textPrimary(context),
+                  ),
+                ),
+                selected: _unassignedOpOnly,
+                backgroundColor: AppTheme.surfaceSubtle(context),
+                selectedColor: AppTheme.dangerRed,
+                checkmarkColor: Colors.white,
+                side: BorderSide(color: _unassignedOpOnly ? AppTheme.dangerRed : AppTheme.border(context)),
+                onSelected: (v) {
+                  setState(() => _unassignedOpOnly = v);
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

@@ -60,7 +60,9 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
 
-    // 1. All Khatas filter chip exists and shows records from both Khatas
+    // 1. Open Right Filter Sidebar and verify All Khatas filter chip works
+    await tester.tap(find.text('Filters'));
+    await tester.pump(const Duration(milliseconds: 200));
     final allKhatasChip = find.descendant(
       of: find.byType(ChoiceChip),
       matching: find.textContaining('All Khatas'),
