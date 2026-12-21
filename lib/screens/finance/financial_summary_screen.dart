@@ -371,7 +371,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                         icon: const Icon(Icons.picture_as_pdf_rounded, size: 15),
                         label: const Text('Export PDF', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFDC2626),
+                          backgroundColor: AppTheme.dangerRedDark,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -449,7 +449,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                     title: isProfit ? 'NET PROFIT' : 'NET LOSS',
                     amount: '${isProfit ? '+' : '-'}$currency${fmt.format(netProfitLoss.abs())}',
                     subtitle: 'Margin: ${profitMarginPct.toStringAsFixed(1)}% • Income - Expense',
-                    color: isProfit ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                    color: isProfit ? AppTheme.successGreen : AppTheme.dangerRed,
                     icon: isProfit ? Icons.trending_up_rounded : Icons.trending_down_rounded,
                     isDark: isDark,
                   ),
@@ -601,10 +601,10 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: (_avoidDoubleCountIncome ? const Color(0xFF3B82F6) : const Color(0xFF64748B)).withValues(alpha: 0.14),
+                              color: (_avoidDoubleCountIncome ? const Color(0xFF3B82F6) : AppTheme.slateLight).withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: (_avoidDoubleCountIncome ? const Color(0xFF3B82F6) : const Color(0xFF64748B)).withValues(alpha: 0.35),
+                                color: (_avoidDoubleCountIncome ? const Color(0xFF3B82F6) : AppTheme.slateLight).withValues(alpha: 0.35),
                               ),
                             ),
                             child: Text(
@@ -620,7 +620,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: (netCashFlow >= 0 ? const Color(0xFF10B981) : const Color(0xFFEF4444)).withValues(alpha: 0.14),
+                            color: (netCashFlow >= 0 ? AppTheme.successGreen : AppTheme.dangerRed).withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Text(
@@ -628,7 +628,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: netCashFlow >= 0 ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                              color: netCashFlow >= 0 ? AppTheme.successGreen : AppTheme.dangerRed,
                             ),
                           ),
                         ),
@@ -684,11 +684,11 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                   children: [
                     _miniStat(context, 'Production Value', '$currency${fmt.format(productionIncome)}', const Color(0xFF3B82F6)),
                     _miniStat(context, 'Customer Billed', '$currency${fmt.format(customerBilled)}', const Color(0xFF6366F1)),
-                    _miniStat(context, 'Customer Received', '$currency${fmt.format(customerReceived)}', const Color(0xFF10B981)),
+                    _miniStat(context, 'Customer Received', '$currency${fmt.format(customerReceived)}', AppTheme.successGreen),
                     _miniStat(context, 'General Expenses', '$currency${fmt.format(generalExpenses)}', const Color(0xFFF59E0B)),
                     _miniStat(context, 'Material Purchases', '$currency${fmt.format(materialPurchases)}', const Color(0xFFEA580C)),
                     _miniStat(context, 'Material Paid', '$currency${fmt.format(materialPaid)}', const Color(0xFFEC4899)),
-                    _miniStat(context, 'Staff Upad / Advances', '$currency${fmt.format(staffUpadTotal)}', const Color(0xFFEF4444)),
+                    _miniStat(context, 'Staff Upad / Advances', '$currency${fmt.format(staffUpadTotal)}', AppTheme.dangerRed),
                   ],
                 ),
               ],

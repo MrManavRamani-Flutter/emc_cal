@@ -47,7 +47,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
     final theme = Theme.of(context);
     final isDark = AppTheme.isDark(context);
     final cardBg = isDark ? AppTheme.darkCardBg : Colors.white;
-    final borderColor = isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0);
+    final borderColor = isDark ? AppTheme.darkBorder : AppTheme.slateBorder;
     final currencyFmt = NumberFormat('#,##,##0.00##', 'en_IN');
     final lang = provider.settings.appLanguage;
 
@@ -158,7 +158,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                        color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -166,7 +166,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? const Color(0xFF059669).withValues(alpha: 0.3)
+                            ? AppTheme.successGreenDark.withValues(alpha: 0.3)
                             : const Color(0xFF25D366).withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(12),
                       ),
@@ -187,7 +187,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                       en: 'Full audit record of sent WhatsApp messages to employees',
                       gu: 'કર્મચારીને ક્યારે, ક્યા નંબરેથી અને શું મેસેજ મોકલ્યો તેનો સંપૂર્ણ ઓડિટ રેકોર્ડ',
                       hi: 'कर्मचारियों को भेजे गए WhatsApp संदेशों का पूर्ण ऑडिट रिकॉर्ड'),
-                  style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                 ),
               ],
             ),
@@ -288,7 +288,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                   label,
                   style: TextStyle(
                     fontSize: 11,
-                    color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                    color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                     fontWeight: FontWeight.w500,
                   ),
                   maxLines: 1,
@@ -313,10 +313,10 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
   }
 
   Widget _buildFilterBar(ProductionProvider provider, bool isDark, String lang) {
-    final surfaceSubtle = isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC);
+    final surfaceSubtle = isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground;
     final borderColor = isDark ? AppTheme.darkBorder : Colors.grey.shade300;
-    final textPrimary = isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A);
-    final textMuted = isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8);
+    final textPrimary = isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
@@ -483,7 +483,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
-                color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                 height: 1.4,
               ),
             ),
@@ -504,11 +504,11 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
     final dateStr = DateFormat('dd/MM/yyyy • hh:mm a').format(log.createdAt);
     final cardBg = isDark ? AppTheme.darkSurfaceSubtle : Colors.white;
     final borderColor = isDark ? AppTheme.darkBorder : Colors.grey.shade200;
-    final textPrimary = isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A);
-    final textSecondary = isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569);
-    final textMuted = isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B);
-    final innerBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC);
-    final innerBorder = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final textPrimary = isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy;
+    final textSecondary = isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateLight;
+    final innerBg = isDark ? AppTheme.slateDark : AppTheme.slateBackground;
+    final innerBorder = isDark ? const Color(0xFF334155) : AppTheme.slateBorder;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -699,7 +699,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
               width: double.infinity,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                color: isDark ? AppTheme.darkNavy : const Color(0xFFF1F5F9),
                 borderRadius: BorderRadius.circular(8),
                 border: isDark ? Border.all(color: const Color(0xFF334155)) : null,
               ),
@@ -723,9 +723,9 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
 
   void _viewFullMessage(WhatsAppLogModel log, bool isDark, String lang) {
     final cardBg = isDark ? AppTheme.darkCardBg : Colors.white;
-    final textPrimary = isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A);
+    final textPrimary = isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy;
     final textMuted = isDark ? AppTheme.darkTextMuted : Colors.grey;
-    final surface = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
+    final surface = isDark ? AppTheme.darkNavy : AppTheme.slateBackground;
     final borderColor = isDark ? AppTheme.darkBorder : Colors.grey.shade300;
 
     showDialog(
@@ -777,7 +777,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                 style: TextStyle(
                   fontFamily: 'monospace',
                   fontSize: 13,
-                  color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF1E293B),
+                  color: isDark ? AppTheme.darkTextPrimary : AppTheme.slateDark,
                   height: 1.45,
                 ),
               ),
@@ -832,8 +832,8 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
 
   void _confirmDeleteLog(WhatsAppLogModel log, ProductionProvider provider, bool isDark, String lang) {
     final cardBg = isDark ? AppTheme.darkCardBg : Colors.white;
-    final textPrimary = isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A);
-    final textMuted = isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B);
+    final textPrimary = isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateLight;
 
     showDialog(
       context: context,
@@ -893,7 +893,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
             const SizedBox.shrink(),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: isDark ? const Color(0xFF334155) : const Color(0xFF0F172A),
+              backgroundColor: isDark ? const Color(0xFF334155) : AppTheme.darkNavy,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
             ),
@@ -907,8 +907,8 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
 
   void _confirmClearAll(BuildContext context, ProductionProvider provider, bool isDark, String lang) {
     final cardBg = isDark ? AppTheme.darkCardBg : Colors.white;
-    final textPrimary = isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A);
-    final textMuted = isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B);
+    final textPrimary = isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateLight;
 
     showDialog(
       context: context,

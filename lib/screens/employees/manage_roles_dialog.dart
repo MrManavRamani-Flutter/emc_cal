@@ -65,10 +65,10 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
     final editController = TextEditingController(text: currentUpper);
     final isDark = AppTheme.isDark(context);
     final cardBg = isDark ? AppTheme.darkCardBg : Colors.white;
-    final textPrimary = isDark ? AppTheme.darkTextPrimary : const Color(0xFF1E293B);
-    final textMuted = isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B);
-    final surfaceSubtle = isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC);
-    final borderColor = isDark ? AppTheme.darkBorder : const Color(0xFFCBD5E1);
+    final textPrimary = isDark ? AppTheme.darkTextPrimary : AppTheme.slateDark;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateLight;
+    final surfaceSubtle = isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground;
+    final borderColor = isDark ? AppTheme.darkBorder : AppTheme.darkTextSecondary;
 
     showDialog(
       context: context,
@@ -164,9 +164,9 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
     final assignedCount = provider.employees.where((e) => e.role.trim().toUpperCase() == roleUpper).length;
     final isDark = AppTheme.isDark(context);
     final cardBg = isDark ? AppTheme.darkCardBg : Colors.white;
-    final textPrimary = isDark ? AppTheme.darkTextPrimary : const Color(0xFF1E293B);
-    final textSecondary = isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569);
-    final textMuted = isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B);
+    final textPrimary = isDark ? AppTheme.darkTextPrimary : AppTheme.slateDark;
+    final textSecondary = isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateLight;
 
     if (assignedCount > 0) {
       final confirm = await showDialog<bool>(
@@ -194,7 +194,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
               child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'ના', hi: 'रद्द करें'), style: TextStyle(color: textMuted)),
             ),
             ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRedDark, foregroundColor: Colors.white),
               onPressed: () => Navigator.of(ctx).pop(true),
               child: Text(AppStrings.t(lang, en: 'Yes, Delete', gu: 'હા, હટાવો', hi: 'हाँ, हटाएं')),
             ),
@@ -218,12 +218,12 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
     final isDark = AppTheme.isDark(context);
 
     final cardBg = isDark ? AppTheme.darkCardBg : Colors.white;
-    final surfaceSubtle = isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC);
-    final borderColor = isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0);
-    final inputBorder = isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1);
-    final textPrimary = isDark ? AppTheme.darkTextPrimary : const Color(0xFF1E293B);
-    final textSecondary = isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569);
-    final textMuted = isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8);
+    final surfaceSubtle = isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground;
+    final borderColor = isDark ? AppTheme.darkBorder : AppTheme.slateBorder;
+    final inputBorder = isDark ? AppTheme.slateMedium : AppTheme.darkTextSecondary;
+    final textPrimary = isDark ? AppTheme.darkTextPrimary : AppTheme.slateDark;
+    final textSecondary = isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted;
 
     return Dialog(
       backgroundColor: cardBg,
@@ -399,7 +399,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                                           : AppStrings.t(lang, en: 'Empty (No employees assigned)', gu: 'ખાલી (કોઈ કર્મચારી નથી)', hi: 'रिक्त (कोई कर्मचारी नहीं)'),
                                       style: TextStyle(
                                         fontSize: 11,
-                                        color: employeeCount > 0 ? const Color(0xFF10B981) : textMuted,
+                                        color: employeeCount > 0 ? AppTheme.successGreen : textMuted,
                                         fontWeight: employeeCount > 0 ? FontWeight.w600 : FontWeight.normal,
                                       ),
                                     ),
@@ -433,7 +433,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               decoration: BoxDecoration(
-                color: isDark ? AppTheme.darkCardBg : const Color(0xFFF8FAFC),
+                color: isDark ? AppTheme.darkCardBg : AppTheme.slateBackground,
                 borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
                 border: Border(top: BorderSide(color: borderColor)),
               ),
@@ -462,7 +462,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                   const Spacer(),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isDark ? const Color(0xFF334155) : const Color(0xFF1E293B),
+                      backgroundColor: isDark ? const Color(0xFF334155) : AppTheme.slateDark,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),

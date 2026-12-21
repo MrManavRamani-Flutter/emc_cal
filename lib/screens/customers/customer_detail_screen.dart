@@ -707,7 +707,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                   onPressed: submitPayment,
                   icon: const Icon(Icons.payments_rounded, size: 16),
                   label: const Text('Save Payment'),
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.white),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.successGreen, foregroundColor: Colors.white),
                 ),
               ],
             ),
@@ -776,7 +776,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
               TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
               ElevatedButton(
                 onPressed: submitProgress,
-                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.white),
+                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.successGreen, foregroundColor: Colors.white),
                 child: const Text('Save Progress'),
               ),
             ],
@@ -845,7 +845,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                   decoration: BoxDecoration(
                     color: isDark ? AppTheme.darkCardBg : Colors.white,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                    border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                   ),
                   child: Row(
                     children: [
@@ -876,7 +876,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                               style: TextStyle(
                                 fontSize: 19,
                                 fontWeight: FontWeight.w800,
-                                color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                                color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -889,7 +889,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                               ].join('  •  '),
                               style: TextStyle(
                                 fontSize: 12,
-                                color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                                color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -918,7 +918,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                         icon: const Icon(Icons.payments_rounded, size: 16),
                         label: const Text('Receive Payment', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF10B981),
+                          backgroundColor: AppTheme.successGreen,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -958,7 +958,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                       title: 'Completed Work',
                       value: '${completedOrders.length} Designs Done',
                       subtitle: 'Qty: ${_qtyFmt.format(completedQty)}  •  ₹${_currFmt.format(completedOrderAmount)}',
-                      color: const Color(0xFF10B981),
+                      color: AppTheme.successGreen,
                       icon: Icons.check_circle_rounded,
                     ),
                     const SizedBox(width: 12),
@@ -976,7 +976,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                       title: 'Invoices & Payment Due',
                       value: '₹${_currFmt.format(pendingDue)} Due',
                       subtitle: 'Billed: ₹${_currFmt.format(totalBilled)}  •  Paid: ₹${_currFmt.format(totalPaid)}',
-                      color: pendingDue > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981),
+                      color: pendingDue > 0 ? AppTheme.dangerRed : AppTheme.successGreen,
                       icon: Icons.receipt_long_rounded,
                     ),
                   ],
@@ -991,7 +991,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                     decoration: BoxDecoration(
                       color: isDark ? AppTheme.darkCardBg : Colors.white,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                      border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                     ),
                     child: Wrap(
                       spacing: 10,
@@ -1006,7 +1006,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                           ...completedOrders.map((o) => Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF10B981).withValues(alpha: 0.14),
+                                  color: AppTheme.successGreen.withValues(alpha: 0.14),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -1042,7 +1042,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                   decoration: BoxDecoration(
                     color: isDark ? AppTheme.darkCardBg : Colors.white,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                    border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                   ),
                   child: TabBar(
                     controller: _tabController,
@@ -1053,7 +1053,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                       borderRadius: BorderRadius.circular(8),
                     ),
                     labelColor: Colors.white,
-                    unselectedLabelColor: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                    unselectedLabelColor: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                     tabs: [
                       Tab(text: 'Orders & Designs (${orders.length})'),
                       Tab(text: 'Invoices & Bills (${bills.length})'),
@@ -1096,7 +1096,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
         decoration: BoxDecoration(
           color: isDark ? AppTheme.darkCardBg : Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+          border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
         ),
         child: Row(
           children: [
@@ -1113,11 +1113,11 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
+                  Text(title, style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
                   const SizedBox(height: 2),
                   Text(value, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: color), overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: TextStyle(fontSize: 10.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)), overflow: TextOverflow.ellipsis),
+                  Text(subtitle, style: TextStyle(fontSize: 10.5, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight), overflow: TextOverflow.ellipsis),
                 ],
               ),
             ),
@@ -1136,10 +1136,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
     Color color;
     String text;
     if (o.isCompleted) {
-      color = const Color(0xFF10B981);
+      color = AppTheme.successGreen;
       text = 'Due: ${DateFormat('dd MMM yyyy').format(due)} (Done)';
     } else if (diffDays < 0) {
-      color = const Color(0xFFEF4444);
+      color = AppTheme.dangerRed;
       text = 'Due: ${DateFormat('dd MMM yyyy').format(due)} (${diffDays.abs()}d Overdue)';
     } else if (diffDays == 0) {
       color = const Color(0xFFF59E0B);
@@ -1202,7 +1202,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.design_services_outlined, size: 42, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
+                    Icon(Icons.design_services_outlined, size: 42, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted),
                     const SizedBox(height: 8),
                     const Text('No orders/designs recorded yet for this party.', style: TextStyle(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 10),
@@ -1223,14 +1223,14 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                   itemBuilder: (context, idx) {
                     final o = filteredOrders[idx];
                     final statusColor = o.isCompleted
-                        ? const Color(0xFF10B981)
+                        ? AppTheme.successGreen
                         : (o.isInProgress ? const Color(0xFF3B82F6) : const Color(0xFFF59E0B));
                     return Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: isDark ? AppTheme.darkCardBg : Colors.white,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                       ),
                       child: Row(
                         children: [
@@ -1277,7 +1277,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                                       style: TextStyle(
                                         fontSize: 12.5,
                                         fontWeight: FontWeight.w700,
-                                        color: o.pendingQty > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981),
+                                        color: o.pendingQty > 0 ? AppTheme.dangerRed : AppTheme.successGreen,
                                       ),
                                     ),
                                     Text(
@@ -1293,7 +1293,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                                   child: LinearProgressIndicator(
                                     value: o.progressPercent,
                                     minHeight: 6,
-                                    backgroundColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
+                                    backgroundColor: isDark ? Colors.white12 : AppTheme.slateBorder,
                                     valueColor: AlwaysStoppedAnimation<Color>(statusColor),
                                   ),
                                 ),
@@ -1302,7 +1302,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                                   'Order Date: ${o.formattedDate}'
                                   '${o.rate > 0 ? "  •  Rate: ₹${_currFmt.format(o.rate)}/${o.unit}" : ""}'
                                   '${o.notes.isNotEmpty ? "  •  ${o.notes}" : ""}',
-                                  style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                                  style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                                 ),
                               ],
                             ),
@@ -1337,7 +1337,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                               icon: const Icon(Icons.check_rounded, size: 14),
                               label: const Text('Done', style: TextStyle(fontSize: 11.5)),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF10B981),
+                                backgroundColor: AppTheme.successGreen,
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                 visualDensity: VisualDensity.compact,
@@ -1363,7 +1363,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                                   actions: [
                                     TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
                                     ElevatedButton(
-                                      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+                                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRedDark, foregroundColor: Colors.white),
                                       onPressed: () => Navigator.of(ctx).pop(true),
                                       child: const Text('Delete'),
                                     ),
@@ -1409,14 +1409,14 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
       itemBuilder: (context, idx) {
         final b = bills[idx];
         final statusColor = b.isPaid
-            ? const Color(0xFF10B981)
-            : (b.isPartial ? const Color(0xFFF59E0B) : const Color(0xFFEF4444));
+            ? AppTheme.successGreen
+            : (b.isPartial ? const Color(0xFFF59E0B) : AppTheme.dangerRed);
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: isDark ? AppTheme.darkCardBg : Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+            border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
           ),
           child: Row(
             children: [
@@ -1426,9 +1426,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                   children: [
                     Text('${b.billNo}  •  ${b.formattedDate}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold)),
                     if (b.designDetails.isNotEmpty)
-                      Text('Designs: ${b.designDetails}', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
+                      Text('Designs: ${b.designDetails}', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
                     if (b.notes.isNotEmpty)
-                      Text(b.notes, style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
+                      Text(b.notes, style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
                   ],
                 ),
               ),
@@ -1450,7 +1450,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                   icon: const Icon(Icons.payments_rounded, size: 14),
                   label: const Text('Collect', style: TextStyle(fontSize: 11.5)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF10B981),
+                    backgroundColor: AppTheme.successGreen,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                     visualDensity: VisualDensity.compact,
@@ -1481,7 +1481,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
           decoration: BoxDecoration(
             color: isDark ? AppTheme.darkCardBg : Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+            border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
           ),
           child: Row(
             children: [
@@ -1497,7 +1497,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                       style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                     ),
                     if (p.notes.isNotEmpty)
-                      Text(p.notes, style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
+                      Text(p.notes, style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
                   ],
                 ),
               ),

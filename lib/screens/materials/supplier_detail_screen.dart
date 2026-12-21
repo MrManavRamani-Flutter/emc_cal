@@ -121,7 +121,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                       tooltip: 'Back (Esc)',
                       style: IconButton.styleFrom(
                         backgroundColor: isDark ? AppTheme.darkCardBg : Colors.white,
-                        side: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                        side: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -143,7 +143,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                             style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
-                              color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                              color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -155,7 +155,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                             ].join('  •  '),
                             style: TextStyle(
                               fontSize: 12,
-                              color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                              color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -213,7 +213,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                       title: 'Paid (Chukte)',
                       value: '₹${_currFmt.format(paidAmount)}',
                       subtitle: 'Settled payments',
-                      color: const Color(0xFF10B981),
+                      color: AppTheme.successGreen,
                       icon: Icons.check_circle_rounded,
                     ),
                     const SizedBox(width: 12),
@@ -222,7 +222,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                       title: 'Payable Due (Baki)',
                       value: '₹${_currFmt.format(pendingAmount)}',
                       subtitle: pendingAmount > 0 ? 'Balance payable' : 'All clear',
-                      color: pendingAmount > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981),
+                      color: pendingAmount > 0 ? AppTheme.dangerRed : AppTheme.successGreen,
                       icon: Icons.account_balance_wallet_rounded,
                     ),
                   ],
@@ -234,7 +234,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                   decoration: BoxDecoration(
                     color: isDark ? AppTheme.darkCardBg : Colors.white,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                    border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                   ),
                   child: TabBar(
                     controller: _tabController,
@@ -245,7 +245,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                       borderRadius: BorderRadius.circular(8),
                     ),
                     labelColor: Colors.white,
-                    unselectedLabelColor: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                    unselectedLabelColor: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                     tabs: [
                       Tab(text: 'Registered Products (${catalog.length})'),
                       Tab(text: 'Supply Purchase Ledger (${items.length})'),
@@ -285,7 +285,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
         decoration: BoxDecoration(
           color: isDark ? AppTheme.darkCardBg : Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+          border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
         ),
         child: Row(
           children: [
@@ -302,11 +302,11 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
+                  Text(title, style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
                   const SizedBox(height: 2),
                   Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color), overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: TextStyle(fontSize: 10.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)), overflow: TextOverflow.ellipsis),
+                  Text(subtitle, style: TextStyle(fontSize: 10.5, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight), overflow: TextOverflow.ellipsis),
                 ],
               ),
             ),
@@ -329,7 +329,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.inventory_2_outlined, size: 42, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
+              Icon(Icons.inventory_2_outlined, size: 42, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted),
               const SizedBox(height: 8),
               Text('No products registered for ${supp.name} yet.', style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 10),
@@ -364,7 +364,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
           decoration: BoxDecoration(
             color: isDark ? AppTheme.darkCardBg : Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+            border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
           ),
           child: Row(
             children: [
@@ -395,7 +395,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                       '${sp.mtr > 0 ? "  •  Mtr: ${DecimalUtils.format(sp.mtr)}" : ""}'
                       '${sp.mm > 0 ? "  •  MM: ${DecimalUtils.format(sp.mm)}" : ""}'
                       '${sp.defaultQty > 0 ? "  •  Def. Qty: ${_qtyFmt.format(sp.defaultQty)}" : ""}',
-                      style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                     ),
                   ],
                 ),
@@ -409,7 +409,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                   ),
                   Text(
                     'Total: ₹${_currFmt.format(boughtAmt)}',
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                   ),
                 ],
               ),
@@ -428,7 +428,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                       actions: [
                         TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
                         ElevatedButton(
-                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+                          style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRedDark, foregroundColor: Colors.white),
                           onPressed: () => Navigator.of(ctx).pop(true),
                           child: const Text('Remove'),
                         ),
@@ -459,13 +459,13 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
       separatorBuilder: (_, __) => const SizedBox(height: 8),
       itemBuilder: (context, idx) {
         final item = items[idx];
-        final statusColor = item.isPaid ? const Color(0xFF10B981) : const Color(0xFFEF4444);
+        final statusColor = item.isPaid ? AppTheme.successGreen : AppTheme.dangerRed;
         return Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: isDark ? AppTheme.darkCardBg : Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+            border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
           ),
           child: Row(
             children: [
@@ -483,7 +483,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                       'Date: ${item.formattedDate}'
                       '${item.challanNo.isNotEmpty && item.challanNo != "-" ? "  •  Challan #${item.challanNo}" : ""}'
                       '  •  ${item.category}',
-                      style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                     ),
                   ],
                 ),

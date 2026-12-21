@@ -53,7 +53,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
     final editController = TextEditingController(text: currentCategory);
     final isDark = AppTheme.isDark(context);
     final cardBg = isDark ? AppTheme.darkCardBg : Colors.white;
-    final textPrimary = isDark ? AppTheme.darkTextPrimary : const Color(0xFF1E293B);
+    final textPrimary = isDark ? AppTheme.darkTextPrimary : AppTheme.slateDark;
 
     showDialog(
       context: context,
@@ -97,7 +97,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFEF4444),
+              backgroundColor: AppTheme.dangerRed,
               foregroundColor: Colors.white,
             ),
             onPressed: () async {
@@ -146,7 +146,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
+                  color: AppTheme.dangerRedLight,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: const Color(0xFFFECACA)),
                 ),
@@ -164,7 +164,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
             child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRedDark, foregroundColor: Colors.white),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(AppStrings.t(lang, en: 'Delete', gu: 'કાઢી નાખો', hi: 'हटाएं')),
           ),
@@ -224,10 +224,10 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
     final lang = provider.settings.appLanguage;
     final isDark = AppTheme.isDark(context);
     final cardBg = isDark ? AppTheme.darkCardBg : Colors.white;
-    final textPrimary = isDark ? AppTheme.darkTextPrimary : const Color(0xFF1E293B);
-    final textMuted = isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B);
-    final borderColor = isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0);
-    final surfaceSubtle = isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC);
+    final textPrimary = isDark ? AppTheme.darkTextPrimary : AppTheme.slateDark;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateLight;
+    final borderColor = isDark ? AppTheme.darkBorder : AppTheme.slateBorder;
+    final surfaceSubtle = isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground;
 
     final categories = provider.expenseCategories;
     final expenses = provider.expenses;
@@ -248,7 +248,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEF4444).withValues(alpha: isDark ? 0.25 : 0.12),
+                      color: AppTheme.dangerRed.withValues(alpha: isDark ? 0.25 : 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(Icons.category_rounded, color: Color(0xFFEF4444), size: 24),
@@ -313,7 +313,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFEF4444),
+                        backgroundColor: AppTheme.dangerRed,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -370,7 +370,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                               width: 32,
                               height: 32,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFEF4444).withValues(alpha: 0.12),
+                                color: AppTheme.dangerRed.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: const Center(
@@ -401,8 +401,8 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
                                 color: count > 0
-                                    ? const Color(0xFF10B981).withValues(alpha: 0.12)
-                                    : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+                                    ? AppTheme.successGreen.withValues(alpha: 0.12)
+                                    : (isDark ? const Color(0xFF334155) : AppTheme.slateBorder),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
@@ -410,7 +410,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: count > 0 ? const Color(0xFF10B981) : textMuted,
+                                  color: count > 0 ? AppTheme.successGreen : textMuted,
                                 ),
                               ),
                             ),
@@ -442,7 +442,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                    backgroundColor: isDark ? const Color(0xFF334155) : AppTheme.slateBorder,
                     foregroundColor: textPrimary,
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

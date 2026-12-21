@@ -207,6 +207,7 @@ void main() {
     ..writeln('- **Step 4A (Core Widgets Theme):** Shared core widgets (`AppSearchField`, `AppDropdown`, `AppBadge`, `AppEmptyState`, `AppConfirmDialog`) tokenized to `AppTheme`.')
     ..writeln('- **Step 4B (Heavy Screens Batch 1):** `customers_screen.dart` & `dashboard_screen.dart` (`150+` colors) tokenized to `AppTheme`.')
     ..writeln('- **Step 4C (Heavy Screens Batch 2):** `expenses_screen.dart`, `materials_screen.dart`, `challan_details_dialog.dart`, `settings_screen.dart` colors tokenized to `AppTheme`.')
+    ..writeln('- **Step 4D (Employee, Customer Detail & Finance Colors):** `10` remaining heavy dialogs/screens (`228` colors) tokenized to `AppTheme`.')
     ..writeln()
     ..writeln('## 📊 Summary Snapshot')
     ..writeln()

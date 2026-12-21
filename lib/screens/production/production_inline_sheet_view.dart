@@ -1364,9 +1364,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.18 : 0.12),
+                        color: AppTheme.successGreen.withValues(alpha: isDark ? 0.18 : 0.12),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.6)),
+                        border: Border.all(color: AppTheme.successGreen.withValues(alpha: 0.6)),
                       ),
                       child: Row(
                         children: [
@@ -1443,7 +1443,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                           style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: isUpdating ? const Color(0xFFD97706) : AppTheme.primaryBlue,
+                          backgroundColor: isUpdating ? AppTheme.amberAccent : AppTheme.primaryBlue,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         ),
@@ -1492,7 +1492,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFD97706),
+                                      color: AppTheme.amberAccent,
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: const Text(
@@ -1509,7 +1509,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   : 'No default rate set',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                color: (r != null && r > 0) ? const Color(0xFF10B981) : Colors.grey,
+                                color: (r != null && r > 0) ? AppTheme.successGreen : Colors.grey,
                                 fontWeight: (r != null && r > 0) ? FontWeight.w600 : FontWeight.normal,
                               ),
                             ),
@@ -2081,7 +2081,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF10B981),
+                        backgroundColor: AppTheme.successGreen,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -2089,7 +2089,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     ),
                   OutlinedButton.icon(
                     onPressed: () => _openDesignItemsManager(provider),
-                    icon: Icon(Icons.category_rounded, size: 16, color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706)),
+                    icon: Icon(Icons.category_rounded, size: 16, color: isDark ? const Color(0xFFFBBF24) : AppTheme.amberAccent),
                     label: Text(
                       'Design Items & Rates (${provider.settings.designItems.length})',
                       style: TextStyle(
@@ -3020,7 +3020,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                       fontWeight: FontWeight.w500,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF0F172A),
+                                      color: AppTheme.darkNavy,
                                       borderRadius: BorderRadius.circular(8),
                                       border: Border.all(color: accent.withValues(alpha: 0.65)),
                                       boxShadow: [
@@ -3059,8 +3059,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                           backgroundColor: WidgetStatePropertyAll(
                                             d.existingId == null
-                                                ? const Color(0xFF10B981)
-                                                : (d.isDirty ? const Color(0xFFD97706) : highlight),
+                                                ? AppTheme.successGreen
+                                                : (d.isDirty ? AppTheme.amberAccent : highlight),
                                           ),
                                           foregroundColor: const WidgetStatePropertyAll(Colors.white),
                                           padding: const WidgetStatePropertyAll(
@@ -3704,7 +3704,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       label: const Text('PDF', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFFDC2626))),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 8),
-                        side: BorderSide(color: const Color(0xFFDC2626).withValues(alpha: 0.45)),
+                        side: BorderSide(color: AppTheme.dangerRedDark.withValues(alpha: 0.45)),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                     ),
