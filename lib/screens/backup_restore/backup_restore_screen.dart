@@ -60,7 +60,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             autoDir.listSync().whereType<File>().where((f) => f.path.endsWith('.json')),
           );
         }
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('BackupRestoreScreen: failed reading Documents backups: $e');
+      }
       try {
         final storageDir = await DatabaseHelper.getStorageDirectory();
         final safetyDir = Directory('${storageDir.path}${Platform.pathSeparator}AutoSafetyBackups');
@@ -69,13 +71,17 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             safetyDir.listSync().whereType<File>().where((f) => f.path.endsWith('.json')),
           );
         }
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('BackupRestoreScreen: failed reading AutoSafetyBackups: $e');
+      }
 
       collected.sort((a, b) => b.lastModifiedSync().compareTo(a.lastModifiedSync()));
       if (mounted) {
         setState(() => _recentBackups = collected.take(8).toList());
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('BackupRestoreScreen: failed loading recent backups: $e');
+    }
   }
 
   Future<void> _openBackupsFolder() async {
@@ -180,7 +186,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           await autoDir.create(recursive: true);
         }
         await File('${autoDir.path}${Platform.pathSeparator}$defaultFilename').writeAsBytes(bytes);
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('BackupRestoreScreen: failed mirroring backup to Documents: $e');
+      }
       await _loadRecentBackups();
 
       final timeDisplay = DateFormat('dd-MMM-yyyy hh:mm:ss a').format(DateTime.now());
@@ -457,9 +465,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 await autoDir.create(recursive: true);
               }
               await File('${autoDir.path}${Platform.pathSeparator}$safetyName').writeAsString(safetyJson);
-            } catch (_) {}
+            } catch (e) {
+              debugPrint('BackupRestoreScreen: failed saving pre-restore Documents snapshot: $e');
+            }
             await _loadRecentBackups();
-          } catch (_) {}
+          } catch (e) {
+            debugPrint('BackupRestoreScreen: failed creating pre-restore safety snapshot: $e');
+          }
         }
 
         await provider.restoreFromJson(_selectedRestoreContent!, merge: isMerge);

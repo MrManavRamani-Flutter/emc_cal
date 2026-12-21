@@ -121,12 +121,9 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
 
   void _printChallanPdf(BuildContext context, ChallanSummary challan, List<MaterialItem> liveItems) async {
     final prov = context.read<ProductionProvider>();
-    Supplier? supp;
-    try {
-      supp = prov.suppliers.firstWhere(
-        (s) => s.name.trim().toLowerCase() == challan.supplierName.trim().toLowerCase(),
-      );
-    } catch (_) {}
+    final supp = prov.suppliers
+        .where((s) => s.name.trim().toLowerCase() == challan.supplierName.trim().toLowerCase())
+        .firstOrNull;
 
     final summary = challan.copyWith(items: liveItems);
     try {
@@ -151,12 +148,9 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
 
   void _printSingleItemPdf(BuildContext context, MaterialItem item) async {
     final prov = context.read<ProductionProvider>();
-    Supplier? supp;
-    try {
-      supp = prov.suppliers.firstWhere(
-        (s) => s.name.trim().toLowerCase() == item.supplierName.trim().toLowerCase(),
-      );
-    } catch (_) {}
+    final supp = prov.suppliers
+        .where((s) => s.name.trim().toLowerCase() == item.supplierName.trim().toLowerCase())
+        .firstOrNull;
 
     try {
       final savedPath = await PdfExporter.exportAndOpenMaterialItemPdf(

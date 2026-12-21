@@ -340,7 +340,9 @@ $englishPart
     // 1. Copy message to clipboard automatically as offline fallback
     try {
       await Clipboard.setData(ClipboardData(text: message));
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('WhatsAppService: clipboard copy fallback failed: $e');
+    }
 
     final cleanPhone = cleanPhoneNumber(recipientPhone);
     if (cleanPhone.isEmpty) return false;

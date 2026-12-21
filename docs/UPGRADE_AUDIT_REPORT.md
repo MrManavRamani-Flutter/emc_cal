@@ -1,6 +1,6 @@
 # Automated Upgrade & Code Health Report
 
-> **Auto-generated** by [`tool/audit_upgrades.dart`](../tool/audit_upgrades.dart) on `2026-12-21T12:45:12`.
+> **Auto-generated** by [`tool/audit_upgrades.dart`](../tool/audit_upgrades.dart) on `2026-12-21T12:57:53`.
 > Re-run anytime with `dart run tool/audit_upgrades.dart` to refresh all counts and line numbers.
 
 ## Summary Snapshot
@@ -8,14 +8,14 @@
 | Category | Metric | Count | Status |
 | :--- | :--- | ---: | :--- |
 | Codebase | Dart files scanned in `lib/` | 124 | Info |
-| Codebase | Total lines in `lib/` | 72891 | Info |
+| Codebase | Total lines in `lib/` | 72898 | Info |
 | UI Upgrade | Hardcoded `Color(0x...)` outside core theme | 1327 | High |
 | UI Upgrade | Hardcoded `fontSize:` overrides | 1798 | High |
 | UI Upgrade | `shrinkWrap: true` lists | 0 | Clean |
 | File / Architecture | Oversized files (`> 1,000` lines) | 22 | High |
 | Logic / Validation | `TextFormField` missing `validator:` | 50 | High |
 | Logic / Validation | `onChanged:` calling `setState(` directly | 38 | High |
-| Logic / Validation | Silent `catch (...) {}` blocks | 109 | High |
+| Logic / Validation | Silent `catch (...) {}` blocks | 0 | Clean |
 
 ---
 
@@ -25,25 +25,25 @@ Targets: files over `1,000` lines (split into smaller focused widgets/controller
 
 | Priority | File | Lines | `context.watch` | Recommended Action |
 | :--- | :--- | ---: | ---: | :--- |
-| High | `lib/data/database_helper.dart` | 4002 | 0 | Extract sub-widgets/helpers |
+| High | `lib/data/database_helper.dart` | 4013 | 0 | Extract sub-widgets/helpers |
 | High | `lib/screens/production/production_inline_sheet_view.dart` | 3972 | 1 | Extract sub-widgets/helpers |
 | High | `lib/screens/production/dashboard_screen.dart` | 3668 | 1 | Extract sub-widgets/helpers |
-| High | `lib/providers/production_provider.dart` | 3372 | 0 | Extract sub-widgets/helpers |
+| High | `lib/providers/production_provider.dart` | 3376 | 0 | Extract sub-widgets/helpers |
 | High | `lib/data/pdf_exporter.dart` | 3249 | 0 | Extract sub-widgets/helpers |
 | High | `lib/screens/settings/settings_screen.dart` | 2980 | 4 | Extract sub-widgets/helpers; Narrow `context.watch` at lines L418, L2881, L2882, L2883 |
-| High | `lib/screens/customers/customers_screen.dart` | 2808 | 1 | Extract sub-widgets/helpers |
+| High | `lib/screens/customers/customers_screen.dart` | 2805 | 1 | Extract sub-widgets/helpers |
 | High | `lib/screens/materials/add_edit_material_dialog.dart` | 2580 | 22 | Extract sub-widgets/helpers; Narrow `context.watch` at lines L714, L941, L942, L953, L975 (+17 more) |
-| High | `lib/screens/materials/materials_screen.dart` | 2506 | 6 | Extract sub-widgets/helpers; Narrow `context.watch` at lines L614, L881, L1477, L1545, L1887 (+1 more) |
-| High | `lib/screens/materials/challan_details_dialog.dart` | 2114 | 1 | Extract sub-widgets/helpers |
+| High | `lib/screens/materials/materials_screen.dart` | 2503 | 6 | Extract sub-widgets/helpers; Narrow `context.watch` at lines L611, L878, L1474, L1542, L1884 (+1 more) |
+| High | `lib/screens/materials/challan_details_dialog.dart` | 2108 | 1 | Extract sub-widgets/helpers |
 | High | `lib/screens/production/add_edit_record_dialog.dart` | 2022 | 1 | Extract sub-widgets/helpers |
 | Medium | `lib/screens/expenses/expenses_screen.dart` | 1813 | 1 | Extract sub-widgets/helpers |
 | Medium | `lib/screens/analytics/analytics_screen.dart` | 1637 | 3 | Extract sub-widgets/helpers; Narrow `context.watch` at lines L131, L944, L1247 |
 | Medium | `lib/screens/finance/financial_summary_screen.dart` | 1537 | 1 | Extract sub-widgets/helpers |
 | Medium | `lib/screens/customers/customer_detail_screen.dart` | 1502 | 1 | Extract sub-widgets/helpers |
 | Medium | `lib/screens/production/daily_batch_entry_matrix_dialog.dart` | 1080 | 1 | Extract sub-widgets/helpers |
+| Medium | `lib/screens/backup_restore/backup_restore_screen.dart` | 1050 | 1 | Extract sub-widgets/helpers |
 | Medium | `lib/widgets/account_production_table.dart` | 1045 | 1 | Extract sub-widgets/helpers |
 | Medium | `lib/screens/employees/add_edit_employee_dialog.dart` | 1043 | 3 | Extract sub-widgets/helpers; Narrow `context.watch` at lines L152, L425, L619 |
-| Medium | `lib/screens/backup_restore/backup_restore_screen.dart` | 1038 | 1 | Extract sub-widgets/helpers |
 | Medium | `lib/screens/materials/add_edit_supplier_dialog.dart` | 1036 | 2 | Extract sub-widgets/helpers; Narrow `context.watch` at lines L223, L588 |
 | Medium | `lib/data/excel_exporter.dart` | 1035 | 0 | Extract sub-widgets/helpers |
 | Medium | `lib/screens/production/production_pdf_export_dialog.dart` | 1033 | 0 | Extract sub-widgets/helpers |
@@ -62,9 +62,9 @@ Targets: hardcoded `Color(0x...)` outside `app_theme.dart` / `app_colors.dart`, 
 | High | `lib/data/pdf_exporter.dart` | 0 | 205 | 0 | fontSize: L154, L163, L173, L197, L205 (+200 more) |
 | High | `lib/screens/production/dashboard_screen.dart` | 112 | 93 | 0 | Color: L212, L341, L343, L618, L619 (+107 more) • fontSize: L253, L393, L416, L518, L536 (+88 more) |
 | High | `lib/screens/settings/settings_screen.dart` | 47 | 121 | 0 | Color: L167, L168, L293, L567, L569 (+42 more) • fontSize: L231, L297, L313, L346, L360 (+116 more) |
-| High | `lib/screens/materials/challan_details_dialog.dart` | 76 | 80 | 0 | Color: L209, L212, L227, L234, L252 (+71 more) • fontSize: L225, L233, L264, L269, L281 (+75 more) |
+| High | `lib/screens/materials/challan_details_dialog.dart` | 76 | 80 | 0 | Color: L203, L206, L221, L228, L246 (+71 more) • fontSize: L219, L227, L258, L263, L275 (+75 more) |
 | High | `lib/screens/expenses/expenses_screen.dart` | 108 | 47 | 0 | Color: L155, L160, L172, L204, L232 (+103 more) • fontSize: L170, L203, L230, L268, L282 (+42 more) |
-| High | `lib/screens/materials/materials_screen.dart` | 77 | 58 | 0 | Color: L287, L318, L335, L341, L345 (+72 more) • fontSize: L313, L318, L326, L345, L356 (+53 more) |
+| High | `lib/screens/materials/materials_screen.dart` | 77 | 58 | 0 | Color: L284, L315, L332, L338, L342 (+72 more) • fontSize: L310, L315, L323, L342, L353 (+53 more) |
 | High | `lib/screens/production/production_inline_sheet_view.dart` | 39 | 78 | 0 | Color: L1305, L1326, L1328, L1332, L1340 (+34 more) • fontSize: L730, L1198, L1338, L1356, L1379 (+73 more) |
 | High | `lib/screens/employees/add_upad_dialog.dart` | 69 | 33 | 0 | Color: L196, L209, L211, L219, L233 (+64 more) • fontSize: L200, L218, L312, L366, L378 (+28 more) |
 | High | `lib/screens/customers/customer_detail_screen.dart` | 58 | 42 | 0 | Color: L141, L222, L364, L524, L697 (+53 more) • fontSize: L145, L200, L227, L428, L593 (+37 more) |
@@ -75,7 +75,7 @@ Targets: hardcoded `Color(0x...)` outside `app_theme.dart` / `app_colors.dart`, 
 | High | `lib/screens/finance/financial_summary_screen.dart` | 24 | 50 | 0 | Color: L374, L452, L464, L474, L484 (+19 more) • fontSize: L251, L259, L272, L293, L311 (+45 more) |
 | High | `lib/screens/analytics/analytics_screen.dart` | 8 | 61 | 0 | Color: L260, L527, L538, L549, L560 (+3 more) • fontSize: L228, L239, L258, L292, L339 (+56 more) |
 | High | `lib/screens/production/add_edit_record_dialog.dart` | 13 | 55 | 0 | Color: L504, L623, L624, L901, L922 (+8 more) • fontSize: L307, L509, L687, L704, L715 (+50 more) |
-| High | `lib/screens/backup_restore/backup_restore_screen.dart` | 11 | 39 | 0 | Color: L329, L331, L335, L355, L544 (+6 more) • fontSize: L320, L355, L372, L402, L412 (+34 more) |
+| High | `lib/screens/backup_restore/backup_restore_screen.dart` | 11 | 39 | 0 | Color: L337, L339, L343, L363, L556 (+6 more) • fontSize: L328, L363, L380, L410, L420 (+34 more) |
 | High | `lib/screens/analytics/karigar_performance_screen.dart` | 0 | 48 | 0 | fontSize: L315, L318, L357, L361, L366 (+43 more) |
 | High | `lib/screens/materials/add_edit_supplier_dialog.dart` | 1 | 47 | 0 | Color: L816 • fontSize: L278, L297, L313, L412, L422 (+42 more) |
 | High | `lib/screens/splash_screen.dart` | 37 | 8 | 0 | Color: L195, L226, L227, L228, L272 (+32 more) • fontSize: L373, L402, L418, L484, L507 (+3 more) |
@@ -99,7 +99,7 @@ Targets: hardcoded `Color(0x...)` outside `app_theme.dart` / `app_colors.dart`, 
 | Medium | `lib/screens/production/calculation_details_screen.dart` | 9 | 12 | 0 | Color: L77, L120, L121, L133, L134 (+4 more) • fontSize: L43, L45, L63, L114, L130 (+7 more) |
 | Medium | `lib/screens/masters/bank_accounts_screen.dart` | 3 | 16 | 0 | Color: L239, L244, L269 • fontSize: L80, L237, L244, L298, L299 (+11 more) |
 | Medium | `lib/screens/masters/rates_heads_screen.dart` | 4 | 11 | 0 | Color: L103, L104, L105, L106 • fontSize: L110, L142, L160, L182, L192 (+6 more) |
-| Medium | `lib/widgets/app_snack_bar.dart` | 12 | 3 | 0 | Color: L136, L137, L138, L157, L158 (+7 more) • fontSize: L364, L374, L400 |
+| Medium | `lib/widgets/app_snack_bar.dart` | 12 | 3 | 0 | Color: L138, L139, L140, L159, L160 (+7 more) • fontSize: L370, L380, L406 |
 | Medium | `lib/widgets/searchable_product_picker.dart` | 0 | 13 | 0 | fontSize: L88, L97, L107, L139, L292 (+8 more) |
 | Medium | `lib/widgets/account_progress_card.dart` | 6 | 7 | 0 | Color: L41, L44, L46, L106, L151 (+1 more) • fontSize: L90, L114, L128, L149, L156 (+2 more) |
 | Medium | `lib/widgets/searchable_supplier_picker.dart` | 0 | 12 | 0 | fontSize: L95, L104, L119, L291, L298 (+7 more) |
@@ -109,7 +109,7 @@ Targets: hardcoded `Color(0x...)` outside `app_theme.dart` / `app_colors.dart`, 
 | Low | `lib/widgets/kpi_metric_card.dart` | 1 | 5 | 0 | Color: L29 • fontSize: L52, L62, L73, L145, L152 |
 | Low | `lib/widgets/table_pagination_bar.dart` | 2 | 4 | 0 | Color: L33, L34 • fontSize: L57, L67, L84, L108 |
 | Low | `lib/core/widgets/app_info_card.dart` | 2 | 4 | 0 | Color: L136, L137 • fontSize: L70, L94, L133, L148 |
-| Low | `lib/core/whatsapp_service.dart` | 1 | 5 | 0 | Color: L16 • fontSize: L404, L421, L431, L541, L558 |
+| Low | `lib/core/whatsapp_service.dart` | 1 | 5 | 0 | Color: L16 • fontSize: L406, L423, L433, L543, L560 |
 | Low | `lib/core/widgets/app_search_field.dart` | 4 | 2 | 0 | Color: L31, L32, L60, L66 • fontSize: L51, L59 |
 | Low | `lib/core/widgets/app_dropdown.dart` | 2 | 3 | 0 | Color: L34, L66 • fontSize: L42, L57, L65 |
 | Low | `lib/widgets/app_list_card.dart` | 2 | 3 | 0 | Color: L61, L66 • fontSize: L76, L88, L274 |
@@ -135,39 +135,28 @@ Targets: `TextFormField` without a `validator:`, `onChanged:` triggering `setSta
 
 | Priority | File | Missing `validator:` | `onChanged` -> `setState` | Silent `catch` | Line Numbers |
 | :--- | :--- | ---: | ---: | ---: | :--- |
-| High | `lib/data/database_helper.dart` | 0 | 0 | 89 | catch: L58, L452, L469, L474, L477 (+84 more) |
-| High | `lib/screens/backup_restore/backup_restore_screen.dart` | 0 | 0 | 6 | catch: L63, L72, L78, L183, L460 (+1 more) |
 | High | `lib/screens/settings/settings_screen.dart` | 8 | 5 | 0 | validator: L2224, L2232, L2245, L2253, L2262 (+3 more) • onChanged: L680, L1217, L1240, L1263, L2840 |
 | High | `lib/screens/production/daily_batch_entry_matrix_dialog.dart` | 10 | 4 | 0 | validator: L538, L561, L848, L866, L886 (+5 more) • onChanged: L546, L832, L914, L1002 |
 | High | `lib/screens/production/production_inline_sheet_view.dart` | 0 | 6 | 0 | onChanged: L2473, L2645, L2835, L2871, L2971 (+1 more) |
 | High | `lib/screens/analytics/analytics_screen.dart` | 0 | 5 | 0 | onChanged: L361, L382, L398, L420, L438 |
-| High | `lib/widgets/app_snack_bar.dart` | 0 | 0 | 3 | catch: L54, L215, L258 |
-| High | `lib/screens/customers/customers_screen.dart` | 6 | 1 | 1 | validator: L226, L236, L557, L613, L921 (+1 more) • onChanged: L2323 • catch: L2623 |
-| High | `lib/screens/materials/challan_details_dialog.dart` | 0 | 0 | 2 | catch: L129, L159 |
-| High | `lib/providers/production_provider.dart` | 0 | 0 | 2 | catch: L1583, L1591 |
+| High | `lib/screens/customers/customers_screen.dart` | 6 | 1 | 0 | validator: L226, L236, L557, L613, L921 (+1 more) • onChanged: L2323 |
 | High | `lib/screens/production/add_edit_record_dialog.dart` | 5 | 1 | 0 | validator: L1319, L1349, L1553, L1593, L1632 • onChanged: L998 |
 | High | `lib/screens/employees/add_upad_dialog.dart` | 1 | 2 | 0 | validator: L531 • onChanged: L512, L821 |
 | High | `lib/screens/customers/customer_detail_screen.dart` | 6 | 0 | 0 | validator: L301, L317, L332, L492, L502 (+1 more) |
-| High | `lib/screens/finance/financial_summary_screen.dart` | 0 | 2 | 0 | onChanged: L931, L1121 |
 | High | `lib/screens/expenses/expenses_screen.dart` | 3 | 1 | 0 | validator: L308, L455, L471 • onChanged: L1161 |
+| High | `lib/screens/finance/financial_summary_screen.dart` | 0 | 2 | 0 | onChanged: L931, L1121 |
 | High | `lib/screens/employees/add_edit_employee_dialog.dart` | 2 | 1 | 0 | validator: L278, L536 • onChanged: L985 |
-| High | `lib/core/whatsapp_service.dart` | 0 | 0 | 1 | catch: L343 |
-| High | `lib/models/production_record.dart` | 0 | 0 | 1 | catch: L174 |
-| High | `lib/screens/materials/materials_screen.dart` | 0 | 0 | 1 | catch: L201 |
-| High | `lib/models/material_item.dart` | 0 | 0 | 1 | catch: L147 |
-| High | `lib/models/customer_order_model.dart` | 0 | 0 | 1 | catch: L132 |
-| High | `lib/models/customer_bill_model.dart` | 0 | 0 | 1 | catch: L110 |
 | High | `lib/screens/masters/accounts_screen.dart` | 1 | 1 | 0 | validator: L124 • onChanged: L499 |
 | High | `lib/screens/materials/add_edit_supplier_dialog.dart` | 1 | 1 | 0 | validator: L475 • onChanged: L495 |
+| High | `lib/screens/analytics/karigar_performance_screen.dart` | 0 | 1 | 0 | onChanged: L314 |
+| High | `lib/screens/employees/employee_khata_statement_dialog.dart` | 0 | 1 | 0 | onChanged: L517 |
 | High | `lib/screens/employees/employees_screen.dart` | 0 | 1 | 0 | onChanged: L218 |
 | High | `lib/screens/employees/whatsapp_history_dialog.dart` | 0 | 1 | 0 | onChanged: L358 |
 | High | `lib/screens/masters/machines_screen.dart` | 0 | 1 | 0 | onChanged: L425 |
-| High | `lib/screens/analytics/karigar_performance_screen.dart` | 0 | 1 | 0 | onChanged: L314 |
 | High | `lib/screens/production/production_pdf_export_dialog.dart` | 0 | 1 | 0 | onChanged: L737 |
 | High | `lib/screens/recycle_bin/recycle_bin_screen.dart` | 0 | 1 | 0 | onChanged: L462 |
 | High | `lib/widgets/account_production_table.dart` | 0 | 1 | 0 | onChanged: L560 |
-| High | `lib/screens/employees/employee_khata_statement_dialog.dart` | 0 | 1 | 0 | onChanged: L517 |
 | Medium | `lib/screens/masters/bank_accounts_screen.dart` | 2 | 0 | 0 | validator: L135, L148 |
-| Medium | `lib/screens/materials/add_edit_material_product_dialog.dart` | 2 | 0 | 0 | validator: L578, L601 |
 | Medium | `lib/screens/materials/add_edit_material_dialog.dart` | 2 | 0 | 0 | validator: L2246, L2279 |
+| Medium | `lib/screens/materials/add_edit_material_product_dialog.dart` | 2 | 0 | 0 | validator: L578, L601 |
 | Medium | `lib/screens/expenses/manage_expense_categories_dialog.dart` | 1 | 0 | 0 | validator: L293 |

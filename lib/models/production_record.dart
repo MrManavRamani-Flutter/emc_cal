@@ -165,13 +165,9 @@ class ProductionRecord {
       parsedDate = DateTime.now();
     }
 
-    DateTime? parsedCreatedAt;
-    try {
-      final createdAtStr = map['created_at'] as String?;
-      if (createdAtStr != null && createdAtStr.isNotEmpty) {
-        parsedCreatedAt = DateTime.tryParse(createdAtStr);
-      }
-    } catch (_) {}
+    final createdAtStr = map['created_at']?.toString();
+    final DateTime? parsedCreatedAt =
+        (createdAtStr != null && createdAtStr.isNotEmpty) ? DateTime.tryParse(createdAtStr) : null;
 
     return ProductionRecord(
       id: map['id'] as int?,

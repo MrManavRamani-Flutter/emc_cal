@@ -51,7 +51,9 @@ class AppSnackBar {
         duration: const Duration(milliseconds: 220),
         alignment: 0.3,
       );
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('AppSnackBar.focusFirstError: ensureVisible skipped: $e');
+    }
 
     FocusNode? targetNode;
     void findFocusableNode(Element el) {
@@ -212,7 +214,9 @@ class AppSnackBar {
     if (entry != null) {
       try {
         entry.remove();
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('AppSnackBar._dismissActive: overlay remove skipped: $e');
+      }
     }
   }
 
@@ -255,7 +259,9 @@ class AppSnackBar {
                 } else {
                   try {
                     entry.remove();
-                  } catch (_) {}
+                  } catch (e) {
+                    debugPrint('AppSnackBar.onDismiss: overlay remove skipped: $e');
+                  }
                 }
               },
             ),

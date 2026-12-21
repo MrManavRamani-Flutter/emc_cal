@@ -123,13 +123,9 @@ class CustomerOrderModel {
       parsedDate = DateTime.now();
     }
 
-    DateTime? parsedDeliveryDate;
-    try {
-      final ddStr = map['delivery_date'] as String?;
-      if (ddStr != null && ddStr.isNotEmpty) {
-        parsedDeliveryDate = DateTime.parse(ddStr);
-      }
-    } catch (_) {}
+    final ddStr = map['delivery_date']?.toString();
+    final DateTime? parsedDeliveryDate =
+        (ddStr != null && ddStr.isNotEmpty) ? DateTime.tryParse(ddStr) : null;
 
     DateTime parsedCreatedAt;
     try {

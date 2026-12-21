@@ -138,13 +138,9 @@ class MaterialItem {
       parsedDate = DateTime.now();
     }
 
-    DateTime? parsedPaymentDate;
-    try {
-      final pDateStr = map['payment_date'] as String?;
-      if (pDateStr != null && pDateStr.isNotEmpty) {
-        parsedPaymentDate = DateTime.tryParse(pDateStr);
-      }
-    } catch (_) {}
+    final pDateStr = map['payment_date']?.toString();
+    final DateTime? parsedPaymentDate =
+        (pDateStr != null && pDateStr.isNotEmpty) ? DateTime.tryParse(pDateStr) : null;
 
     final parsedQty = (map['qty'] as num?)?.toDouble() ?? (double.tryParse(map['qty']?.toString() ?? '') ?? 0.0);
     final parsedRate = (map['rate'] as num?)?.toDouble() ?? (double.tryParse(map['rate']?.toString() ?? '') ?? 0.0);

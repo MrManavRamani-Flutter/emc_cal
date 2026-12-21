@@ -42,6 +42,13 @@ class DatabaseHelper {
   /// Returns the base directory where data files should be stored.
   /// If running in True Portable USB Mode (portable.flag exists next to executable),
   /// stores database and data directly inside the 'portable_data' folder on the Pen Drive!
+  static void _logMigrationSkip(Object e) {
+    final msg = e.toString().toLowerCase();
+    if (!msg.contains('duplicate column') && !msg.contains('already exists')) {
+      debugPrint('DatabaseHelper migration warning: $e');
+    }
+  }
+
   static Future<Directory> getStorageDirectory() async {
     if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       try {
@@ -55,7 +62,9 @@ class DatabaseHelper {
           }
           return portableDataDir;
         }
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('DatabaseHelper.getStorageDirectory portable check skipped: $e');
+      }
     }
     final appDocDir = await getApplicationDocumentsDirectory();
     final appDir = Directory(p.join(appDocDir.path, 'EmbroideryProductionCalculator'));
@@ -449,7 +458,7 @@ class DatabaseHelper {
           notes TEXT
         )
       ''');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 2. Ensure default accounts seeded or migrated
     try {
@@ -466,30 +475,30 @@ class DatabaseHelper {
         await db.execute("UPDATE accounts SET name = '400 Area' WHERE name = '400 Area Khatu'");
         await db.execute("UPDATE accounts SET name = 'Beads' WHERE name = 'Beads Khatu'");
       }
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 3. Ensure production_records columns exist
     try {
       await db.execute("ALTER TABLE production_records ADD COLUMN account_name TEXT DEFAULT '250 Area'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE production_records ADD COLUMN shift TEXT DEFAULT 'Day'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE production_records ADD COLUMN created_at TEXT");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE production_records ADD COLUMN operator_name TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE production_records ADD COLUMN frame TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE production_records ADD COLUMN thread_breaking_count INTEGER NOT NULL DEFAULT 0");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE production_records ADD COLUMN emb_design_time TEXT DEFAULT '00:00'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 4. Fill and update any legacy values in production_records
     try {
@@ -499,7 +508,7 @@ class DatabaseHelper {
       await db.execute("UPDATE production_records SET account_name = '250 Area' WHERE account_name IS NULL OR account_name = ''");
       await db.execute("UPDATE production_records SET shift = 'Day' WHERE shift IS NULL OR shift = ''");
       await db.execute("UPDATE production_records SET created_at = date || 'T12:00:00' WHERE created_at IS NULL OR created_at = ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 5. Ensure all 8 Dahao factory machines exist (M-01 to M-08)
     try {
@@ -511,7 +520,7 @@ class DatabaseHelper {
           await db.insert('machines', map);
         }
       }
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 6. Ensure material_items table exists
     try {
@@ -535,7 +544,7 @@ class DatabaseHelper {
           payment_date TEXT
         )
       ''');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 9. Update default chart auto_refresh_seconds to 120 (2 minutes)
     try {
@@ -544,7 +553,7 @@ class DatabaseHelper {
         SET auto_refresh_seconds = 120 
         WHERE auto_refresh_seconds = 10 OR auto_refresh_seconds IS NULL
       ''');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 10. Ensure material_products table exists and seed initial master products
     try {
@@ -571,7 +580,7 @@ class DatabaseHelper {
         }
         await batch.commit(noResult: true);
       }
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 11. Ensure suppliers table exists and seed initial suppliers from ledger
     try {
@@ -621,13 +630,13 @@ class DatabaseHelper {
         }
         await batch.commit(noResult: true);
       }
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 12. Normalize legacy 'Daga' / 'Dhaga' to standard 'Thread' across material tables
     try {
       await db.execute("UPDATE material_items SET category = 'Thread' WHERE LOWER(category) IN ('daga', 'dhaga')");
       await db.execute("UPDATE material_products SET category = 'Thread' WHERE LOWER(category) IN ('daga', 'dhaga')");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 12b. Ensure supplier_products table exists for Supplier <-> Product catalog mapping
     try {
@@ -650,11 +659,11 @@ class DatabaseHelper {
           previous_rate REAL
         )
       ''');
-      try { await db.execute('ALTER TABLE supplier_products ADD COLUMN rate_updated_at TEXT'); } catch (_) {}
-      try { await db.execute('ALTER TABLE supplier_products ADD COLUMN previous_rate REAL'); } catch (_) {}
+      try { await db.execute('ALTER TABLE supplier_products ADD COLUMN rate_updated_at TEXT'); } catch (e) { _logMigrationSkip(e); }
+      try { await db.execute('ALTER TABLE supplier_products ADD COLUMN previous_rate REAL'); } catch (e) { _logMigrationSkip(e); }
       await db.execute('CREATE INDEX IF NOT EXISTS idx_supplier_products_supplier ON supplier_products(supplier_name)');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_supplier_products_product ON supplier_products(product_name)');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 13. Ensure deleted_records (Recycle Bin) table exists
     try {
@@ -672,8 +681,8 @@ class DatabaseHelper {
       ''');
       try {
         await db.execute('ALTER TABLE deleted_records ADD COLUMN is_archived INTEGER NOT NULL DEFAULT 0');
-      } catch (_) {}
-    } catch (_) {}
+      } catch (e) { _logMigrationSkip(e); }
+    } catch (e) { _logMigrationSkip(e); }
 
     // 14. Ensure employees and employee_upads tables exist
     try {
@@ -692,25 +701,25 @@ class DatabaseHelper {
           assigned_machines TEXT DEFAULT ''
         )
       ''');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     try {
       await db.execute("ALTER TABLE employees ADD COLUMN gender TEXT DEFAULT 'Male'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE employees ADD COLUMN allowed_accounts TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE employees ADD COLUMN assigned_machines TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // Migrate machines table safely to support Khata-wise machines (account_name, default_operator, UNIQUE(machine_no, account_name))
     try {
       await db.execute("ALTER TABLE machines ADD COLUMN account_name TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE machines ADD COLUMN default_operator TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       final tblInfo = await db.rawQuery("SELECT sql FROM sqlite_master WHERE type='table' AND name='machines'");
       if (tblInfo.isNotEmpty) {
@@ -740,80 +749,80 @@ class DatabaseHelper {
           });
         }
       }
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN sender_phone TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN whatsapp_auto_send INTEGER DEFAULT 0");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN whatsapp_message_language TEXT DEFAULT 'English'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN company_address TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN company_phone TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN company_gst TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN pdf_footer_note TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN ui_density TEXT DEFAULT 'comfortable'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN low_production_stitch_threshold INTEGER DEFAULT 300000");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN app_logo_path TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN edit_password TEXT DEFAULT '1234'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN design_items TEXT DEFAULT 'TOP,SLEEV,KALI,LACE'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN app_language TEXT DEFAULT 'en'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN font_scale REAL DEFAULT 1.0");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN expense_categories TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN stitch_formula_mode TEXT DEFAULT 'stitch_head_first'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN app_logo_path TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN edit_password TEXT DEFAULT '1234'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN design_items TEXT DEFAULT 'TOP,SLEEV,KALI,LACE'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE production_records ADD COLUMN calculation_method TEXT NOT NULL DEFAULT 'stitch'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE production_records ADD COLUMN meter REAL NOT NULL DEFAULT 0.0");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE production_records ADD COLUMN pieces INTEGER NOT NULL DEFAULT 0");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE production_records ADD COLUMN item_type TEXT NOT NULL DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE production_records ADD COLUMN is_sample INTEGER NOT NULL DEFAULT 0");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     try {
       await db.execute('''
@@ -827,7 +836,7 @@ class DatabaseHelper {
           is_settled INTEGER NOT NULL DEFAULT 0
         )
       ''');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     try {
       await db.execute('''
@@ -844,15 +853,15 @@ class DatabaseHelper {
           status TEXT NOT NULL DEFAULT 'Sent'
         )
       ''');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 16. Ensure payment_status and payment_date exist on material_items
     try {
       await db.execute("ALTER TABLE material_items ADD COLUMN payment_status TEXT DEFAULT 'Pending'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE material_items ADD COLUMN payment_date TEXT");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 17. Sanitize legacy sample data that contained Gujarati/Hindi in parentheses
     try {
@@ -892,22 +901,22 @@ class DatabaseHelper {
           await db.update('material_items', updates, where: 'id = ?', whereArgs: [id]);
         }
       }
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 21. Normalize employee roles and settings roles to uppercase
     try {
       await db.execute('UPDATE employees SET role = UPPER(TRIM(role)) WHERE role IS NOT NULL');
       await db.execute('UPDATE settings SET employee_roles = UPPER(TRIM(employee_roles)) WHERE employee_roles IS NOT NULL');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 22. Ensure material_items has paid_amount column
     try {
       await db.execute('ALTER TABLE material_items ADD COLUMN paid_amount REAL DEFAULT 0.0');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       // Sync legacy paid records so paid_amount equals amount
       await db.execute("UPDATE material_items SET paid_amount = amount WHERE LOWER(payment_status) = 'paid' AND (paid_amount IS NULL OR paid_amount = 0)");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 23. Ensure expenses table exists
     try {
@@ -923,7 +932,7 @@ class DatabaseHelper {
           created_at TEXT NOT NULL
         )
       ''');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 24. Ensure customers table exists
     try {
@@ -939,7 +948,7 @@ class DatabaseHelper {
           created_at TEXT NOT NULL
         )
       ''');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 25. Ensure customer_bills table exists
     try {
@@ -959,7 +968,7 @@ class DatabaseHelper {
           created_at TEXT NOT NULL
         )
       ''');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 25b. Ensure customer_orders table exists for Party Orders & Design Tracking
     try {
@@ -984,11 +993,11 @@ class DatabaseHelper {
       await db.execute('CREATE INDEX IF NOT EXISTS idx_customer_orders_customer ON customer_orders(customer_id, customer_name)');
       try {
         await db.execute('ALTER TABLE customer_orders ADD COLUMN delivery_date TEXT');
-      } catch (_) {}
+      } catch (e) { _logMigrationSkip(e); }
       try {
         await db.execute('ALTER TABLE customer_orders ADD COLUMN budget REAL NOT NULL DEFAULT 0.0');
-      } catch (_) {}
-    } catch (_) {}
+      } catch (e) { _logMigrationSkip(e); }
+    } catch (e) { _logMigrationSkip(e); }
 
     // 27. Ensure bank_accounts table exists for Bank & UPI payment management
     try {
@@ -1005,9 +1014,11 @@ class DatabaseHelper {
           previous_rate REAL
         )
       ''');
-      try { await db.execute('ALTER TABLE supplier_products ADD COLUMN rate_updated_at TEXT'); } catch (_) {}
-      try { await db.execute('ALTER TABLE supplier_products ADD COLUMN previous_rate REAL'); } catch (_) {}
-    } catch (_) {}
+      try { await db.execute('ALTER TABLE supplier_products ADD COLUMN rate_updated_at TEXT'); } catch (e) { _logMigrationSkip(e); }
+      try { await db.execute('ALTER TABLE supplier_products ADD COLUMN previous_rate REAL'); } catch (e) { _logMigrationSkip(e); }
+    } catch (e) {
+      _logMigrationSkip(e);
+    }
 
     // 28. Ensure activity_logs table exists for offline user audit trail
     try {
@@ -1021,7 +1032,7 @@ class DatabaseHelper {
           details TEXT DEFAULT ''
         )
       ''');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // 26. Ensure customer_payments table exists
     try {
@@ -1038,7 +1049,7 @@ class DatabaseHelper {
           created_at TEXT NOT NULL
         )
       ''');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
 
     // Performance indexes for 1,00,000+ records (fast Today/Yesterday, Khata, and Design lookups)
     try {
@@ -1048,7 +1059,7 @@ class DatabaseHelper {
       await db.execute('CREATE INDEX IF NOT EXISTS idx_mat_date ON material_items(date DESC)');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_exp_date ON expenses(date DESC)');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_upad_emp ON employee_upads(employee_id)');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
   }
 
   // --- Account Operations ---
@@ -1220,52 +1231,52 @@ class DatabaseHelper {
     final db = await database;
     try {
       await db.execute('ALTER TABLE settings ADD COLUMN auto_refresh_seconds INTEGER DEFAULT 120');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute('ALTER TABLE settings ADD COLUMN is_dark_mode INTEGER DEFAULT 0');
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN theme_color_hex TEXT DEFAULT '#0066FF'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN employee_roles TEXT DEFAULT 'Operator,Master,Karigar,Helper,Designer,Checker,Manager,Other'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN sender_phone TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN whatsapp_auto_send INTEGER DEFAULT 0");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN whatsapp_message_language TEXT DEFAULT 'English'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN company_address TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN company_phone TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN company_gst TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN pdf_footer_note TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN ui_density TEXT DEFAULT 'comfortable'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN low_production_stitch_threshold INTEGER DEFAULT 300000");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN app_logo_path TEXT DEFAULT ''");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN edit_password TEXT DEFAULT '1234'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     try {
       await db.execute("ALTER TABLE settings ADD COLUMN design_items TEXT DEFAULT 'TOP,SLEEV,KALI,LACE'");
-    } catch (_) {}
+    } catch (e) { _logMigrationSkip(e); }
     final List<Map<String, dynamic>> maps = await db.query('settings', where: 'id = 1');
     if (maps.isNotEmpty) {
       final s = SettingsModel.fromMap(maps.first);

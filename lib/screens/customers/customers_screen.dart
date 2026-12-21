@@ -2617,10 +2617,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
             separatorBuilder: (_, __) => Divider(height: 1, color: isDark ? AppTheme.darkBorder.withValues(alpha: 0.5) : const Color(0xFFF1F5F9)),
             itemBuilder: (ctx, idx) {
               final p = payments[idx];
-              CustomerBillModel? bill;
-              try {
-                bill = bills.firstWhere((b) => b.id == p.billId);
-              } catch (_) {}
+              final bill = bills.where((b) => b.id == p.billId).firstOrNull;
 
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),

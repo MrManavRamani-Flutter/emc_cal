@@ -1580,7 +1580,9 @@ class ProductionProvider extends ChangeNotifier {
         _activityLogs = _activityLogs.sublist(0, 500);
       }
       notifyListeners();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('ProductionProvider: failed logging activity: $e');
+    }
   }
 
   Future<void> clearActivityLogs() async {
@@ -1588,7 +1590,9 @@ class ProductionProvider extends ChangeNotifier {
       await _db.clearActivityLogs();
       _activityLogs.clear();
       notifyListeners();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('ProductionProvider: failed clearing activity logs: $e');
+    }
   }
 
   Future<void> addBatchRecords(List<ProductionRecord> records) async {

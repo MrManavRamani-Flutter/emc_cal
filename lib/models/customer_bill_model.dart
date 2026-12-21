@@ -101,13 +101,9 @@ class CustomerBillModel {
       parsedDate = DateTime.now();
     }
 
-    DateTime? parsedPaymentDate;
-    try {
-      final pDateStr = map['payment_date'] as String?;
-      if (pDateStr != null && pDateStr.isNotEmpty) {
-        parsedPaymentDate = DateTime.tryParse(pDateStr);
-      }
-    } catch (_) {}
+    final pDateStr = map['payment_date']?.toString();
+    final DateTime? parsedPaymentDate =
+        (pDateStr != null && pDateStr.isNotEmpty) ? DateTime.tryParse(pDateStr) : null;
 
     DateTime parsedCreated;
     try {
