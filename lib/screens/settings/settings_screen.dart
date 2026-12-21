@@ -24,7 +24,10 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  int _activeSettingsTab = 0; // 0: General, 1: Rates, 2: Heads, 3: Appearance, 4: FAQ & Calculation, 5: Backup
+  int _activeSettingsTab = 0; // 0: General, 1: Appearance, 2: Calculation Guide, 3: Backup, 4: Recycle Bin, 5: Activity Log, 6: Version History
+  bool _obscurePassword = true;
+  bool _showAllLogs = false;
+  bool _isCheckingUpdates = false;
 
   late double _defaultRate;
   late int _defaultHeads;
@@ -455,22 +458,58 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: _buildBody(context, provider, settings, accent, isDark),
             ),
 
-            // Save Settings Button (hidden on Backup, Recycle Bin, Activity Log, and Version History tabs)
-            if (_activeSettingsTab != 3 && _activeSettingsTab != 4 && _activeSettingsTab != 5 && _activeSettingsTab != 6) ...[
+            // Save Settings & Reset Defaults (only on General tab; Appearance & Formula auto-save)
+            if (_activeSettingsTab == 0) ...[
               const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerRight,
-                child: ElevatedButton.icon(
-                  onPressed: _saveSettings,
-                  icon: const Icon(Icons.check_circle_outline_rounded, size: 16),
-                  label: const Text('Save Settings', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.boldHighlight(context, accent),
-                    foregroundColor: AppTheme.contrastText(AppTheme.boldHighlight(context, accent)),
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Reset General Settings?'),
+                          content: const Text('Reset Default Rate (₹1.25), Default Heads (12), Low Stitch Threshold (3,00,000), and Currency (₹) back to defaults?'),
+                          actions: [
+                            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                            ElevatedButton(
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: const Text('Reset'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok == true && mounted) {
+                        setState(() {
+                          _defaultRate = 1.25;
+                          _defaultHeads = 12;
+                          _currencySymbol = '₹';
+                          _lowStitchThresholdCtrl.text = '300000';
+                        });
+                        _saveSettings();
+                      }
+                    },
+                    icon: const Icon(Icons.restart_alt_rounded, size: 16),
+                    label: const Text('Reset Defaults', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 10),
+                  ElevatedButton.icon(
+                    onPressed: _saveSettings,
+                    icon: const Icon(Icons.check_circle_outline_rounded, size: 16),
+                    label: const Text('Save Settings', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.boldHighlight(context, accent),
+                      foregroundColor: AppTheme.contrastText(AppTheme.boldHighlight(context, accent)),
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                ],
               ),
             ],
           ],
@@ -561,19 +600,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
               ),
               if (provider.activityLogs.isNotEmpty)
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    await provider.clearActivityLogs();
-                    if (context.mounted) {
-                      AppSnackBar.showInfo(context, message: 'Activity logs cleared.');
-                    }
-                  },
-                  icon: const Icon(Icons.delete_sweep_rounded, size: 16, color: Color(0xFFDC2626)),
-                  label: const Text('Clear Logs', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold, fontSize: 12)),
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: const Color(0xFFDC2626).withValues(alpha: 0.45)),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (logs.length > 100)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: OutlinedButton(
+                          onPressed: () => setState(() => _showAllLogs = !_showAllLogs),
+                          child: Text(_showAllLogs ? 'Show Latest 100' : 'Show All (${logs.length})', style: const TextStyle(fontSize: 11.5)),
+                        ),
+                      ),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final confirm = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: const Text('Clear Activity Logs?'),
+                            content: const Text('Are you sure you want to permanently clear all recorded activity logs?'),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRed, foregroundColor: Colors.white),
+                                onPressed: () => Navigator.pop(ctx, true),
+                                child: const Text('Clear All'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirm == true) {
+                          await provider.clearActivityLogs();
+                          if (context.mounted) {
+                            AppSnackBar.showInfo(context, message: 'Activity logs cleared.');
+                          }
+                        }
+                      },
+                      icon: const Icon(Icons.delete_sweep_rounded, size: 16, color: Color(0xFFDC2626)),
+                      label: const Text('Clear Logs', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.bold, fontSize: 12)),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: const Color(0xFFDC2626).withValues(alpha: 0.45)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                  ],
                 ),
             ],
           ),
@@ -640,9 +709,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   )
                 : SizedBox(
-                    height: (logs.length.clamp(0, 100) * 66.0).clamp(66.0, 440.0).toDouble(),
+                    height: ((_showAllLogs ? logs.length : logs.length.clamp(0, 100)) * 66.0).clamp(66.0, 440.0).toDouble(),
                     child: ListView.separated(
-                      itemCount: logs.length.clamp(0, 100),
+                      itemCount: _showAllLogs ? logs.length : logs.length.clamp(0, 100),
                     separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context).withValues(alpha: 0.5)),
                     itemBuilder: (context, idx) {
                       final log = logs[idx];
@@ -750,21 +819,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () async {
-                    AppSnackBar.showSuccess(context, message: 'Checking for updates...');
-                    final info = await AppUpdaterService.checkForUpdate();
-                    if (!context.mounted) return;
-                    if (info != null) {
-                      await AppUpdaterService.showUpdateDialog(context, info);
-                    } else {
-                      AppSnackBar.showSuccess(
-                        context,
-                        message: 'You are on the latest version (${AppVersion.display}).',
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.system_update_alt_rounded, size: 15),
-                  label: const Text('Check Updates', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                  onPressed: _isCheckingUpdates
+                      ? null
+                      : () async {
+                          setState(() => _isCheckingUpdates = true);
+                          try {
+                            final info = await AppUpdaterService.checkForUpdate();
+                            if (!context.mounted) return;
+                            if (info != null) {
+                              await AppUpdaterService.showUpdateDialog(context, info);
+                            } else {
+                              AppSnackBar.showSuccess(
+                                context,
+                                message: 'You are on the latest version (${AppVersion.display}).',
+                              );
+                            }
+                          } finally {
+                            if (mounted) setState(() => _isCheckingUpdates = false);
+                          }
+                        },
+                  icon: _isCheckingUpdates
+                      ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.system_update_alt_rounded, size: 15),
+                  label: Text(
+                    _isCheckingUpdates ? 'Checking...' : 'Check Updates',
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Container(
@@ -775,7 +855,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   child: Text(
                     'Current: v${AppVersion.version}',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppTheme.contrastText(accent)),
                   ),
                 ),
               ],
@@ -2413,8 +2493,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
           const SizedBox(height: 18),
-          SizedBox(
-            width: 380,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -2434,12 +2514,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 6),
                 TextFormField(
                   controller: _editPasswordCtrl,
-                  obscureText: true,
+                  obscureText: _obscurePassword,
                   style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.bold),
                   decoration: inputDecor().copyWith(
                     hintText: '1234',
                     helperText: 'Required when updating existing saved Production records',
                     helperStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                    suffixIcon: IconButton(
+                      tooltip: _obscurePassword ? 'Show Password' : 'Hide Password',
+                      icon: Icon(
+                        _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                        size: 18,
+                        color: AppTheme.textMuted(context),
+                      ),
+                      onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                    ),
                   ),
                 ),
               ],

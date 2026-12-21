@@ -72,8 +72,8 @@ class _MainLayoutState extends State<MainLayout> {
         const SingleActivator(LogicalKeyboardKey.digit3, meta: true): () => provider.setActiveNavIndex(12),
         const SingleActivator(LogicalKeyboardKey.digit4, control: true): () => provider.setActiveNavIndex(10),
         const SingleActivator(LogicalKeyboardKey.digit4, meta: true): () => provider.setActiveNavIndex(10),
-        const SingleActivator(LogicalKeyboardKey.digit5, control: true): () => provider.setActiveNavIndex(14),
-        const SingleActivator(LogicalKeyboardKey.digit5, meta: true): () => provider.setActiveNavIndex(14),
+        const SingleActivator(LogicalKeyboardKey.digit5, control: true): () => provider.setActiveNavIndex(16),
+        const SingleActivator(LogicalKeyboardKey.digit5, meta: true): () => provider.setActiveNavIndex(16),
         const SingleActivator(LogicalKeyboardKey.digit6, control: true): () => provider.setActiveNavIndex(4),
         const SingleActivator(LogicalKeyboardKey.digit6, meta: true): () => provider.setActiveNavIndex(4),
         const SingleActivator(LogicalKeyboardKey.digit7, control: true): () => provider.setActiveNavIndex(7),
@@ -103,31 +103,35 @@ class _MainLayoutState extends State<MainLayout> {
 
                 // Resizable Divider / Drag Handle (only active when uncollapsed)
                 if (!_isSidebarCollapsed)
-                  MouseRegion(
-                    cursor: SystemMouseCursors.resizeColumn,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onHorizontalDragStart: (_) => setState(() => _isDraggingSidebar = true),
-                      onHorizontalDragEnd: (_) => setState(() => _isDraggingSidebar = false),
-                      onHorizontalDragCancel: () => setState(() => _isDraggingSidebar = false),
-                      onHorizontalDragUpdate: (details) {
-                        setState(() {
-                          _sidebarWidth = (_sidebarWidth + details.delta.dx).clamp(180.0, 420.0);
-                        });
-                      },
-                      child: Container(
-                        width: 8,
-                        height: double.infinity,
-                        color: _isDraggingSidebar
-                            ? accent.withValues(alpha: 0.15)
-                            : Colors.transparent,
-                        alignment: Alignment.center,
+                  Tooltip(
+                    message: 'Drag to resize • Double-click to reset width',
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.resizeColumn,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onDoubleTap: () => setState(() => _sidebarWidth = 182.0),
+                        onHorizontalDragStart: (_) => setState(() => _isDraggingSidebar = true),
+                        onHorizontalDragEnd: (_) => setState(() => _isDraggingSidebar = false),
+                        onHorizontalDragCancel: () => setState(() => _isDraggingSidebar = false),
+                        onHorizontalDragUpdate: (details) {
+                          setState(() {
+                            _sidebarWidth = (_sidebarWidth + details.delta.dx).clamp(180.0, 420.0);
+                          });
+                        },
                         child: Container(
-                          width: 2,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: _isDraggingSidebar ? accent : AppTheme.border(context),
-                            borderRadius: BorderRadius.circular(2),
+                          width: 8,
+                          height: double.infinity,
+                          color: _isDraggingSidebar
+                              ? accent.withValues(alpha: 0.15)
+                              : Colors.transparent,
+                          alignment: Alignment.center,
+                          child: Container(
+                            width: 2,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: _isDraggingSidebar ? accent : AppTheme.border(context),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
                         ),
                       ),
@@ -856,9 +860,10 @@ class _MainLayoutState extends State<MainLayout> {
     );
 
     if (_isSidebarCollapsed) {
+      final tip = '$label${badgeCount > 0 ? ' ($badgeCount)' : ''}${shortcutHint != null ? ' • $shortcutHint' : ''}';
       return Tooltip(
-        message: badgeCount > 0 ? '$label ($badgeCount)' : label,
-        waitDuration: const Duration(milliseconds: 300),
+        message: tip,
+        waitDuration: const Duration(milliseconds: 250),
         child: content,
       );
     }
@@ -871,6 +876,8 @@ class _MainLayoutState extends State<MainLayout> {
       padding: const EdgeInsets.only(left: 10, right: 8, top: 7, bottom: 3),
       child: Text(
         title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 10,
           fontWeight: FontWeight.w800,
