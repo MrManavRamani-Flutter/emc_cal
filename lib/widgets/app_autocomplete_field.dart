@@ -259,14 +259,34 @@ class _AppAutocompleteFieldState<T extends Object> extends State<AppAutocomplete
         overlayChildBuilder: (overlayCtx) {
           if (_options.isEmpty) return const SizedBox.shrink();
           _itemContexts.clear();
+
+          final screenSize = MediaQuery.of(context).size;
+          final box = context.findRenderObject() as RenderBox?;
+          final targetPos = box != null && box.hasSize ? box.localToGlobal(Offset.zero) : Offset.zero;
+          final targetSize = box != null && box.hasSize ? box.size : Size.zero;
+
+          final spaceBelow = screenSize.height - (targetPos.dy + targetSize.height) - 8.0;
+          final spaceAbove = targetPos.dy - 8.0;
+          final openUp = spaceBelow < widget.maxOverlayHeight && spaceAbove > spaceBelow;
+          final availH = (openUp ? spaceAbove : spaceBelow).clamp(90.0, widget.maxOverlayHeight);
+
+          final overlayW = widget.maxOverlayWidth.clamp(widget.minOverlayWidth, screenSize.width - 16.0);
+          double dx = 0.0;
+          if (targetPos.dx + overlayW > screenSize.width - 8.0) {
+            dx = (screenSize.width - 8.0 - overlayW) - targetPos.dx;
+          }
+          if (targetPos.dx + dx < 8.0) {
+            dx = 8.0 - targetPos.dx;
+          }
+
           return Positioned(
-            width: widget.maxOverlayWidth,
+            width: overlayW,
             child: CompositedTransformFollower(
               link: _layerLink,
               showWhenUnlinked: false,
-              targetAnchor: Alignment.bottomLeft,
-              followerAnchor: Alignment.topLeft,
-              offset: const Offset(0, 4),
+              targetAnchor: openUp ? Alignment.topLeft : Alignment.bottomLeft,
+              followerAnchor: openUp ? Alignment.bottomLeft : Alignment.topLeft,
+              offset: Offset(dx, openUp ? -4 : 4),
               child: TapRegion(
                 onTapOutside: (_) {
                   if (_overlayController.isShowing && !_focusNode.hasFocus) {
@@ -284,8 +304,8 @@ class _AppAutocompleteFieldState<T extends Object> extends State<AppAutocomplete
                     ),
                     constraints: BoxConstraints(
                       minWidth: widget.minOverlayWidth,
-                      maxWidth: widget.maxOverlayWidth,
-                      maxHeight: widget.maxOverlayHeight,
+                      maxWidth: overlayW,
+                      maxHeight: availH,
                     ),
                     child: ListView.builder(
                       controller: _scrollController,

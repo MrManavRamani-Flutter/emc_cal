@@ -30,6 +30,9 @@ class ProductionAllOverSummary {
   final double nightAmount;
   final double stitchRateSum;
   final int stitchRateCount;
+  final int sampleBatches;
+  final int sampleStitches;
+  final double sampleAmount;
 
   const ProductionAllOverSummary({
     required this.totalBatches,
@@ -46,6 +49,9 @@ class ProductionAllOverSummary {
     required this.nightAmount,
     required this.stitchRateSum,
     required this.stitchRateCount,
+    this.sampleBatches = 0,
+    this.sampleStitches = 0,
+    this.sampleAmount = 0.0,
   });
 
   double get avgStitchRate => stitchRateCount > 0 ? (stitchRateSum / stitchRateCount) : 0.0;
@@ -1037,8 +1043,19 @@ class ProductionProvider extends ChangeNotifier {
     double nightAmount = 0;
     double stitchRateSum = 0;
     int stitchRateCount = 0;
+    int realBatches = 0;
+    int sampleBatches = 0;
+    int sampleStitches = 0;
+    double sampleAmount = 0;
 
     for (final r in _records) {
+      if (r.isSample) {
+        sampleBatches++;
+        sampleStitches += r.totalStitch;
+        sampleAmount += r.finalAmount;
+        continue;
+      }
+      realBatches++;
       totalStitches += r.totalStitch;
       totalMeter += r.meter;
       totalPieces += r.pieces;
@@ -1061,7 +1078,7 @@ class ProductionProvider extends ChangeNotifier {
     }
 
     _cachedAllOverSummary = ProductionAllOverSummary(
-      totalBatches: _records.length,
+      totalBatches: realBatches,
       totalStitches: totalStitches,
       totalMeter: totalMeter,
       totalPieces: totalPieces,
@@ -1075,6 +1092,9 @@ class ProductionProvider extends ChangeNotifier {
       nightAmount: nightAmount,
       stitchRateSum: stitchRateSum,
       stitchRateCount: stitchRateCount,
+      sampleBatches: sampleBatches,
+      sampleStitches: sampleStitches,
+      sampleAmount: sampleAmount,
     );
     _cachedAllOverSummaryVersion = _recordsVersion;
     return _cachedAllOverSummary!;
@@ -1415,6 +1435,27 @@ class ProductionProvider extends ChangeNotifier {
     return null;
   }
 
+  /// Returns an existing record when Thread Break + Total Stitch + Frame
+  /// are all identical (to catch duplicate slip submissions from operators).
+  ProductionRecord? findSameWorkDuplicate({
+    required int threadBreakingCount,
+    required int totalStitch,
+    required String frame,
+    int? excludeId,
+  }) {
+    final f = frame.trim().toLowerCase();
+    if (totalStitch <= 0 || f.isEmpty) return null;
+    for (final r in _records) {
+      if (excludeId != null && r.id == excludeId) continue;
+      if (r.totalStitch == totalStitch &&
+          r.threadBreakingCount == threadBreakingCount &&
+          r.frame.trim().toLowerCase() == f) {
+        return r;
+      }
+    }
+    return null;
+  }
+
   // CRUD Operations - Records
   Future<void> addRecord({
     required DateTime date,
@@ -1435,6 +1476,7 @@ class ProductionProvider extends ChangeNotifier {
     double meter = 0.0,
     int pieces = 0,
     String itemType = '',
+    bool isSample = false,
   }) async {
     final calc = CalculationEngine.calculate(
       totalStitch: totalStitch,
@@ -1469,6 +1511,7 @@ class ProductionProvider extends ChangeNotifier {
       meter: meter,
       pieces: pieces,
       itemType: itemType.trim().toUpperCase(),
+      isSample: isSample,
     );
 
     final id = await _db.insertRecord(record);
@@ -1567,6 +1610,7 @@ class ProductionProvider extends ChangeNotifier {
     double meter = 0.0,
     int pieces = 0,
     String itemType = '',
+    bool isSample = false,
   }) async {
     final existing = _records.where((r) => r.id == id).firstOrNull;
     final calc = CalculationEngine.calculate(
@@ -1603,6 +1647,7 @@ class ProductionProvider extends ChangeNotifier {
       meter: meter,
       pieces: pieces,
       itemType: itemType.trim().toUpperCase(),
+      isSample: isSample,
     );
 
     await _db.updateRecord(record);

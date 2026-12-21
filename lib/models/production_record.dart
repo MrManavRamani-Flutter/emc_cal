@@ -28,6 +28,7 @@ class ProductionRecord {
   final double meter;
   final int pieces;
   final String itemType; // '', 'TOP', 'SLEEV', 'KALI', 'LACE'
+  final bool isSample; // Sample entries are tracked separately from real production
 
   bool get isRateMeterMethod => calculationMethod == methodRateMeter;
   bool get isRatePiecesMethod => calculationMethod == methodRatePieces;
@@ -56,6 +57,7 @@ class ProductionRecord {
     this.meter = 0.0,
     this.pieces = 0,
     this.itemType = '',
+    this.isSample = false,
   }) : calculationMethod = (calculationMethod == methodRateMeter || calculationMethod == methodRatePieces)
             ? calculationMethod
             : methodStitch;
@@ -83,6 +85,7 @@ class ProductionRecord {
     double? meter,
     int? pieces,
     String? itemType,
+    bool? isSample,
   }) {
     return ProductionRecord(
       id: id ?? this.id,
@@ -107,6 +110,7 @@ class ProductionRecord {
       meter: meter ?? this.meter,
       pieces: pieces ?? this.pieces,
       itemType: itemType ?? this.itemType,
+      isSample: isSample ?? this.isSample,
     );
   }
 
@@ -138,6 +142,7 @@ class ProductionRecord {
       'meter': meter,
       'pieces': pieces,
       'item_type': itemType,
+      'is_sample': isSample ? 1 : 0,
     };
   }
 
@@ -198,6 +203,7 @@ class ProductionRecord {
       meter: (map['meter'] as num?)?.toDouble() ?? 0.0,
       pieces: (map['pieces'] as num?)?.toInt() ?? 0,
       itemType: (map['item_type'] as String? ?? '').trim().toUpperCase(),
+      isSample: (map['is_sample'] as num?)?.toInt() == 1 || map['is_sample'] == true,
     );
   }
 }

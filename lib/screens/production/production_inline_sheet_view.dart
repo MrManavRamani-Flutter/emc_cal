@@ -22,6 +22,7 @@ class _InlineRowDraft {
   String machineNo;
   String calculationMethod;
   bool isBreakdown;
+  bool isSample;
   bool isDirty;
   bool isUserDraft;
   bool hasValidationError = false;
@@ -67,6 +68,7 @@ class _InlineRowDraft {
     required this.machineNo,
     this.calculationMethod = ProductionRecord.methodStitch,
     this.isBreakdown = false,
+    this.isSample = false,
     this.isUserDraft = false,
     String operatorName = '',
     String frame = '',
@@ -119,6 +121,7 @@ class _InlineRowDraft {
       machineNo: r.machineNo,
       calculationMethod: r.calculationMethod,
       isBreakdown: !r.isCustomCalcMethod && r.totalStitch == 0,
+      isSample: r.isSample,
       operatorName: r.operatorName,
       frame: r.frame,
       tBreak: r.threadBreakingCount > 0 ? '${r.threadBreakingCount}' : '',
@@ -641,10 +644,15 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     return missing;
   }
 
-  /// Asks the user before saving a true duplicate (same Date + Shift + Operator + Design No.).
+  /// Asks the user before saving a true duplicate (same Date + Shift + Operator + Design No.)
+  /// OR same work slip (same Thread Break + Total Stitch + Frame).
   /// Returns true when there is no duplicate or the user chose to save anyway.
   Future<bool> _confirmIfDuplicate(_InlineRowDraft draft, ProductionProvider provider) async {
-    // For an existing row, only warn when the duplicate key (date/shift/operator/design) was changed.
+    ProductionRecord? dup;
+    String reason = '';
+
+    // 1. Check Date + Shift + Operator + Design No.
+    bool checkDateOpDesign = true;
     if (draft.existingId != null) {
       final stored = provider.allRecords.where((r) => r.id == draft.existingId).firstOrNull;
       if (stored != null) {
@@ -654,25 +662,51 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
             stored.shift.toLowerCase() == draft.shift.toLowerCase() &&
             stored.operatorName.trim().toLowerCase() == draft.operatorCtrl.text.trim().toLowerCase() &&
             stored.designNo.trim().toLowerCase() == draft.designCtrl.text.trim().toLowerCase();
-        if (sameKey) return true;
+        if (sameKey) checkDateOpDesign = false;
       }
     }
-    final dup = provider.findDuplicateEntry(
-      excludeId: draft.existingId,
-      date: draft.date,
-      shift: draft.shift,
-      operatorName: draft.operatorCtrl.text,
-      designNo: draft.designCtrl.text,
-    );
+    if (checkDateOpDesign) {
+      dup = provider.findDuplicateEntry(
+        excludeId: draft.existingId,
+        date: draft.date,
+        shift: draft.shift,
+        operatorName: draft.operatorCtrl.text,
+        designNo: draft.designCtrl.text,
+      );
+      if (dup != null) {
+        reason = 'Same Date + Shift + Operator + Design No.';
+      }
+    }
+
+    // 2. Check Thread Break + Total Stitch + Frame
+    if (dup == null) {
+      final tb = int.tryParse(draft.tBreakCtrl.text.trim()) ?? 0;
+      final sameWork = provider.findSameWorkDuplicate(
+        threadBreakingCount: tb,
+        totalStitch: draft.totalStitch,
+        frame: draft.frameCtrl.text,
+        excludeId: draft.existingId,
+      );
+      if (sameWork != null) {
+        dup = sameWork;
+        reason = 'Same Thread Break (${sameWork.threadBreakingCount}), Total Stitch (${sameWork.totalStitch}) & Frame (${sameWork.frame})';
+      }
+    }
+
     if (dup == null) return true;
+    final matched = dup;
     final proceed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Duplicate Entry Warning'),
         content: Text(
-          'Entry already exists for ${DateParseUtils.formatDmy(draft.date)} • ${draft.shift} • '
-          '${draft.operatorCtrl.text.trim()} • D.No ${draft.designCtrl.text.trim().toUpperCase()} '
-          '(${dup.machineNo}, ${dup.accountName}).\n\nDo you still want to save this entry?',
+          '$reason\n\n'
+          'Matched Existing Record:\n'
+          '• Date: ${DateParseUtils.formatDmy(matched.date)} (${matched.shift})\n'
+          '• Machine: ${matched.accountName} / ${matched.machineNo}\n'
+          '• Operator: ${matched.operatorName.isEmpty ? 'NONE' : matched.operatorName}\n'
+          '• D.No: ${matched.designNo.isEmpty ? '-' : matched.designNo} | Frame: ${matched.frame.isEmpty ? '-' : matched.frame} | T.Break: ${matched.threadBreakingCount} | Stitch: ${matched.totalStitch}\n\n'
+          'Do you still want to save this entry?',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
@@ -738,6 +772,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         meter: draft.meter,
         pieces: draft.pieces,
         itemType: cleanItemType,
+        isSample: draft.isSample,
       );
       toRemove.add(draft);
       savedCount++;
@@ -830,6 +865,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           meter: draft.meter,
           pieces: draft.pieces,
           itemType: cleanItemType,
+          isSample: draft.isSample,
         );
       }
     } else {
@@ -851,6 +887,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         meter: draft.meter,
         pieces: draft.pieces,
         itemType: cleanItemType,
+        isSample: draft.isSample,
       );
     }
 
@@ -1408,6 +1445,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       int sumPieces = 0;
       double sumAmt = 0;
       for (final r in filtered) {
+        if (r.isSample) continue;
         sumStitch += r.totalStitch;
         sumMeter += r.meter;
         sumPieces += r.pieces;
@@ -1529,7 +1567,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     ],
                   ),
                   ...khatas.map((k) {
-                    final kRecs = filteredSummaryRecords.where((r) => r.accountName.trim().toLowerCase() == k.trim().toLowerCase()).toList();
+                    final kRecs = filteredSummaryRecords.where((r) => !r.isSample && r.accountName.trim().toLowerCase() == k.trim().toLowerCase()).toList();
                     final kStitch = kRecs.fold<int>(0, (s, r) => s + r.totalStitch);
                     final kMeter = DecimalUtils.round4(kRecs.fold<double>(0.0, (s, r) => s + r.meter));
                     final kPieces = kRecs.fold<int>(0, (s, r) => s + r.pieces);
@@ -1573,7 +1611,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF1F5F9),
                     ),
                     children: [
-                      _sumCell(context, 'ALL-OVER (${provider.allRecords.length})', bold: true, align: TextAlign.left),
+                      _sumCell(context, 'ALL-OVER (${allOver.totalBatches})', bold: true, align: TextAlign.left),
                       _sumCell(context, NumberFormat('#,##,##0').format(allOverStitch), bold: true),
                       _sumCell(context, allOverMeter > 0 ? '${DecimalUtils.format(allOverMeter)} m' : '-', bold: true),
                       _sumCell(context, allOverPieces > 0 ? '${NumberFormat('#,##,##0').format(allOverPieces)} p' : '-', bold: true),
@@ -1584,6 +1622,20 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                   ),
                 ],
               ),
+              if (allOver.sampleBatches > 0 || filteredSummaryRecords.any((r) => r.isSample)) ...[
+                const SizedBox(height: 8),
+                Builder(
+                  builder: (context) {
+                    final fSamples = filteredSummaryRecords.where((r) => r.isSample).toList();
+                    final fSampleSt = fSamples.fold<int>(0, (s, r) => s + r.totalStitch);
+                    final fSampleAmt = DecimalUtils.round4(fSamples.fold<double>(0.0, (s, r) => s + r.finalAmount));
+                    return Text(
+                      'Sample Costing (Excluded from Real Production): Filtered ${fSamples.length} batch(es) • ${NumberFormat('#,##,##0').format(fSampleSt)} st • ₹${DecimalUtils.formatAmount(fSampleAmt)}   |   All-Over Sample: ${allOver.sampleBatches} batch(es) • ${NumberFormat('#,##,##0').format(allOver.sampleStitches)} st • ₹${DecimalUtils.formatAmount(allOver.sampleAmount)}',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.amberAccent),
+                    );
+                  },
+                ),
+              ],
             ],
           ),
         ),
@@ -2211,6 +2263,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     62 + // Rate
                     74 + // Amount
                     36 + // Off
+                    36 + // Sample
                     86 + // Notes
                     104; // Action
                 double colW(int weight) => ((tableWidth - 14) * weight) / totalWeight;
@@ -2253,6 +2306,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                             _hdr('₹ Rate', colW(62)),
                             _hdr('Amount', colW(74)),
                             _hdr('Off', colW(36)),
+                            _hdr('Smp', colW(36)),
                             _hdr('Notes', colW(86)),
                             _hdr('Action', colW(104)),
                           ],
@@ -2976,6 +3030,21 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     d.isDirty = true;
                                   }),
                                   visualDensity: VisualDensity.compact,
+                                ),
+                              ),
+                              SizedBox(
+                                width: colW(36),
+                                child: Tooltip(
+                                  message: 'Sample entry (excluded from real production & operator ranking)',
+                                  child: Checkbox(
+                                    value: d.isSample,
+                                    activeColor: AppTheme.amberAccent,
+                                    onChanged: (v) => setState(() {
+                                      d.isSample = v ?? false;
+                                      d.isDirty = true;
+                                    }),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
                                 ),
                               ),
                               ValueListenableBuilder<TextEditingValue>(

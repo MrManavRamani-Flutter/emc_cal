@@ -35,3 +35,18 @@ This document tracks critical solved issues and their automated test guards so n
 
 9. **Excel-Style Compact Table Standard & Minimum 25 Records Default**
    - *Rule:* Every data-listing screen or new section (Production, Operators, Ranking, Customers/Parties, Materials, Expenses, Bank Accounts, Reports) MUST use a compact, header-aligned Excel-style table (never tall grid cards) so 25+ records and missing fields (`-`) are immediately scannable, with default pagination / display size of **minimum 25 records** (`rowsPerPage >= 25`, `rowsPerPageOptions = [25, 50, 100, -1]`).
+
+10. **Sample Entries (`is_sample`) Separated from Real Production & Operator Ranking**
+    - *Rule:* Production entries marked `isSample = true` (`is_sample = 1` in SQLite & JSON backups) MUST NEVER be counted in `allOverSummary` real production totals, Filtered Grand Summary totals, or Operator real production ranking (`stitches`, `amount`, `avgPerDay`, `workingDays`). Instead, Sample counts, stitches, and costing (`₹`) MUST be displayed in separate Sample summaries. Legacy backups without `is_sample` safely default to `false` (`0`).
+    - *Guard:* `test/karigar_ranking_and_duplicate_test.dart`.
+
+11. **Duplicate Slip Prevention (Date+Shift+Operator+D.No AND T.Break+Stitch+Frame)**
+    - *Rule:* Before saving a production entry (single Save, Save All, or Add/Edit Dialog), check both `findDuplicateEntry` (Date+Shift+Operator+Design) and `findSameWorkDuplicate` (Thread Break + Total Stitch + Frame when `totalStitch > 0 && frame.isNotEmpty`), and show the exact matched existing record details before allowing `Save Anyway`.
+    - *True/False Edge Cases:*
+      - `isSample = true`: excluded from real production & ranking; still saved in DB/Backup & shown in Sample Costing.
+      - `frame = ''` or `totalStitch = 0`: `findSameWorkDuplicate` returns `null` (no false warning on blank/breakdown rows).
+      - `operatorName = 'NONE'` or `''`: `findDuplicateEntry` returns `null`; still counted in machine/production totals if not Sample.
+    - *Guard:* `test/karigar_ranking_and_duplicate_test.dart`.
+
+12. **Smart Viewport-Aware Dropdown Positioning (`AppAutocompleteField`)**
+    - *Rule:* `AppAutocompleteField` MUST measure available space above/below and left/right via `RenderBox.localToGlobal` + `MediaQuery.size` and flip/clamp the overlay onto whichever side has space so options are never clipped off-screen.

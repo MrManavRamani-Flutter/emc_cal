@@ -60,6 +60,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
   double _headMultiplier = 1.0; // 1.0 = All Head, 1.5 = 1.5 Head, 2.0 = 2 Head
   String _selectedOperator = '';
   bool _isBreakdown = false;
+  bool _isSample = false;
   late String _calculationMethod;
   String _selectedItemType = '';
   String? _autoRateHint;
@@ -78,6 +79,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     _calculationMethod = rec?.calculationMethod ?? ProductionRecord.methodStitch;
     _selectedItemType = rec?.itemType ?? '';
     _isBreakdown = (rec != null && rec.totalStitch == 0 && !rec.isCustomCalcMethod);
+    _isSample = rec?.isSample ?? false;
     _stitchController = TextEditingController(
       text: rec != null ? rec.totalStitch.toString() : '',
     );
@@ -240,6 +242,33 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         );
         if (proceed != true || !mounted) return;
       }
+      final tbNow = int.tryParse(_threadBreakController.text.trim()) ?? 0;
+      final sameWork = provider.findSameWorkDuplicate(
+        threadBreakingCount: tbNow,
+        totalStitch: _parsedStitch,
+        frame: _frameController.text,
+      );
+      if (sameWork != null) {
+        final proceedWork = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Duplicate Work Slip Warning'),
+            content: Text(
+              'Same Thread Break (${sameWork.threadBreakingCount}), Total Stitch (${sameWork.totalStitch}) & Frame (${sameWork.frame}) already exists:\n\n'
+              '• Date: ${DateFormat('dd-MM-yyyy').format(sameWork.date)} (${sameWork.shift})\n'
+              '• Machine: ${sameWork.accountName} / ${sameWork.machineNo}\n'
+              '• Operator: ${sameWork.operatorName.isEmpty ? 'NONE' : sameWork.operatorName}\n'
+              '• D.No: ${sameWork.designNo}\n\n'
+              'Do you still want to save this entry?',
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+              ElevatedButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Save Anyway')),
+            ],
+          ),
+        );
+        if (proceedWork != true || !mounted) return;
+      }
     }
 
     final effectiveDesignNo = (_designController.text.trim().isEmpty)
@@ -338,6 +367,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         meter: _parsedMeter,
         pieces: _parsedPieces,
         itemType: _selectedItemType,
+        isSample: _isSample,
       );
     } else {
       await provider.addRecord(
@@ -359,6 +389,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         meter: _parsedMeter,
         pieces: _parsedPieces,
         itemType: _selectedItemType,
+        isSample: _isSample,
       );
     }
 
@@ -1039,6 +1070,42 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         ),
                                       ),
                                     ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => setState(() => _isSample = !_isSample),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: _isSample
+                                              ? AppTheme.amberAccent
+                                              : AppTheme.amberAccent.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: _isSample ? AppTheme.amberAccent : AppTheme.amberAccent.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              _isSample ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                              size: 14,
+                                              color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Sample',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -1170,6 +1237,42 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         },
                                       ),
                                     ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => setState(() => _isSample = !_isSample),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: _isSample
+                                              ? AppTheme.amberAccent
+                                              : AppTheme.amberAccent.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: _isSample ? AppTheme.amberAccent : AppTheme.amberAccent.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              _isSample ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                              size: 14,
+                                              color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Sample',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -1228,6 +1331,42 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
                                       ),
                                     ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => setState(() => _isSample = !_isSample),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: _isSample
+                                              ? AppTheme.amberAccent
+                                              : AppTheme.amberAccent.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: _isSample ? AppTheme.amberAccent : AppTheme.amberAccent.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              _isSample ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                              size: 14,
+                                              color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Sample',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -1256,6 +1395,42 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
                                         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
                                         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => setState(() => _isSample = !_isSample),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: _isSample
+                                              ? AppTheme.amberAccent
+                                              : AppTheme.amberAccent.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: _isSample ? AppTheme.amberAccent : AppTheme.amberAccent.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              _isSample ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                              size: 14,
+                                              color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Sample',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -1288,6 +1463,42 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
                                         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
                                         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => setState(() => _isSample = !_isSample),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: _isSample
+                                              ? AppTheme.amberAccent
+                                              : AppTheme.amberAccent.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: _isSample ? AppTheme.amberAccent : AppTheme.amberAccent.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              _isSample ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                              size: 14,
+                                              color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Sample',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -1339,6 +1550,42 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                           setState(() => _isBreakdown = false);
                                         }
                                       },
+                                    ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => setState(() => _isSample = !_isSample),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: _isSample
+                                              ? AppTheme.amberAccent
+                                              : AppTheme.amberAccent.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: _isSample ? AppTheme.amberAccent : AppTheme.amberAccent.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              _isSample ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                              size: 14,
+                                              color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Sample',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -1462,6 +1709,42 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         );
                                       },
                                     ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => setState(() => _isSample = !_isSample),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: _isSample
+                                              ? AppTheme.amberAccent
+                                              : AppTheme.amberAccent.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: _isSample ? AppTheme.amberAccent : AppTheme.amberAccent.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              _isSample ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                              size: 14,
+                                              color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Sample',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -1502,6 +1785,42 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         return null;
                                       },
                                     ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => setState(() => _isSample = !_isSample),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: _isSample
+                                              ? AppTheme.amberAccent
+                                              : AppTheme.amberAccent.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: _isSample ? AppTheme.amberAccent : AppTheme.amberAccent.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              _isSample ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                              size: 14,
+                                              color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Sample',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -1530,6 +1849,42 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
                                         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
                                         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => setState(() => _isSample = !_isSample),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: _isSample
+                                              ? AppTheme.amberAccent
+                                              : AppTheme.amberAccent.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: _isSample ? AppTheme.amberAccent : AppTheme.amberAccent.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              _isSample ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                              size: 14,
+                                              color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Sample',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -1584,6 +1939,42 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         return null;
                                       },
                                     ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => setState(() => _isSample = !_isSample),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: _isSample
+                                              ? AppTheme.amberAccent
+                                              : AppTheme.amberAccent.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: _isSample ? AppTheme.amberAccent : AppTheme.amberAccent.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              _isSample ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                              size: 14,
+                                              color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Sample',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -1635,6 +2026,42 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         }
                                         return null;
                                       },
+                                    ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => setState(() => _isSample = !_isSample),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: _isSample
+                                              ? AppTheme.amberAccent
+                                              : AppTheme.amberAccent.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: _isSample ? AppTheme.amberAccent : AppTheme.amberAccent.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              _isSample ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                              size: 14,
+                                              color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Sample',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -1835,6 +2262,42 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       validator: ProductionProvider.validateRate,
                                       onFieldSubmitted: (_) => _submitForm(addNext: !isEdit),
                                     ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => setState(() => _isSample = !_isSample),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: _isSample
+                                              ? AppTheme.amberAccent
+                                              : AppTheme.amberAccent.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: _isSample ? AppTheme.amberAccent : AppTheme.amberAccent.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              _isSample ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                              size: 14,
+                                              color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Sample',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -1873,6 +2336,42 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                             color: isDark ? const Color(0xFF34D399) : AppTheme.successGreenDark,
                                           ),
                                           overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(8),
+                                      onTap: () => setState(() => _isSample = !_isSample),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: _isSample
+                                              ? AppTheme.amberAccent
+                                              : AppTheme.amberAccent.withValues(alpha: 0.12),
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(
+                                            color: _isSample ? AppTheme.amberAccent : AppTheme.amberAccent.withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              _isSample ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                                              size: 14,
+                                              color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              'Sample',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                                color: _isSample ? Colors.white : AppTheme.amberAccent,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),

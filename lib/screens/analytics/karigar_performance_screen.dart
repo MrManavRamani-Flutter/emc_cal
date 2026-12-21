@@ -9,52 +9,65 @@ import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/app_snack_bar.dart';
 
+/// Ranking sort modes (Formula #1: Avg / Working Day, Formula #2: Amount Base).
+enum RankingSortMode { totalStitches, avgPerDay, amount }
+
 /// All user-visible text of this screen lives here (single place to edit).
 class _Txt {
-  static const karigar = 'Karigar';
+  static const karigar = 'Operator';
   static const machine = 'Machine';
-  static const byTotal = 'Total stitches';
-  static const byPerDay = 'Per-day average';
+  static const byTotal = 'Total Stitches';
+  static const byPerDay = 'Avg / Working Day';
+  static const byAmount = 'Amount Base';
   static const noData = 'No data for this filter.';
   static const needsAttention = 'Needs attention';
   static const meterPcsOnly = 'Meter / Pcs work (not ranked by stitch)';
   static const hintKarigar =
-      'Ranked by stitch-mode work. "Needs attention" = per-day average below 70% of the group average (min 2 working days). Tap a row for the daily graph.';
-  static const hintMachine = 'Ranked by stitch-mode work. Tap a row for the daily graph.';
+      'Real production only (Samples excluded & tracked separately). Attendance = production entry days. Tap a row for daily graph.';
+  static const hintMachine = 'Real production only (Samples excluded & tracked separately). Tap a row for daily graph.';
   static const presets = ['Today', 'Last 7 Days', 'This Month', 'All Time'];
 }
 
-/// One ranked row (a karigar/operator or a machine).
+/// One ranked row (an operator or a machine).
 class PerformanceStat {
   String name;
-  int stitches = 0; // stitch-mode work only
+  int stitches = 0; // real stitch-mode work only
   int dayStitches = 0;
   int nightStitches = 0;
   double meter = 0;
   int pieces = 0;
-  double amount = 0;
+  double amount = 0; // real production amount only
   int batches = 0;
+  int sampleCount = 0;
+  int sampleStitches = 0;
+  double sampleAmount = 0;
   final Set<String> stitchDays = {};
+  final Set<String> workingDays = {}; // all real production days (attendance)
   final Set<String> machineKeys = {};
   final Map<String, int> dailyStitch = {}; // yyyyMMdd -> stitches
   PerformanceStat(this.name);
 
   bool get hasStitchWork => stitchDays.isNotEmpty;
+  bool get hasRealWork => batches > 0;
+  int get daysWorked => workingDays.length;
 
-  /// Average stitches per working day (day+night of one date count as one day).
-  double get avgPerDay => stitchDays.isEmpty ? 0 : stitches / stitchDays.length;
+  /// Formula #1: Total Stitch / Working Days
+  double get avgPerDay => workingDays.isEmpty ? 0 : stitches / workingDays.length;
 }
 
 String _normKey(String s) => s.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
 
 /// Pure ranking helper (unit-testable). Groups [records] by operator or machine
-/// (case/space-insensitive), counts stitch-mode stitches separately from
-/// meter/pieces work, and sorts stitch workers first.
+/// (case/space-insensitive), excludes Sample entries from real production/ranking
+/// while tracking Sample counts & costing separately.
 List<PerformanceStat> buildPerformanceRanking(
   Iterable<ProductionRecord> records, {
   required bool byMachine,
   bool sortByPerDay = false,
+  RankingSortMode? sortMode,
 }) {
+  final effectiveMode = sortMode ??
+      (sortByPerDay ? RankingSortMode.avgPerDay : RankingSortMode.totalStitches);
   final map = <String, PerformanceStat>{};
   final dayFmt = DateFormat('yyyyMMdd');
   for (final r in records) {
@@ -65,17 +78,24 @@ List<PerformanceStat> buildPerformanceRanking(
       key,
       () => PerformanceStat(raw.trim().replaceAll(RegExp(r'\s+'), ' ').toUpperCase()),
     );
-    s.amount += r.finalAmount;
-    s.batches++;
     if (r.machineNo.trim().isNotEmpty) {
       final acc = r.accountName.trim();
       s.machineKeys.add(acc.isEmpty ? r.machineNo.trim() : '$acc:${r.machineNo.trim()}');
     }
+    if (r.isSample) {
+      s.sampleCount++;
+      s.sampleStitches += r.totalStitch;
+      s.sampleAmount += r.finalAmount;
+      continue;
+    }
+    final d = dayFmt.format(r.date);
+    s.workingDays.add(d);
+    s.amount += r.finalAmount;
+    s.batches++;
     if (r.isCustomCalcMethod) {
       s.meter += r.meter;
       s.pieces += r.pieces;
     } else {
-      final d = dayFmt.format(r.date);
       s.stitches += r.totalStitch;
       if (r.shift.toLowerCase() == 'night') {
         s.nightStitches += r.totalStitch;
@@ -88,8 +108,12 @@ List<PerformanceStat> buildPerformanceRanking(
   }
   final list = map.values.toList()
     ..sort((a, b) {
+      if (effectiveMode == RankingSortMode.amount) {
+        final c = b.amount.compareTo(a.amount);
+        return c != 0 ? c : a.name.compareTo(b.name);
+      }
       if (a.hasStitchWork != b.hasStitchWork) return a.hasStitchWork ? -1 : 1;
-      final c = sortByPerDay
+      final c = effectiveMode == RankingSortMode.avgPerDay
           ? b.avgPerDay.compareTo(a.avgPerDay)
           : b.stitches.compareTo(a.stitches);
       return c != 0 ? c : a.name.compareTo(b.name);
@@ -124,7 +148,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
   String _machine = 'All Machines';
   String _shift = 'All Shifts';
   bool _byMachine = false;
-  bool _perDay = false;
+  RankingSortMode _sortMode = RankingSortMode.totalStitches;
   bool _compactTable = true;
   bool _needsAttentionOnly = false;
   final TextEditingController _searchCtrl = TextEditingController();
@@ -188,16 +212,26 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
       shift: _shift,
       searchQuery: '',
     );
-    final ranking = buildPerformanceRanking(records, byMachine: _byMachine, sortByPerDay: _perDay);
+    final ranking = buildPerformanceRanking(records, byMachine: _byMachine, sortMode: _sortMode);
     final low = _byMachine ? <String>{} : lowPerformers(ranking);
-    final maxVal = ranking.fold<double>(
-      1,
-      (m, s) => (_perDay ? s.avgPerDay : s.stitches.toDouble()) > m
-          ? (_perDay ? s.avgPerDay : s.stitches.toDouble())
-          : m,
-    );
+    double metricOf(PerformanceStat s) {
+      switch (_sortMode) {
+        case RankingSortMode.avgPerDay:
+          return s.avgPerDay;
+        case RankingSortMode.amount:
+          return s.amount;
+        case RankingSortMode.totalStitches:
+          return s.stitches.toDouble();
+      }
+    }
+    final maxVal = ranking.fold<double>(1, (m, s) => metricOf(s) > m ? metricOf(s) : m);
+    final todayKey = DateFormat('yyyyMMdd').format(DateTime.now());
+    final presentTodayCount = ranking.where((s) => s.workingDays.contains(todayKey)).length;
+    final totalSampleCount = ranking.fold<int>(0, (sum, s) => sum + s.sampleCount);
+    final totalSampleStitches = ranking.fold<int>(0, (sum, s) => sum + s.sampleStitches);
+    final totalSampleAmount = ranking.fold<double>(0.0, (sum, s) => sum + s.sampleAmount);
     final accounts = ['All Accounts', ...provider.accounts.map((a) => a.name)];
-    final stitchWorkers = ranking.where((s) => s.hasStitchWork).length;
+    final stitchWorkers = ranking.where((s) => _sortMode == RankingSortMode.amount ? s.hasRealWork : s.hasStitchWork).length;
     final rankIndex = <String, int>{
       for (var idx = 0; idx < ranking.length; idx++) ranking[idx].name: idx,
     };
@@ -239,8 +273,9 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
               _dropdownPairs(machineOpts, safeMachine, (v) => setState(() => _machine = v)),
               _dropdown(const ['All Shifts', 'Day', 'Night'], _shift, (v) => setState(() => _shift = v)),
               const SizedBox(width: 8),
-              _chip(_Txt.byTotal, !_perDay, accent, () => setState(() => _perDay = false)),
-              _chip(_Txt.byPerDay, _perDay, accent, () => setState(() => _perDay = true)),
+              _chip(_Txt.byTotal, _sortMode == RankingSortMode.totalStitches, accent, () => setState(() => _sortMode = RankingSortMode.totalStitches)),
+              _chip(_Txt.byPerDay, _sortMode == RankingSortMode.avgPerDay, accent, () => setState(() => _sortMode = RankingSortMode.avgPerDay)),
+              _chip(_Txt.byAmount, _sortMode == RankingSortMode.amount, accent, () => setState(() => _sortMode = RankingSortMode.amount)),
               const SizedBox(width: 8),
               _chip('Compact Table', _compactTable, accent, () => setState(() => _compactTable = true)),
               _chip('Visual Bars', !_compactTable, accent, () => setState(() => _compactTable = false)),
@@ -321,12 +356,22 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                   ),
                   if (!_byMachine)
                     Text(
+                      'Present Today: $presentTodayCount / ${provider.employees.where((e) => e.isActive).length}',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accent),
+                    ),
+                  if (!_byMachine)
+                    Text(
                       'Needs Attention: ${low.length}',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         color: low.isEmpty ? AppTheme.textMuted(context) : AppTheme.dangerRed,
                       ),
+                    ),
+                  if (totalSampleCount > 0)
+                    Text(
+                      'Samples (Separate): $totalSampleCount • ${NumberFormat.decimalPattern('en_IN').format(totalSampleStitches)} st • ₹${totalSampleAmount.toStringAsFixed(0)}',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.amberAccent),
                     ),
                 ],
               ),
@@ -391,11 +436,14 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                 const SizedBox(width: 82, child: Text('Night St', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
                 const SizedBox(width: 88, child: Text('Total St', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
                 const SizedBox(width: 78, child: Text('Avg/Day', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-                const SizedBox(width: 74, child: Text('Mtr/Pcs', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                const SizedBox(width: 84, child: Text('Amount (₹)', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                const SizedBox(width: 44, child: Text('Days', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                const SizedBox(width: 60, child: Text('Today', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                const SizedBox(width: 74, child: Text('Sample', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
                 if (!_byMachine)
                   const Expanded(flex: 2, child: Padding(padding: EdgeInsets.only(left: 10), child: Text('Machines', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)))),
-                const SizedBox(width: 48, child: Text('Ent', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-                const SizedBox(width: 96, child: Text('Status', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                const SizedBox(width: 42, child: Text('Ent', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                const SizedBox(width: 92, child: Text('Status', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
               ],
             ),
           ),
@@ -406,18 +454,18 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
               itemBuilder: (context, idx) {
                 final s = items[idx];
                 final origIdx = rankIndex[s.name] ?? idx;
-                final ranked = s.hasStitchWork;
+                final ranked = _sortMode == RankingSortMode.amount ? s.hasRealWork : s.hasStitchWork;
                 final isLow = low.contains(s.name);
                 final isTop = ranked && origIdx < 3 && stitchWorkers > 3;
                 final barColor = isLow
                     ? AppTheme.dangerRed
                     : (isTop ? AppTheme.successGreen : accent);
-                final value = _perDay ? s.avgPerDay : s.stitches.toDouble();
+                final value = _sortMode == RankingSortMode.avgPerDay
+                    ? s.avgPerDay
+                    : (_sortMode == RankingSortMode.amount ? s.amount : s.stitches.toDouble());
                 final frac = (value / maxVal).clamp(0.0, 1.0);
-                final mtrPcs = [
-                  if (s.meter > 0) '${s.meter.toStringAsFixed(0)}m',
-                  if (s.pieces > 0) '${s.pieces}p',
-                ].join(' ');
+                final todayKey = DateFormat('yyyyMMdd').format(DateTime.now());
+                final isPresentToday = s.workingDays.contains(todayKey);
                 return InkWell(
                   onTap: ranked ? () => _showTrend(context, s, accent) : null,
                   child: Padding(
@@ -489,11 +537,40 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                           ),
                         ),
                         SizedBox(
+                          width: 84,
+                          child: Text(
+                            s.amount > 0 ? fmt.format(s.amount.round()) : '-',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.successGreen),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 44,
+                          child: Text(
+                            '${s.daysWorked}',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 60,
+                          child: Center(
+                            child: Text(
+                              isPresentToday ? 'Present' : 'Absent',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.bold,
+                                color: isPresentToday ? AppTheme.successGreen : AppTheme.textMuted(context),
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(
                           width: 74,
                           child: Text(
-                            mtrPcs.isEmpty ? '-' : mtrPcs,
+                            s.sampleCount > 0 ? '${s.sampleCount} (₹${s.sampleAmount.toStringAsFixed(0)})' : '-',
                             textAlign: TextAlign.right,
-                            style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                            style: TextStyle(fontSize: 11, color: s.sampleCount > 0 ? AppTheme.amberAccent : AppTheme.textMuted(context)),
                           ),
                         ),
                         if (!_byMachine)
@@ -509,7 +586,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                             ),
                           ),
                         SizedBox(
-                          width: 48,
+                          width: 42,
                           child: Text(
                             '${s.batches}',
                             textAlign: TextAlign.right,
@@ -517,7 +594,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                           ),
                         ),
                         SizedBox(
-                          width: 96,
+                          width: 92,
                           child: Center(
                             child: isLow
                                 ? Text(_Txt.needsAttention, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.dangerRed))
@@ -546,7 +623,9 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
     final barColor = isLow
         ? AppTheme.dangerRed
         : (isTop ? AppTheme.successGreen : accent);
-    final value = _perDay ? s.avgPerDay : s.stitches.toDouble();
+    final value = _sortMode == RankingSortMode.avgPerDay
+        ? s.avgPerDay
+        : (_sortMode == RankingSortMode.amount ? s.amount : s.stitches.toDouble());
     final frac = (value / maxVal).clamp(0.0, 1.0);
 
     final parts = <String>[
@@ -636,19 +715,23 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
 
   List<List<String>> _buildExportRows(List<PerformanceStat> ranking, Set<String> low) {
     final fmt = NumberFormat.decimalPattern('en_IN');
+    final todayKey = DateFormat('yyyyMMdd').format(DateTime.now());
     final rows = <List<String>>[];
     var rank = 0;
     for (final s in ranking) {
-      if (s.hasStitchWork) rank++;
+      final isRanked = _sortMode == RankingSortMode.amount ? s.hasRealWork : s.hasStitchWork;
+      if (isRanked) rank++;
       rows.add([
-        s.hasStitchWork ? '$rank' : '-',
+        isRanked ? '$rank' : '-',
         s.name,
         fmt.format(s.dayStitches),
         fmt.format(s.nightStitches),
         fmt.format(s.stitches),
         fmt.format(s.avgPerDay.round()),
-        s.meter > 0 ? s.meter.toStringAsFixed(2) : '-',
-        s.pieces > 0 ? fmt.format(s.pieces) : '-',
+        fmt.format(s.amount.round()),
+        '${s.daysWorked}',
+        s.workingDays.contains(todayKey) ? 'Present' : 'Absent',
+        s.sampleCount > 0 ? '${s.sampleCount} (Rs ${s.sampleAmount.toStringAsFixed(0)})' : '-',
         '${s.batches}',
         low.contains(s.name) ? 'Needs attention' : '',
       ]);
@@ -656,10 +739,14 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
     return rows;
   }
 
+  String get _sortLabel => _sortMode == RankingSortMode.avgPerDay
+      ? _Txt.byPerDay
+      : (_sortMode == RankingSortMode.amount ? _Txt.byAmount : _Txt.byTotal);
+
   Future<void> _exportPdf(List<PerformanceStat> ranking, Set<String> low) async {
     final rows = _buildExportRows(ranking, low);
     await PdfExporter.exportAndOpenRankingPdf(
-      title: '${_byMachine ? _Txt.machine : _Txt.karigar} Ranking (${_perDay ? _Txt.byPerDay : _Txt.byTotal})',
+      title: '${_byMachine ? _Txt.machine : _Txt.karigar} Ranking ($_sortLabel)',
       subtitle: '$_preset | $_khata | ${ProductionProvider.formatMachineFilterLabel(_machine)} | $_shift',
       headers: [
         'Rank',
@@ -667,9 +754,11 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
         'Day St',
         'Night St',
         'Total St',
-        'Per Day',
-        'Meter',
-        'Pcs',
+        'Avg/Day',
+        'Amount',
+        'Days',
+        'Today',
+        'Sample',
         'Entries',
         'Note',
       ],
@@ -681,7 +770,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
     final rows = _buildExportRows(ranking, low);
     final path = await ExcelExporter.exportTableExcelAndOpen(
       filePrefix: _byMachine ? 'Machine_Ranking' : 'Operator_Ranking',
-      title: '${_byMachine ? _Txt.machine : _Txt.karigar} Ranking (${_perDay ? _Txt.byPerDay : _Txt.byTotal})',
+      title: '${_byMachine ? _Txt.machine : _Txt.karigar} Ranking ($_sortLabel)',
       subtitle: '$_preset | $_khata | ${ProductionProvider.formatMachineFilterLabel(_machine)} | $_shift',
       headers: [
         'Rank',
@@ -689,9 +778,11 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
         'Day St',
         'Night St',
         'Total St',
-        'Per Day',
-        'Meter',
-        'Pcs',
+        'Avg/Day',
+        'Amount',
+        'Days',
+        'Today',
+        'Sample',
         'Entries',
         'Note',
       ],

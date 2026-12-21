@@ -316,4 +316,88 @@ void main() {
       ..sort((a, b) => a.trim().toLowerCase().compareTo(b.trim().toLowerCase()));
     expect(cats, orderedEquals(sortedCats));
   });
+
+  test('Sample entries are excluded from real production & ranking, tracked separately, and Amount Base + Avg/Day work', () async {
+    final p = ProductionProvider();
+    await p.init();
+    final d1 = DateTime(2026, 12, 10);
+    final d2 = DateTime(2026, 12, 11);
+
+    await p.addRecord(
+      date: d1,
+      designNo: '301',
+      machineNo: 'M-01',
+      totalStitch: 300000,
+      rate: 2.0,
+      heads: 10,
+      accountName: 'Beads',
+      shift: 'Day',
+      operatorName: 'RAJU',
+      frame: '04',
+      threadBreakingCount: 12,
+      isSample: false,
+    );
+    await p.addRecord(
+      date: d2,
+      designNo: '302',
+      machineNo: 'M-02',
+      totalStitch: 500000,
+      rate: 3.0,
+      heads: 10,
+      accountName: 'Beads',
+      shift: 'Day',
+      operatorName: 'RAJU',
+      frame: '05',
+      threadBreakingCount: 20,
+      isSample: true,
+    );
+
+    // Same T.Break + Stitch + Frame duplicate check
+    final dupWork = p.findSameWorkDuplicate(
+      threadBreakingCount: 12,
+      totalStitch: 300000,
+      frame: '04',
+    );
+    expect(dupWork, isNotNull);
+    expect(dupWork!.designNo, '301');
+    expect(
+      p.findSameWorkDuplicate(threadBreakingCount: 12, totalStitch: 0, frame: '04'),
+      isNull,
+    );
+
+    // Sample is excluded from allOverSummary real totals and counted in sample totals
+    final summary = p.allOverSummary;
+    expect(summary.sampleBatches, greaterThanOrEqualTo(1));
+    expect(summary.sampleStitches, greaterThanOrEqualTo(500000));
+
+    // Ranking excludes sample from real stitches/days and tracks sample separately
+    final rAmt = buildPerformanceRanking(
+      p.allRecords.where((r) => r.operatorName == 'RAJU'),
+      byMachine: false,
+      sortMode: RankingSortMode.amount,
+    );
+    expect(rAmt.length, 1);
+    expect(rAmt.first.stitches, 300000);
+    expect(rAmt.first.daysWorked, 1);
+    expect(rAmt.first.avgPerDay, 300000);
+    expect(rAmt.first.sampleCount, 1);
+    expect(rAmt.first.sampleStitches, 500000);
+    expect(rAmt.first.sampleAmount, greaterThan(0));
+
+    // ProductionRecord round-trip with and without is_sample
+    final recMap = rAmt.first;
+    expect(recMap.hasRealWork, isTrue);
+    final legacy = ProductionRecord.fromMap({
+      'date': '2026-12-10',
+      'design_no': '99',
+      'machine_no': 'M-01',
+      'total_stitch': 1000,
+      'final_stitch': 1.0,
+      'rate': 1.0,
+      'amount': 1.0,
+      'heads': 1,
+      'final_amount': 1.0,
+    });
+    expect(legacy.isSample, isFalse);
+  });
 }
