@@ -268,15 +268,9 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Top Action Toolbar: Batch Matrix | PDF | Excel
-                Row(
-                  children: [
-                    Expanded(
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
+                // Khata-wise Excel-style Inline Sheet (with Top Action Buttons in Row 1)
+                ProductionInlineSheetView(
+                  leadingTopActions: [
                           ElevatedButton.icon(
                             onPressed: _openMatrixDialog,
                             icon: const Icon(Icons.flash_on, size: 16, color: Colors.white),
@@ -483,15 +477,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // Khata-wise Excel-style Inline Sheet
-                ProductionInlineSheetView(
+                          ],
                   onScopeChanged: (khata, monthKey, date) {
                     if (!mounted) return;
                     setState(() {

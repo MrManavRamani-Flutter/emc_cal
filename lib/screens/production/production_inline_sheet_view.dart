@@ -215,6 +215,7 @@ class ProductionInlineSheetView extends StatefulWidget {
   final void Function(String machineFilter, String shiftFilter, String searchQuery)? onFiltersChanged;
   final void Function(String dateScopeMode)? onDateScopeModeChanged;
   final void Function(DateTime? rangeStart, DateTime? rangeEnd)? onDateRangeChanged;
+  final List<Widget> leadingTopActions;
 
   const ProductionInlineSheetView({
     super.key,
@@ -222,6 +223,7 @@ class ProductionInlineSheetView extends StatefulWidget {
     this.onFiltersChanged,
     this.onDateScopeModeChanged,
     this.onDateRangeChanged,
+    this.leadingTopActions = const [],
   });
 
   @override
@@ -420,23 +422,46 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       ...boundedRecords.map(_InlineRowDraft.fromRecord),
     ];
 
-    // Ensure every unique machine in a single active Khata has a quick blank row if none exists
+    // Ensure every unique machine in a single active Khata has Day & Night quick blank rows if none exist
     if (_activeKhata.isNotEmpty && !isAllKhatas) {
       final khataMachines = _uniqueMachinesForKhata(provider, _activeKhata);
+      final targetDate = _selectedDate ?? _defaultEntryDate;
       for (final m in khataMachines) {
-        final hasRow = _drafts.any((d) => d.machineNo.toLowerCase() == m.toLowerCase());
-        if (!hasRow) {
-          final machineObj = provider.getMachinesForAccount(_activeKhata).where((x) => x.machineNo == m).firstOrNull;
-          final autoOp = provider.singleAutoOperatorForMachine(_activeKhata, m, fallbackDefault: machineObj?.defaultOperator ?? '') ?? '';
-          _drafts.add(_InlineRowDraft(
-            khata: _activeKhata,
-            date: _selectedDate ?? _defaultEntryDate,
-            shift: 'Day',
-            machineNo: m,
-            operatorName: autoOp,
-            heads: '${machineObj?.headCapacity ?? provider.settings.defaultHeads}',
-            rate: DecimalUtils.formatInput(provider.settings.defaultRate, blankIfZero: false),
-          ));
+        for (final sh in const ['Day', 'Night']) {
+          final hasRow = _drafts.any(
+            (d) => d.machineNo.toLowerCase() == m.toLowerCase() && d.shift.toLowerCase() == sh.toLowerCase(),
+          );
+          if (!hasRow) {
+            final machineObj = provider.getMachinesForAccount(_activeKhata).where((x) => x.machineNo == m).firstOrNull;
+            String autoOp = provider.singleAutoOperatorForMachine(_activeKhata, m, fallbackDefault: machineObj?.defaultOperator ?? '') ?? '';
+            if (autoOp.isEmpty) {
+              // If multiple operators share the machine, suggest the latest active operator for this specific shift
+              final allowedNames = provider
+                  .operatorsForMachine(_activeKhata, m)
+                  .map((e) => e.name.trim())
+                  .toSet();
+              final latestForShift = provider.allRecords
+                  .where((r) =>
+                      r.accountName.trim().toLowerCase() == _activeKhata.trim().toLowerCase() &&
+                      r.machineNo.trim().toUpperCase() == m.trim().toUpperCase() &&
+                      r.shift.trim().toLowerCase() == sh.toLowerCase() &&
+                      r.operatorName.trim().isNotEmpty &&
+                      allowedNames.contains(r.operatorName.trim()))
+                  .firstOrNull;
+              if (latestForShift != null) {
+                autoOp = latestForShift.operatorName.trim();
+              }
+            }
+            _drafts.add(_InlineRowDraft(
+              khata: _activeKhata,
+              date: targetDate,
+              shift: sh,
+              machineNo: m,
+              operatorName: autoOp,
+              heads: '${machineObj?.headCapacity ?? provider.settings.defaultHeads}',
+              rate: DecimalUtils.formatInput(provider.settings.defaultRate, blankIfZero: false),
+            ));
+          }
         }
       }
     }
@@ -1534,57 +1559,51 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 0. Grand Summary (All Khatas) Card — Collapsible to save vertical space
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: AppTheme.cardBg(context),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: accent.withValues(alpha: 0.35)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              InkWell(
-                onTap: () => setState(() => _showGrandSummary = !_showGrandSummary),
-                borderRadius: BorderRadius.circular(8),
-                child: Row(
+        // 0. Row 1: Top Action Buttons + Inline Collapsible Grand Summary
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ...widget.leadingTopActions,
+            InkWell(
+              onTap: () => setState(() => _showGrandSummary = !_showGrandSummary),
+              borderRadius: BorderRadius.circular(10),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: AppTheme.cardBg(context),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: accent.withValues(alpha: 0.35)),
+                ),
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Icon(Icons.grid_on_rounded, color: accent, size: 17),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Wrap(
-                        spacing: 12,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            'Grand Summary (All Khatas$scopeTitleSuffix)',
-                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
-                          ),
-                          if (!_showGrandSummary)
-                            Text(
-                              'Filtered: ${NumberFormat('#,##,##0').format(grandStitch)} st • ₹${DecimalUtils.formatAmount(grandAmt)}   |   All-Over (${allOver.totalBatches}): ₹${DecimalUtils.formatAmount(allOverAmt)}',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context)),
-                            ),
-                        ],
-                      ),
+                    Icon(Icons.grid_on_rounded, color: accent, size: 16),
+                    Text(
+                      'Grand Summary (All Khatas$scopeTitleSuffix)',
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                     ),
-                    const SizedBox(width: 8),
+                    Text(
+                      'Filtered: ${NumberFormat('#,##,##0').format(grandStitch)} st • ₹${DecimalUtils.formatAmount(grandAmt)}  |  All-Over (${allOver.totalBatches}): ₹${DecimalUtils.formatAmount(allOverAmt)}',
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context)),
+                    ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: AppTheme.pillDecoration(context, color: accent),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _showGrandSummary ? 'Hide Summary' : 'Show Summary',
-                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: accent),
+                            _showGrandSummary ? 'Hide' : 'Show Summary',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent),
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 2),
                           Icon(
                             _showGrandSummary ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                            size: 16,
+                            size: 15,
                             color: accent,
                           ),
                         ],
@@ -1593,8 +1612,21 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                   ],
                 ),
               ),
-              if (_showGrandSummary) ...[
-                const SizedBox(height: 10),
+            ),
+          ],
+        ),
+        if (_showGrandSummary) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppTheme.cardBg(context),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: accent.withValues(alpha: 0.35)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Table(
                 border: TableBorder.all(color: accent.withValues(alpha: 0.28), width: 1),
                 columnWidths: const {
@@ -1692,10 +1724,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
             ),
           ],
               ],
-            ],
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
+        ],
+        const SizedBox(height: 10),
 
         // 1. Compact Quick Entry Actions & Right Filter Sidebar Toggle Bar
         Container(
