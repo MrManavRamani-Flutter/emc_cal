@@ -152,10 +152,10 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
     final lang = context.watch<ProductionProvider>().settings.appLanguage;
     final isEdit = widget.employee != null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final labelColor = isDark ? AppTheme.darkTextPrimary : const Color(0xFF334155);
-    final fieldBg = isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC);
-    final fieldBorder = isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0);
-    final textStyle = TextStyle(color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A), fontSize: 13.5);
+    final labelColor = AppTheme.textPrimary(context);
+    final fieldBg = AppTheme.surfaceSubtle(context);
+    final fieldBorder = AppTheme.border(context);
+    final textStyle = TextStyle(color: AppTheme.textPrimary(context), fontSize: 13.5);
 
     return KeyboardDialogShortcuts(
       onCancel: () => Navigator.of(context).pop(),

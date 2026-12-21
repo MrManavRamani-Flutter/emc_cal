@@ -307,11 +307,12 @@ class _AppAutocompleteFieldState<T extends Object> extends State<AppAutocomplete
                       maxWidth: overlayW,
                       maxHeight: availH,
                     ),
-                    child: ListView.builder(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      shrinkWrap: true,
-                      itemCount: _options.length,
+                    child: SizedBox(
+                      height: availH <= 40.0 ? availH : (_options.length * 40.0 + 10.0).clamp(40.0, availH),
+                      child: ListView.builder(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        itemCount: _options.length,
                       itemBuilder: (itemCtx, index) {
                         _itemContexts[index] = itemCtx;
                         final opt = _options[index];
@@ -352,6 +353,7 @@ class _AppAutocompleteFieldState<T extends Object> extends State<AppAutocomplete
                           ),
                         );
                       },
+                    ),
                     ),
                   ),
                 ),
