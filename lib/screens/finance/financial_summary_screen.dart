@@ -103,12 +103,15 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
     final fmt = NumberFormat('#,##,##0.00');
     final range = _effectiveRange();
 
-    // 1. Production Income
-    final prodRecords = provider.allRecords.where((r) {
+    // 1. Real Production Income (Samples excluded & tracked separately)
+    final allInRangeProd = provider.allRecords.where((r) {
       if (!_inRange(r.date, range)) return false;
       if (_selectedAccount != 'All Accounts' && r.accountName != _selectedAccount) return false;
       return true;
     }).toList();
+    final prodRecords = allInRangeProd.where((r) => !r.isSample).toList();
+    final sampleProdRecords = allInRangeProd.where((r) => r.isSample).toList();
+    final sampleCostTotal = sampleProdRecords.fold<double>(0.0, (s, r) => s + r.finalAmount);
     final productionIncome = prodRecords.fold<double>(0.0, (s, r) => s + r.finalAmount);
 
     // 2. Customer Billing & Payments
@@ -434,8 +437,8 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                     title: 'TOTAL INCOME',
                     amount: '$currency${fmt.format(totalIncome)}',
                     subtitle: _avoidDoubleCountIncome && productionIncome > 0 && customerBilled > 0
-                        ? 'Smart (Max of Prod/Bills) • Prod: $currency${fmt.format(productionIncome)}'
-                        : 'Prod: $currency${fmt.format(productionIncome)} | Bills: $currency${fmt.format(customerBilled)}',
+                        ? 'Smart (Max of Prod/Bills) • Prod: $currency${fmt.format(productionIncome)}${sampleProdRecords.isNotEmpty ? ' | Sample: $currency${fmt.format(sampleCostTotal)}' : ''}'
+                        : 'Prod: $currency${fmt.format(productionIncome)} | Bills: $currency${fmt.format(customerBilled)}${sampleProdRecords.isNotEmpty ? ' | Sample: $currency${fmt.format(sampleCostTotal)}' : ''}',
                     color: const Color(0xFF3B82F6),
                     icon: Icons.south_west_rounded,
                     isDark: isDark,

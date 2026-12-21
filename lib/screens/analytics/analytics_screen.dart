@@ -123,8 +123,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
     final lang = provider.settings.appLanguage;
 
-    // Apply multiple filters simultaneously
-    final records = provider.getFilteredAnalyticsRecords(
+    // Apply multiple filters simultaneously (exclude Sample from real KPIs & charts)
+    final allFilteredRecords = provider.getFilteredAnalyticsRecords(
       accountName: _selectedAccount,
       machineNo: _selectedMachine,
       startDate: _startDate,
@@ -132,6 +132,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       shift: _selectedShift,
       searchQuery: _searchCtrl.text,
     );
+    final records = allFilteredRecords.where((r) => !r.isSample).toList();
+    final sampleCount = allFilteredRecords.length - records.length;
+    final sampleAmount = allFilteredRecords.where((r) => r.isSample).fold<double>(0.0, (s, r) => s + r.finalAmount);
 
     // KPI Metrics for the filtered subset
     final totalStitches = records.fold<int>(0, (s, r) => s + r.totalStitch);
@@ -282,7 +285,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       ),
                       const Spacer(),
                       Text(
-                        'Matches: ${records.length} Batches',
+                        'Matches: ${records.length} Batches${sampleCount > 0 ? ' (+ $sampleCount Sample: ₹${sampleAmount.toStringAsFixed(0)})' : ''}',
                         style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: accent),
                       ),
                     ],

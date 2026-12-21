@@ -399,5 +399,12 @@ void main() {
       'final_amount': 1.0,
     });
     expect(legacy.isSample, isFalse);
+
+    // Backup & Restore round-trip preserves isSample
+    final exportedJson = await p.exportBackupJson();
+    expect(exportedJson.contains('"is_sample": 1'), isTrue);
+    await p.restoreFromJson(exportedJson, merge: false);
+    final restoredSample = p.allRecords.firstWhere((r) => r.designNo == '302');
+    expect(restoredSample.isSample, isTrue);
   });
 }

@@ -1950,16 +1950,20 @@ class PdfExporter {
       }
       if (r.shift.toLowerCase().contains('night')) {
         nightByKey.putIfAbsent(key, () => []).add(r);
-        totalNightStitch += r.totalStitch;
-        totalNightMeter += r.meter;
-        totalNightPieces += r.pieces;
-        totalNightAmt += r.finalAmount;
+        if (!r.isSample) {
+          totalNightStitch += r.totalStitch;
+          totalNightMeter += r.meter;
+          totalNightPieces += r.pieces;
+          totalNightAmt += r.finalAmount;
+        }
       } else {
         dayByKey.putIfAbsent(key, () => []).add(r);
-        totalDayStitch += r.totalStitch;
-        totalDayMeter += r.meter;
-        totalDayPieces += r.pieces;
-        totalDayAmt += r.finalAmount;
+        if (!r.isSample) {
+          totalDayStitch += r.totalStitch;
+          totalDayMeter += r.meter;
+          totalDayPieces += r.pieces;
+          totalDayAmt += r.finalAmount;
+        }
       }
     }
 
@@ -2388,8 +2392,8 @@ class PdfExporter {
                       PdfColor customTextColor(bool hasMtr) => hasMtr ? PdfColors.teal800 : PdfColors.purple800;
                       PdfColor customBgColor(bool hasMtr) => hasMtr ? PdfColors.teal50 : PdfColors.purple50;
 
-                      final dNote = dayList.map((r) => r.notes.trim()).where((s) => s.isNotEmpty).join('\n');
-                      final nNote = nightList.map((r) => r.notes.trim()).where((s) => s.isNotEmpty).join('\n');
+                      final dNote = dayList.map((r) => '${r.isSample ? '[SAMPLE] ' : ''}${r.notes.trim()}'.trim()).where((s) => s.isNotEmpty).join('\n');
+                      final nNote = nightList.map((r) => '${r.isSample ? '[SAMPLE] ' : ''}${r.notes.trim()}'.trim()).where((s) => s.isNotEmpty).join('\n');
 
                       return pw.TableRow(
                         children: [
