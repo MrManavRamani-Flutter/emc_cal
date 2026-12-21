@@ -1,6 +1,6 @@
 # Automated Upgrade & Code Health Report
 
-> **Auto-generated** by [`tool/audit_upgrades.dart`](../tool/audit_upgrades.dart) on `2026-12-21T13:02:51`.
+> **Auto-generated** by [`tool/audit_upgrades.dart`](../tool/audit_upgrades.dart) on `2026-12-21T13:30:26`.
 > Re-run anytime with `dart run tool/audit_upgrades.dart` to refresh all counts and line numbers.
 
 ## Summary Snapshot
@@ -8,7 +8,7 @@
 | Category | Metric | Count | Status |
 | :--- | :--- | ---: | :--- |
 | Codebase | Dart files scanned in `lib/` | 124 | Info |
-| Codebase | Total lines in `lib/` | 72954 | Info |
+| Codebase | Total lines in `lib/` | 72959 | Info |
 | UI Upgrade | Hardcoded `Color(0x...)` outside core theme | 1327 | High |
 | UI Upgrade | Hardcoded `fontSize:` overrides | 1798 | High |
 | UI Upgrade | `shrinkWrap: true` lists | 0 | Clean |
@@ -30,25 +30,23 @@ Targets: files over `1,000` lines (split into smaller focused widgets/controller
 | High | `lib/screens/production/dashboard_screen.dart` | 3668 | 1 | Extract sub-widgets/helpers |
 | High | `lib/providers/production_provider.dart` | 3376 | 0 | Extract sub-widgets/helpers |
 | High | `lib/data/pdf_exporter.dart` | 3249 | 0 | Extract sub-widgets/helpers |
-| High | `lib/screens/settings/settings_screen.dart` | 2980 | 4 | Extract sub-widgets/helpers; Narrow `context.watch` at lines L418, L2881, L2882, L2883 |
+| High | `lib/screens/settings/settings_screen.dart` | 2985 | 1 | Extract sub-widgets/helpers |
 | High | `lib/screens/customers/customers_screen.dart` | 2823 | 1 | Extract sub-widgets/helpers |
-| High | `lib/screens/materials/add_edit_material_dialog.dart` | 2580 | 22 | Extract sub-widgets/helpers; Narrow `context.watch` at lines L714, L941, L942, L953, L975 (+17 more) |
-| High | `lib/screens/materials/materials_screen.dart` | 2503 | 6 | Extract sub-widgets/helpers; Narrow `context.watch` at lines L611, L878, L1474, L1542, L1884 (+1 more) |
+| High | `lib/screens/materials/add_edit_material_dialog.dart` | 2580 | 1 | Extract sub-widgets/helpers |
+| High | `lib/screens/materials/materials_screen.dart` | 2503 | 3 | Extract sub-widgets/helpers; Narrow `context.watch` at lines L611, L1884, L2201 |
 | High | `lib/screens/materials/challan_details_dialog.dart` | 2108 | 1 | Extract sub-widgets/helpers |
 | High | `lib/screens/production/add_edit_record_dialog.dart` | 2029 | 1 | Extract sub-widgets/helpers |
 | Medium | `lib/screens/expenses/expenses_screen.dart` | 1813 | 1 | Extract sub-widgets/helpers |
-| Medium | `lib/screens/analytics/analytics_screen.dart` | 1637 | 3 | Extract sub-widgets/helpers; Narrow `context.watch` at lines L131, L944, L1247 |
+| Medium | `lib/screens/analytics/analytics_screen.dart` | 1637 | 1 | Extract sub-widgets/helpers |
 | Medium | `lib/screens/finance/financial_summary_screen.dart` | 1537 | 1 | Extract sub-widgets/helpers |
 | Medium | `lib/screens/customers/customer_detail_screen.dart` | 1515 | 1 | Extract sub-widgets/helpers |
 | Medium | `lib/screens/production/daily_batch_entry_matrix_dialog.dart` | 1086 | 1 | Extract sub-widgets/helpers |
 | Medium | `lib/screens/backup_restore/backup_restore_screen.dart` | 1050 | 1 | Extract sub-widgets/helpers |
 | Medium | `lib/widgets/account_production_table.dart` | 1045 | 1 | Extract sub-widgets/helpers |
-| Medium | `lib/screens/employees/add_edit_employee_dialog.dart` | 1043 | 3 | Extract sub-widgets/helpers; Narrow `context.watch` at lines L152, L425, L619 |
-| Medium | `lib/screens/materials/add_edit_supplier_dialog.dart` | 1036 | 2 | Extract sub-widgets/helpers; Narrow `context.watch` at lines L223, L588 |
+| Medium | `lib/screens/employees/add_edit_employee_dialog.dart` | 1043 | 1 | Extract sub-widgets/helpers |
+| Medium | `lib/screens/materials/add_edit_supplier_dialog.dart` | 1036 | 1 | Extract sub-widgets/helpers |
 | Medium | `lib/data/excel_exporter.dart` | 1035 | 0 | Extract sub-widgets/helpers |
 | Medium | `lib/screens/production/production_pdf_export_dialog.dart` | 1033 | 0 | Extract sub-widgets/helpers |
-| Low | `lib/screens/splash_screen.dart` | 803 | 2 | Narrow `context.watch` at lines L175, L323 |
-| Low | `lib/screens/materials/add_edit_material_product_dialog.dart` | 651 | 15 | Narrow `context.watch` at lines L173, L273, L280, L281, L363 (+10 more) |
 
 ---
 

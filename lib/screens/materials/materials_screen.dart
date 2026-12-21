@@ -875,7 +875,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     required Color accent,
     required bool isDark,
   }) {
-    final lang = context.watch<ProductionProvider>().settings.appLanguage;
+    final lang = context.select<ProductionProvider, String>((p) => p.settings.appLanguage);
     final activeIndex = _tabController.index;
 
     Color getTabColor(int idx) {
@@ -1471,7 +1471,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     int totalItems,
     int totalChallans,
   ) {
-    final lang = context.watch<ProductionProvider>().settings.appLanguage;
+    final lang = context.select<ProductionProvider, String>((p) => p.settings.appLanguage);
     return Row(
       children: [
         _miniKpi(
@@ -1539,7 +1539,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
 
   // Tab 0: Challan Register (Fixed Screen Width, No Horizontal Scroll)
   Widget _buildChallanRegisterTabSliver(BuildContext context, List<ChallanSummary> challans, Color accent) {
-    final lang = context.watch<ProductionProvider>().settings.appLanguage;
+    final lang = context.select<ProductionProvider, String>((p) => p.settings.appLanguage);
     if (challans.isEmpty) {
       return SliverToBoxAdapter(
         child: _buildEmptyState(

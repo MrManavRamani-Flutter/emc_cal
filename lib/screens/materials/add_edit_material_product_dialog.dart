@@ -170,7 +170,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
   @override
   Widget build(BuildContext context) {
     final isDark = AppTheme.isDark(context);
-    final accent = AppTheme.parseColor(context.watch<ProductionProvider>().settings.themeColorHex);
+    final accent = AppTheme.parseColor(context.select<ProductionProvider, String>((p) => p.settings.themeColorHex));
     final isEditing = widget.initialProduct != null;
     final hintColor = AppTheme.hintColor(context);
 
@@ -270,15 +270,15 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
+                    child: Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
                   ),
                   const SizedBox(width: 10),
                   ElevatedButton.icon(
                     onPressed: _submit,
                     icon: const Icon(Icons.save_rounded, size: 18),
                     label: Text(isEditing
-                        ? AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Update Product', gu: 'પ્રોડક્ટ સુધારો', hi: 'उत्पाद अपडेट करें')
-                        : AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Save Product', gu: 'પ્રોડક્ટ સાચવો', hi: 'उत्पाद सहेजें')),
+                        ? AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Update Product', gu: 'પ્રોડક્ટ સુધારો', hi: 'उत्पाद अपडेट करें')
+                        : AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Save Product', gu: 'પ્રોડક્ટ સાચવો', hi: 'उत्पाद सहेजें')),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: accent,
                       foregroundColor: AppTheme.contrastText(accent),
@@ -360,7 +360,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                               ),
                             ),
                             Text(
-                              AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage,
+                              AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage),
                                 en: 'Configure product and its default rate here (One-time Setup)',
                                 gu: 'અહીં એક વાર પ્રોડક્ટ અને તેનો ડિફૉલ્ટ ભાવ સેટ કરો',
                                 hi: 'यहाँ एक बार प्रोडक्ट और उसकी डिफ़ॉल्ट दर सेट करें (One-time Setup)',
@@ -398,7 +398,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
       children: [
         // Category Selection Tabs
         Text(
-          AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Category *', gu: 'કેટેગરી *', hi: 'श्रेणी (Category) *'),
+          AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Category *', gu: 'કેટેગરી *', hi: 'श्रेणी (Category) *'),
           style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
         ),
                 const SizedBox(height: 8),
@@ -431,7 +431,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                             ),
                             child: Center(
                               child: Text(
-                                AppStrings.categoryName(cat, context.watch<ProductionProvider>().settings.appLanguage),
+                                AppStrings.categoryName(cat, context.select<ProductionProvider, String>((p) => p.settings.appLanguage)),
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
@@ -449,7 +449,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
 
                 // Product Name
                 Text(
-                  AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Product Name *', gu: 'પ્રોડક્ટનું નામ *', hi: 'उत्पाद का नाम *'),
+                  AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Product Name *', gu: 'પ્રોડક્ટનું નામ *', hi: 'उत्पाद का नाम *'),
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                 ),
                 const SizedBox(height: 6),
@@ -469,7 +469,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
 
                 // Supplier (Required)
                 Text(
-                  AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Supplier *', gu: 'સપ્લાયર *', hi: 'सप्लायर *'),
+                  AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Supplier *', gu: 'સપ્લાયર *', hi: 'सप्लायर *'),
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                 ),
                 const SizedBox(height: 6),
@@ -505,7 +505,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Default Rate (₹) *', gu: 'ડિફૉલ્ટ ભાવ (₹) *', hi: 'डिफ़ॉल्ट दर (₹) *'),
+                            AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Default Rate (₹) *', gu: 'ડિફૉલ્ટ ભાવ (₹) *', hi: 'डिफ़ॉल्ट दर (₹) *'),
                             style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                           ),
                           const SizedBox(height: 6),
@@ -573,7 +573,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Meter (MTR - Optional)', gu: 'મીટર (MTR - મરજિયાત)', hi: 'मीटर (MTR - वैकल्पिक)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                              Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Meter (MTR - Optional)', gu: 'મીટર (MTR - મરજિયાત)', hi: 'मीटर (MTR - वैकल्पिक)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                               const SizedBox(height: 6),
                               TextFormField(
                                 controller: _mtrCtrl,
@@ -596,7 +596,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Size (MM - Optional)', gu: 'સાઈઝ (MM - મરજિયાત)', hi: 'साइज (MM - वैकल्पिक)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                            Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Size (MM - Optional)', gu: 'સાઈઝ (MM - મરજિયાત)', hi: 'साइज (MM - वैकल्पिक)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                             const SizedBox(height: 6),
                             TextFormField(
                               controller: _mmCtrl,
@@ -626,15 +626,15 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                   children: [
                     TextButton(
                       onPressed: _handleCancel,
-                      child: Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें'), style: TextStyle(color: AppTheme.textMuted(context))),
+                      child: Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें'), style: TextStyle(color: AppTheme.textMuted(context))),
                     ),
                     const SizedBox(width: 12),
                     ElevatedButton.icon(
                       onPressed: _submit,
                       icon: const Icon(Icons.save_rounded, size: 18),
                       label: Text(isEditing
-                          ? AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Update Product', gu: 'પ્રોડક્ટ સુધારો', hi: 'उत्पाद अपडेट करें')
-                          : AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Save Product', gu: 'પ્રોડક્ટ સાચવો', hi: 'उत्पाद सहेजें')),
+                          ? AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Update Product', gu: 'પ્રોડક્ટ સુધારો', hi: 'उत्पाद अपडेट करें')
+                          : AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Save Product', gu: 'પ્રોડક્ટ સાચવો', hi: 'उत्पाद सहेजें')),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: accent,
                         foregroundColor: AppTheme.contrastText(accent),

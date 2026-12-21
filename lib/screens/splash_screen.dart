@@ -320,7 +320,7 @@ class _SplashScreenState extends State<SplashScreen>
                                             borderRadius:
                                                 BorderRadius.circular(26),
                                             child: AppLogoImage(
-                                              logoPath: context.watch<ProductionProvider>().settings.appLogoPath,
+                                              logoPath: context.select<ProductionProvider, String>((p) => p.settings.appLogoPath),
                                               width: 136,
                                               height: 136,
                                               fit: BoxFit.cover,

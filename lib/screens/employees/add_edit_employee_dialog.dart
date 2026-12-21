@@ -149,7 +149,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final lang = context.watch<ProductionProvider>().settings.appLanguage;
+    final lang = context.select<ProductionProvider, String>((p) => p.settings.appLanguage);
     final isEdit = widget.employee != null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final labelColor = AppTheme.textPrimary(context);
@@ -422,9 +422,9 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                 const SizedBox(height: 6),
                                 Builder(
                                   builder: (context) {
-                                    final provider = context.watch<ProductionProvider>();
+                                    final employeeRoles = context.select<ProductionProvider, List<String>>((p) => p.employeeRoles);
                                     final roleSet = <String>{};
-                                    for (final r in provider.employeeRoles) {
+                                    for (final r in employeeRoles) {
                                       if (r.trim().isNotEmpty) roleSet.add(r.trim().toUpperCase());
                                     }
                                     if (_selectedRole.isNotEmpty) roleSet.add(_selectedRole.trim().toUpperCase());

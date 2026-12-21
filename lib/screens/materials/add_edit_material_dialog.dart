@@ -938,8 +938,8 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
             children: [
               Text(
                 isEditing
-                    ? AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Edit Purchase Material Entry', gu: 'ખરીદી મટીરીયલ એડિટ', hi: 'खरीद सामग्री प्रविष्टि संपादित करें')
-                    : AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'New Material Purchase Challan & Inward Bill', gu: 'નવું કાચો માલ ખરીદી ચલણ બિલ', hi: 'नया कच्चा माल खरीद चालान बिल'),
+                    ? AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Edit Purchase Material Entry', gu: 'ખરીદી મટીરીયલ એડિટ', hi: 'खरीद सामग्री प्रविष्टि संपादित करें')
+                    : AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'New Material Purchase Challan & Inward Bill', gu: 'નવું કાચો માલ ખરીદી ચલણ બિલ', hi: 'नया कच्चा माल खरीद चालान बिल'),
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
@@ -950,7 +950,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
               ),
               const SizedBox(height: 2),
               Text(
-                AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage,
+                AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage),
                   en: 'Raw materials purchased from supplier (Dhaga, Sequence, Beads) • Multi-product purchase bill payable to vendor',
                   gu: 'સપ્લાયર પાસેથી કાચા માલની ખરીદી (દોરા, સીક્વન્સ, મોતી) • વેપારીને ચૂકવવાપાત્ર ખરીદી બિલ',
                   hi: 'सप्लायर से कच्चा माल खरीद (धागा, सीक्वेंस, मोती) • सप्लायर को देय खरीद बिल'),
@@ -972,7 +972,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage,
+                AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage),
                   en: 'Purchase Bill: ',
                   gu: 'કુલ ખરીદી બિલ: ',
                   hi: 'कुल खरीद बिल: '),
@@ -1016,7 +1016,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
-          child: Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
+          child: Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
         ),
         const SizedBox(width: 10),
 
@@ -1024,8 +1024,8 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
           onPressed: _submit,
           icon: const Icon(Icons.check_circle_rounded, size: 18),
           label: Text(isEditing
-              ? AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Update Purchase Challan', gu: 'ખરીદી ચલણ અપડેટ', hi: 'खरीद चालान अपडेट करें')
-              : AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Save Purchase Challan', gu: 'ખરીદી ચલણ સાચવો', hi: 'खरीद चालान सहेजें')),
+              ? AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Update Purchase Challan', gu: 'ખરીદી ચલણ અપડેટ', hi: 'खरीद चालान अपडेट करें')
+              : AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Save Purchase Challan', gu: 'ખરીદી ચલણ સાચવો', hi: 'खरीद चालान सहेजें')),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppTheme.successGreenDark,
             foregroundColor: Colors.white,
@@ -1495,7 +1495,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
               ),
               const SizedBox(width: 10),
               Text(
-                AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: '1. Challan & Supplier Details', gu: '૧. ચલાન અને સપ્લાયર વિગત', hi: '1. चालान एवं सप्लायर विवरण'),
+                AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: '1. Challan & Supplier Details', gu: '૧. ચલાન અને સપ્લાયર વિગત', hi: '1. चालान एवं सप्लायर विवरण'),
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.bold,
@@ -1726,7 +1726,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
         ),
         const SizedBox(width: 10),
         Text(
-          AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: '2. Challan Items & Products', gu: '૨. ચલાનની પ્રોડક્ટ્સ', hi: '2. चालान उत्पाद एवं सामग्री'),
+          AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: '2. Challan Items & Products', gu: '૨. ચલાનની પ્રોડક્ટ્સ', hi: '2. चालान उत्पाद एवं सामग्री'),
           style: TextStyle(
             fontSize: 13.5,
             fontWeight: FontWeight.bold,
@@ -1983,7 +1983,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Select from Master', gu: 'પ્રોડક્ટ પસંદ કરો', hi: 'मास्टर से चुनें'),
+                                AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Select from Master', gu: 'પ્રોડક્ટ પસંદ કરો', hi: 'मास्टर से चुनें'),
                                 style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                               ),
                             ],
@@ -2036,7 +2036,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage,
+                                AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage),
                                     en: 'Product Name / Description *',
                                     gu: 'પ્રોડક્ટનું નામ *',
                                     hi: 'उत्पाद का नाम *'),
@@ -2099,7 +2099,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Unit / Form', gu: 'એકમ', hi: 'इकाई'),
+                            AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Unit / Form', gu: 'એકમ', hi: 'इकाई'),
                             style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                           ),
                           const SizedBox(height: 5),
@@ -2144,7 +2144,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Qty *', gu: 'જથ્થો *', hi: 'मात्रा *'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                          Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Qty *', gu: 'જથ્થો *', hi: 'मात्रा *'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                           const SizedBox(height: 5),
                           TextFormField(
                             controller: item.qtyCtrl,
@@ -2181,7 +2181,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                 child: Text(
                                   (item.isPerMeterRate && item.category == 'Sequence')
                                       ? 'Bhav/Mtr (₹) *'
-                                      : AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Rate (₹) *', gu: 'દર (₹) *', hi: 'દર (₹) *'),
+                                      : AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Rate (₹) *', gu: 'દર (₹) *', hi: 'દર (₹) *'),
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                                 ),
@@ -2241,7 +2241,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Mtr', gu: 'મીટર', hi: 'मीटर'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                            Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Mtr', gu: 'મીટર', hi: 'मीटर'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                             const SizedBox(height: 5),
                             TextFormField(
                               controller: item.mtrCtrl,
@@ -2270,7 +2270,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Size (MM)', gu: 'સાઈઝ (MM)', hi: 'साइज (MM)'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                                Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Size (MM)', gu: 'સાઈઝ (MM)', hi: 'साइज (MM)'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                                 if (item.selectedProduct != null)
                                   Icon(Icons.lock_rounded, size: 11, color: catColor),
                               ],
@@ -2312,7 +2312,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Calculation', gu: 'ગણતરી', hi: 'गणना'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                          Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Calculation', gu: 'ગણતરી', hi: 'गणना'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                           const SizedBox(height: 5),
                           Container(
                             height: 40,
@@ -2436,7 +2436,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
             ),
             const SizedBox(width: 10),
             Text(
-              AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Add Another Product to this Challan', gu: 'આ ચલાનમાં બીજી પ્રોડક્ટ ઉમેરો', hi: 'इस चालान में अन्य उत्पाद जोड़ें'),
+              AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Add Another Product to this Challan', gu: 'આ ચલાનમાં બીજી પ્રોડક્ટ ઉમેરો', hi: 'इस चालान में अन्य उत्पाद जोड़ें'),
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.bold,
@@ -2552,7 +2552,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
               side: BorderSide(color: AppTheme.border(context)),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: Text(AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें'), style: const TextStyle(fontSize: 13)),
+            child: Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें'), style: const TextStyle(fontSize: 13)),
           ),
           const SizedBox(width: 12),
           ElevatedButton.icon(
@@ -2560,8 +2560,8 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
             icon: const Icon(Icons.check_circle_rounded, size: 20),
             label: Text(
               isEditing
-                  ? AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Update Purchase Challan', gu: 'ખરીદી ચલણ અપડેટ', hi: 'खरीद चालान अपडेट करें')
-                  : AppStrings.t(context.watch<ProductionProvider>().settings.appLanguage, en: 'Save Purchase Challan', gu: 'ખરીદી ચલણ સાચવો', hi: 'खरीद चालान सहेजें'),
+                  ? AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Update Purchase Challan', gu: 'ખરીદી ચલણ અપડેટ', hi: 'खरीद चालान अपडेट करें')
+                  : AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Save Purchase Challan', gu: 'ખરીદી ચલણ સાચવો', hi: 'खरीद चालान सहेजें'),
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
             ),
             style: ElevatedButton.styleFrom(

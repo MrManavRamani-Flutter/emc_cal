@@ -220,7 +220,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
     final isDark = AppTheme.isDark(context);
     final isEditing = widget.initialSupplier != null;
     final hintColor = AppTheme.hintColor(context);
-    final lang = context.watch<ProductionProvider>().settings.appLanguage;
+    final lang = context.select<ProductionProvider, String>((p) => p.settings.appLanguage);
 
     if (widget.asScreen) {
       return KeyboardDialogShortcuts(

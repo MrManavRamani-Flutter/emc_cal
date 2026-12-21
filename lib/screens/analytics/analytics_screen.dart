@@ -941,7 +941,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   Widget _buildDateWiseChart(List<_DateStat> stats, Color accent, bool isDark) {
     if (stats.isEmpty) return const SizedBox();
 
-    final lang = context.watch<ProductionProvider>().settings.appLanguage;
+    final lang = context.select<ProductionProvider, String>((p) => p.settings.appLanguage);
     final maxStitch = stats.map((s) => s.totalStitches).reduce(max);
     final safeMax = maxStitch > 0 ? maxStitch : 1;
 
@@ -1244,7 +1244,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     double totalAmount,
     bool isDark,
   ) {
-    final lang = context.watch<ProductionProvider>().settings.appLanguage;
+    final lang = context.select<ProductionProvider, String>((p) => p.settings.appLanguage);
     final dayRatio = totalStitches > 0 ? (dayStitches / totalStitches * 100).toStringAsFixed(1) : '0.0';
     final nightRatio = totalStitches > 0 ? (nightStitches / totalStitches * 100).toStringAsFixed(1) : '0.0';
 

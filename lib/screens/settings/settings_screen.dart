@@ -2876,16 +2876,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                         ),
-                        Text(
-                          AppStrings.t(_appLanguage,
-                            en: 'Total ${context.watch<ProductionProvider>().whatsappLogs.length} messages logged',
-                            gu: 'કુલ ${context.watch<ProductionProvider>().whatsappLogs.length} મેસેજ રેકોર્ડ થયેલ છે',
-                            hi: 'कुल ${context.watch<ProductionProvider>().whatsappLogs.length} मैसेज रिकॉर्ड हैं',
-                          ),
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
-                          ),
+                        Builder(
+                          builder: (ctx) {
+                            final logCount = ctx.select<ProductionProvider, int>((p) => p.whatsappLogs.length);
+                            return Text(
+                              AppStrings.t(_appLanguage,
+                                en: 'Total $logCount messages logged',
+                                gu: 'કુલ $logCount મેસેજ રેકોર્ડ થયેલ છે',
+                                hi: 'कुल $logCount मैसेज रिकॉर्ड हैं',
+                              ),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                              ),
+                            );
+                          },
                         ),
                       ],
                     ),
