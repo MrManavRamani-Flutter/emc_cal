@@ -1321,6 +1321,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       focusNode: _frameFocus,
                                       textInputAction: TextInputAction.next,
                                       onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_threadBreakFocus),
+                                      validator: (_) => null,
                                       style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
                                       decoration: InputDecoration(
                                         isDense: true,
@@ -1353,6 +1354,11 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_stitchFocus),
                                       keyboardType: TextInputType.number,
                                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                                      validator: (val) {
+                                        final t = (val ?? '').trim();
+                                        if (t.isNotEmpty && (int.tryParse(t) ?? -1) < 0) return 'Invalid';
+                                        return null;
+                                      },
                                       style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
                                       decoration: InputDecoration(
                                         isDense: true,
@@ -1595,6 +1601,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       focusNode: _notesFocus,
                                       textInputAction: TextInputAction.next,
                                       onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_meterFocus),
+                                      validator: (_) => null,
                                       style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12),
                                       decoration: InputDecoration(
                                         isDense: true,

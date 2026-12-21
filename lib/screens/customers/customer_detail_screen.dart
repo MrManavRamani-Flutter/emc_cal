@@ -302,6 +302,11 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                                 controller: rateCtrl,
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                 onChanged: (_) => autoCalcBudget(),
+                                validator: (v) {
+                                  final t = (v ?? '').trim();
+                                  if (t.isNotEmpty && (double.tryParse(t) ?? -1) < 0) return 'Invalid rate';
+                                  return null;
+                                },
                                 decoration: InputDecoration(
                                   labelText: 'Rate per Unit (₹)',
                                   hintText: '0.00',
@@ -317,6 +322,11 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                               child: TextFormField(
                                 controller: budgetCtrl,
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                validator: (v) {
+                                  final t = (v ?? '').trim();
+                                  if (t.isNotEmpty && (double.tryParse(t) ?? -1) < 0) return 'Invalid budget';
+                                  return null;
+                                },
                                 decoration: InputDecoration(
                                   labelText: 'Order Budget (₹)',
                                   hintText: 'Auto or custom',
@@ -331,6 +341,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                               flex: 3,
                               child: TextFormField(
                                 controller: notesCtrl,
+                                validator: (_) => null,
                                 decoration: InputDecoration(
                                   labelText: 'Notes (Optional)',
                                   hintText: 'Fabric, color, urgency...',
@@ -491,6 +502,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: designDetailsCtrl,
+                        validator: (_) => null,
                         decoration: InputDecoration(
                           labelText: 'Design Details',
                           hintText: 'e.g. D-101, D-102 (500 pcs)',
@@ -501,6 +513,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: notesCtrl,
+                        validator: (_) => null,
                         decoration: InputDecoration(
                           labelText: 'Notes (Optional)',
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),

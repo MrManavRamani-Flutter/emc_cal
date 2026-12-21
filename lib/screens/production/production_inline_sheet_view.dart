@@ -2470,10 +2470,12 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                         focusNode: d.dateFocus,
                                         textInputAction: TextInputAction.done,
                                         onEditingComplete: () {},
-                                        onChanged: (_) => setState(() {
-                                          d.isDirty = true;
-                                          d.missingFields.remove('date');
-                                        }),
+                                        onChanged: (_) {
+                                          final hadMissing = d.missingFields.remove('date');
+                                          if (!d.isDirty || hadMissing) {
+                                            setState(() => d.isDirty = true);
+                                          }
+                                        },
                                         onSubmitted: (_) {
                                           _normalizeDraftDate(d);
                                           FocusScope.of(context).requestFocus(d.operatorFocus);
@@ -2642,10 +2644,12 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                       });
                                       FocusScope.of(context).requestFocus(d.frameFocus);
                                     },
-                                    onChanged: (_) => setState(() {
-                                      d.isDirty = true;
-                                      d.missingFields.remove('operator');
-                                    }),
+                                    onChanged: (_) {
+                                      final hadMissing = d.missingFields.remove('operator');
+                                      if (!d.isDirty || hadMissing) {
+                                        setState(() => d.isDirty = true);
+                                      }
+                                    },
                                     onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(d.frameFocus),
                                     decoration: InputDecoration(
                                       hintText: allowedOps.isEmpty ? 'No op assigned' : 'Operator',
@@ -2832,15 +2836,19 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                             : d.headsFocus,
                                       );
                                     },
-                                    onChanged: (val) => setState(() {
-                                      d.isDirty = true;
+                                    onChanged: (val) {
                                       final clean = val.trim().toUpperCase();
-                                      if (clean.isEmpty || clean == 'NONE') {
+                                      final shouldClear = clean.isEmpty || clean == 'NONE';
+                                      final methodChanged = shouldClear && d.calculationMethod != ProductionRecord.methodStitch;
+                                      if (shouldClear) {
                                         d.meterCtrl.clear();
                                         d.piecesCtrl.clear();
                                         d.calculationMethod = ProductionRecord.methodStitch;
                                       }
-                                    }),
+                                      if (!d.isDirty || methodChanged) {
+                                        setState(() => d.isDirty = true);
+                                      }
+                                    },
                                     onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(
                                       d.calculationMethod == ProductionRecord.methodRateMeter
                                           ? d.meterFocus
@@ -2868,16 +2876,20 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     controller: d.meterCtrl,
                                     focusNode: d.meterFocus,
                                     enabled: d.calculationMethod == ProductionRecord.methodRateMeter || d.hasItemSelected,
-                                    onChanged: (val) => setState(() {
-                                      d.isDirty = true;
-                                      d.missingFields.remove('meter');
+                                    onChanged: (val) {
+                                      final hadMissing = d.missingFields.remove('meter');
                                       final mVal = DecimalUtils.parse4(val);
-                                      if (mVal > 0) {
-                                        d.calculationMethod = ProductionRecord.methodRateMeter;
-                                      } else if (d.calculationMethod == ProductionRecord.methodRateMeter) {
-                                        d.calculationMethod = ProductionRecord.methodStitch;
+                                      final nextMethod = mVal > 0
+                                          ? ProductionRecord.methodRateMeter
+                                          : (d.calculationMethod == ProductionRecord.methodRateMeter
+                                              ? ProductionRecord.methodStitch
+                                              : d.calculationMethod);
+                                      final methodChanged = nextMethod != d.calculationMethod;
+                                      d.calculationMethod = nextMethod;
+                                      if (!d.isDirty || hadMissing || methodChanged) {
+                                        setState(() => d.isDirty = true);
                                       }
-                                    }),
+                                    },
                                     textInputAction: TextInputAction.done,
                                     onEditingComplete: () {},
                                     onSubmitted: (_) => FocusScope.of(context).requestFocus(d.headsFocus),

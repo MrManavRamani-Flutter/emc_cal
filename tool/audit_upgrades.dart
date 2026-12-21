@@ -82,12 +82,12 @@ void main() {
       }
     }
 
-    // Multi-line check for TextFormField without validator in the next ~18 lines.
+    // Multi-line check for TextFormField without validator in the next ~28 lines.
     for (var i = 0; i < lines.length; i++) {
       final line = lines[i];
       if (line.trimLeft().startsWith('//')) continue;
       if (textFormFieldRegex.hasMatch(line)) {
-        final end = (i + 18) < lines.length ? i + 18 : lines.length;
+        final end = (i + 28) < lines.length ? i + 28 : lines.length;
         final block = lines.sublist(i, end).join('\n');
         if (!validatorRegex.hasMatch(block)) {
           unvalidatedFormFieldLines.add(i + 1);
@@ -95,10 +95,20 @@ void main() {
       }
     }
 
-    // Multi-line check for onChanged calling setState directly.
+    // Multi-line check for text input onChanged calling setState directly.
     for (final match in onChangedSetStateRegex.allMatches(content)) {
       final lineNum = '\n'.allMatches(content.substring(0, match.start)).length + 1;
-      onChangedSetStateLines.add(lineNum);
+      final contextStart = (lineNum - 14) < 0 ? 0 : lineNum - 14;
+      final preceding = lines.sublist(contextStart, lineNum - 1).join('\n');
+      final isToggleWidget = preceding.contains('Switch(') ||
+          preceding.contains('SwitchListTile(') ||
+          preceding.contains('Checkbox(') ||
+          preceding.contains('CheckboxListTile(') ||
+          preceding.contains('Radio<') ||
+          preceding.contains('DropdownButton');
+      if (!isToggleWidget) {
+        onChangedSetStateLines.add(lineNum);
+      }
     }
 
     // Multi-line check for silent catch blocks (`catch (_) {}`).

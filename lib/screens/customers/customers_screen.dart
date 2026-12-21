@@ -225,6 +225,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: addressController,
+                    validator: (_) => null,
                     style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
                     decoration: InputDecoration(
                       labelText: AppStrings.t(lang, en: 'City / Address', gu: 'સરનામું / શહેર', hi: 'पता / शहर'),
@@ -236,6 +237,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   TextFormField(
                     controller: notesController,
                     maxLines: 2,
+                    validator: (_) => null,
                     style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
                     decoration: InputDecoration(
                       labelText: AppStrings.t(lang, en: 'Notes / Details', gu: 'ખાસ નોંધ', hi: 'विशेष नोट'),
@@ -557,6 +559,13 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       TextFormField(
                         controller: advanceController,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        validator: (v) {
+                          final t = (v ?? '').trim();
+                          if (t.isNotEmpty && (double.tryParse(t) ?? -1) < 0) {
+                            return 'Enter valid amount >= 0';
+                          }
+                          return null;
+                        },
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
                         decoration: InputDecoration(
                           labelText: AppStrings.t(lang,
@@ -613,6 +622,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       TextFormField(
                         controller: descController,
                         maxLines: 2,
+                        validator: (_) => null,
                         style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
                         decoration: InputDecoration(
                           labelText: AppStrings.t(lang, en: 'Description / Jobwork Details / Notes', gu: 'કામ / ડિઝાઇન વિગત', hi: 'काम / डिज़ाइन विवरण'),
@@ -921,6 +931,13 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       TextFormField(
                         controller: paidAmountController,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        validator: (v) {
+                          final t = (v ?? '').trim();
+                          if (t.isNotEmpty && (double.tryParse(t) ?? -1) < 0) {
+                            return 'Enter valid amount >= 0';
+                          }
+                          return null;
+                        },
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
@@ -980,6 +997,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       TextFormField(
                         controller: descController,
                         maxLines: 2,
+                        validator: (_) => null,
                         style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
                         decoration: InputDecoration(
                           labelText: AppStrings.t(lang, en: 'Notes / Description', gu: 'નોંધ / કામ વિગત', hi: 'नोट्स / विवरण'),

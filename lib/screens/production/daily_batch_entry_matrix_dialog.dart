@@ -747,24 +747,6 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                       final rowKey = row.key;
                       final isNight = row.shift == 'Night';
                       final isBreakdown = _breakdownFlags[rowKey] ?? false;
-                      final stitches = int.tryParse(_stitchControllers[rowKey]?.text.replaceAll(',', '') ?? '') ?? 0;
-                      final fallbackRate = _globalRateController.text.trim().isNotEmpty
-                          ? DecimalUtils.parse4(_globalRateController.text, fallback: provider.settings.defaultRate)
-                          : provider.settings.defaultRate;
-                      final rateText = _rateControllers[rowKey]?.text.trim() ?? '';
-                      final rate = rateText.isNotEmpty ? DecimalUtils.parse4(rateText, fallback: fallbackRate) : fallbackRate;
-                      final heads = int.tryParse(_headsControllers[rowKey]?.text ?? '') ?? machine.headCapacity;
-
-                      final calc = CalculationEngine.calculate(
-                        totalStitch: isBreakdown ? 0 : stitches,
-                        rate: rate,
-                        heads: heads,
-                        stitchDivider: provider.settings.stitchDivider,
-                        formulaMode: provider.settings.stitchFormulaMode,
-                        headMultiplier: provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst
-                            ? _headMultiplier
-                            : 1.0,
-                      );
 
                       final ops = provider.operatorsForMachine(_selectedAccount, machineNo);
                       final currentOp = _operatorSelections[rowKey] ?? '';
@@ -895,7 +877,6 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                 ),
-                                onChanged: (_) => setState(() {}),
                                 onFieldSubmitted: (_) {
                                   if (index + 1 < visibleRows.length) {
                                     FocusScope.of(context).requestFocus(_stitchFocusNodes[visibleRows[index + 1].key]);
@@ -977,7 +958,6 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                 ),
-                                onChanged: (_) => setState(() {}),
                               ),
                             ),
                             const SizedBox(width: 5),
@@ -999,17 +979,43 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
                                 ),
-                                onChanged: (_) => setState(() {}),
                               ),
                             ),
                             // Final Amount
                             Expanded(
                               flex: 9,
-                              child: Text(
-                                '₹${NumberFormat('#,##,##0.00##').format(calc.finalAmount)}',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: isBreakdown ? Colors.red : AppTheme.textPrimary(context)),
-                                textAlign: TextAlign.right,
-                                overflow: TextOverflow.ellipsis,
+                              child: ListenableBuilder(
+                                listenable: Listenable.merge([
+                                  _stitchControllers[rowKey]!,
+                                  _headsControllers[rowKey]!,
+                                  _rateControllers[rowKey]!,
+                                  _globalRateController,
+                                ]),
+                                builder: (ctx, _) {
+                                  final liveStitch = isBreakdown ? 0 : (int.tryParse(_stitchControllers[rowKey]?.text.replaceAll(',', '').trim() ?? '') ?? 0);
+                                  final liveHeads = int.tryParse(_headsControllers[rowKey]?.text.trim() ?? '') ?? machine.headCapacity;
+                                  final fallbackRate = _globalRateController.text.trim().isNotEmpty
+                                      ? DecimalUtils.parse4(_globalRateController.text, fallback: provider.settings.defaultRate)
+                                      : provider.settings.defaultRate;
+                                  final rateText = _rateControllers[rowKey]?.text.trim() ?? '';
+                                  final effRate = rateText.isNotEmpty ? DecimalUtils.parse4(rateText, fallback: fallbackRate) : fallbackRate;
+                                  final liveCalc = CalculationEngine.calculate(
+                                    totalStitch: liveStitch,
+                                    heads: liveHeads,
+                                    rate: effRate,
+                                    stitchDivider: provider.settings.stitchDivider,
+                                    formulaMode: provider.settings.stitchFormulaMode,
+                                    headMultiplier: provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst
+                                        ? _headMultiplier
+                                        : 1.0,
+                                  );
+                                  return Text(
+                                    '₹${NumberFormat('#,##,##0.00##').format(liveCalc.finalAmount)}',
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: isBreakdown ? Colors.red : AppTheme.textPrimary(context)),
+                                    textAlign: TextAlign.right,
+                                    overflow: TextOverflow.ellipsis,
+                                  );
+                                },
                               ),
                             ),
                           ],
