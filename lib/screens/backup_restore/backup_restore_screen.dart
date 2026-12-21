@@ -100,18 +100,23 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   Future<void> _loadBackupFromFile(File file) async {
     try {
       final content = await file.readAsString();
-      final decoded = jsonDecode(content);
-      if (decoded is! Map) {
-        throw Exception('Invalid backup format.');
+      final check = DatabaseHelper.verifyBackupIntegrity(content);
+      if (!check.isValid) {
+        throw Exception(check.error);
       }
+      final decoded = jsonDecode(content);
+      final preview = decoded is List ? <String, dynamic>{'production_records': decoded} : Map<String, dynamic>.from(decoded as Map);
       final name = file.uri.pathSegments.isNotEmpty ? file.uri.pathSegments.last : file.path;
       setState(() {
         _selectedRestoreFileName = name;
         _selectedRestoreContent = content;
-        _restorePreviewData = Map<String, dynamic>.from(decoded);
+        _restorePreviewData = preview;
       });
       if (mounted) {
-        AppSnackBar.showSuccess(context, message: 'Loaded "$name" — ready to restore!');
+        AppSnackBar.showSuccess(
+          context,
+          message: 'Verified "$name" (${check.totalRecords} records, ${check.version}) — ready to restore!',
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -288,7 +293,11 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     final provider = context.read<ProductionProvider>();
     final bool isSystemEmpty = provider.allRecords.isEmpty &&
         provider.materials.isEmpty &&
-        provider.employeeUpads.isEmpty;
+        provider.employeeUpads.isEmpty &&
+        provider.customers.isEmpty &&
+        provider.employees.isEmpty &&
+        provider.expenses.isEmpty &&
+        provider.bankAccounts.isEmpty;
     final lang = provider.settings.appLanguage;
 
     final restoreChoice = await showDialog<String>(
@@ -427,18 +436,28 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
       try {
         final provider = context.read<ProductionProvider>();
 
-        // If Overwrite, automatic safety backup of current data before overwriting
-        if (!isMerge) {
+        // Automatic Pre-Restore Safety Snapshot for BOTH Replace & Merge (1-click rollback protection)
+        if (!isSystemEmpty) {
           try {
             final safetyJson = await provider.exportBackupJson();
+            final safetyName = buildReadableBackupFilename(
+              provider.settings.companyName,
+              kind: isMerge ? 'BeforeMerge' : 'BeforeRestore',
+            );
             final storageDir = await DatabaseHelper.getStorageDirectory();
             final safetyDir = Directory('${storageDir.path}/AutoSafetyBackups');
             if (!await safetyDir.exists()) {
               await safetyDir.create(recursive: true);
             }
-            final safetyName = buildReadableBackupFilename(provider.settings.companyName, kind: 'BeforeRestore');
-            final safetyFile = File('${safetyDir.path}/$safetyName');
-            await safetyFile.writeAsString(safetyJson);
+            await File('${safetyDir.path}/$safetyName').writeAsString(safetyJson);
+            try {
+              final docsDir = await getApplicationDocumentsDirectory();
+              final autoDir = Directory('${docsDir.path}${Platform.pathSeparator}OM_MAVTAR_Backups');
+              if (!await autoDir.exists()) {
+                await autoDir.create(recursive: true);
+              }
+              await File('${autoDir.path}${Platform.pathSeparator}$safetyName').writeAsString(safetyJson);
+            } catch (_) {}
             await _loadRecentBackups();
           } catch (_) {}
         }
@@ -816,27 +835,47 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               final stat = file.statSync();
               final kb = (stat.size / 1024).toStringAsFixed(1);
               final modified = DateFormat('dd-MMM-yyyy hh:mm a').format(stat.modified);
+              final isSafety = name.contains('BeforeRestore') || name.contains('BeforeMerge');
+              final isWeekly = name.contains('Weekly') || name.contains('weekly');
+              final tagLabel = isSafety ? 'Safety Snapshot' : (isWeekly ? 'Weekly Merge' : 'Backup');
+              final tagColor = isSafety ? AppTheme.amberAccent : (isWeekly ? const Color(0xFF0284C7) : AppTheme.successGreenDark);
               return Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: isDark ? Colors.white.withValues(alpha: 0.03) : const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppTheme.border(context)),
+                  border: Border.all(color: isSafety ? AppTheme.amberAccent.withValues(alpha: 0.45) : AppTheme.border(context)),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.description_outlined, size: 18, color: accent),
+                    Icon(isSafety ? Icons.shield_outlined : Icons.description_outlined, size: 18, color: tagColor),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            name,
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: primaryTextColor),
-                            overflow: TextOverflow.ellipsis,
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  name,
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: primaryTextColor),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: AppTheme.pillDecoration(context, color: tagColor),
+                                child: Text(
+                                  tagLabel,
+                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: tagColor),
+                                ),
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 2),
                           Text(
                             '$modified  •  $kb KB',
                             style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),

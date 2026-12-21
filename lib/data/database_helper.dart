@@ -1716,6 +1716,106 @@ class DatabaseHelper {
     return recCount == 0 && matCount == 0 && upadCount == 0;
   }
 
+  /// Validates a backup JSON payload and returns per-table record counts without modifying the database.
+  static ({
+    bool isValid,
+    String error,
+    int totalRecords,
+    Map<String, int> tableCounts,
+    String version,
+    String exportedAt,
+  }) verifyBackupIntegrity(String jsonString) {
+    try {
+      final decoded = jsonDecode(jsonString);
+      final Map<String, dynamic> data;
+      if (decoded is List) {
+        if (decoded.isEmpty) {
+          return (
+            isValid: false,
+            error: 'Backup JSON array is empty.',
+            totalRecords: 0,
+            tableCounts: const {},
+            version: 'Unknown',
+            exportedAt: '',
+          );
+        }
+        final first = decoded.first;
+        final isMat = first is Map &&
+            (first.containsKey('supplier_name') ||
+                first.containsKey('supplierName') ||
+                first.containsKey('item_type') ||
+                first.containsKey('itemType'));
+        data = isMat ? {'material_items': decoded} : {'production_records': decoded};
+      } else if (decoded is Map) {
+        data = Map<String, dynamic>.from(decoded);
+      } else {
+        return (
+          isValid: false,
+          error: 'Invalid backup format: root must be JSON Object or Array.',
+          totalRecords: 0,
+          tableCounts: const {},
+          version: 'Unknown',
+          exportedAt: '',
+        );
+      }
+
+      int listCount(List<String> keys) {
+        for (final k in keys) {
+          final v = data[k];
+          if (v is List) return v.length;
+        }
+        return 0;
+      }
+
+      final counts = <String, int>{
+        'production_records': listCount(['production_records', 'records', 'ProductionRecords', 'productionRecords']),
+        'material_items': listCount(['material_items', 'materials', 'MaterialItems', 'materialItems']),
+        'accounts': listCount(['accounts', 'Accounts']),
+        'machines': listCount(['machines', 'Machines']),
+        'employees': listCount(['employees', 'Employees']),
+        'employee_upads': listCount(['employee_upads', 'upads']),
+        'customers': listCount(['customers', 'Customers']),
+        'customer_orders': listCount(['customer_orders']),
+        'customer_bills': listCount(['customer_bills']),
+        'customer_payments': listCount(['customer_payments']),
+        'suppliers': listCount(['suppliers', 'Suppliers']),
+        'expenses': listCount(['expenses', 'Expenses']),
+        'bank_accounts': listCount(['bank_accounts', 'bankAccounts']),
+        'deleted_records': listCount(['deleted_records']),
+      };
+      final total = counts.values.fold<int>(0, (s, v) => s + v);
+      final hasSettings = data['settings'] is Map;
+      if (total == 0 && !hasSettings) {
+        return (
+          isValid: false,
+          error: 'No recognizable All Over Task records or settings found in this file.',
+          totalRecords: 0,
+          tableCounts: counts,
+          version: (data['version'] ?? 'Unknown').toString(),
+          exportedAt: (data['exported_at'] ?? data['backup_timestamp'] ?? '').toString(),
+        );
+      }
+
+      return (
+        isValid: true,
+        error: '',
+        totalRecords: total,
+        tableCounts: counts,
+        version: (data['version'] ?? 'Legacy (<1.0)').toString(),
+        exportedAt: (data['exported_at'] ?? data['backup_timestamp'] ?? 'Backup File').toString(),
+      );
+    } catch (e) {
+      return (
+        isValid: false,
+        error: 'Corrupt or unreadable JSON: $e',
+        totalRecords: 0,
+        tableCounts: const {},
+        version: 'Unknown',
+        exportedAt: '',
+      );
+    }
+  }
+
   Future<void> restoreFromJson(String jsonContent, {bool merge = false}) async {
     final dynamic decoded = jsonDecode(jsonContent);
     final Map<String, dynamic> data;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:emb_cal/core/calculation_engine.dart';
+import 'package:emb_cal/data/database_helper.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -487,5 +488,20 @@ void main() {
     expect(res.rate, 0.0);
     expect(res.heads, 0);
     expect(res.finalAmount, 0.0);
+  });
+
+  test('DatabaseHelper.verifyBackupIntegrity validates valid and corrupt backups', () {
+    final valid = DatabaseHelper.verifyBackupIntegrity(
+      '{"version":"1.5.0","production_records":[{"design_no":"101"}],"customers":[{"name":"A"}]}',
+    );
+    expect(valid.isValid, isTrue);
+    expect(valid.totalRecords, 2);
+    expect(valid.tableCounts['production_records'], 1);
+
+    final empty = DatabaseHelper.verifyBackupIntegrity('{"foo":"bar"}');
+    expect(empty.isValid, isFalse);
+
+    final corrupt = DatabaseHelper.verifyBackupIntegrity('{not-json');
+    expect(corrupt.isValid, isFalse);
   });
 }

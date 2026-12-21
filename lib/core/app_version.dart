@@ -2,12 +2,23 @@
 class AppVersion {
   AppVersion._();
 
-  static const String version = '1.4.0';
-  static const String buildNumber = '14';
+  static const String version = '1.5.0';
+  static const String buildNumber = '15';
   static const String display = 'v$version (Build $buildNumber)';
   static const String desktopLabel = '$version • Build $buildNumber (Release Desktop)';
 
   static const List<ReleaseNoteItem> releaseHistory = [
+    ReleaseNoteItem(
+      version: 'v1.5.0 (Build 15)',
+      date: '21-12-2026',
+      highlights: [
+        'Production Inline Sheet Upgrades: Collapsible Grand Summary merged into Row 1, collapsible Right Filter Sidebar, Stitch/Meter switch (Pcs removed, Item kept), live Amount preview, 1-click Copy Day->Night, Sticky Table Header, live same-Khata/Machine/Design rate auto-fill without UI reload, and Up/Down/Left/Right arrow navigation.',
+        'At-a-Glance Dashboard Conclusion & Operator ROI: 7-day Production trend, Top Operator, Low-Output Operators (<70% avg), Low/Idle Machines, Day vs Night per-day averages, and Operator Value-to-Salary ROI.',
+        'Profit & Loss & Sample Costing Separation: Sample entries excluded from real production totals across P&L, Reports, PDF, Excel, Dashboard, and ProductionProvider while tracked separately; added Include Payroll toggle and Month-over-Month P&L comparison.',
+        'Next-Level Backup & Restore Integrity: Added DatabaseHelper.verifyBackupIntegrity check, Pre-Restore/Pre-Merge Safety Snapshots, Safety/Weekly badges in Recent Backups, and full-table empty check on Merge Restore.',
+        'Strict Validations & Formula Guards: Duplicate Employee/Customer checks, Phone/GSTIN/Time/Heads/Overpayment validation, negative-input clamping in CalculationEngine, and app-wide focus/selection zoom.',
+      ],
+    ),
     ReleaseNoteItem(
       version: 'v1.4.0 (Build 14)',
       date: '16-12-2026',
