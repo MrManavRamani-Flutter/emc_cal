@@ -1551,10 +1551,9 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
       );
     }
 
-    final isDark = AppTheme.isDark(context);
-    final headerBg = isDark ? AppTheme.slateDark : AppTheme.slateSurface;
+    final headerBg = AppTheme.tableHeaderBg(context);
     final headerStyle = TextStyle(
-      fontSize: AppTheme.fontMd,
+      fontSize: AppTheme.fontSm,
       fontWeight: FontWeight.bold,
       color: AppTheme.textPrimary(context),
     );
@@ -1580,10 +1579,10 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           // 1. Pinned Header Row (100% Width, Fits Screen)
           SliverToBoxAdapter(
             child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: headerBg,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
               border: Border(bottom: BorderSide(color: AppTheme.border(context))),
             ),
             child: Row(
@@ -1896,10 +1895,9 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
       );
     }
 
-    final isDark = AppTheme.isDark(context);
-    final headerBg = isDark ? AppTheme.slateDark : AppTheme.slateSurface;
+    final headerBg = AppTheme.tableHeaderBg(context);
     final headerStyle = TextStyle(
-      fontSize: AppTheme.fontMd,
+      fontSize: AppTheme.fontSm,
       fontWeight: FontWeight.bold,
       color: AppTheme.textPrimary(context),
     );
@@ -1922,10 +1920,10 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           // 1. Pinned Header Row
           SliverToBoxAdapter(
             child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: headerBg,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
               border: Border(bottom: BorderSide(color: AppTheme.border(context))),
             ),
             child: Row(
@@ -1986,7 +1984,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                     onTap: () => _openChallanByNo(item.challanNo),
                     hoverColor: catColor.withValues(alpha: 0.05),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                       child: Row(
                         children: [
                           // 0. #ID
@@ -2226,10 +2224,9 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
       );
     }
 
-    final isDark = AppTheme.isDark(context);
-    final headerBg = isDark ? AppTheme.slateDark : AppTheme.slateSurface;
+    final headerBg = AppTheme.tableHeaderBg(context);
     final headerStyle = TextStyle(
-      fontSize: AppTheme.fontMd,
+      fontSize: AppTheme.fontSm,
       fontWeight: FontWeight.bold,
       color: AppTheme.textPrimary(context),
     );
@@ -2245,10 +2242,10 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           // Header
           SliverToBoxAdapter(
             child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: headerBg,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
               border: Border(bottom: BorderSide(color: AppTheme.border(context))),
             ),
             child: Row(
@@ -2302,7 +2299,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                     );
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                   child: Row(
                     children: [
                       // 1. #ID

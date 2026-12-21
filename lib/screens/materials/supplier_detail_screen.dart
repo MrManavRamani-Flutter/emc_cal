@@ -329,7 +329,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.inventory_2_outlined, size: 42, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted),
+              const Icon(Icons.inventory_2_outlined, size: 42, color: AppTheme.darkTextMuted),
               const SizedBox(height: 8),
               Text('No products registered for ${supp.name} yet.', style: const TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 10),
@@ -344,106 +344,220 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
       );
     }
 
-    return SliverList.separated(
-      itemCount: catalog.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, idx) {
-        final sp = catalog[idx];
-        final matchingItems = items.where(
-          (i) => i.productName.trim().toLowerCase() == sp.productName.trim().toLowerCase(),
-        );
-        final boughtQty = matchingItems.fold(0.0, (s, i) => s + i.qty);
-        final boughtAmt = matchingItems.fold(0.0, (s, i) => s + i.amount);
+    final headerStyle = TextStyle(
+      fontSize: AppTheme.fontSm,
+      fontWeight: FontWeight.bold,
+      color: AppTheme.textPrimary(context),
+    );
+    final totalPurchasedAmt = catalog.fold<double>(0.0, (sum, sp) {
+      final matching = items.where((i) => i.productName.trim().toLowerCase() == sp.productName.trim().toLowerCase());
+      return sum + matching.fold(0.0, (s, i) => s + i.amount);
+    });
 
-        final catColor = sp.category == 'Sequence'
-            ? AppTheme.primaryBlue
-            : (sp.category == 'Beads' ? Colors.purpleAccent : AppTheme.successGreenDark);
-
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: isDark ? AppTheme.darkCardBg : Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: catColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  sp.category,
-                  style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: catColor),
-                ),
+    return DecoratedSliver(
+      decoration: BoxDecoration(
+        color: AppTheme.cardBg(context),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.border(context)),
+      ),
+      sliver: SliverMainAxisGroup(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppTheme.tableHeaderBg(context),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
+                border: Border(bottom: BorderSide(color: AppTheme.border(context))),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 3,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
+                children: [
+                  SizedBox(width: 34, child: Text('#', style: headerStyle)),
+                  SizedBox(width: 82, child: Text('Category', style: headerStyle)),
+                  Expanded(flex: 3, child: Text('Product Name', style: headerStyle)),
+                  SizedBox(width: 84, child: Text('Rate (₹)', textAlign: TextAlign.right, style: headerStyle)),
+                  SizedBox(width: 58, child: Text('Unit', textAlign: TextAlign.center, style: headerStyle)),
+                  SizedBox(width: 54, child: Text('Mtr', textAlign: TextAlign.right, style: headerStyle)),
+                  SizedBox(width: 54, child: Text('MM', textAlign: TextAlign.right, style: headerStyle)),
+                  SizedBox(width: 68, child: Text('Def. Qty', textAlign: TextAlign.right, style: headerStyle)),
+                  SizedBox(width: 96, child: Text('Purchased', textAlign: TextAlign.right, style: headerStyle)),
+                  SizedBox(width: 102, child: Text('Total (₹)', textAlign: TextAlign.right, style: headerStyle)),
+                  SizedBox(width: 44, child: Text('Del', textAlign: TextAlign.center, style: headerStyle)),
+                ],
+              ),
+            ),
+          ),
+          SliverList.separated(
+            itemCount: catalog.length,
+            separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context).withValues(alpha: 0.45)),
+            itemBuilder: (context, idx) {
+              final sp = catalog[idx];
+              final matchingItems = items.where(
+                (i) => i.productName.trim().toLowerCase() == sp.productName.trim().toLowerCase(),
+              );
+              final boughtQty = matchingItems.fold(0.0, (s, i) => s + i.qty);
+              final boughtAmt = matchingItems.fold(0.0, (s, i) => s + i.amount);
+
+              final catColor = sp.category == 'Sequence'
+                  ? AppTheme.primaryBlue
+                  : (sp.category == 'Beads' ? Colors.purpleAccent : AppTheme.successGreenDark);
+
+              return Container(
+                color: idx.isOdd
+                    ? (isDark ? Colors.white.withValues(alpha: 0.02) : AppTheme.slateBackground)
+                    : Colors.transparent,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: Row(
                   children: [
-                    Text(
-                      sp.productName,
-                      style: const TextStyle(fontSize: AppTheme.fontBodyLg, fontWeight: FontWeight.bold),
+                    SizedBox(
+                      width: 34,
+                      child: Text('${idx + 1}', style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context))),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Rate: ₹${_currFmt.format(sp.rate)} / ${sp.unit}'
-                      '${sp.mtr > 0 ? "  •  Mtr: ${DecimalUtils.format(sp.mtr)}" : ""}'
-                      '${sp.mm > 0 ? "  •  MM: ${DecimalUtils.format(sp.mm)}" : ""}'
-                      '${sp.defaultQty > 0 ? "  •  Def. Qty: ${_qtyFmt.format(sp.defaultQty)}" : ""}',
-                      style: TextStyle(fontSize: AppTheme.fontSmPlus, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
+                    SizedBox(
+                      width: 82,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: catColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            sp.category,
+                            style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.bold, color: catColor),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      flex: 3,
+                      child: Text(
+                        sp.productName,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 84,
+                      child: Text(
+                        '₹${_currFmt.format(sp.rate)}',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 58,
+                      child: Text(
+                        sp.unit,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context)),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 54,
+                      child: Text(
+                        sp.mtr > 0 ? DecimalUtils.format(sp.mtr) : '-',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context)),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 54,
+                      child: Text(
+                        sp.mm > 0 ? DecimalUtils.format(sp.mm) : '-',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context)),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 68,
+                      child: Text(
+                        sp.defaultQty > 0 ? _qtyFmt.format(sp.defaultQty) : '-',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context)),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 96,
+                      child: Text(
+                        '${_qtyFmt.format(boughtQty)} ${sp.unit}',
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: AppTheme.indigoAccent),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 102,
+                      child: Text(
+                        '₹${_currFmt.format(boughtAmt)}',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                          fontSize: AppTheme.fontSmPlus,
+                          fontWeight: FontWeight.bold,
+                          color: boughtAmt > 0 ? AppTheme.successGreen : AppTheme.textMuted(context),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 44,
+                      child: Center(
+                        child: IconButton(
+                          icon: const Icon(Icons.delete_outline_rounded, size: 16, color: AppTheme.dangerRed),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                          tooltip: 'Remove from catalog',
+                          onPressed: () async {
+                            if (sp.id == null) return;
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                title: const Text('Remove Catalog Product?'),
+                                content: Text('Remove "${sp.productName}" from ${sp.supplierName}\'s catalog?'),
+                                actions: [
+                                  TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+                                  ElevatedButton(
+                                    style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRedDark, foregroundColor: Colors.white),
+                                    onPressed: () => Navigator.of(ctx).pop(true),
+                                    child: const Text('Remove'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirm == true && context.mounted) {
+                              await context.read<ProductionProvider>().deleteSupplierProduct(sp.id!);
+                            }
+                          },
+                        ),
+                      ),
                     ),
                   ],
                 ),
+              );
+            },
+          ),
+          SliverToBoxAdapter(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppTheme.tableHeaderBg(context),
+                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(9)),
+                border: Border(top: BorderSide(color: AppTheme.border(context))),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              child: Row(
                 children: [
+                  Text('Total: ${catalog.length} Registered Products', style: headerStyle),
+                  const Spacer(),
                   Text(
-                    'Purchased: ${_qtyFmt.format(boughtQty)} ${sp.unit}',
-                    style: const TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.bold, color: AppTheme.indigoAccent),
-                  ),
-                  Text(
-                    'Total: ₹${_currFmt.format(boughtAmt)}',
-                    style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
+                    'Catalog Purchased Value: ₹${_currFmt.format(totalPurchasedAmt)}',
+                    style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.successGreen),
                   ),
                 ],
               ),
-              const SizedBox(width: 10),
-              IconButton(
-                icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppTheme.dangerRed),
-                tooltip: 'Remove from catalog',
-                onPressed: () async {
-                  if (sp.id == null) return;
-                  final confirm = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      title: const Text('Remove Catalog Product?'),
-                      content: Text('Remove "${sp.productName}" from ${sp.supplierName}\'s catalog?'),
-                      actions: [
-                        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRedDark, foregroundColor: Colors.white),
-                          onPressed: () => Navigator.of(ctx).pop(true),
-                          child: const Text('Remove'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (confirm == true && context.mounted) {
-                    await context.read<ProductionProvider>().deleteSupplierProduct(sp.id!);
-                  }
-                },
-              ),
-            ],
+            ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 
@@ -454,65 +568,161 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
       );
     }
 
-    return SliverList.separated(
-      itemCount: items.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, idx) {
-        final item = items[idx];
-        final statusColor = item.isPaid ? AppTheme.successGreen : AppTheme.dangerRed;
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: isDark ? AppTheme.darkCardBg : Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
+    final headerStyle = TextStyle(
+      fontSize: AppTheme.fontSm,
+      fontWeight: FontWeight.bold,
+      color: AppTheme.textPrimary(context),
+    );
+    final totalQty = items.fold<double>(0.0, (s, i) => s + i.qty);
+    final totalAmt = items.fold<double>(0.0, (s, i) => s + i.amount);
+
+    return DecoratedSliver(
+      decoration: BoxDecoration(
+        color: AppTheme.cardBg(context),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.border(context)),
+      ),
+      sliver: SliverMainAxisGroup(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppTheme.tableHeaderBg(context),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
+                border: Border(bottom: BorderSide(color: AppTheme.border(context))),
+              ),
+              child: Row(
+                children: [
+                  SizedBox(width: 34, child: Text('#', style: headerStyle)),
+                  SizedBox(width: 84, child: Text('Date', style: headerStyle)),
+                  SizedBox(width: 78, child: Text('Challan #', style: headerStyle)),
+                  SizedBox(width: 80, child: Text('Category', style: headerStyle)),
+                  Expanded(flex: 3, child: Text('Product Name', style: headerStyle)),
+                  SizedBox(width: 54, child: Text('MM', textAlign: TextAlign.right, style: headerStyle)),
+                  SizedBox(width: 82, child: Text('Qty', textAlign: TextAlign.right, style: headerStyle)),
+                  SizedBox(width: 82, child: Text('Rate (₹)', textAlign: TextAlign.right, style: headerStyle)),
+                  SizedBox(width: 98, child: Text('Amount (₹)', textAlign: TextAlign.right, style: headerStyle)),
+                  SizedBox(width: 76, child: Text('Status', textAlign: TextAlign.center, style: headerStyle)),
+                ],
+              ),
+            ),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          SliverList.separated(
+            itemCount: items.length,
+            separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context).withValues(alpha: 0.45)),
+            itemBuilder: (context, idx) {
+              final item = items[idx];
+              final statusColor = item.isPaid ? AppTheme.successGreen : AppTheme.dangerRed;
+              return Container(
+                color: idx.isOdd
+                    ? (isDark ? Colors.white.withValues(alpha: 0.02) : AppTheme.slateBackground)
+                    : Colors.transparent,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: Row(
                   children: [
-                    Text(
-                      '${item.productName}${item.mm > 0 ? " (${DecimalUtils.format(item.mm)}mm)" : ""}',
-                      style: const TextStyle(fontSize: AppTheme.fontBodyLg, fontWeight: FontWeight.bold),
+                    SizedBox(
+                      width: 34,
+                      child: Text('${idx + 1}', style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context))),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Date: ${item.formattedDate}'
-                      '${item.challanNo.isNotEmpty && item.challanNo != "-" ? "  •  Challan #${item.challanNo}" : ""}'
-                      '  •  ${item.category}',
-                      style: TextStyle(fontSize: AppTheme.fontSmPlus, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
+                    SizedBox(
+                      width: 84,
+                      child: Text(item.formattedDate, style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context))),
+                    ),
+                    SizedBox(
+                      width: 78,
+                      child: Text(
+                        item.challanNo.isNotEmpty && item.challanNo != '-' ? '#${item.challanNo}' : '-',
+                        style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: AppTheme.skyBlue),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 80,
+                      child: Text(item.category, style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context))),
+                    ),
+                    Expanded(
+                      flex: 3,
+                      child: Text(
+                        item.productName,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 54,
+                      child: Text(
+                        item.mm > 0 ? DecimalUtils.format(item.mm) : '-',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context)),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 82,
+                      child: Text(
+                        '${_qtyFmt.format(item.qty)} ${item.itemType}',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 82,
+                      child: Text(
+                        '₹${_currFmt.format(item.rate)}',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textSecondary(context)),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 98,
+                      child: Text(
+                        '₹${_currFmt.format(item.amount)}',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 76,
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            item.isPaid ? 'PAID' : 'PENDING',
+                            style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.bold, color: statusColor),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
-              ),
-              Text(
-                '${_qtyFmt.format(item.qty)} ${item.itemType} × ₹${_currFmt.format(item.rate)}',
-                style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(width: 16),
-              Text(
-                '₹${_currFmt.format(item.amount)}',
-                style: const TextStyle(fontSize: AppTheme.fontBodyLg, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(width: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  item.isPaid ? 'PAID' : 'PENDING',
-                  style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: statusColor),
-                ),
-              ),
-            ],
+              );
+            },
           ),
-        );
-      },
+          SliverToBoxAdapter(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppTheme.tableHeaderBg(context),
+                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(9)),
+                border: Border(top: BorderSide(color: AppTheme.border(context))),
+              ),
+              child: Row(
+                children: [
+                  Text('Total: ${items.length} Entries • ${_qtyFmt.format(totalQty)} Qty', style: headerStyle),
+                  const Spacer(),
+                  Text(
+                    'Total Bill: ₹${_currFmt.format(totalAmt)}',
+                    style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.successGreen),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
