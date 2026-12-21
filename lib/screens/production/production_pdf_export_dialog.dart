@@ -56,8 +56,10 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
   final Set<String> _selectedMultiMonths = {}; // {'YYYY-MM', ...}
   int _selectedYear = DateTime.now().year;
 
-  // 3. Shift ('All', 'Day', 'Night')
+  // 3. Shift ('All', 'Day', 'Night'), Sample & Calc Mode
   String _shift = 'All';
+  String _sampleFilter = 'All'; // 'All', 'Real', 'Sample'
+  String _calcMethodFilter = 'All'; // 'All', 'Stitch', 'Meter'
 
   // 4. Operators (empty = All Operators)
   final Set<String> _selectedOperators = {};
@@ -150,6 +152,13 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
       _selectedMachineKeys.addAll(_PdfFilterMemory.machineKeys);
       _includeRateAndAmount = _PdfFilterMemory.includeRateAndAmount;
       _separateKhataFiles = _PdfFilterMemory.separateKhataFiles;
+    } else if (widget.initialKhata.trim().isNotEmpty &&
+        widget.initialKhata != 'All Khatas' &&
+        widget.initialKhata != 'All Accounts') {
+      final matched = _allKhatas.where(
+        (k) => k.trim().toLowerCase() == widget.initialKhata.trim().toLowerCase(),
+      );
+      _selectedKhatas.addAll(matched);
     }
     _particularCtrl.text = DateFormat('dd-MM-yyyy').format(_particularDate);
     _rangeStartCtrl.text = DateFormat('dd-MM-yyyy').format(_rangeStart);
@@ -219,6 +228,10 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
           !_selectedMachineKeys.contains(_machineKey(r.accountName, r.machineNo))) {
         return false;
       }
+      if (_sampleFilter == 'Real' && r.isSample) return false;
+      if (_sampleFilter == 'Sample' && !r.isSample) return false;
+      if (_calcMethodFilter == 'Stitch' && r.isCustomCalcMethod) return false;
+      if (_calcMethodFilter == 'Meter' && !r.isRateMeterMethod) return false;
       return true;
     }).toList();
   }
@@ -255,6 +268,8 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
       _selectedKhatas.clear();
       _dateMode = 'all';
       _shift = 'All';
+      _sampleFilter = 'All';
+      _calcMethodFilter = 'All';
       _selectedOperators.clear();
       _selectedMachineKeys.clear();
       _selectedMultiMonths.clear();
@@ -356,6 +371,7 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
     int totalStitch = 0;
     double totalAmt = 0.0;
     for (final r in filtered) {
+      if (r.isSample && _sampleFilter != 'Sample') continue;
       totalStitch += r.totalStitch;
       totalAmt += r.finalAmount;
     }
@@ -461,6 +477,10 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                           onPressed: () => setState(() {
                             _selectedKhatas.clear();
                             _dateMode = 'month';
+                            final curYm = DateFormat('yyyy-MM').format(DateTime.now());
+                            if (_availableMonths.contains(curYm)) {
+                              _selectedSingleMonth = curYm;
+                            }
                             _shift = 'All';
                             _includeRateAndAmount = true;
                           }),
@@ -684,8 +704,8 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                     ],
                     const SizedBox(height: 14),
 
-                    // 3. SHIFT SELECTION
-                    _sectionTitle('3. Shift', Icons.wb_sunny_outlined, accent),
+                    // 3. SHIFT, SAMPLE & CALC MODE
+                    _sectionTitle('3. Shift, Sample & Calc Mode', Icons.wb_sunny_outlined, accent),
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 6,
@@ -694,6 +714,14 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                         _choiceChip(label: 'Both Shifts (Day & Night)', selected: _shift == 'All', accent: accent, onTap: () => setState(() => _shift = 'All')),
                         _choiceChip(label: 'Day Shift Only', selected: _shift == 'Day', accent: accent, onTap: () => setState(() => _shift = 'Day')),
                         _choiceChip(label: 'Night Shift Only', selected: _shift == 'Night', accent: accent, onTap: () => setState(() => _shift = 'Night')),
+                        const SizedBox(width: 8),
+                        _choiceChip(label: 'All Entries', selected: _sampleFilter == 'All', accent: accent, onTap: () => setState(() => _sampleFilter = 'All')),
+                        _choiceChip(label: 'Real Only', selected: _sampleFilter == 'Real', accent: accent, onTap: () => setState(() => _sampleFilter = 'Real')),
+                        _choiceChip(label: 'Sample Only', selected: _sampleFilter == 'Sample', accent: accent, onTap: () => setState(() => _sampleFilter = 'Sample')),
+                        const SizedBox(width: 8),
+                        _choiceChip(label: 'All Modes', selected: _calcMethodFilter == 'All', accent: accent, onTap: () => setState(() => _calcMethodFilter = 'All')),
+                        _choiceChip(label: 'Stitch Only', selected: _calcMethodFilter == 'Stitch', accent: accent, onTap: () => setState(() => _calcMethodFilter = 'Stitch')),
+                        _choiceChip(label: 'Meter Only', selected: _calcMethodFilter == 'Meter', accent: accent, onTap: () => setState(() => _calcMethodFilter = 'Meter')),
                       ],
                     ),
                     const SizedBox(height: 14),

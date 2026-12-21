@@ -59,6 +59,9 @@ class ExcelExporter {
     final bool incDesign = selectedColumns?['Design No.'] ?? true;
     final bool incEmbTime = selectedColumns?['EMB Time'] ?? true;
     final bool incNote = selectedColumns?['Note'] ?? true;
+    final bool incMethod = selectedColumns?['Method'] ?? true;
+    final bool incMeter = selectedColumns?['Meter'] ?? true;
+    final bool incPieces = selectedColumns?['Pieces'] ?? false;
     final bool incFinalStitch = selectedColumns?['Final Stitch'] ?? false;
     final bool incHeads = selectedColumns?['Heads'] ?? true;
     final bool incRate = selectedColumns?['Rate'] ?? true;
@@ -79,9 +82,9 @@ class ExcelExporter {
     if (incDesign) headers.add(TextCellValue('D.No'));
     if (incEmbTime) headers.add(TextCellValue('Time'));
     if (incNote) headers.add(TextCellValue('Note'));
-    headers.add(TextCellValue('Method'));
-    headers.add(TextCellValue('Meter'));
-    headers.add(TextCellValue('Pieces'));
+    if (incMethod) headers.add(TextCellValue('Method'));
+    if (incMeter) headers.add(TextCellValue('Meter'));
+    if (incPieces) headers.add(TextCellValue('Pieces'));
     if (incFinalStitch) headers.add(TextCellValue('Final Stitch'));
     if (incHeads) headers.add(TextCellValue('HEAD'));
     if (incRate) headers.add(TextCellValue('Rate ($currencySymbol)'));
@@ -138,13 +141,15 @@ class ExcelExporter {
         if (incDesign) rowCells.add(TextCellValue(r.designNo));
         if (incEmbTime) rowCells.add(TextCellValue(r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime));
         if (incNote) rowCells.add(TextCellValue(r.isSample ? (r.notes.isEmpty ? '[SAMPLE]' : '[SAMPLE] ${r.notes}') : r.notes));
-        rowCells.add(TextCellValue(r.isRateMeterMethod ? 'Rate x Meter' : (r.isRatePiecesMethod ? 'Rate x Pieces' : 'Stitch')));
-        rowCells.add(TextCellValue(r.meter > 0 ? DecimalUtils.format(r.meter) : '-'));
-        rowCells.add(TextCellValue(
-          r.pieces > 0
-              ? (r.itemType.isNotEmpty ? '${r.pieces} (${r.itemType})' : '${r.pieces}')
-              : (r.itemType.isNotEmpty ? r.itemType : '-'),
-        ));
+        if (incMethod) rowCells.add(TextCellValue(r.isRateMeterMethod ? 'Rate x Meter' : (r.isRatePiecesMethod ? 'Rate x Pieces' : 'Stitch')));
+        if (incMeter) rowCells.add(TextCellValue(r.meter > 0 ? DecimalUtils.format(r.meter) : '-'));
+        if (incPieces) {
+          rowCells.add(TextCellValue(
+            r.pieces > 0
+                ? (r.itemType.isNotEmpty ? '${r.pieces} (${r.itemType})' : '${r.pieces}')
+                : (r.itemType.isNotEmpty ? r.itemType : '-'),
+          ));
+        }
         if (incFinalStitch) rowCells.add(DoubleCellValue(double.parse(r.finalStitch.toStringAsFixed(4))));
         if (incHeads) rowCells.add(IntCellValue(r.heads));
         if (incRate) rowCells.add(DoubleCellValue(double.parse(r.rate.toStringAsFixed(4))));
@@ -181,9 +186,9 @@ class ExcelExporter {
     if (incDesign) totalRowCells.add(TextCellValue(''));
     if (incEmbTime) totalRowCells.add(TextCellValue(''));
     if (incNote) totalRowCells.add(TextCellValue(''));
-    totalRowCells.add(TextCellValue(''));
-    totalRowCells.add(TextCellValue(''));
-    totalRowCells.add(TextCellValue(''));
+    if (incMethod) totalRowCells.add(TextCellValue(''));
+    if (incMeter) totalRowCells.add(TextCellValue(''));
+    if (incPieces) totalRowCells.add(TextCellValue(''));
     if (incFinalStitch) totalRowCells.add(TextCellValue(''));
     if (incHeads) totalRowCells.add(TextCellValue(''));
     if (incRate) totalRowCells.add(TextCellValue(''));
@@ -454,8 +459,12 @@ class ExcelExporter {
     }
 
     int combinedStitchFor(String key) {
-      final d = (dayByKey[key] ?? const <ProductionRecord>[]).fold<int>(0, (s, r) => s + r.totalStitch);
-      final n = (nightByKey[key] ?? const <ProductionRecord>[]).fold<int>(0, (s, r) => s + r.totalStitch);
+      final d = (dayByKey[key] ?? const <ProductionRecord>[])
+          .where((r) => !r.isSample)
+          .fold<int>(0, (s, r) => s + r.totalStitch);
+      final n = (nightByKey[key] ?? const <ProductionRecord>[])
+          .where((r) => !r.isSample)
+          .fold<int>(0, (s, r) => s + r.totalStitch);
       return d + n;
     }
 
@@ -634,32 +643,31 @@ class ExcelExporter {
             bold: true,
           );
         }
-        if (nightList.isNotEmpty && nStitch < lowStitchThreshold) {
-          sheet.cell(CellIndex.indexByColumnRow(columnIndex: 14, rowIndex: rowIdx)).cellStyle = _redAlertCellStyle;
-        }
       }
 
       sheet.appendRow([
         TextCellValue('$dept SUBTOTAL'),
         TextCellValue('${deptKeys.length} Rows'),
-        TextCellValue(''),
-        TextCellValue(''),
-        TextCellValue(''),
+        TextCellValue(''), // Machine
+        TextCellValue(''), // DAY Operator
+        TextCellValue(''), // DAY Frame
+        TextCellValue(''), // DAY TB
         IntCellValue(deptDaySt),
-        TextCellValue(''),
-        TextCellValue(''),
+        TextCellValue(''), // DAY D.No
+        TextCellValue(''), // DAY Time
         TextCellValue(deptDayMtr > 0 ? DecimalUtils.format(deptDayMtr) : '-'),
         TextCellValue(deptDayPcs > 0 ? '$deptDayPcs' : '-'),
-        TextCellValue(''),
+        TextCellValue(''), // DAY Note
         DoubleCellValue(double.parse(deptDayAmt.toStringAsFixed(4))),
-        TextCellValue(''),
-        TextCellValue(''),
+        TextCellValue(''), // NIGHT Operator
+        TextCellValue(''), // NIGHT Frame
+        TextCellValue(''), // NIGHT TB
         IntCellValue(deptNightSt),
-        TextCellValue(''),
-        TextCellValue(''),
+        TextCellValue(''), // NIGHT D.No
+        TextCellValue(''), // NIGHT Time
         TextCellValue(deptNightMtr > 0 ? DecimalUtils.format(deptNightMtr) : '-'),
         TextCellValue(deptNightPcs > 0 ? '$deptNightPcs' : '-'),
-        TextCellValue(''),
+        TextCellValue(''), // NIGHT Note
         DoubleCellValue(double.parse(deptNightAmt.toStringAsFixed(4))),
         IntCellValue(deptDaySt + deptNightSt),
         DoubleCellValue(double.parse((deptDayAmt + deptNightAmt).toStringAsFixed(4))),
@@ -670,24 +678,26 @@ class ExcelExporter {
     sheet.appendRow([
       TextCellValue('GRAND TOTAL'),
       TextCellValue('$totalRows Machine-Days'),
-      TextCellValue(''),
-      TextCellValue(''),
-      TextCellValue(''),
+      TextCellValue(''), // Machine
+      TextCellValue(''), // DAY Operator
+      TextCellValue(''), // DAY Frame
+      TextCellValue(''), // DAY TB
       IntCellValue(totalDayStitch),
-      TextCellValue(''),
-      TextCellValue(''),
+      TextCellValue(''), // DAY D.No
+      TextCellValue(''), // DAY Time
       TextCellValue(totalDayMtr > 0 ? DecimalUtils.format(totalDayMtr) : '-'),
       TextCellValue(totalDayPcs > 0 ? '$totalDayPcs' : '-'),
-      TextCellValue(''),
+      TextCellValue(''), // DAY Note
       DoubleCellValue(double.parse(totalDayAmt.toStringAsFixed(4))),
-      TextCellValue(''),
-      TextCellValue(''),
+      TextCellValue(''), // NIGHT Operator
+      TextCellValue(''), // NIGHT Frame
+      TextCellValue(''), // NIGHT TB
       IntCellValue(totalNightStitch),
-      TextCellValue(''),
-      TextCellValue(''),
+      TextCellValue(''), // NIGHT D.No
+      TextCellValue(''), // NIGHT Time
       TextCellValue(totalNightMtr > 0 ? DecimalUtils.format(totalNightMtr) : '-'),
       TextCellValue(totalNightPcs > 0 ? '$totalNightPcs' : '-'),
-      TextCellValue(''),
+      TextCellValue(''), // NIGHT Note
       DoubleCellValue(double.parse(totalNightAmt.toStringAsFixed(4))),
       IntCellValue(totalDayStitch + totalNightStitch),
       DoubleCellValue(double.parse((totalDayAmt + totalNightAmt).toStringAsFixed(4))),
@@ -735,12 +745,12 @@ class ExcelExporter {
         TextCellValue(modeLabel),
         TextCellValue(r.meter > 0 ? DecimalUtils.format(r.meter) : '-'),
         TextCellValue(r.pieces > 0 ? '${r.pieces}' : '-'),
-        TextCellValue(r.notes),
+        TextCellValue(r.isSample ? (r.notes.isEmpty ? '[SAMPLE]' : '[SAMPLE] ${r.notes}') : r.notes),
         IntCellValue(r.heads),
         DoubleCellValue(double.parse(r.rate.toStringAsFixed(4))),
         DoubleCellValue(double.parse(r.finalAmount.toStringAsFixed(4))),
       ]);
-      if (r.totalStitch < lowStitchThreshold) {
+      if (!r.isSample && !r.isCustomCalcMethod && r.totalStitch < lowStitchThreshold) {
         allSheet.cell(CellIndex.indexByColumnRow(columnIndex: 8, rowIndex: allSheet.maxRows - 1)).cellStyle = _redAlertCellStyle;
       }
     }
@@ -792,10 +802,12 @@ class ExcelExporter {
       double khataAmt = 0.0;
       for (int i = 0; i < khataRecords.length; i++) {
         final r = khataRecords[i];
-        khataSt += r.totalStitch;
-        khataMtr += r.meter;
-        khataPcs += r.pieces;
-        khataAmt += r.finalAmount;
+        if (!r.isSample) {
+          khataSt += r.totalStitch;
+          khataMtr += r.meter;
+          khataPcs += r.pieces;
+          khataAmt += r.finalAmount;
+        }
         khataSheet.appendRow([
           IntCellValue(i + 1),
           TextCellValue(r.formattedDate),
@@ -813,7 +825,7 @@ class ExcelExporter {
           IntCellValue(r.heads),
           DoubleCellValue(double.parse(r.rate.toStringAsFixed(4))),
           DoubleCellValue(double.parse(r.finalAmount.toStringAsFixed(4))),
-          TextCellValue(r.notes),
+          TextCellValue(r.isSample ? (r.notes.isEmpty ? '[SAMPLE]' : '[SAMPLE] ${r.notes}') : r.notes),
         ]);
       }
       khataSheet.appendRow([
@@ -842,6 +854,7 @@ class ExcelExporter {
     List<Map<String, dynamic>> buildExcelShiftRanking(bool isNight) {
       final Map<String, List<ProductionRecord>> grouped = {};
       for (final r in records) {
+        if (r.isSample) continue;
         if (r.shift.toLowerCase().contains('night') != isNight) continue;
         final dept = r.accountName.trim().isEmpty ? 'General' : r.accountName.trim();
         final op = r.operatorName.trim().isEmpty ? '-' : r.operatorName.trim();
@@ -964,9 +977,10 @@ class ExcelExporter {
       ]);
     }
 
-    appendShiftAvgRow('DAY SHIFT', records.where((r) => !r.shift.toLowerCase().contains('night')).toList());
-    appendShiftAvgRow('NIGHT SHIFT', records.where((r) => r.shift.toLowerCase().contains('night')).toList());
-    appendShiftAvgRow('COMBINED TOTAL', records);
+    final realRecords = records.where((r) => !r.isSample).toList();
+    appendShiftAvgRow('DAY SHIFT', realRecords.where((r) => !r.shift.toLowerCase().contains('night')).toList());
+    appendShiftAvgRow('NIGHT SHIFT', realRecords.where((r) => r.shift.toLowerCase().contains('night')).toList());
+    appendShiftAvgRow('COMBINED TOTAL', realRecords);
     summarySheet.appendRow([]);
 
     summarySheet.appendRow([TextCellValue('MONTH-WISE PRODUCTION & AVERAGE BREAKDOWN')]);
@@ -984,7 +998,7 @@ class ExcelExporter {
       TextCellValue('Total Amount ($currencySymbol)'),
     ]);
     final Map<String, List<ProductionRecord>> byMonth = {};
-    for (final r in records) {
+    for (final r in realRecords) {
       byMonth.putIfAbsent(DateFormat('yyyy-MM').format(r.date), () => []).add(r);
     }
     final sortedMonths = byMonth.keys.toList()..sort();

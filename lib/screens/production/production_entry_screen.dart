@@ -505,6 +505,8 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                       _inlineRangeEnd = end;
                     });
                   },
+                  onExportFilteredPdf: () => _exportProductionPdf(provider, includeRateAndAmount: true, customFiltered: true),
+                  onExportFilteredExcel: () => _exportProductionExcel(provider),
                 ),
 
                 // Sticky Scoped Totals Strip

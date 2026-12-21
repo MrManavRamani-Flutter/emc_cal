@@ -216,6 +216,8 @@ class ProductionInlineSheetView extends StatefulWidget {
   final void Function(String dateScopeMode)? onDateScopeModeChanged;
   final void Function(DateTime? rangeStart, DateTime? rangeEnd)? onDateRangeChanged;
   final List<Widget> leadingTopActions;
+  final VoidCallback? onExportFilteredPdf;
+  final VoidCallback? onExportFilteredExcel;
 
   const ProductionInlineSheetView({
     super.key,
@@ -224,6 +226,8 @@ class ProductionInlineSheetView extends StatefulWidget {
     this.onDateScopeModeChanged,
     this.onDateRangeChanged,
     this.leadingTopActions = const [],
+    this.onExportFilteredPdf,
+    this.onExportFilteredExcel,
   });
 
   @override
@@ -241,6 +245,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   String _activeKhata = '';
   String _machineFilter = 'All Machines';
   String _shiftFilter = 'All Shifts';
+  String _operatorFilter = 'All Operators';
+  String _sampleFilter = 'All'; // 'All', 'Real', 'Sample'
   bool _unassignedOpOnly = false;
   bool _showGrandSummary = false;
   bool _showFilterSidebar = false;
@@ -1685,6 +1691,12 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         }
       }
       if (_shiftFilter != 'All Shifts' && d.shift != _shiftFilter) return false;
+      if (_operatorFilter != 'All Operators' &&
+          d.operatorCtrl.text.trim().toLowerCase() != _operatorFilter.trim().toLowerCase()) {
+        return false;
+      }
+      if (_sampleFilter == 'Real' && d.isSample) return false;
+      if (_sampleFilter == 'Sample' && !d.isSample) return false;
       if (_unassignedOpOnly) {
         final op = d.operatorCtrl.text.trim().toUpperCase();
         if (op.isNotEmpty && op != 'NONE') return false;
@@ -3199,6 +3211,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     _activeKhata = 'All Khatas';
                     _machineFilter = 'All Machines';
                     _shiftFilter = 'All Shifts';
+                    _operatorFilter = 'All Operators';
+                    _sampleFilter = 'All';
                     _unassignedOpOnly = false;
                     _dateScopeMode = 'range';
                     _rangeStart = DateTime.now().subtract(const Duration(days: 1));
@@ -3597,6 +3611,110 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
               ),
             ],
           ),
+          const SizedBox(height: 8),
+          Builder(
+            builder: (context) {
+              final opNames = <String>{
+                ...provider.employees.map((e) => e.name.trim()).where((n) => n.isNotEmpty),
+                ...provider.allRecords.map((r) => r.operatorName.trim()).where((n) => n.isNotEmpty),
+              }.toList()
+                ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+              final safeOp = opNames.contains(_operatorFilter) ? _operatorFilter : 'All Operators';
+              return Container(
+                width: double.infinity,
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceSubtle(context),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppTheme.border(context)),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    isExpanded: true,
+                    value: safeOp,
+                    dropdownColor: AppTheme.cardBg(context),
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                    items: [
+                      const DropdownMenuItem(value: 'All Operators', child: Text('All Operators', style: TextStyle(fontSize: 12))),
+                      ...opNames.map((n) => DropdownMenuItem(value: n, child: Text(n, style: const TextStyle(fontSize: 12)))),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setState(() => _operatorFilter = v);
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          Text('6. SAMPLE ENTRIES', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final sOpt in const [
+                (id: 'All', label: 'All'),
+                (id: 'Real', label: 'Real Only'),
+                (id: 'Sample', label: 'Sample Only'),
+              ])
+                ChoiceChip(
+                  label: Text(
+                    sOpt.label,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: _sampleFilter == sOpt.id ? FontWeight.w800 : FontWeight.w600,
+                      color: _sampleFilter == sOpt.id ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                    ),
+                  ),
+                  selected: _sampleFilter == sOpt.id,
+                  backgroundColor: AppTheme.surfaceSubtle(context),
+                  selectedColor: highlight,
+                  checkmarkColor: AppTheme.contrastText(highlight),
+                  side: BorderSide(color: _sampleFilter == sOpt.id ? highlight : AppTheme.border(context)),
+                  onSelected: (_) => setState(() => _sampleFilter = sOpt.id),
+                ),
+            ],
+          ),
+          if (widget.onExportFilteredPdf != null || widget.onExportFilteredExcel != null) ...[
+            const SizedBox(height: 14),
+            Divider(height: 12, color: AppTheme.border(context)),
+            Text('7. QUICK EXPORT (ACTIVE FILTERS)', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                if (widget.onExportFilteredPdf != null)
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: widget.onExportFilteredPdf,
+                      icon: const Icon(Icons.picture_as_pdf_rounded, size: 14, color: Color(0xFFDC2626)),
+                      label: const Text('PDF', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFFDC2626))),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        side: BorderSide(color: const Color(0xFFDC2626).withValues(alpha: 0.45)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                  ),
+                if (widget.onExportFilteredPdf != null && widget.onExportFilteredExcel != null)
+                  const SizedBox(width: 8),
+                if (widget.onExportFilteredExcel != null)
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: widget.onExportFilteredExcel,
+                      icon: const Icon(Icons.table_view_rounded, size: 14, color: AppTheme.successGreenDark),
+                      label: const Text('Excel', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        side: BorderSide(color: AppTheme.successGreenDark.withValues(alpha: 0.45)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

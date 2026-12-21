@@ -2180,11 +2180,11 @@ class PdfExporter {
             if (separatePagePerDepartment && deptIdx > 0) {
               widgets.add(pw.NewPage());
             }
-            // 1. Compute SEPARATE Day & Night stitch-wise ranks (#1 = highest in that shift)
+            // 1. Compute SEPARATE Day & Night stitch-wise ranks (#1 = highest in that shift, Samples excluded)
             int shiftScoreStitch(List<ProductionRecord> list) =>
-                list.fold<int>(0, (s, r) => s + r.totalStitch);
+                list.where((r) => !r.isSample).fold<int>(0, (s, r) => s + r.totalStitch);
             double shiftScoreAmt(List<ProductionRecord> list) =>
-                list.fold<double>(0.0, (s, r) => s + r.finalAmount);
+                list.where((r) => !r.isSample).fold<double>(0.0, (s, r) => s + r.finalAmount);
 
             final dayRankedKeys = keysByDept[dept]!
                 .where((k) => (dayByKey[k] ?? const []).isNotEmpty)
@@ -2236,12 +2236,14 @@ class PdfExporter {
             double deptNightAmt = 0;
             for (final k in deptKeys) {
               for (final r in (dayByKey[k] ?? const <ProductionRecord>[])) {
+                if (r.isSample) continue;
                 deptDaySt += r.totalStitch;
                 deptDayMtr += r.meter;
                 deptDayPcs += r.pieces;
                 deptDayAmt += r.finalAmount;
               }
               for (final r in (nightByKey[k] ?? const <ProductionRecord>[])) {
+                if (r.isSample) continue;
                 deptNightSt += r.totalStitch;
                 deptNightMtr += r.meter;
                 deptNightPcs += r.pieces;
@@ -2262,12 +2264,12 @@ class PdfExporter {
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
                     pw.Text(
-                      'DEPARTMENT: $dept (${deptKeys.length} Rows)',
+                      'DEPARTMENT: ${pdfSafe(dept)} (${deptKeys.length} Rows)',
                       style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: PdfColors.indigo900),
                     ),
                     pw.Text(
                       includeRateAndAmount
-                          ? 'DAY: ${fmtQtySummary(deptDaySt, deptDayMtr, deptDayPcs)} ($currencyPrefix${fmtAmt.format(deptDayAmt)})  |  NIGHT: ${fmtQtySummary(deptNightSt, deptNightMtr, deptNightPcs)} ($currencyPrefix${fmtAmt.format(deptNightAmt)})'
+                          ? 'DAY: ${fmtQtySummary(deptDaySt, deptDayMtr, deptDayPcs)} (${pdfSafe(currencyPrefix)}${fmtAmt.format(deptDayAmt)})  |  NIGHT: ${fmtQtySummary(deptNightSt, deptNightMtr, deptNightPcs)} (${pdfSafe(currencyPrefix)}${fmtAmt.format(deptNightAmt)})'
                           : 'DAY: ${fmtQtySummary(deptDaySt, deptDayMtr, deptDayPcs)}  |  NIGHT: ${fmtQtySummary(deptNightSt, deptNightMtr, deptNightPcs)}',
                       style: pw.TextStyle(fontSize: 8.0, fontWeight: pw.FontWeight.bold, color: PdfColors.grey800),
                     ),
@@ -2345,25 +2347,27 @@ class PdfExporter {
                       final machineNo = parts[2];
                       final dayList = dayByKey[key] ?? const [];
                       final nightList = nightByKey[key] ?? const [];
+                      final dReal = dayList.where((r) => !r.isSample).toList();
+                      final nReal = nightList.where((r) => !r.isSample).toList();
 
-                      final dStitch = dayList.fold<int>(0, (s, r) => s + r.totalStitch);
-                      final dAmt = dayList.fold<double>(0.0, (s, r) => s + r.finalAmount);
-                      final dTb = dayList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
-                      final dHasMtr = dayList.any((r) => r.isRateMeterMethod);
-                      final dHasPcs = dayList.any((r) => r.isRatePiecesMethod);
+                      final dStitch = dReal.fold<int>(0, (s, r) => s + r.totalStitch);
+                      final dAmt = dReal.fold<double>(0.0, (s, r) => s + r.finalAmount);
+                      final dTb = dReal.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+                      final dHasMtr = dReal.any((r) => r.isRateMeterMethod);
+                      final dHasPcs = dReal.any((r) => r.isRatePiecesMethod);
                       final dHasCustom = dHasMtr || dHasPcs;
-                      final dOnlyCustom = dayList.isNotEmpty && dayList.every((r) => r.isCustomCalcMethod);
-                      final dHasStitch = dayList.any((r) => !r.isCustomCalcMethod);
+                      final dOnlyCustom = dReal.isNotEmpty && dReal.every((r) => r.isCustomCalcMethod);
+                      final dHasStitch = dReal.any((r) => !r.isCustomCalcMethod);
                       final dLow = dHasStitch && dStitch < lowStitchThreshold;
 
-                      final nStitch = nightList.fold<int>(0, (s, r) => s + r.totalStitch);
-                      final nAmt = nightList.fold<double>(0.0, (s, r) => s + r.finalAmount);
-                      final nTb = nightList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
-                      final nHasMtr = nightList.any((r) => r.isRateMeterMethod);
-                      final nHasPcs = nightList.any((r) => r.isRatePiecesMethod);
+                      final nStitch = nReal.fold<int>(0, (s, r) => s + r.totalStitch);
+                      final nAmt = nReal.fold<double>(0.0, (s, r) => s + r.finalAmount);
+                      final nTb = nReal.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+                      final nHasMtr = nReal.any((r) => r.isRateMeterMethod);
+                      final nHasPcs = nReal.any((r) => r.isRatePiecesMethod);
                       final nHasCustom = nHasMtr || nHasPcs;
-                      final nOnlyCustom = nightList.isNotEmpty && nightList.every((r) => r.isCustomCalcMethod);
-                      final nHasStitch = nightList.any((r) => !r.isCustomCalcMethod);
+                      final nOnlyCustom = nReal.isNotEmpty && nReal.every((r) => r.isCustomCalcMethod);
+                      final nHasStitch = nReal.any((r) => !r.isCustomCalcMethod);
                       final nLow = nHasStitch && nStitch < lowStitchThreshold;
 
                       String formatShiftMtrPcs(List<ProductionRecord> list) {
@@ -2474,6 +2478,7 @@ class PdfExporter {
           List<Map<String, dynamic>> buildShiftRanking(bool isNight) {
             final Map<String, List<ProductionRecord>> grouped = {};
             for (final r in records) {
+              if (r.isSample) continue;
               final rIsNight = r.shift.toLowerCase().contains('night');
               if (rIsNight != isNight) continue;
               final dept = r.accountName.trim().isEmpty ? 'General' : r.accountName.trim();
@@ -2597,7 +2602,8 @@ class PdfExporter {
             );
           }
 
-          Map<String, dynamic> buildShiftStats(String label, List<ProductionRecord> list) {
+          Map<String, dynamic> buildShiftStats(String label, List<ProductionRecord> rawList) {
+            final list = rawList.where((r) => !r.isSample).toList();
             final days = list.map((r) => DateFormat('yyyy-MM-dd').format(r.date)).toSet().length;
             final batches = list.length;
             final st = list.fold<int>(0, (s, r) => s + r.totalStitch);
@@ -2644,6 +2650,7 @@ class PdfExporter {
 
           final Map<String, List<ProductionRecord>> byMonth = {};
           for (final r in records) {
+            if (r.isSample) continue;
             final ym = DateFormat('yyyy-MM').format(r.date);
             byMonth.putIfAbsent(ym, () => []).add(r);
           }

@@ -21,7 +21,11 @@ class ExcelExportScreen extends StatefulWidget {
 
 class _ExcelExportScreenState extends State<ExcelExportScreen> {
   String _reportType = 'Daily Report';
+  String _selectedKhata = 'All Accounts';
   String _selectedMachine = 'All Machines';
+  String _selectedShift = 'All Shifts';
+  String _selectedOperator = 'All Operators';
+  String _sampleFilter = 'All'; // 'All', 'Real', 'Sample'
   DateTime _fromDate = DateTime.now();
   DateTime _toDate = DateTime.now();
 
@@ -32,6 +36,8 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
   bool _incShift = true;
   bool _incDesign = true;
   bool _incNote = true;
+  bool _incMethod = true;
+  bool _incMeter = true;
   bool _incMachine = true;
   bool _incOperator = true;
   bool _incFrame = true;
@@ -71,8 +77,22 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
     final provider = context.read<ProductionProvider>();
     var list = provider.allRecords;
 
+    if (_selectedKhata != 'All Accounts') {
+      list = list.where((r) => r.accountName.trim().toLowerCase() == _selectedKhata.trim().toLowerCase()).toList();
+    }
     if (_selectedMachine != 'All Machines') {
-      list = list.where((r) => r.machineNo == _selectedMachine).toList();
+      list = list.where((r) => ProductionProvider.matchesMachineFilter(r, _selectedMachine)).toList();
+    }
+    if (_selectedShift != 'All Shifts') {
+      list = list.where((r) => r.shift.toLowerCase() == _selectedShift.toLowerCase()).toList();
+    }
+    if (_selectedOperator != 'All Operators') {
+      list = list.where((r) => r.operatorName.trim().toLowerCase() == _selectedOperator.trim().toLowerCase()).toList();
+    }
+    if (_sampleFilter == 'Real') {
+      list = list.where((r) => !r.isSample).toList();
+    } else if (_sampleFilter == 'Sample') {
+      list = list.where((r) => r.isSample).toList();
     }
 
     list = list.where((r) {
@@ -82,7 +102,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
     }).toList();
 
     if (list.isEmpty) {
-      AppSnackBar.showError(context, message: 'No records match the selected date range and machine filter.');
+      AppSnackBar.showError(context, message: 'No records match the selected filters.');
       return;
     }
 
@@ -93,10 +113,11 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
 
     try {
       final filename = 'Production_Report_${DateFormat('yyyyMMdd').format(_fromDate)}';
+      final machineLabel = ProductionProvider.formatMachineFilterLabel(_selectedMachine);
       final excelBytes = ExcelExporter.generateProductionExcel(
         records: list,
         title: '${provider.settings.companyName} - $_reportType',
-        dateRangeInfo: 'Filtered by: $_selectedMachine • Range: ${DateFormat('dd-MM-yyyy').format(_fromDate)} to ${DateFormat('dd-MM-yyyy').format(_toDate)}',
+        dateRangeInfo: 'Khata: $_selectedKhata • Machine: $machineLabel • Shift: $_selectedShift • Op: $_selectedOperator • Sample: $_sampleFilter • Range: ${DateFormat('dd-MM-yyyy').format(_fromDate)} to ${DateFormat('dd-MM-yyyy').format(_toDate)}',
         currencySymbol: provider.settings.currencySymbol,
         lowStitchThreshold: provider.settings.lowProductionStitchThreshold,
         selectedColumns: {
@@ -111,6 +132,9 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
           'Design No.': _incDesign,
           'EMB Time': _incEmbTime,
           'Note': _incNote,
+          'Method': _incMethod,
+          'Meter': _incMeter,
+          'Pieces': false,
           'Total Stitch': _incTotalStitch,
           'Final Stitch': _incFinalStitch,
           'Rate': _incRate,
@@ -285,25 +309,145 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                 ),
                 const SizedBox(width: 20),
 
-                // Machine Dropdown
+                // Machine Dropdown (Khata-wise isolated — no duplicate values)
+                Expanded(
+                  child: Builder(
+                    builder: (context) {
+                      final opts = provider.machineFilterOptions(_selectedKhata);
+                      final safeVal = opts.any((o) => o.value == _selectedMachine) ? _selectedMachine : 'All Machines';
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Machine No.', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor)),
+                          const SizedBox(height: 6),
+                          DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            initialValue: safeVal,
+                            dropdownColor: dropdownBg,
+                            style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.w500),
+                            decoration: inputDecor(),
+                            items: opts
+                                .map((o) => DropdownMenuItem(value: o.value, child: Text(o.label, style: TextStyle(color: primaryTextColor))))
+                                .toList(),
+                            onChanged: (val) {
+                              if (val != null) setState(() => _selectedMachine = val);
+                            },
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Machine No.', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor)),
+                      Text('Khata / Department', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor)),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
                         isExpanded: true,
-                        initialValue: _selectedMachine,
+                        initialValue: provider.accounts.any((a) => a.name == _selectedKhata) ? _selectedKhata : 'All Accounts',
                         dropdownColor: dropdownBg,
                         style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.w500),
                         decoration: inputDecor(),
                         items: [
-                          DropdownMenuItem(value: 'All Machines', child: Text('All Machines', style: TextStyle(color: primaryTextColor))),
-                          ...provider.machines.map((m) => DropdownMenuItem(value: m.machineNo, child: Text(m.machineNo, style: TextStyle(color: primaryTextColor)))),
+                          DropdownMenuItem(value: 'All Accounts', child: Text('All Khatas', style: TextStyle(color: primaryTextColor))),
+                          ...provider.accounts.map((a) => DropdownMenuItem(value: a.name, child: Text(a.name, style: TextStyle(color: primaryTextColor)))),
                         ],
                         onChanged: (val) {
-                          if (val != null) setState(() => _selectedMachine = val);
+                          if (val != null) {
+                            setState(() {
+                              _selectedKhata = val;
+                              _selectedMachine = 'All Machines';
+                            });
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Shift', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor)),
+                      const SizedBox(height: 6),
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: _selectedShift,
+                        dropdownColor: dropdownBg,
+                        style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.w500),
+                        decoration: inputDecor(),
+                        items: ['All Shifts', 'Day', 'Night']
+                            .map((s) => DropdownMenuItem(value: s, child: Text(s, style: TextStyle(color: primaryTextColor))))
+                            .toList(),
+                        onChanged: (val) {
+                          if (val != null) setState(() => _selectedShift = val);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Builder(
+                    builder: (context) {
+                      final opNames = <String>{
+                        ...provider.employees.map((e) => e.name.trim()).where((n) => n.isNotEmpty),
+                        ...provider.allRecords.map((r) => r.operatorName.trim()).where((n) => n.isNotEmpty),
+                      }.toList()
+                        ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+                      final safeOp = opNames.contains(_selectedOperator) ? _selectedOperator : 'All Operators';
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Operator', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor)),
+                          const SizedBox(height: 6),
+                          DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            initialValue: safeOp,
+                            dropdownColor: dropdownBg,
+                            style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.w500),
+                            decoration: inputDecor(),
+                            items: [
+                              DropdownMenuItem(value: 'All Operators', child: Text('All Operators', style: TextStyle(color: primaryTextColor))),
+                              ...opNames.map((n) => DropdownMenuItem(value: n, child: Text(n, style: TextStyle(color: primaryTextColor)))),
+                            ],
+                            onChanged: (val) {
+                              if (val != null) setState(() => _selectedOperator = val);
+                            },
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Sample Entries', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor)),
+                      const SizedBox(height: 6),
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        initialValue: _sampleFilter,
+                        dropdownColor: dropdownBg,
+                        style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.w500),
+                        decoration: inputDecor(),
+                        items: const [
+                          DropdownMenuItem(value: 'All', child: Text('All Entries')),
+                          DropdownMenuItem(value: 'Real', child: Text('Real Production Only')),
+                          DropdownMenuItem(value: 'Sample', child: Text('Sample Entries Only')),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) setState(() => _sampleFilter = val);
                         },
                       ),
                     ],
@@ -311,7 +455,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
 
             // Include Columns Checkboxes
             Text(
@@ -334,6 +478,8 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                       _checkItem('Operator', _incOperator, (v) => setState(() => _incOperator = v ?? true), primaryTextColor, accent),
                       _checkItem('Frame', _incFrame, (v) => setState(() => _incFrame = v ?? true), primaryTextColor, accent),
                       _checkItem('Thread Break', _incThreadBreak, (v) => setState(() => _incThreadBreak = v ?? true), primaryTextColor, accent),
+                      _checkItem('Calc Method', _incMethod, (v) => setState(() => _incMethod = v ?? true), primaryTextColor, accent),
+                      _checkItem('Meter', _incMeter, (v) => setState(() => _incMeter = v ?? true), primaryTextColor, accent),
                     ],
                   ),
                 ),
