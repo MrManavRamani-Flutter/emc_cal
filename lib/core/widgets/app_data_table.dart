@@ -23,6 +23,7 @@ class AppDataTable extends StatelessWidget {
   final Widget? emptyState;
   final void Function(int index)? onRowTap;
   final double minWidth;
+  final int? selectedRowIndex;
 
   const AppDataTable({
     super.key,
@@ -32,6 +33,7 @@ class AppDataTable extends StatelessWidget {
     this.emptyState,
     this.onRowTap,
     this.minWidth = 750,
+    this.selectedRowIndex,
   });
 
   @override
@@ -108,32 +110,42 @@ class AppDataTable extends StatelessWidget {
               ...List.generate(rows.length, (rowIndex) {
                 final rowData = rows[rowIndex];
                 final isEven = rowIndex % 2 == 0;
-                final rowBg = isEven
-                    ? cardBg
-                    : (isDark ? const Color(0xFF162032) : const Color(0xFFFBFDFF));
+                final isSelected = selectedRowIndex == rowIndex;
+                final accent = Theme.of(context).colorScheme.primary;
+                final rowBg = isSelected
+                    ? accent.withValues(alpha: isDark ? 0.16 : 0.08)
+                    : (isEven
+                        ? cardBg
+                        : (isDark ? const Color(0xFF162032) : const Color(0xFFFBFDFF)));
 
-                return Material(
-                  color: rowBg,
-                  child: InkWell(
-                    onTap: onRowTap != null ? () => onRowTap!(rowIndex) : null,
-                    hoverColor: AppTheme.tableRowHover(context),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-                      decoration: BoxDecoration(
-                        border: Border(bottom: BorderSide(color: border, width: 0.8)),
-                      ),
-                      child: Row(
-                        children: List.generate(columns.length, (colIndex) {
-                          final col = columns[colIndex];
-                          final cell = colIndex < rowData.length
-                              ? rowData[colIndex]
-                              : const SizedBox.shrink();
+                return AnimatedScale(
+                  scale: isSelected ? 1.01 : 1.0,
+                  duration: const Duration(milliseconds: 100),
+                  child: Material(
+                    color: rowBg,
+                    child: InkWell(
+                      onTap: onRowTap != null ? () => onRowTap!(rowIndex) : null,
+                      hoverColor: AppTheme.tableRowHover(context),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: 16, vertical: isSelected ? 13 : 11),
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(color: isSelected ? accent : border, width: isSelected ? 1.4 : 0.8),
+                          ),
+                        ),
+                        child: Row(
+                          children: List.generate(columns.length, (colIndex) {
+                            final col = columns[colIndex];
+                            final cell = colIndex < rowData.length
+                                ? rowData[colIndex]
+                                : const SizedBox.shrink();
 
-                          if (col.width != null) {
-                            return SizedBox(width: col.width, child: cell);
-                          }
-                          return Expanded(child: cell);
-                        }),
+                            if (col.width != null) {
+                              return SizedBox(width: col.width, child: cell);
+                            }
+                            return Expanded(child: cell);
+                          }),
+                        ),
                       ),
                     ),
                   ),

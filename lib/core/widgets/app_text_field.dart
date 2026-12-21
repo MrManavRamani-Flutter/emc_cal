@@ -48,82 +48,95 @@ class AppTextField extends StatelessWidget {
     final border = AppTheme.border(context);
     final textPrimary = AppTheme.textPrimary(context);
     final textSecondary = AppTheme.textSecondary(context);
-    final accent = theme.primaryColor;
+    final accent = theme.colorScheme.primary;
     final fillBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFFFFFFF);
+    bool isFocused = focusNode?.hasFocus ?? false;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: textSecondary,
-            letterSpacing: 0.1,
-          ),
-        ),
-        const SizedBox(height: 6),
-        TextFormField(
-          controller: controller,
-          focusNode: focusNode,
-          autofocus: autofocus,
-          readOnly: readOnly,
-          maxLines: maxLines,
-          keyboardType: keyboardType,
-          inputFormatters: inputFormatters,
-          validator: validator,
-          onChanged: onChanged,
-          onTap: onTap,
-          style: TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w500,
-            color: textPrimary,
-          ),
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: hintText,
-            hintStyle: TextStyle(
-              fontSize: 13,
-              color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+    return StatefulBuilder(
+      builder: (context, setLocalState) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: isFocused ? accent : textSecondary,
+                letterSpacing: 0.1,
+              ),
             ),
-            filled: true,
-            fillColor: fillBg,
-            prefixIcon: prefixIcon != null
-                ? Icon(prefixIcon, size: 18, color: textSecondary)
-                : null,
-            prefixText: prefixText,
-            prefixStyle: TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.bold,
-              color: textPrimary,
+            const SizedBox(height: 6),
+            Focus(
+              skipTraversal: true,
+              onFocusChange: (focused) => setLocalState(() => isFocused = focused),
+              child: AnimatedScale(
+                scale: isFocused ? 1.02 : 1.0,
+                duration: const Duration(milliseconds: 100),
+                child: TextFormField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  autofocus: autofocus,
+                  readOnly: readOnly,
+                  maxLines: maxLines,
+                  keyboardType: keyboardType,
+                  inputFormatters: inputFormatters,
+                  validator: validator,
+                  onChanged: onChanged,
+                  onTap: onTap,
+                  style: TextStyle(
+                    fontSize: isFocused ? 14.5 : 13.5,
+                    fontWeight: isFocused ? FontWeight.w700 : FontWeight.w500,
+                    color: textPrimary,
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: hintText,
+                    hintStyle: TextStyle(
+                      fontSize: 13,
+                      color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                    ),
+                    filled: true,
+                    fillColor: isFocused ? accent.withValues(alpha: 0.06) : fillBg,
+                    prefixIcon: prefixIcon != null
+                        ? Icon(prefixIcon, size: 18, color: isFocused ? accent : textSecondary)
+                        : null,
+                    prefixText: prefixText,
+                    prefixStyle: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.bold,
+                      color: textPrimary,
+                    ),
+                    suffixText: suffixText,
+                    suffixStyle: TextStyle(
+                      fontSize: 12.5,
+                      color: textSecondary,
+                    ),
+                    suffixIcon: suffixIcon,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: border, width: 1),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: border, width: 1),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: BorderSide(color: accent, width: 2.0),
+                    ),
+                    errorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(color: AppTheme.dangerRed, width: 1.2),
+                    ),
+                  ),
+                ),
+              ),
             ),
-            suffixText: suffixText,
-            suffixStyle: TextStyle(
-              fontSize: 12.5,
-              color: textSecondary,
-            ),
-            suffixIcon: suffixIcon,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: border, width: 1),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: border, width: 1),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: BorderSide(color: accent, width: 1.8),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: AppTheme.dangerRed, width: 1.2),
-            ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }
