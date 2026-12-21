@@ -36,6 +36,7 @@ flowchart LR
 - 🛡️ [Regression Guard & Solved Issues (Rules 1–14)](docs/REGRESSION_GUARD.md)
 - ⚡ [Performance & 1,00,000+ Record Scalability Notes](docs/PERFORMANCE_OPTIMIZATION_NOTES.md)
 - 🎯 [Project Goals & Next-Step Roadmap](docs/PROJECT_GOALS_AND_ROADMAP.md)
+- 🔍 [Automated Upgrade & Code Health Report](docs/UPGRADE_AUDIT_REPORT.md)
 - 🗓️ [Daily Update Log — 16 Dec 2026](docs/daily_logs/2026-12-16/DAILY_UPDATE_LOG.md)
 
 ---
@@ -72,6 +73,9 @@ emb_cal/
 # Static analysis & full test suite
 flutter analyze
 flutter test -j 1
+
+# Refresh automated UI, architecture & logic upgrade report
+dart run tool/audit_upgrades.dart
 
 # Build macOS Release Desktop App
 flutter build macos --release
