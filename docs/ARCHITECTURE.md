@@ -1,10 +1,10 @@
 # Architecture & Technical Reference — All Over Task
 
 ## 1. Tech Stack
-- **Application Name:** `All Over Task` (`v1.3.0 • Build 13`)
+- **Application Name:** `All Over Task` (`v1.5.0 • Build 15`)
 - **Framework:** Flutter Desktop (macOS & Windows)
-- **State Management:** `Provider` (`lib/providers/production_provider.dart`) with parallel `Future.wait` startup and deferred auto-backup.
-- **Database:** 100% Offline SQLite via `sqflite_common_ffi` (`lib/data/database_helper.dart`) with indexed tables (`idx_prod_date_id`, `idx_prod_acc_date`, `idx_prod_design`, `idx_mat_date`, `idx_exp_date`, `idx_upad_emp`).
+- **State Management:** `Provider` (`lib/providers/production_provider.dart`) with parallel `Future.wait` startup, targeted `context.select`, and deferred auto-backup.
+- **Database:** 100% Offline SQLite via `sqflite_common_ffi` (`lib/data/database_helper.dart` + modular parts `database_backup_restore.dart` & `database_entity_ops.dart`) with indexed tables (`idx_prod_date_id`, `idx_prod_acc_date`, `idx_prod_design`, `idx_mat_date`, `idx_exp_date`, `idx_upad_emp`).
 - **Exports:** Native PDF (`pdf` / `printing`) with custom-filter export, Day/Night ranking, and average footer; Excel (`excel`) with Khata-wise tabs.
 
 ## 2. Unified UI Design System (`AppTheme`)
@@ -24,7 +24,6 @@ Every rate, meter, millimeter, quantity, and calculated amount supports up to **
 - `lib/core/calculation_engine.dart`:
   - **Stitch Mode:** `(Total Stitch × Effective Head) ÷ Stitch Divider × Rate`
   - **Rate × Meter Mode:** `Rate × Meter`
-  - **Rate × Pieces Mode:** `Rate × Pieces`
 
 ## 4. SQLite Schema & Full Backup / Restore
 All **19 tables** are exported to JSON (`exportBackupJson`) and restored/merged atomically inside a SQLite transaction (`restoreFromJson`), with legacy column migration via `_validColumns` and `ALTER TABLE`:
@@ -48,6 +47,7 @@ All **19 tables** are exported to JSON (`exportBackupJson`) and restored/merged 
 18. `activity_logs`
 19. `settings`
 
-## 5. Custom App Logo & Branding
-- Default logo asset: `assets/images/om_logo.jpg` + macOS `AppIcon.appiconset` + Windows `.ico`.
-- Users can pick any custom logo image from **Settings → Appearance & Theme → App Logo & Brand Icon**, which copies the file into `<ApplicationSupport>/branding/` and persists `app_logo_path` in `settings` (`AppLogoImage` widget).
+## 5. Branding & Modular Architecture
+- Classic OM brand logo (`assets/images/om_logo.jpg` + macOS `AppIcon.appiconset` + Windows `.ico`) rendered via `AppLogoImage`.
+- Large screens and data modules are split cleanly via Dart `part` files (`database_backup_restore.dart`, `database_entity_ops.dart`, `dashboard_trend_charts.dart`).
+- Automated code health & upgrade progress is tracked in [UPGRADE_AUDIT_REPORT.md](UPGRADE_AUDIT_REPORT.md) via `dart run tool/audit_upgrades.dart`.

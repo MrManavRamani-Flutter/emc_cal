@@ -208,6 +208,7 @@ void main() {
     ..writeln('- **Step 4B (Heavy Screens Batch 1):** `customers_screen.dart` & `dashboard_screen.dart` (`150+` colors) tokenized to `AppTheme`.')
     ..writeln('- **Step 4C (Heavy Screens Batch 2):** `expenses_screen.dart`, `materials_screen.dart`, `challan_details_dialog.dart`, `settings_screen.dart` colors tokenized to `AppTheme`.')
     ..writeln('- **Step 4D (Employee, Customer Detail & Finance Colors):** `10` remaining heavy dialogs/screens (`228` colors) tokenized to `AppTheme`.')
+    ..writeln('- **Step 5 (Modularization):** Split `database_helper.dart` (`4,013` → `1,333` lines via `database_backup_restore.dart` & `database_entity_ops.dart`) and `dashboard_screen.dart` (`3,667` → `2,538` lines via `dashboard_trend_charts.dart`).')
     ..writeln()
     ..writeln('## 📊 Summary Snapshot')
     ..writeln()
