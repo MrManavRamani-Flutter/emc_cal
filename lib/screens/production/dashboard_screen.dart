@@ -31,7 +31,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
   String _selectedDashboardSection = 'All'; // 'All' or specific account/section name
   String _activeViewMode = 'all'; // 'all', 'overview', 'tables', 'charts'
   int _searchPage = 1;
-  int _searchRowsPerPage = 10;
+  int _searchRowsPerPage = 25;
   int _searchSortColumnIndex = 0;
   bool _searchSortAscending = false;
 

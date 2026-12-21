@@ -22,7 +22,7 @@ class TablePaginationBar extends StatelessWidget {
     required this.rowsPerPage,
     required this.onPageChanged,
     this.onRowsPerPageChanged,
-    this.rowsPerPageOptions = const [10, 25, 50, -1],
+    this.rowsPerPageOptions = const [25, 50, 100, -1],
     this.isDark = false,
     this.accentColor,
   });

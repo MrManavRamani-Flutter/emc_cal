@@ -34,7 +34,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
   // Pagination for bills & customers
   int _currentPage = 1;
   int _customerDisplayLimit = 50;
-  static const int _pageSize = 20;
+  static const int _pageSize = 25;
   bool _showAll = false;
 
   @override
@@ -1970,20 +1970,39 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
       );
     }
 
-    return SliverLayoutBuilder(
-      builder: (ctx, constraints) {
-        final crossAxisCount = constraints.crossAxisExtent > 1100 ? 3 : (constraints.crossAxisExtent > 700 ? 2 : 1);
-        final visibleCount = customers.length > _customerDisplayLimit ? _customerDisplayLimit : customers.length;
-        return SliverMainAxisGroup(
-          slivers: [
-            SliverGrid.builder(
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: crossAxisCount,
-                crossAxisSpacing: 14,
-                mainAxisSpacing: 14,
-                mainAxisExtent: 220,
-              ),
-              itemCount: visibleCount,
+    final visibleCount = customers.length > _customerDisplayLimit ? _customerDisplayLimit : customers.length;
+    final headerBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
+    final borderColor = isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0);
+    final fmt = NumberFormat('#,##,##0.00');
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: headerBg,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+              border: Border.all(color: borderColor),
+            ),
+            child: const Row(
+              children: [
+                SizedBox(width: 36, child: Text('#', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                Expanded(flex: 2, child: Text('Party / Customer', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                SizedBox(width: 108, child: Text('Phone', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                Expanded(flex: 1, child: Text('City', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                SizedBox(width: 120, child: Text('GST', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                SizedBox(width: 96, child: Text('Billed (₹)', textAlign: TextAlign.right, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                SizedBox(width: 96, child: Text('Paid (₹)', textAlign: TextAlign.right, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                SizedBox(width: 96, child: Text('Due (₹)', textAlign: TextAlign.right, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                SizedBox(width: 68, child: Text('Orders', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                SizedBox(width: 168, child: Text('Actions', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+              ],
+            ),
+          ),
+        ),
+        SliverList.separated(
+          itemCount: visibleCount,
+          separatorBuilder: (_, __) => Divider(height: 1, color: borderColor.withValues(alpha: 0.6)),
           itemBuilder: (ctx, idx) {
             final cust = customers[idx];
             final custBills = bills.where((b) => b.customerId == cust.id).toList();
@@ -1992,7 +2011,6 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
             final pendingDue = (totalBilled - totalPaid).clamp(0.0, double.infinity);
             final custOrders = context.read<ProductionProvider>().getOrdersForCustomer(cust.id, cust.name);
             final doneOrders = custOrders.where((o) => o.isCompleted).length;
-            final pendingOrders = custOrders.length - doneOrders;
 
             return InkWell(
               onTap: () {
@@ -2000,182 +2018,173 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   MaterialPageRoute(builder: (_) => CustomerDetailScreen(customer: cust)),
                 );
               },
-              borderRadius: BorderRadius.circular(14),
               child: Container(
-                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isDark ? AppTheme.darkCardBg : Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                  color: idx.isOdd
+                      ? (isDark ? Colors.white.withValues(alpha: 0.02) : Colors.black.withValues(alpha: 0.02))
+                      : (isDark ? AppTheme.darkCardBg : Colors.white),
+                  border: Border(
+                    left: BorderSide(color: borderColor),
+                    right: BorderSide(color: borderColor),
+                    bottom: idx == visibleCount - 1 ? BorderSide(color: borderColor) : BorderSide.none,
+                  ),
                 ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 20,
-                        backgroundColor: const Color(0xFF6366F1).withValues(alpha: 0.15),
-                        child: Text(
-                          cust.name.isNotEmpty ? cust.name[0].toUpperCase() : 'C',
-                          style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF6366F1), fontSize: 16),
-                        ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 36,
+                      child: Text('${idx + 1}', style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context))),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: Text(
+                        cust.name,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              cust.name,
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              cust.phone.isNotEmpty ? cust.phone : (cust.address.isNotEmpty ? cust.address : 'No contact info'),
-                              style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
+                    ),
+                    SizedBox(
+                      width: 108,
+                      child: Text(
+                        cust.phone.isEmpty ? '-' : cust.phone,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.edit_rounded, size: 16),
-                        onPressed: () => _openAddCustomerDialog(cust),
-                        tooltip: 'Edit',
+                    ),
+                    Expanded(
+                      flex: 1,
+                      child: Text(
+                        cust.city.isEmpty ? '-' : cust.city,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFEF4444)),
-                        onPressed: () => _confirmDeleteCustomer(cust),
-                        tooltip: 'Delete',
+                    ),
+                    SizedBox(
+                      width: 120,
+                      child: Text(
+                        cust.gstNo.isEmpty ? '-' : cust.gstNo,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
                       ),
-                    ],
-                  ),
-                  const Divider(height: 18),
-
-                  // Ledger summary row
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Total Invoiced', style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
-                          Text('₹${NumberFormat('#,##,##0.00##').format(totalBilled)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-                        ],
+                    ),
+                    SizedBox(
+                      width: 96,
+                      child: Text(
+                        fmt.format(totalBilled),
+                        textAlign: TextAlign.right,
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          const Text('Received', style: TextStyle(fontSize: 11, color: Color(0xFF10B981))),
-                          Text('₹${NumberFormat('#,##,##0.00##').format(totalPaid)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
-                        ],
+                    ),
+                    SizedBox(
+                      width: 96,
+                      child: Text(
+                        fmt.format(totalPaid),
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.successGreen),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text('Pending Due', style: TextStyle(fontSize: 11, color: pendingDue > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
-                          Text('₹${NumberFormat('#,##,##0.00##').format(pendingDue)}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: pendingDue > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '${custOrders.length} Orders • $doneOrders Done • $pendingOrders Baki',
+                    ),
+                    SizedBox(
+                      width: 96,
+                      child: Text(
+                        fmt.format(pendingDue),
+                        textAlign: TextAlign.right,
                         style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: pendingDue > 0 ? AppTheme.dangerRed : AppTheme.textMuted(context),
                         ),
                       ),
-                      const Text(
-                        'View Details →',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF6366F1)),
+                    ),
+                    SizedBox(
+                      width: 68,
+                      child: Text(
+                        '$doneOrders/${custOrders.length}',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
                       ),
-                    ],
-                  ),
-                  const Spacer(),
-
-                  // Quick Action buttons
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _openCreateCustomerBillDialog(cust),
-                          icon: const Icon(Icons.add_rounded, size: 14),
-                          label: Text(
-                            AppStrings.t(lang, en: '+ Bill', gu: '+ બિલ', hi: '+ बिल'),
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                    SizedBox(
+                      width: 168,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                              minimumSize: const Size(40, 26),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            onPressed: () => _openCreateCustomerBillDialog(cust),
+                            child: Text(
+                              AppStrings.t(lang, en: '+Bill', gu: '+બિલ', hi: '+बिल'),
+                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                            ),
                           ),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                              minimumSize: const Size(46, 26),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              foregroundColor: AppTheme.successGreen,
+                            ),
+                            onPressed: () {
+                              final pendingCustBills = custBills.where((b) => !b.isPaid).toList();
+                              if (pendingCustBills.isNotEmpty) {
+                                _openRecordCustomerPaymentDialog(pendingCustBills.first);
+                              } else if (custBills.isNotEmpty) {
+                                _openRecordCustomerPaymentDialog(custBills.first);
+                              } else {
+                                AppSnackBar.showWarning(context, message: 'No bills found for this customer. Create a bill first.');
+                              }
+                            },
+                            child: Text(
+                              AppStrings.t(lang, en: 'Receive', gu: 'જમા', hi: 'जमा'),
+                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                            ),
                           ),
-                        ),
+                          IconButton(
+                            padding: EdgeInsets.zero,
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                            icon: const Icon(Icons.edit_rounded, size: 15),
+                            onPressed: () => _openAddCustomerDialog(cust),
+                            tooltip: 'Edit',
+                          ),
+                          IconButton(
+                            padding: EdgeInsets.zero,
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                            icon: const Icon(Icons.delete_outline_rounded, size: 15, color: Color(0xFFEF4444)),
+                            onPressed: () => _confirmDeleteCustomer(cust),
+                            tooltip: 'Delete',
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () {
-                            final pendingCustBills = custBills.where((b) => !b.isPaid).toList();
-                            if (pendingCustBills.isNotEmpty) {
-                              _openRecordCustomerPaymentDialog(pendingCustBills.first);
-                            } else if (custBills.isNotEmpty) {
-                              _openRecordCustomerPaymentDialog(custBills.first);
-                            } else {
-                              AppSnackBar.showWarning(context, message: 'No bills found for this customer. Create a bill first.');
-                            }
-                          },
-                          icon: const Icon(Icons.payments_rounded, size: 14),
-                          label: Text(
-                            AppStrings.t(lang, en: 'Receive', gu: 'જમા લો', hi: 'जमा लें'),
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF10B981),
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
               ),
             );
           },
         ),
-            if (customers.length > visibleCount)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Center(
-                    child: OutlinedButton.icon(
-                      onPressed: () => setState(() => _customerDisplayLimit += 50),
-                      icon: const Icon(Icons.expand_more_rounded, size: 18),
-                      label: Text(
-                        'Load +50 More (${customers.length - visibleCount} remaining)',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                    ),
+        if (customers.length > visibleCount)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Center(
+                child: OutlinedButton.icon(
+                  onPressed: () => setState(() => _customerDisplayLimit += 50),
+                  icon: const Icon(Icons.expand_more_rounded, size: 18),
+                  label: Text(
+                    'Load +50 More (${customers.length - visibleCount} remaining)',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
-          ],
-        );
-      },
+            ),
+          ),
+      ],
     );
   }
 

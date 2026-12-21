@@ -278,104 +278,152 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
                       ],
                     ),
                   )
-                : GridView.builder(
-                    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 420,
-                      mainAxisExtent: 170,
-                      crossAxisSpacing: 14,
-                      mainAxisSpacing: 14,
+                : Container(
+                    decoration: BoxDecoration(
+                      color: AppTheme.cardBg(context),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.border(context)),
                     ),
-                    itemCount: banks.length,
-                    itemBuilder: (context, idx) {
-                      final b = banks[idx];
-                      return Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: isDark ? AppTheme.darkCardBg : Colors.white,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                    child: Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: AppTheme.tableHeaderBg(context),
+                            borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+                            border: Border(bottom: BorderSide(color: AppTheme.border(context))),
+                          ),
+                          child: const Row(
+                            children: [
+                              SizedBox(width: 36, child: Text('#', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                              Expanded(flex: 2, child: Text('Bank / App Name', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                              Expanded(flex: 2, child: Text('Holder Name', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                              Expanded(flex: 2, child: Text('Account No.', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                              Expanded(flex: 2, child: Text('UPI ID', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                              SizedBox(width: 78, child: Text('Status', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                              SizedBox(width: 84, child: Text('Actions', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                            ],
+                          ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.primaryBlue.withValues(alpha: 0.12),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: const Icon(Icons.account_balance_rounded, color: AppTheme.primaryBlue, size: 18),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(b.bankName, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
-                                      Text(b.holderName, style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)), overflow: TextOverflow.ellipsis),
-                                    ],
-                                  ),
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.edit_outlined, size: 17),
-                                  onPressed: () => _openAddEditDialog(b),
-                                  tooltip: 'Edit',
-                                ),
-                                IconButton(
-                                  icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFEF4444)),
-                                  onPressed: () async {
-                                    if (b.id == null) return;
-                                    final confirm = await showDialog<bool>(
-                                      context: context,
-                                      builder: (ctx) => AlertDialog(
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                        title: const Text('Delete Bank / UPI Account?'),
-                                        content: Text('Move "${b.bankName}" (${b.holderName}) to Recycle Bin?'),
-                                        actions: [
-                                          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-                                          ElevatedButton(
-                                            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
-                                            onPressed: () => Navigator.of(ctx).pop(true),
-                                            child: const Text('Delete'),
+                        Expanded(
+                          child: ListView.separated(
+                            itemCount: banks.length,
+                            separatorBuilder: (_, __) => Divider(height: 1, color: AppTheme.border(context).withValues(alpha: 0.55)),
+                            itemBuilder: (context, idx) {
+                              final b = banks[idx];
+                              final statusColor = b.isActive ? AppTheme.successGreen : AppTheme.dangerRed;
+                              return Container(
+                                color: idx.isOdd
+                                    ? (isDark ? Colors.white.withValues(alpha: 0.02) : Colors.black.withValues(alpha: 0.02))
+                                    : Colors.transparent,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 36,
+                                      child: Text('${idx + 1}', style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context))),
+                                    ),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        b.bankName,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        b.holderName.isEmpty ? '-' : b.holderName,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 12, color: AppTheme.textSecondary(context)),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        b.accountNumber.isEmpty ? '-' : b.accountNumber,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 11.5, fontFamily: 'monospace', color: AppTheme.textPrimary(context)),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        b.upiId.isEmpty ? '-' : b.upiId,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 11.5, color: b.upiId.isEmpty ? AppTheme.textMuted(context) : AppTheme.successGreen),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: 78,
+                                      child: Center(
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: statusColor.withValues(alpha: 0.12),
+                                            borderRadius: BorderRadius.circular(5),
+                                          ),
+                                          child: Text(
+                                            b.isActive ? 'ACTIVE' : 'INACTIVE',
+                                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: statusColor),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(
+                                      width: 84,
+                                      child: Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          IconButton(
+                                            padding: EdgeInsets.zero,
+                                            visualDensity: VisualDensity.compact,
+                                            constraints: const BoxConstraints(minWidth: 32, minHeight: 28),
+                                            icon: const Icon(Icons.edit_outlined, size: 17),
+                                            onPressed: () => _openAddEditDialog(b),
+                                            tooltip: 'Edit',
+                                          ),
+                                          IconButton(
+                                            padding: EdgeInsets.zero,
+                                            visualDensity: VisualDensity.compact,
+                                            constraints: const BoxConstraints(minWidth: 32, minHeight: 28),
+                                            icon: const Icon(Icons.delete_outline_rounded, size: 17, color: AppTheme.dangerRed),
+                                            onPressed: () async {
+                                              if (b.id == null) return;
+                                              final confirm = await showDialog<bool>(
+                                                context: context,
+                                                builder: (ctx) => AlertDialog(
+                                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                                  title: const Text('Delete Bank / UPI Account?'),
+                                                  content: Text('Move "${b.bankName}" (${b.holderName}) to Recycle Bin?'),
+                                                  actions: [
+                                                    TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+                                                    ElevatedButton(
+                                                      style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRed, foregroundColor: Colors.white),
+                                                      onPressed: () => Navigator.of(ctx).pop(true),
+                                                      child: const Text('Delete'),
+                                                    ),
+                                                  ],
+                                                ),
+                                              );
+                                              if (confirm == true) {
+                                                await provider.deleteBankAccount(b.id!);
+                                              }
+                                            },
+                                            tooltip: 'Delete',
                                           ),
                                         ],
                                       ),
-                                    );
-                                    if (confirm == true) {
-                                      await provider.deleteBankAccount(b.id!);
-                                    }
-                                  },
-                                  tooltip: 'Delete',
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                            const Spacer(),
-                            if (b.accountNumber.isNotEmpty)
-                              Text('A/c No: ${b.accountNumber}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFamily: 'monospace')),
-                            if (b.upiId.isNotEmpty)
-                              Text('UPI ID: ${b.upiId}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF10B981))),
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: (b.isActive ? const Color(0xFF10B981) : const Color(0xFFEF4444)).withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                b.isActive ? 'ACTIVE' : 'INACTIVE',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: b.isActive ? const Color(0xFF10B981) : const Color(0xFFEF4444),
-                                ),
-                              ),
-                            ),
-                          ],
+                              );
+                            },
+                          ),
                         ),
-                      );
-                    },
+                      ],
+                    ),
                   ),
           ),
         ],

@@ -32,7 +32,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
   // Pagination
   int _currentPage = 1;
-  static const int _pageSize = 20;
+  static const int _pageSize = 25;
   bool _showAll = false;
 
   @override
