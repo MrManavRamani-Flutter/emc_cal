@@ -1713,35 +1713,87 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
               onTap: () => setState(() => _showGrandSummary = !_showGrandSummary),
               borderRadius: BorderRadius.circular(10),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
                   color: AppTheme.cardBg(context),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: accent.withValues(alpha: 0.35)),
                 ),
                 child: Wrap(
-                  spacing: 10,
-                  runSpacing: 4,
+                  spacing: 8,
+                  runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Icon(Icons.grid_on_rounded, color: accent, size: 16),
-                    Text(
-                      'Grand Summary (All Khatas$scopeTitleSuffix)',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.grid_on_rounded, color: accent, size: 15),
+                        const SizedBox(width: 5),
+                        Text(
+                          scopeTitleSuffix.isNotEmpty
+                              ? scopeTitleSuffix.replaceFirst(' • ', '')
+                              : 'All Dates',
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppTheme.textSecondary(context)),
+                        ),
+                      ],
                     ),
-                    Text(
-                      'Filtered: ${NumberFormat('#,##,##0').format(grandStitch)} st • ₹${DecimalUtils.formatAmount(grandAmt)}  |  All-Over (${allOver.totalBatches}): ₹${DecimalUtils.formatAmount(allOverAmt)}',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context)),
+                    // Visual Stitches Pill (Blue)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: AppTheme.pillDecoration(context, color: const Color(0xFF3B82F6)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.linear_scale_rounded, size: 14, color: Color(0xFF3B82F6)),
+                          const SizedBox(width: 5),
+                          Text(
+                            '${NumberFormat('#,##,##0', 'en_IN').format(grandStitch)} st',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF3B82F6)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Visual Filtered Money Pill (Green)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: AppTheme.pillDecoration(context, color: AppTheme.successGreenDark),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.currency_rupee_rounded, size: 14, color: AppTheme.successGreenDark),
+                          const SizedBox(width: 3),
+                          Text(
+                            DecimalUtils.formatAmount(grandAmt),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: AppTheme.successGreenDark),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Visual All-Over Money Pill (Amber/Gold)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      decoration: AppTheme.pillDecoration(context, color: AppTheme.amberAccent),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.account_balance_wallet_rounded, size: 13, color: AppTheme.amberAccent),
+                          const SizedBox(width: 5),
+                          Text(
+                            'All (${allOver.totalBatches}): ₹${DecimalUtils.formatAmount(allOverAmt)}',
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppTheme.amberAccent),
+                          ),
+                        ],
+                      ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: AppTheme.pillDecoration(context, color: accent),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _showGrandSummary ? 'Hide' : 'Show Summary',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent),
+                            _showGrandSummary ? 'Hide' : 'Details',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: accent),
                           ),
                           const SizedBox(width: 2),
                           Icon(
