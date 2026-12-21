@@ -443,4 +443,36 @@ void main() {
     await p.restoreFromJson(backupWithAnotherCust, merge: true);
     expect(p.customers.any((c) => c.name == 'Second Party'), isTrue);
   });
+
+  test('latestRecordForDesign prioritizes same Khata + same Machine rate', () async {
+    final p = ProductionProvider();
+    await p.init();
+    final d = DateTime(2026, 12, 18);
+
+    await p.addRecord(
+      date: d,
+      designNo: 'D-999',
+      machineNo: 'M-01',
+      totalStitch: 100000,
+      rate: 1.45,
+      heads: 18,
+      accountName: 'Beads',
+      shift: 'Day',
+    );
+    await p.addRecord(
+      date: d.add(const Duration(days: 1)),
+      designNo: 'D-999',
+      machineNo: 'M-02',
+      totalStitch: 100000,
+      rate: 2.10,
+      heads: 18,
+      accountName: 'Beads',
+      shift: 'Day',
+    );
+
+    final matchM01 = p.latestRecordForDesign('D-999', accountName: 'Beads', machineNo: 'M-01');
+    expect(matchM01, isNotNull);
+    expect(matchM01!.rate, 1.45);
+    expect(matchM01.machineNo, 'M-01');
+  });
 }

@@ -500,18 +500,23 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     return result;
   }
 
-  void _autoFillFromDesign(_InlineRowDraft draft, ProductionProvider provider) {
+  void _autoFillFromDesign(
+    _InlineRowDraft draft,
+    ProductionProvider provider, {
+    bool silentNoRebuild = false,
+  }) {
     final dNo = draft.designCtrl.text.trim();
     final itemKey = draft.itemCtrl.text.trim();
     final match = dNo.isNotEmpty
         ? provider.latestRecordForDesign(
             dNo,
             accountName: draft.khata,
+            machineNo: draft.machineNo,
             itemType: itemKey,
           )
         : null;
     if (match != null) {
-      setState(() {
+      void apply() {
         if (match.rate > 0) {
           draft.rateCtrl.text = DecimalUtils.formatInput(match.rate, blankIfZero: false);
         } else {
@@ -532,18 +537,105 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           draft.itemCtrl.text = match.itemType;
         }
         draft.isDirty = true;
-      });
+      }
+
+      if (silentNoRebuild) {
+        apply();
+      } else {
+        setState(apply);
+      }
       return;
     }
 
     // No prior design record — apply configured Default Rate for the selected Design Item
     final itemRate = provider.settings.defaultRateForItem(itemKey);
     if (itemRate != null) {
-      setState(() {
+      if (silentNoRebuild) {
         draft.rateCtrl.text = DecimalUtils.formatInput(itemRate, blankIfZero: false);
         draft.isDirty = true;
-      });
+      } else {
+        setState(() {
+          draft.rateCtrl.text = DecimalUtils.formatInput(itemRate, blankIfZero: false);
+          draft.isDirty = true;
+        });
+      }
     }
+  }
+
+  List<({FocusNode focus, TextEditingController? ctrl, bool enabled})> _rowCellOrder(_InlineRowDraft d) {
+    final meterEnabled = d.calculationMethod == ProductionRecord.methodRateMeter || d.hasItemSelected;
+    return [
+      (focus: d.dateFocus, ctrl: d.dateCtrl, enabled: true),
+      (focus: d.operatorFocus, ctrl: d.operatorCtrl, enabled: true),
+      (focus: d.frameFocus, ctrl: d.frameCtrl, enabled: true),
+      (focus: d.tBreakFocus, ctrl: d.tBreakCtrl, enabled: true),
+      (focus: d.stitchFocus, ctrl: d.stitchCtrl, enabled: true),
+      (focus: d.designFocus, ctrl: d.designCtrl, enabled: true),
+      (focus: d.embTimeFocus, ctrl: d.embTimeCtrl, enabled: true),
+      (focus: d.itemFocus, ctrl: d.itemCtrl, enabled: true),
+      (focus: d.meterFocus, ctrl: d.meterCtrl, enabled: meterEnabled),
+      (focus: d.headsFocus, ctrl: d.headsCtrl, enabled: true),
+      (focus: d.rateFocus, ctrl: d.rateCtrl, enabled: true),
+      (focus: d.notesFocus, ctrl: d.notesCtrl, enabled: true),
+    ];
+  }
+
+  KeyEventResult _handleSheetArrowKey(KeyEvent event, List<_InlineRowDraft> visibleDrafts) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final isUp = key == LogicalKeyboardKey.arrowUp;
+    final isDown = key == LogicalKeyboardKey.arrowDown;
+    final isLeft = key == LogicalKeyboardKey.arrowLeft;
+    final isRight = key == LogicalKeyboardKey.arrowRight;
+    if (!isUp && !isDown && !isLeft && !isRight) return KeyEventResult.ignored;
+
+    for (int r = 0; r < visibleDrafts.length; r++) {
+      final cells = _rowCellOrder(visibleDrafts[r]);
+      for (int c = 0; c < cells.length; c++) {
+        if (!cells[c].focus.hasFocus) continue;
+        if (isUp && r > 0) {
+          final targetRow = _rowCellOrder(visibleDrafts[r - 1]);
+          if (targetRow[c].enabled) {
+            FocusScope.of(context).requestFocus(targetRow[c].focus);
+            return KeyEventResult.handled;
+          }
+        } else if (isDown && r < visibleDrafts.length - 1) {
+          final targetRow = _rowCellOrder(visibleDrafts[r + 1]);
+          if (targetRow[c].enabled) {
+            FocusScope.of(context).requestFocus(targetRow[c].focus);
+            return KeyEventResult.handled;
+          }
+        } else if (isLeft) {
+          final ctrl = cells[c].ctrl;
+          final atStart = ctrl == null ||
+              ctrl.text.isEmpty ||
+              (ctrl.selection.isCollapsed && ctrl.selection.baseOffset <= 0);
+          if (atStart) {
+            for (int prev = c - 1; prev >= 0; prev--) {
+              if (cells[prev].enabled) {
+                FocusScope.of(context).requestFocus(cells[prev].focus);
+                return KeyEventResult.handled;
+              }
+            }
+          }
+        } else if (isRight) {
+          final ctrl = cells[c].ctrl;
+          final atEnd = ctrl == null ||
+              ctrl.text.isEmpty ||
+              (ctrl.selection.isCollapsed && ctrl.selection.baseOffset >= ctrl.text.length);
+          if (atEnd) {
+            for (int next = c + 1; next < cells.length; next++) {
+              if (cells[next].enabled) {
+                FocusScope.of(context).requestFocus(cells[next].focus);
+                return KeyEventResult.handled;
+              }
+            }
+          }
+        }
+        return KeyEventResult.ignored;
+      }
+    }
+    return KeyEventResult.ignored;
   }
 
   Future<bool> _confirmActionWithPassword(
@@ -2023,7 +2115,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           bindings: {
             const SingleActivator(LogicalKeyboardKey.keyY, alt: true): () => _loadYesterdaySetup(provider, khatas),
           },
-          child: FocusTraversalGroup(
+          child: Focus(
+            skipTraversal: true,
+            onKeyEvent: (_, event) => _handleSheetArrowKey(event, visibleDrafts),
+            child: FocusTraversalGroup(
           policy: OrderedTraversalPolicy(),
           child: Container(
             decoration: BoxDecoration(
@@ -2487,7 +2582,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                 nextFocus: d.designFocus,
                                 fieldKey: 'stitch',
                               ),
-                              // Design No. with auto-fill on blur/submit
+                              // Design No. with live same-khata/machine rate auto-suggestion (no setState on typing)
                               SizedBox(
                                 width: colW(62),
                                 child: Padding(
@@ -2497,10 +2592,11 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     focusNode: d.designFocus,
                                     textInputAction: TextInputAction.done,
                                     onEditingComplete: () {},
-                                    onChanged: (_) => setState(() {
+                                    onChanged: (_) {
                                       d.isDirty = true;
                                       d.missingFields.remove('design');
-                                    }),
+                                      _autoFillFromDesign(d, provider, silentNoRebuild: true);
+                                    },
                                     onSubmitted: (_) {
                                       _autoFillFromDesign(d, provider);
                                       FocusScope.of(context).requestFocus(d.embTimeFocus);
@@ -2920,6 +3016,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
               },
             ),
           ),
+        ),
         ),
         ),
             ),

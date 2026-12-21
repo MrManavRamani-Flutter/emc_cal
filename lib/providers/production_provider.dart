@@ -848,8 +848,13 @@ class ProductionProvider extends ChangeNotifier {
   }
 
   /// Finds the most recent production record for [designNo] (with rate > 0),
-  /// prioritizing [itemType] (e.g. TOP, SLEEV, KALI, LACE) and [accountName] if provided.
-  ProductionRecord? latestRecordForDesign(String designNo, {String? accountName, String? itemType}) {
+  /// prioritizing [accountName] + [machineNo], then [accountName], and [itemType].
+  ProductionRecord? latestRecordForDesign(
+    String designNo, {
+    String? accountName,
+    String? machineNo,
+    String? itemType,
+  }) {
     final q = designNo.trim().toUpperCase();
     if (q.isEmpty || q == 'OFF' || q == 'BANDH' || q == 'MTR' || q == 'PCS') {
       return null;
@@ -880,8 +885,20 @@ class ProductionProvider extends ChangeNotifier {
       }
     }
 
-    if (accountName != null && accountName.trim().isNotEmpty && accountName != 'All Accounts') {
-      final accNorm = accountName.trim().toLowerCase();
+    final hasAcc = accountName != null && accountName.trim().isNotEmpty && accountName != 'All Accounts';
+    final accNorm = (accountName ?? '').trim().toLowerCase();
+    final machNorm = (machineNo ?? '').trim().toUpperCase();
+
+    if (hasAcc && machNorm.isNotEmpty) {
+      final sameAccAndMach = pool
+          .where((r) =>
+              r.accountName.trim().toLowerCase() == accNorm &&
+              r.machineNo.trim().toUpperCase() == machNorm)
+          .firstOrNull;
+      if (sameAccAndMach != null) return sameAccAndMach;
+    }
+
+    if (hasAcc) {
       final sameAcc = pool.where((r) => r.accountName.trim().toLowerCase() == accNorm).firstOrNull;
       if (sameAcc != null) return sameAcc;
     }
