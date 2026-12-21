@@ -54,8 +54,7 @@ class AppEmptyState extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 15,
+              style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: textPrimary,
               ),
@@ -66,8 +65,7 @@ class AppEmptyState extends StatelessWidget {
               child: Text(
                 message,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12.5,
+                style: theme.textTheme.bodySmall?.copyWith(
                   color: textMuted,
                   height: 1.4,
                 ),

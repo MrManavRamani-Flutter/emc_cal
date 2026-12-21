@@ -29,7 +29,7 @@ class AppBadge extends StatelessWidget {
     this.fontSize = 11.5,
     this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     this.onTap,
-  })  : color = const Color(0xFF059669),
+  })  : color = AppTheme.successGreenDark,
         backgroundColor = null;
 
   const AppBadge.warning({
@@ -39,7 +39,7 @@ class AppBadge extends StatelessWidget {
     this.fontSize = 11.5,
     this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     this.onTap,
-  })  : color = const Color(0xFFD97706),
+  })  : color = AppTheme.amberAccent,
         backgroundColor = null;
 
   const AppBadge.danger({
@@ -49,7 +49,7 @@ class AppBadge extends StatelessWidget {
     this.fontSize = 11.5,
     this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     this.onTap,
-  })  : color = const Color(0xFFDC2626),
+  })  : color = AppTheme.dangerRedDark,
         backgroundColor = null;
 
   const AppBadge.info({
@@ -59,7 +59,7 @@ class AppBadge extends StatelessWidget {
     this.fontSize = 11.5,
     this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     this.onTap,
-  })  : color = const Color(0xFF2563EB),
+  })  : color = AppTheme.primaryBlue,
         backgroundColor = null;
 
   @override

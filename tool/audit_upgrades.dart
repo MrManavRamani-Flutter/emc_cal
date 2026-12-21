@@ -180,25 +180,25 @@ void main() {
     ..writeln('# Automated Upgrade & Code Health Report')
     ..writeln()
     ..writeln('> **Auto-generated** by [`tool/audit_upgrades.dart`](../tool/audit_upgrades.dart) on `$now`.')
-    ..writeln('> Re-run anytime with `dart run tool/audit_upgrades.dart` to refresh all counts and line numbers.')
+    ..writeln('> Re-run anytime with `dart run tool/audit_upgrades.dart` to refresh all counts, priorities, and clickable line links.')
     ..writeln()
-    ..writeln('## Summary Snapshot')
+    ..writeln('## 📊 Summary Snapshot')
     ..writeln()
     ..writeln('| Category | Metric | Count | Status |')
     ..writeln('| :--- | :--- | ---: | :--- |')
-    ..writeln('| Codebase | Dart files scanned in `lib/` | ${dartFiles.length} | Info |')
-    ..writeln('| Codebase | Total lines in `lib/` | $totalLines | Info |')
-    ..writeln('| UI Upgrade | Hardcoded `Color(0x...)` outside core theme | $totalColors | ${_badge(totalColors, warnAt: 50, highAt: 200)} |')
-    ..writeln('| UI Upgrade | Hardcoded `fontSize:` overrides | $totalFontSizes | ${_badge(totalFontSizes, warnAt: 40, highAt: 150)} |')
-    ..writeln('| UI Upgrade | `shrinkWrap: true` lists | $totalShrinkWraps | ${_badge(totalShrinkWraps, warnAt: 1, highAt: 5)} |')
-    ..writeln('| File / Architecture | Oversized files (`> 1,000` lines) | $totalLargeFiles | ${_badge(totalLargeFiles, warnAt: 3, highAt: 8)} |')
-    ..writeln('| Logic / Validation | `TextFormField` missing `validator:` | $totalUnvalidated | ${_badge(totalUnvalidated, warnAt: 5, highAt: 20)} |')
-    ..writeln('| Logic / Validation | `onChanged:` calling `setState(` directly | $totalOnChangedSetState | ${_badge(totalOnChangedSetState, warnAt: 3, highAt: 10)} |')
-    ..writeln('| Logic / Validation | Silent `catch (...) {}` blocks | $totalSilentCatch | ${_badge(totalSilentCatch, warnAt: 1, highAt: 5)} |')
+    ..writeln('| 📁 Codebase | Dart files scanned in `lib/` | ${dartFiles.length} | ℹ️ Info |')
+    ..writeln('| 📁 Codebase | Total lines in `lib/` | $totalLines | ℹ️ Info |')
+    ..writeln('| 🎨 UI Upgrade | Hardcoded `Color(0x...)` outside core theme | $totalColors | ${_badge(totalColors, warnAt: 50, highAt: 200)} |')
+    ..writeln('| 🎨 UI Upgrade | Hardcoded `fontSize:` overrides | $totalFontSizes | ${_badge(totalFontSizes, warnAt: 40, highAt: 150)} |')
+    ..writeln('| 🎨 UI Upgrade | `shrinkWrap: true` lists | $totalShrinkWraps | ${_badge(totalShrinkWraps, warnAt: 1, highAt: 5)} |')
+    ..writeln('| 🏗️ File / Architecture | Oversized files (`> 1,000` lines) | $totalLargeFiles | ${_badge(totalLargeFiles, warnAt: 3, highAt: 8)} |')
+    ..writeln('| 🧠 Logic / Validation | `TextFormField` missing `validator:` | $totalUnvalidated | ${_badge(totalUnvalidated, warnAt: 5, highAt: 20)} |')
+    ..writeln('| 🧠 Logic / Validation | `onChanged:` calling `setState(` directly | $totalOnChangedSetState | ${_badge(totalOnChangedSetState, warnAt: 3, highAt: 10)} |')
+    ..writeln('| 🧠 Logic / Validation | Silent `catch (...) {}` blocks | $totalSilentCatch | ${_badge(totalSilentCatch, warnAt: 1, highAt: 5)} |')
     ..writeln()
     ..writeln('---')
     ..writeln()
-    ..writeln('## 1. Files Needing File & Architecture Upgrade')
+    ..writeln('## 1. 🏗️ Files Needing File & Architecture Upgrade')
     ..writeln()
     ..writeln('Targets: files over `1,000` lines (split into smaller focused widgets/controllers) or using `2+` broad `context.watch<...>()` calls (prefer `context.select`).')
     ..writeln();
@@ -211,17 +211,17 @@ void main() {
       ..writeln('| :--- | :--- | ---: | ---: | :--- |');
     for (final entry in fileEntries) {
       final priority = entry.lineCount > 2000
-          ? 'High'
+          ? '🔴 High'
           : entry.lineCount > 1000
-              ? 'Medium'
-              : 'Low';
+              ? '🟠 Medium'
+              : '🟡 Low';
       final actions = <String>[
         if (entry.lineCount > 1000) 'Extract sub-widgets/helpers',
         if (entry.watchLines.length >= 2)
-          'Narrow `context.watch` at lines ${_formatLines(entry.watchLines)}',
+          'Narrow `context.watch` at ${_formatLines(entry.watchLines)}',
       ];
       buffer.writeln(
-        '| $priority | `${entry.path}` | ${entry.lineCount} | ${entry.watchLines.length} | ${actions.join('; ')} |',
+        '| $priority | [${entry.path}](../${entry.path}) | ${entry.lineCount} | ${entry.watchLines.length} | ${actions.join('; ')} |',
       );
     }
   }
@@ -230,7 +230,7 @@ void main() {
     ..writeln()
     ..writeln('---')
     ..writeln()
-    ..writeln('## 2. Files Needing UI Upgrade')
+    ..writeln('## 2. 🎨 Files Needing UI Upgrade')
     ..writeln()
     ..writeln('Targets: hardcoded `Color(0x...)` outside `app_theme.dart` / `app_colors.dart`, hardcoded `fontSize:` (should use `AppTheme` / `TextTheme`), and `shrinkWrap: true`.')
     ..writeln();
@@ -243,10 +243,10 @@ void main() {
       ..writeln('| :--- | :--- | ---: | ---: | ---: | :--- |');
     for (final entry in uiEntries) {
       final priority = entry.shrinkWrapLines.isNotEmpty || entry.score >= 30
-          ? 'High'
+          ? '🔴 High'
           : entry.score >= 10
-              ? 'Medium'
-              : 'Low';
+              ? '🟠 Medium'
+              : '🟡 Low';
       final sampleLines = <String>[
         if (entry.shrinkWrapLines.isNotEmpty)
           'shrinkWrap: ${_formatLines(entry.shrinkWrapLines)}',
@@ -256,7 +256,7 @@ void main() {
           'fontSize: ${_formatLines(entry.fontSizeLines)}',
       ].join(' • ');
       buffer.writeln(
-        '| $priority | `${entry.path}` | ${entry.colorLines.length} | ${entry.fontSizeLines.length} | ${entry.shrinkWrapLines.length} | $sampleLines |',
+        '| $priority | [${entry.path}](../${entry.path}) | ${entry.colorLines.length} | ${entry.fontSizeLines.length} | ${entry.shrinkWrapLines.length} | $sampleLines |',
       );
     }
   }
@@ -265,7 +265,7 @@ void main() {
     ..writeln()
     ..writeln('---')
     ..writeln()
-    ..writeln('## 3. Files Needing Logic & Validation Upgrade')
+    ..writeln('## 3. 🧠 Files Needing Logic & Validation Upgrade')
     ..writeln()
     ..writeln('Targets: `TextFormField` without a `validator:`, `onChanged:` triggering `setState(` directly (risk of focus/rebuild issues during typing), and silent `catch` blocks.')
     ..writeln();
@@ -280,8 +280,8 @@ void main() {
       final priority = entry.silentCatchLines.isNotEmpty ||
               entry.onChangedSetStateLines.isNotEmpty ||
               entry.unvalidatedFormFieldLines.length >= 4
-          ? 'High'
-          : 'Medium';
+          ? '🔴 High'
+          : '🟠 Medium';
       final details = <String>[
         if (entry.unvalidatedFormFieldLines.isNotEmpty)
           'validator: ${_formatLines(entry.unvalidatedFormFieldLines)}',
@@ -291,7 +291,7 @@ void main() {
           'catch: ${_formatLines(entry.silentCatchLines)}',
       ].join(' • ');
       buffer.writeln(
-        '| $priority | `${entry.path}` | ${entry.unvalidatedFormFieldLines.length} | ${entry.onChangedSetStateLines.length} | ${entry.silentCatchLines.length} | $details |',
+        '| $priority | [${entry.path}](../${entry.path}) | ${entry.unvalidatedFormFieldLines.length} | ${entry.onChangedSetStateLines.length} | ${entry.silentCatchLines.length} | $details |',
       );
     }
   }
@@ -308,10 +308,10 @@ void main() {
 }
 
 String _badge(int count, {required int warnAt, required int highAt}) {
-  if (count == 0) return 'Clean';
-  if (count >= highAt) return 'High';
-  if (count >= warnAt) return 'Medium';
-  return 'Low';
+  if (count == 0) return '🟢 Clean';
+  if (count >= highAt) return '🔴 High';
+  if (count >= warnAt) return '🟠 Medium';
+  return '🟡 Low';
 }
 
 String _formatLines(List<int> lines) {

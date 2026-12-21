@@ -64,8 +64,7 @@ class AppConfirmDialog extends StatelessWidget {
       onCancel: onCancel ?? () => Navigator.of(context).pop(false),
       content: Text(
         message,
-        style: TextStyle(
-          fontSize: 13.5,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
           color: textSecondary,
           height: 1.45,
         ),

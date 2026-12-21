@@ -30,16 +30,16 @@ class AppDropdown<T> extends StatelessWidget {
     final cardBg = AppTheme.cardBg(context);
     final textPrimary = AppTheme.textPrimary(context);
     final textSecondary = AppTheme.textSecondary(context);
+    final textMuted = AppTheme.textMuted(context);
     final accent = theme.primaryColor;
-    final fillBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFFFFFFF);
+    final fillBg = isDark ? AppTheme.darkNavy : AppTheme.white;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: TextStyle(
-            fontSize: 12.5,
+          style: theme.textTheme.labelLarge?.copyWith(
             fontWeight: FontWeight.w600,
             color: textSecondary,
             letterSpacing: 0.1,
@@ -53,17 +53,15 @@ class AppDropdown<T> extends StatelessWidget {
           validator: validator,
           dropdownColor: cardBg,
           icon: Icon(Icons.arrow_drop_down_rounded, color: textSecondary, size: 24),
-          style: TextStyle(
-            fontSize: 13.5,
+          style: theme.textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.w500,
             color: textPrimary,
           ),
           decoration: InputDecoration(
             isDense: true,
             hintText: hint,
-            hintStyle: TextStyle(
-              fontSize: 13,
-              color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+            hintStyle: theme.textTheme.bodyMedium?.copyWith(
+              color: textMuted,
             ),
             filled: true,
             fillColor: fillBg,

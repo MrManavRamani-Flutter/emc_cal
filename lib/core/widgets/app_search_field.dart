@@ -27,9 +27,9 @@ class AppSearchField extends StatelessWidget {
     final isDark = AppTheme.isDark(context);
     final textPrimary = AppTheme.textPrimary(context);
     final border = AppTheme.border(context);
-    final surface = AppTheme.isDark(context)
-        ? const Color(0xFF0F172A)
-        : const Color(0xFFFFFFFF);
+    final textMuted = AppTheme.textMuted(context);
+    final textSecondary = AppTheme.textSecondary(context);
+    final surface = isDark ? AppTheme.darkNavy : AppTheme.white;
 
     Widget field = ValueListenableBuilder<TextEditingValue>(
       valueListenable: controller,
@@ -47,23 +47,21 @@ class AppSearchField extends StatelessWidget {
             controller: controller,
             autofocus: autofocus,
             onChanged: onChanged,
-            style: TextStyle(
-              fontSize: 13,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w500,
               color: textPrimary,
             ),
             decoration: InputDecoration(
               isDense: true,
               hintText: hintText,
-              hintStyle: TextStyle(
-                fontSize: 13,
-                color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+              hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: textMuted,
                 fontWeight: FontWeight.normal,
               ),
               prefixIcon: Icon(
                 prefixIcon,
                 size: 18,
-                color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+                color: textSecondary,
               ),
               suffixIcon: hasText
                   ? IconButton(
