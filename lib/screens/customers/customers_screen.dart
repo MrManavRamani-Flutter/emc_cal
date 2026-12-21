@@ -138,7 +138,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                      color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                     ),
                   ),
                 ],
@@ -164,7 +164,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   TextFormField(
                     controller: nameController,
                     autofocus: !isEdit,
-                    style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                     decoration: InputDecoration(
                       labelText: '${AppStrings.t(lang, en: 'Party / Customer Name', gu: 'પાર્ટી / ગ્રાહકનું નામ', hi: 'पार्टी / ग्राहक का नाम')} *',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -182,7 +182,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         child: TextFormField(
                           controller: phoneController,
                           keyboardType: TextInputType.phone,
-                          style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                           validator: (v) {
                             final raw = v?.trim() ?? '';
                             if (raw.isEmpty) return null;
@@ -204,7 +204,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         child: TextFormField(
                           controller: gstinController,
                           textCapitalization: TextCapitalization.characters,
-                          style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                           validator: (v) {
                             final raw = v?.trim().toUpperCase() ?? '';
                             if (raw.isEmpty) return null;
@@ -226,7 +226,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   TextFormField(
                     controller: addressController,
                     validator: (_) => null,
-                    style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                     decoration: InputDecoration(
                       labelText: AppStrings.t(lang, en: 'City / Address', gu: 'સરનામું / શહેર', hi: 'पता / शहर'),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -238,7 +238,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     controller: notesController,
                     maxLines: 2,
                     validator: (_) => null,
-                    style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                     decoration: InputDecoration(
                       labelText: AppStrings.t(lang, en: 'Notes / Details', gu: 'ખાસ નોંધ', hi: 'विशेष नोट'),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -338,7 +338,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                      color: AppTheme.successGreen.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Icon(Icons.receipt_rounded, color: Color(0xFF10B981), size: 20),
@@ -349,7 +349,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                      color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                     ),
                   ),
                 ],
@@ -403,7 +403,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           Expanded(
                             child: TextFormField(
                               controller: billNoController,
-                              style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                              style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                               decoration: InputDecoration(
                                 labelText: '${AppStrings.t(lang, en: 'Bill / Invoice No', gu: 'બિલ નંબર', hi: 'बिल नंबर')} *',
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -448,7 +448,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                          color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                         ),
                         decoration: InputDecoration(
                           labelText: '${AppStrings.t(lang, en: 'Total Bill Amount (₹)', gu: 'કુલ બિલ રકમ (₹)', hi: 'कुल बिल राशि (₹)')} *',
@@ -478,7 +478,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
-                              color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569),
+                              color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium,
                             ),
                           ),
                           Text(
@@ -490,7 +490,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: paidAmt <= 0 ? const Color(0xFFEF4444) : (paidAmt >= totalAmt ? const Color(0xFF10B981) : const Color(0xFFF59E0B)),
+                              color: paidAmt <= 0 ? AppTheme.dangerRed : (paidAmt >= totalAmt ? AppTheme.successGreen : const Color(0xFFF59E0B)),
                             ),
                           ),
                         ],
@@ -501,9 +501,9 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           Expanded(
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                backgroundColor: paidAmt <= 0 ? const Color(0xFFEF4444).withValues(alpha: 0.15) : null,
+                                backgroundColor: paidAmt <= 0 ? AppTheme.dangerRed.withValues(alpha: 0.15) : null,
                                 side: BorderSide(
-                                  color: paidAmt <= 0 ? const Color(0xFFEF4444) : Colors.grey.shade400,
+                                  color: paidAmt <= 0 ? AppTheme.dangerRed : Colors.grey.shade400,
                                   width: paidAmt <= 0 ? 2 : 1,
                                 ),
                                 padding: const EdgeInsets.symmetric(vertical: 9),
@@ -518,7 +518,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
-                                  color: paidAmt <= 0 ? const Color(0xFFEF4444) : Colors.grey.shade600,
+                                  color: paidAmt <= 0 ? AppTheme.dangerRed : Colors.grey.shade600,
                                 ),
                               ),
                             ),
@@ -527,9 +527,9 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           Expanded(
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                backgroundColor: paidAmt >= totalAmt && totalAmt > 0 ? const Color(0xFF10B981).withValues(alpha: 0.15) : null,
+                                backgroundColor: paidAmt >= totalAmt && totalAmt > 0 ? AppTheme.successGreen.withValues(alpha: 0.15) : null,
                                 side: BorderSide(
-                                  color: paidAmt >= totalAmt && totalAmt > 0 ? const Color(0xFF10B981) : Colors.grey.shade400,
+                                  color: paidAmt >= totalAmt && totalAmt > 0 ? AppTheme.successGreen : Colors.grey.shade400,
                                   width: paidAmt >= totalAmt && totalAmt > 0 ? 2 : 1,
                                 ),
                                 padding: const EdgeInsets.symmetric(vertical: 9),
@@ -546,7 +546,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
-                                  color: paidAmt >= totalAmt && totalAmt > 0 ? const Color(0xFF10B981) : Colors.grey.shade600,
+                                  color: paidAmt >= totalAmt && totalAmt > 0 ? AppTheme.successGreen : Colors.grey.shade600,
                                 ),
                               ),
                             ),
@@ -587,7 +587,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         decoration: BoxDecoration(
                           color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                          border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -609,8 +609,8 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text(AppStrings.t(lang, en: 'Remaining Due', gu: 'બાકી રકમ', hi: 'बकाया राशि'), style: TextStyle(fontSize: 10, color: dueAmt > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
-                                Text('₹${NumberFormat('#,##,##0.00##').format(dueAmt)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: dueAmt > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
+                                Text(AppStrings.t(lang, en: 'Remaining Due', gu: 'બાકી રકમ', hi: 'बकाया राशि'), style: TextStyle(fontSize: 10, color: dueAmt > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
+                                Text('₹${NumberFormat('#,##,##0.00##').format(dueAmt)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: dueAmt > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
                               ],
                             ),
                           ],
@@ -623,7 +623,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         controller: descController,
                         maxLines: 2,
                         validator: (_) => null,
-                        style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                         decoration: InputDecoration(
                           labelText: AppStrings.t(lang, en: 'Description / Jobwork Details / Notes', gu: 'કામ / ડિઝાઇન વિગત', hi: 'काम / डिज़ाइन विवरण'),
                           hintText: 'e.g. 500 pcs Saree embroidery, D-101 design work...',
@@ -678,7 +678,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                               }
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF10B981),
+                              backgroundColor: AppTheme.successGreen,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -752,12 +752,12 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                            color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                           ),
                         ),
                         Text(
                           'Party: ${existingBill.customerName} • Current: ${existingBill.paymentStatus.toUpperCase()}',
-                          style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                          style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                         ),
                       ],
                     ),
@@ -789,7 +789,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           Expanded(
                             child: TextFormField(
                               controller: billNoController,
-                              style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                              style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                               decoration: InputDecoration(
                                 labelText: '${AppStrings.t(lang, en: 'Bill No', gu: 'બિલ નંબર', hi: 'बिल नंबर')} *',
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -831,7 +831,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                          color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                         ),
                         decoration: InputDecoration(
                           labelText: '${AppStrings.t(lang, en: 'Total Bill Amount (₹)', gu: 'કુલ બિલ રકમ (₹)', hi: 'कुल बिल राशि (₹)')} *',
@@ -855,7 +855,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         children: [
                           Text(
                             AppStrings.t(lang, en: 'Quick Preset:', gu: 'ઝડપી પસંદગી:', hi: 'त्वरित विकल्प:'),
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569)),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium),
                           ),
                           Text(
                             currentPaid <= 0
@@ -866,7 +866,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
-                              color: currentPaid <= 0 ? const Color(0xFFEF4444) : (currentPaid >= totalAmt ? const Color(0xFF10B981) : const Color(0xFFF59E0B)),
+                              color: currentPaid <= 0 ? AppTheme.dangerRed : (currentPaid >= totalAmt ? AppTheme.successGreen : const Color(0xFFF59E0B)),
                             ),
                           ),
                         ],
@@ -877,8 +877,8 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           Expanded(
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                backgroundColor: currentPaid <= 0 ? const Color(0xFFEF4444).withValues(alpha: 0.15) : null,
-                                side: BorderSide(color: currentPaid <= 0 ? const Color(0xFFEF4444) : Colors.grey.shade400, width: currentPaid <= 0 ? 2 : 1),
+                                backgroundColor: currentPaid <= 0 ? AppTheme.dangerRed.withValues(alpha: 0.15) : null,
+                                side: BorderSide(color: currentPaid <= 0 ? AppTheme.dangerRed : Colors.grey.shade400, width: currentPaid <= 0 ? 2 : 1),
                                 padding: const EdgeInsets.symmetric(vertical: 9),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               ),
@@ -893,7 +893,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
-                                  color: currentPaid <= 0 ? const Color(0xFFEF4444) : Colors.grey.shade600,
+                                  color: currentPaid <= 0 ? AppTheme.dangerRed : Colors.grey.shade600,
                                 ),
                               ),
                             ),
@@ -902,8 +902,8 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           Expanded(
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                backgroundColor: currentPaid >= totalAmt && totalAmt > 0 ? const Color(0xFF10B981).withValues(alpha: 0.15) : null,
-                                side: BorderSide(color: currentPaid >= totalAmt && totalAmt > 0 ? const Color(0xFF10B981) : Colors.grey.shade400, width: currentPaid >= totalAmt && totalAmt > 0 ? 2 : 1),
+                                backgroundColor: currentPaid >= totalAmt && totalAmt > 0 ? AppTheme.successGreen.withValues(alpha: 0.15) : null,
+                                side: BorderSide(color: currentPaid >= totalAmt && totalAmt > 0 ? AppTheme.successGreen : Colors.grey.shade400, width: currentPaid >= totalAmt && totalAmt > 0 ? 2 : 1),
                                 padding: const EdgeInsets.symmetric(vertical: 9),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                               ),
@@ -918,7 +918,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
-                                  color: currentPaid >= totalAmt && totalAmt > 0 ? const Color(0xFF10B981) : Colors.grey.shade600,
+                                  color: currentPaid >= totalAmt && totalAmt > 0 ? AppTheme.successGreen : Colors.grey.shade600,
                                 ),
                               ),
                             ),
@@ -962,7 +962,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         decoration: BoxDecoration(
                           color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                          border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -984,8 +984,8 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text(AppStrings.t(lang, en: 'Pending Due', gu: 'બાકી રકમ', hi: 'बकाया राशि'), style: TextStyle(fontSize: 10, color: currentDue > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
-                                Text('₹${NumberFormat('#,##,##0.00##').format(currentDue)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: currentDue > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
+                                Text(AppStrings.t(lang, en: 'Pending Due', gu: 'બાકી રકમ', hi: 'बकाया राशि'), style: TextStyle(fontSize: 10, color: currentDue > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
+                                Text('₹${NumberFormat('#,##,##0.00##').format(currentDue)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: currentDue > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
                               ],
                             ),
                           ],
@@ -998,7 +998,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         controller: descController,
                         maxLines: 2,
                         validator: (_) => null,
-                        style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                        style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                         decoration: InputDecoration(
                           labelText: AppStrings.t(lang, en: 'Notes / Description', gu: 'નોંધ / કામ વિગત', hi: 'नोट्स / विवरण'),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -1101,7 +1101,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                    color: AppTheme.successGreen.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Icon(Icons.payments_rounded, color: Color(0xFF10B981), size: 22),
@@ -1116,12 +1116,12 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                          color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                         ),
                       ),
                       Text(
                         'Bill #${bill.billNo} • Party: ${bill.customerName}',
-                        style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                        style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                       ),
                     ],
                   ),
@@ -1140,7 +1140,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     decoration: BoxDecoration(
                       color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                      border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1148,7 +1148,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(AppStrings.t(lang, en: 'Total Bill', gu: 'કુલ બિલ', hi: 'कुल बिल'), style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
+                            Text(AppStrings.t(lang, en: 'Total Bill', gu: 'કુલ બિલ', hi: 'कुल बिल'), style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
                             Text('₹${NumberFormat('#,##,##0.00##').format(bill.totalAmount)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
                           ],
                         ),
@@ -1162,8 +1162,8 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text(AppStrings.t(lang, en: 'Remaining Due', gu: 'બાકી રકમ', hi: 'बकाया राशि'), style: TextStyle(fontSize: 11, color: remaining > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
-                            Text('₹${NumberFormat('#,##,##0.00##').format(remaining)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: remaining > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981))),
+                            Text(AppStrings.t(lang, en: 'Remaining Due', gu: 'બાકી રકમ', hi: 'बकाया राशि'), style: TextStyle(fontSize: 11, color: remaining > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
+                            Text('₹${NumberFormat('#,##,##0.00##').format(remaining)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: remaining > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
                           ],
                         ),
                       ],
@@ -1221,7 +1221,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       if (remaining > 0)
                         ActionChip(
                           avatar: const Icon(Icons.check_circle_rounded, size: 15, color: Color(0xFF10B981)),
-                          backgroundColor: const Color(0xFF10B981).withValues(alpha: 0.12),
+                          backgroundColor: AppTheme.successGreen.withValues(alpha: 0.12),
                           side: const BorderSide(color: Color(0xFF10B981)),
                           label: Text(
                             AppStrings.t(lang,
@@ -1259,7 +1259,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                      color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                     ),
                     decoration: InputDecoration(
                       labelText: AppStrings.t(lang,
@@ -1280,11 +1280,11 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                       decoration: BoxDecoration(
                         color: enteredVal >= remaining
-                            ? const Color(0xFF10B981).withValues(alpha: 0.12)
+                            ? AppTheme.successGreen.withValues(alpha: 0.12)
                             : const Color(0xFFF59E0B).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: enteredVal >= remaining ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+                          color: enteredVal >= remaining ? AppTheme.successGreen : const Color(0xFFF59E0B),
                         ),
                       ),
                       child: Row(
@@ -1292,7 +1292,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           Icon(
                             enteredVal >= remaining ? Icons.check_circle_rounded : Icons.hourglass_bottom_rounded,
                             size: 16,
-                            color: enteredVal >= remaining ? const Color(0xFF059669) : const Color(0xFFD97706),
+                            color: enteredVal >= remaining ? const Color(0xFF059669) : AppTheme.amberAccent,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -1399,7 +1399,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   // Reference / Notes
                   TextField(
                     controller: refController,
-                    style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                     decoration: InputDecoration(
                       labelText: AppStrings.t(lang, en: 'Reference / Cheque No / Notes', gu: 'સંદર્ભ / ચેક નંબર / નોંધ', hi: 'संदर्भ / चेक नंबर / नोट'),
                       hintText: 'e.g. UPI Ref #123456 or Cheque #8910',
@@ -1445,7 +1445,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   }
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF10B981),
+                  backgroundColor: AppTheme.successGreen,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -1518,7 +1518,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                color: AppTheme.successGreen.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: const Icon(Icons.payments_rounded, color: Color(0xFF10B981), size: 22),
@@ -1529,7 +1529,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
               ),
             ),
           ],
@@ -1545,7 +1545,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     en: 'Select the customer bill you are collecting payment for:',
                     gu: 'જે બિલની રકમ જમા થઈ રહી છે તે બિલ પસંદ કરો:',
                     hi: 'जिस बिल का भुगतान जमा हो रहा है उसे चुनें:'),
-                style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
               ),
               const SizedBox(height: 12),
               SizedBox(
@@ -1618,7 +1618,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
             child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRedDark, foregroundColor: Colors.white),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(AppStrings.t(lang, en: 'Delete', gu: 'કાઢી નાખો', hi: 'हटाएं')),
           ),
@@ -1651,7 +1651,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
         actions: [
           TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRedDark, foregroundColor: Colors.white),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Delete'),
           ),
@@ -1682,7 +1682,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
     final totalDue = provider.totalCustomerDue;
 
     return Scaffold(
-      backgroundColor: isDark ? AppTheme.darkScaffoldBg : const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? AppTheme.darkScaffoldBg : AppTheme.slateBackground,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1691,7 +1691,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
               color: isDark ? AppTheme.darkCardBg : Colors.white,
-              border: Border(bottom: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
+              border: Border(bottom: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder)),
             ),
             child: Row(
               children: [
@@ -1717,7 +1717,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
-                          color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                          color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                         ),
                       ),
                       const SizedBox(height: 1),
@@ -1728,7 +1728,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             hi: 'ग्राहक सूची, बिल, आंशिक अथवा पूर्ण भुगतान और बकाया वसूली हिसाब'),
                         style: TextStyle(
                           fontSize: 11,
-                          color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                          color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                         ),
                       ),
                     ],
@@ -1757,7 +1757,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           side: const BorderSide(color: Color(0xFFFCA5A5)),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          backgroundColor: isDark ? const Color(0xFF450A0A).withValues(alpha: 0.4) : const Color(0xFFFEF2F2),
+                          backgroundColor: isDark ? const Color(0xFF450A0A).withValues(alpha: 0.4) : AppTheme.dangerRedLight,
                         ),
                       ),
                     OutlinedButton.icon(
@@ -1794,7 +1794,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF10B981),
+                        backgroundColor: AppTheme.successGreen,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -1830,23 +1830,23 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         value: '₹${NumberFormat('#,##,##0.00##').format(totalBilled)}',
                         icon: Icons.receipt_long_rounded,
                         color: const Color(0xFF3B82F6),
-                        bgColor: isDark ? const Color(0xFF1E3A8A).withValues(alpha: 0.3) : const Color(0xFFEFF6FF),
+                        bgColor: isDark ? const Color(0xFF1E3A8A).withValues(alpha: 0.3) : AppTheme.primaryBlueLight,
                         isDark: isDark,
                       );
                       final kpi2 = _buildKpiCard(
                         title: AppStrings.t(lang, en: 'Total Received / Paid', gu: 'કુલ જમા મળેલ રકમ', hi: 'कुल प्राप्त भुगतान'),
                         value: '₹${NumberFormat('#,##,##0.00##').format(totalReceived)}',
                         icon: Icons.check_circle_rounded,
-                        color: const Color(0xFF10B981),
-                        bgColor: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.3) : const Color(0xFFECFDF5),
+                        color: AppTheme.successGreen,
+                        bgColor: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.3) : AppTheme.successGreenLight,
                         isDark: isDark,
                       );
                       final kpi3 = _buildKpiCard(
                         title: AppStrings.t(lang, en: 'Total Remaining Due', gu: 'કુલ બાકી ઉઘરાણી', hi: 'कुल बकाया बाकी'),
                         value: '₹${NumberFormat('#,##,##0.00##').format(totalDue)}',
                         icon: Icons.pending_actions_rounded,
-                        color: const Color(0xFFEF4444),
-                        bgColor: isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.3) : const Color(0xFFFEF2F2),
+                        color: AppTheme.dangerRed,
+                        bgColor: isDark ? const Color(0xFF7F1D1D).withValues(alpha: 0.3) : AppTheme.dangerRedLight,
                         isDark: isDark,
                       );
                       final kpi4 = _buildKpiCard(
@@ -1888,7 +1888,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     decoration: BoxDecoration(
                       color: isDark ? AppTheme.darkCardBg : Colors.white,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                      border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                     ),
                     padding: const EdgeInsets.all(4),
                     child: TabBar(
@@ -1900,7 +1900,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         borderRadius: BorderRadius.circular(7),
                       ),
                       labelColor: Colors.white,
-                      unselectedLabelColor: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                      unselectedLabelColor: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                       labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
                       tabs: [
                         Tab(
@@ -1987,18 +1987,18 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
           decoration: BoxDecoration(
             color: isDark ? AppTheme.darkCardBg : Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+            border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
           ),
           child: Center(
             child: Column(
               children: [
-                Icon(Icons.person_outline_rounded, size: 36, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
+                Icon(Icons.person_outline_rounded, size: 36, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted),
                 const SizedBox(height: 8),
                 const Text('No customers registered yet', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 Text(
                   'Add your customer / party to start managing jobwork orders and invoices.',
-                  style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton.icon(
@@ -2014,8 +2014,8 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
     }
 
     final visibleCount = customers.length > _customerDisplayLimit ? _customerDisplayLimit : customers.length;
-    final headerBg = isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9);
-    final borderColor = isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0);
+    final headerBg = isDark ? AppTheme.slateDark : const Color(0xFFF1F5F9);
+    final borderColor = isDark ? AppTheme.darkBorder : AppTheme.slateBorder;
     final fmt = NumberFormat('#,##,##0.00');
     return SliverMainAxisGroup(
       slivers: [
@@ -2285,7 +2285,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkCardBg : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
       ),
       sliver: SliverMainAxisGroup(
         slivers: [
@@ -2331,7 +2331,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                 Expanded(
                   child: TextField(
                     controller: _searchController,
-                    style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                    style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                     decoration: InputDecoration(
                       hintText: 'Search by bill number, customer name, notes...',
                       prefixIcon: const Icon(Icons.search_rounded, size: 18),
@@ -2365,10 +2365,10 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
+              color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground,
               border: Border(
-                top: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
-                bottom: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+                top: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
+                bottom: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
               ),
             ),
             child: Row(
@@ -2395,7 +2395,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
               child: Padding(
                 padding: const EdgeInsets.all(40),
                 child: Center(
-                  child: Text('No bills found matching filters', style: TextStyle(color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
+                  child: Text('No bills found matching filters', style: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
                 ),
               ),
             )
@@ -2407,11 +2407,11 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                 final bill = pageItems[idx];
                 final rowIdx = _showAll ? idx + 1 : ((safeCurrentPage - 1) * _pageSize) + idx + 1;
 
-                Color badgeBg = const Color(0xFFEF4444).withValues(alpha: 0.12);
-                Color badgeColor = const Color(0xFFEF4444);
+                Color badgeBg = AppTheme.dangerRed.withValues(alpha: 0.12);
+                Color badgeColor = AppTheme.dangerRed;
                 if (bill.isPaid) {
-                  badgeBg = const Color(0xFF10B981).withValues(alpha: 0.14);
-                  badgeColor = const Color(0xFF10B981);
+                  badgeBg = AppTheme.successGreen.withValues(alpha: 0.14);
+                  badgeColor = AppTheme.successGreen;
                 } else if (bill.isPartiallyPaid) {
                   badgeBg = Colors.amber.withValues(alpha: 0.14);
                   badgeColor = Colors.amber[800]!;
@@ -2421,12 +2421,12 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   child: Row(
                     children: [
-                      Expanded(flex: 1, child: Text('$rowIdx', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)))),
+                      Expanded(flex: 1, child: Text('$rowIdx', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted))),
                       Expanded(
                         flex: 2,
                         child: Text(
                           DateFormat('dd-MM-yyyy').format(bill.date),
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF1E293B)),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? AppTheme.darkTextPrimary : AppTheme.slateDark),
                         ),
                       ),
                       Expanded(
@@ -2444,11 +2444,11 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           children: [
                             Text(
                               bill.customerName,
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                               overflow: TextOverflow.ellipsis,
                             ),
                             if (bill.notes.isNotEmpty)
-                              Text(bill.notes, style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)), maxLines: 1, overflow: TextOverflow.ellipsis),
+                              Text(bill.notes, style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight), maxLines: 1, overflow: TextOverflow.ellipsis),
                           ],
                         ),
                       ),
@@ -2456,7 +2456,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         flex: 2,
                         child: Text(
                           '₹${NumberFormat('#,##,##0.00##').format(bill.totalAmount)}',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                         ),
                       ),
                       Expanded(
@@ -2473,7 +2473,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: bill.remainingAmount > 0 ? const Color(0xFFEF4444) : const Color(0xFF10B981),
+                            color: bill.remainingAmount > 0 ? AppTheme.dangerRed : AppTheme.successGreen,
                           ),
                         ),
                       ),
@@ -2523,16 +2523,16 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
             child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             decoration: BoxDecoration(
-              color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
+              color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground,
               borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
-              border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
+              border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   'Showing ${pageItems.length} of $totalRecords bills (Total: ₹${NumberFormat('#,##,##0.00##').format(totalFilteredAmt)} • Due: ₹${NumberFormat('#,##,##0.00##').format(totalFilteredDue)})',
-                  style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                  style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                 ),
                 Row(
                   children: [
@@ -2583,14 +2583,14 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
         decoration: BoxDecoration(
           color: isDark ? AppTheme.darkCardBg : Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+          border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
         ),
         child: Center(
           child: Column(
             children: [
-              Icon(Icons.history_rounded, size: 40, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
+              Icon(Icons.history_rounded, size: 40, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted),
               const SizedBox(height: 10),
-              Text('No customer payment receipts recorded yet', style: TextStyle(color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
+              Text('No customer payment receipts recorded yet', style: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
             ],
           ),
         ),
@@ -2604,7 +2604,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkCardBg : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
       ),
       sliver: SliverMainAxisGroup(
         slivers: [
@@ -2612,9 +2612,9 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
+                color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                border: Border(bottom: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
+                border: Border(bottom: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder)),
               ),
               child: Row(
                 children: [
@@ -2641,7 +2641,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 child: Row(
                   children: [
-                    Expanded(flex: 1, child: Text('${idx + 1}', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)))),
+                    Expanded(flex: 1, child: Text('${idx + 1}', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted))),
                     Expanded(flex: 2, child: Text(DateFormat('dd-MM-yyyy').format(p.date), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
                     Expanded(flex: 4, child: Text(bill?.customerName ?? 'Party #${p.customerId}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold))),
                     Expanded(flex: 3, child: Text(bill != null ? 'Bill #${bill.billNo}' : 'Bill ID #${p.billId}', style: const TextStyle(fontSize: 12, fontFamily: 'monospace', color: Color(0xFF0284C7)))),
@@ -2652,8 +2652,8 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
                       ),
                     ),
-                    Expanded(flex: 2, child: Text(p.paymentMode, style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569)))),
-                    Expanded(flex: 3, child: Text(p.notes.isNotEmpty ? p.notes : '-', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)))),
+                    Expanded(flex: 2, child: Text(p.paymentMode, style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium))),
+                    Expanded(flex: 3, child: Text(p.notes.isNotEmpty ? p.notes : '-', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight))),
                     SizedBox(
                       width: 50,
                       child: Align(
@@ -2678,7 +2678,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                                 actions: [
                                   TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
                                   ElevatedButton(
-                                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFDC2626), foregroundColor: Colors.white),
+                                    style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRedDark, foregroundColor: Colors.white),
                                     onPressed: () => Navigator.of(ctx).pop(true),
                                     child: const Text('Delete'),
                                   ),
@@ -2704,14 +2704,14 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
+                color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground,
                 borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
-                border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0))),
+                border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Total Payments Recorded: ${payments.length}', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B))),
+                  Text('Total Payments Recorded: ${payments.length}', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
                   Text('Total Collected: ₹${NumberFormat('#,##,##0.00##').format(totalCollected)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
                 ],
               ),
@@ -2773,7 +2773,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkCardBg : Colors.white,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
       ),
       child: Row(
         children: [
@@ -2798,7 +2798,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B),
+                    color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -2809,7 +2809,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                    color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                   ),
                 ),
               ],

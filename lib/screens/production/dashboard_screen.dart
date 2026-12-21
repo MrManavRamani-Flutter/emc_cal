@@ -209,7 +209,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+        color: isDark ? AppTheme.slateDark : const Color(0xFFF1F5F9),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppTheme.border(context)),
       ),
@@ -338,9 +338,9 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     final dayAmount = summary.dayAmount;
     final nightAmount = summary.nightAmount;
 
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final borderColor = isDark ? const Color(0xFF334155) : AppTheme.slateBorder;
     final textPrimary = isDark ? Colors.white : AppTheme.darkNavy;
-    final textMuted = isDark ? const Color(0xFF94A3B8) : AppTheme.slateMedium;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateMedium;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -615,8 +615,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: isDark
-                  ? [const Color(0xFF1E3A8A).withValues(alpha: 0.5), const Color(0xFF0F172A)]
-                  : [const Color(0xFFEFF6FF), Colors.white],
+                  ? [const Color(0xFF1E3A8A).withValues(alpha: 0.5), AppTheme.darkNavy]
+                  : [AppTheme.primaryBlueLight, Colors.white],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -802,10 +802,10 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     bool isDark,
     String lang,
   ) {
-    final borderColor = isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0);
+    final borderColor = isDark ? AppTheme.darkBorder : AppTheme.slateBorder;
     final cardBg = isDark ? AppTheme.darkCardBg : Colors.white;
     final textPrimary = isDark ? Colors.white : AppTheme.darkNavy;
-    final textMuted = isDark ? const Color(0xFF94A3B8) : AppTheme.slateMedium;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateMedium;
 
     final netProfit = provider.netFactoryProfit;
     final netCashFlow = provider.netCashFlowBalance;
@@ -834,7 +834,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF059669).withValues(alpha: isDark ? 0.25 : 0.12),
+                  color: AppTheme.successGreenDark.withValues(alpha: isDark ? 0.25 : 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(Icons.account_balance_rounded, color: Color(0xFF059669), size: 18),
@@ -979,7 +979,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                 primaryText: 'Total: ₹${NumberFormat('#,##,##0.00##').format(provider.totalExpensesAmount)}',
                 secondaryText: '${provider.expenses.length} Records • Light, Rent, Tea, Spares',
                 icon: Icons.receipt_long_rounded,
-                accentColor: const Color(0xFFEF4444),
+                accentColor: AppTheme.dangerRed,
                 isDark: isDark,
               );
               final b4 = _buildBreakdownCard(
@@ -1028,11 +1028,11 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     required bool isDark,
     required String subtitle,
   }) {
-    final statusColor = isPositive ? const Color(0xFF10B981) : const Color(0xFFEF4444);
+    final statusColor = isPositive ? AppTheme.successGreen : AppTheme.dangerRed;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF8FAFC),
+        color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: statusColor.withValues(alpha: 0.4),
@@ -1052,7 +1052,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   style: TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.bold,
-                    color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569),
+                    color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -1074,7 +1074,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             subtitle,
             style: TextStyle(
               fontSize: 10.5,
-              color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8),
+              color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1097,7 +1097,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)),
+        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1122,7 +1122,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.bold,
-              color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+              color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1130,7 +1130,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           const SizedBox(height: 2),
           Text(
             secondaryText,
-            style: TextStyle(fontSize: 10.5, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+            style: TextStyle(fontSize: 10.5, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -1275,9 +1275,9 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           margin: const EdgeInsets.only(bottom: 14),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            color: isDark ? AppTheme.slateDark : Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+            border: Border.all(color: isDark ? const Color(0xFF334155) : AppTheme.slateBorder),
           ),
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -1398,7 +1398,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
         decoration: BoxDecoration(
           color: isSelected
               ? color.withValues(alpha: isDark ? 0.25 : 0.15)
-              : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9)),
+              : (isDark ? AppTheme.darkNavy : const Color(0xFFF1F5F9)),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isSelected ? color : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
@@ -1409,7 +1409,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 13, color: isSelected ? color : const Color(0xFFD97706)),
+              Icon(icon, size: 13, color: isSelected ? color : AppTheme.amberAccent),
               const SizedBox(width: 5),
             ],
             Padding(
@@ -1419,7 +1419,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  color: isSelected ? color : (isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569)),
+                  color: isSelected ? color : (isDark ? AppTheme.darkTextMuted : AppTheme.slateMedium),
                 ),
               ),
             ),
@@ -1507,10 +1507,10 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
       return _searchSortAscending ? cmp : -cmp;
     });
 
-    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final cardBg = isDark ? AppTheme.slateDark : Colors.white;
+    final borderColor = isDark ? const Color(0xFF334155) : AppTheme.slateBorder;
     final textPrimary = isDark ? Colors.white : AppTheme.darkNavy;
-    final textMuted = isDark ? const Color(0xFF94A3B8) : AppTheme.slateMedium;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateMedium;
 
     final totalFound = searchResults.length;
     final isShowAll = _searchRowsPerPage <= 0;
@@ -1543,7 +1543,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+              color: isDark ? AppTheme.darkNavy : AppTheme.slateBackground,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(13)),
               border: Border(bottom: BorderSide(color: borderColor)),
             ),
@@ -1677,7 +1677,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A).withValues(alpha: 0.5) : const Color(0xFFF1F5F9),
+                color: isDark ? AppTheme.darkNavy.withValues(alpha: 0.5) : const Color(0xFFF1F5F9),
                 border: Border(bottom: BorderSide(color: borderColor)),
               ),
               child: Builder(builder: (context) {
@@ -1709,7 +1709,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                     sortColumnIndex: _searchSortColumnIndex,
                     sortAscending: _searchSortAscending,
                     headingRowColor: WidgetStateProperty.all(
-                      isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                      isDark ? AppTheme.darkNavy : AppTheme.slateBackground,
                     ),
                     dataRowColor: WidgetStateProperty.resolveWith<Color>((states) {
                       if (states.contains(WidgetState.selected)) {
@@ -1908,7 +1908,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                                  color: isDark ? const Color(0xFF334155) : AppTheme.slateBorder,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
@@ -1952,7 +1952,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                               _buildInlineDropdownPill(
                                 context: context,
                                 label: '${r.heads}',
-                                color: const Color(0xFF64748B),
+                                color: AppTheme.slateLight,
                                 onTap: () => _showInlineHeadsDropdown(context, r, provider),
                               ),
                             ),
@@ -2037,7 +2037,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                color: isDark ? AppTheme.darkNavy : AppTheme.slateBackground,
                 borderRadius: const BorderRadius.vertical(bottom: Radius.circular(13)),
                 border: Border(top: BorderSide(color: borderColor)),
               ),
@@ -2351,8 +2351,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           padding: const EdgeInsets.symmetric(horizontal: 9),
           decoration: BoxDecoration(
             color: provider.fromDate != null
-                ? (isDark ? accent.withValues(alpha: 0.22) : const Color(0xFFEFF6FF))
-                : (isDark ? const Color(0xFF0F172A) : Colors.white),
+                ? (isDark ? accent.withValues(alpha: 0.22) : AppTheme.primaryBlueLight)
+                : (isDark ? AppTheme.darkNavy : Colors.white),
             border: Border.all(color: provider.fromDate != null ? accent : AppTheme.border(context)),
             borderRadius: BorderRadius.circular(8),
           ),
@@ -2380,8 +2380,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           padding: const EdgeInsets.symmetric(horizontal: 9),
           decoration: BoxDecoration(
             color: provider.toDate != null
-                ? (isDark ? accent.withValues(alpha: 0.22) : const Color(0xFFEFF6FF))
-                : (isDark ? const Color(0xFF0F172A) : Colors.white),
+                ? (isDark ? accent.withValues(alpha: 0.22) : AppTheme.primaryBlueLight)
+                : (isDark ? AppTheme.darkNavy : Colors.white),
             border: Border.all(color: provider.toDate != null ? accent : AppTheme.border(context)),
             borderRadius: BorderRadius.circular(8),
           ),
@@ -2406,8 +2406,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
         padding: const EdgeInsets.symmetric(horizontal: 9),
         decoration: BoxDecoration(
           color: currentMachine != 'All Machines'
-              ? (isDark ? accent.withValues(alpha: 0.22) : const Color(0xFFEFF6FF))
-              : (isDark ? const Color(0xFF0F172A) : Colors.white),
+              ? (isDark ? accent.withValues(alpha: 0.22) : AppTheme.primaryBlueLight)
+              : (isDark ? AppTheme.darkNavy : Colors.white),
           border: Border.all(color: currentMachine != 'All Machines' ? accent : AppTheme.border(context)),
           borderRadius: BorderRadius.circular(8),
         ),
@@ -2584,8 +2584,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: isPos
-                          ? (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.4) : const Color(0xFFECFDF5))
-                          : (isDark ? const Color(0xFF450A0A).withValues(alpha: 0.4) : const Color(0xFFFEF2F2)),
+                          ? (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.4) : AppTheme.successGreenLight)
+                          : (isDark ? const Color(0xFF450A0A).withValues(alpha: 0.4) : AppTheme.dangerRedLight),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: isPos
@@ -2595,7 +2595,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                     ),
                     child: Icon(
                       isPos ? Icons.trending_up_rounded : Icons.trending_down_rounded,
-                      color: isPos ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                      color: isPos ? AppTheme.successGreen : AppTheme.dangerRed,
                       size: 20,
                     ),
                   ),
@@ -2619,7 +2619,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: isPos ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                              color: isPos ? AppTheme.successGreen : AppTheme.dangerRed,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
@@ -2655,7 +2655,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   Container(
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                      color: isDark ? AppTheme.darkNavy : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: AppTheme.border(context)),
                     ),
@@ -2679,7 +2679,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   Container(
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                      color: isDark ? AppTheme.darkNavy : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: AppTheme.border(context)),
                     ),
@@ -2697,7 +2697,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                     Container(
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                        color: isDark ? AppTheme.darkNavy : const Color(0xFFF1F5F9),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: AppTheme.border(context)),
                       ),
@@ -2714,7 +2714,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   Container(
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                      color: isDark ? AppTheme.darkNavy : const Color(0xFFF1F5F9),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: AppTheme.border(context)),
                     ),
@@ -2735,7 +2735,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                     decoration: BoxDecoration(
                       color: _countdownSeconds > 0
                           ? (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.35) : const Color(0xFFF0FDF4))
-                          : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
+                          : (isDark ? AppTheme.darkNavy : AppTheme.slateBackground),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: _countdownSeconds > 0
@@ -2751,7 +2751,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                           height: 8,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: _countdownSeconds > 0 ? const Color(0xFF16A34A) : const Color(0xFF94A3B8),
+                            color: _countdownSeconds > 0 ? const Color(0xFF16A34A) : AppTheme.darkTextMuted,
                           ),
                         ),
                         const SizedBox(width: 6),
@@ -2783,7 +2783,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                         decoration: BoxDecoration(
                           border: Border.all(color: AppTheme.border(context)),
                           borderRadius: BorderRadius.circular(8),
-                          color: isDark ? const Color(0xFF0F172A) : Colors.transparent,
+                          color: isDark ? AppTheme.darkNavy : Colors.transparent,
                         ),
                         child: Icon(Icons.refresh_rounded, size: 18, color: accent),
                       ),
@@ -2825,7 +2825,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+              color: isDark ? AppTheme.darkNavy : AppTheme.slateBackground,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: AppTheme.border(context)),
             ),
@@ -2850,8 +2850,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: isPos
-                        ? (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.35) : const Color(0xFFECFDF5))
-                        : (isDark ? const Color(0xFF450A0A).withValues(alpha: 0.35) : const Color(0xFFFEF2F2)),
+                        ? (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.35) : AppTheme.successGreenLight)
+                        : (isDark ? const Color(0xFF450A0A).withValues(alpha: 0.35) : AppTheme.dangerRedLight),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
                       color: isPos
@@ -2865,7 +2865,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                       Icon(
                         isPos ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
                         size: 14,
-                        color: isPos ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                        color: isPos ? AppTheme.successGreen : AppTheme.dangerRed,
                       ),
                       const SizedBox(width: 4),
                       Text(
@@ -2876,7 +2876,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: isPos
-                              ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
+                              ? (isDark ? const Color(0xFF34D399) : AppTheme.successGreenDark)
                               : (isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626)),
                         ),
                       ),
@@ -2903,7 +2903,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF10B981).withValues(alpha: 0.18),
+                          color: AppTheme.successGreen.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: const Text('▲ HIGH', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
@@ -2921,7 +2921,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEF4444).withValues(alpha: 0.18),
+                          color: AppTheme.dangerRed.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: const Text('▼ LOW', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFFEF4444))),
@@ -2945,7 +2945,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+                color: isDark ? AppTheme.slateDark : const Color(0xFFF1F5F9),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: accent.withValues(alpha: 0.5)),
               ),
@@ -2969,7 +2969,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight: FontWeight.bold,
-                      color: hoveredPoint.isPositive ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                      color: hoveredPoint.isPositive ? AppTheme.successGreen : AppTheme.dangerRed,
                     ),
                   ),
                 ],
@@ -3070,7 +3070,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                     ],
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A),
+                    color: AppTheme.darkNavy,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -3082,8 +3082,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                           decoration: BoxDecoration(
                             color: ptPos
-                                ? (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.4) : const Color(0xFFECFDF5))
-                                : (isDark ? const Color(0xFF450A0A).withValues(alpha: 0.4) : const Color(0xFFFEF2F2)),
+                                ? (isDark ? const Color(0xFF064E3B).withValues(alpha: 0.4) : AppTheme.successGreenLight)
+                                : (isDark ? const Color(0xFF450A0A).withValues(alpha: 0.4) : AppTheme.dangerRedLight),
                             borderRadius: BorderRadius.circular(4),
                             border: Border.all(
                               color: ptPos
@@ -3102,7 +3102,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                               fontSize: 9.5,
                               fontWeight: FontWeight.bold,
                               color: ptPos
-                                  ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
+                                  ? (isDark ? const Color(0xFF34D399) : AppTheme.successGreenDark)
                                   : (isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626)),
                             ),
                           ),
@@ -3117,8 +3117,8 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                           borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
                           gradient: LinearGradient(
                             colors: ptPos
-                                ? [const Color(0xFF10B981), const Color(0xFF047857)]
-                                : [const Color(0xFFEF4444), const Color(0xFFB91C1C)],
+                                ? [AppTheme.successGreen, const Color(0xFF047857)]
+                                : [AppTheme.dangerRed, const Color(0xFFB91C1C)],
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                           ),
@@ -3174,7 +3174,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: isSelected
-              ? (isDark ? const Color(0xFF1E293B) : Colors.white)
+              ? (isDark ? AppTheme.slateDark : Colors.white)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
           boxShadow: isSelected
@@ -3225,7 +3225,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(
           color: isSelected
-              ? (isDark ? const Color(0xFF1E293B) : Colors.white)
+              ? (isDark ? AppTheme.slateDark : Colors.white)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
         ),
@@ -3258,7 +3258,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: isSelected
-              ? (isDark ? const Color(0xFF1E293B) : Colors.white)
+              ? (isDark ? AppTheme.slateDark : Colors.white)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
           boxShadow: isSelected
@@ -3313,7 +3313,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: isSelected
-              ? (isDark ? const Color(0xFF1E293B) : Colors.white)
+              ? (isDark ? AppTheme.slateDark : Colors.white)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
           boxShadow: isSelected
@@ -3407,14 +3407,14 @@ class MarketChartPainter extends CustomPainter {
 
     // 1. Draw horizontal grid lines and price axis labels
     final gridPaint = Paint()
-      ..color = isDark ? const Color(0xFF334155).withValues(alpha: 0.5) : const Color(0xFFE2E8F0)
+      ..color = isDark ? const Color(0xFF334155).withValues(alpha: 0.5) : AppTheme.slateBorder
       ..strokeWidth = 1.0
       ..style = PaintingStyle.stroke;
 
     final textStyle = TextStyle(
       fontSize: 10,
       fontWeight: FontWeight.w600,
-      color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B),
+      color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
     );
 
     const int gridLevels = 4;
@@ -3474,8 +3474,8 @@ class MarketChartPainter extends CustomPainter {
       final y = padTop + chartHeight - volH;
 
       volPaint.color = pt.isPositive
-          ? const Color(0xFF10B981).withValues(alpha: isDark ? 0.35 : 0.22)
-          : const Color(0xFFEF4444).withValues(alpha: isDark ? 0.35 : 0.22);
+          ? AppTheme.successGreen.withValues(alpha: isDark ? 0.35 : 0.22)
+          : AppTheme.dangerRed.withValues(alpha: isDark ? 0.35 : 0.22);
 
       canvas.drawRRect(
         RRect.fromRectAndRadius(
@@ -3566,13 +3566,13 @@ class MarketChartPainter extends CustomPainter {
         canvas.drawCircle(
           pt,
           isHovered ? 5.5 : 4.0,
-          Paint()..color = isDark ? const Color(0xFF0F172A) : Colors.white,
+          Paint()..color = isDark ? AppTheme.darkNavy : Colors.white,
         );
 
         canvas.drawCircle(
           pt,
           isHovered ? 3.8 : 2.6,
-          Paint()..color = points[i].isPositive ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+          Paint()..color = points[i].isPositive ? AppTheme.successGreen : AppTheme.dangerRed,
         );
       }
     } else {
@@ -3583,7 +3583,7 @@ class MarketChartPainter extends CustomPainter {
         final pt = points[i];
         final center = coords[i];
         final isPos = pt.isPositive;
-        final candleColor = isPos ? const Color(0xFF10B981) : const Color(0xFFEF4444);
+        final candleColor = isPos ? AppTheme.successGreen : AppTheme.dangerRed;
 
         final closeAmt = pt.finalAmount;
         final openAmt = (closeAmt - pt.changeAmount).clamp(0.0, double.infinity);
@@ -3627,7 +3627,7 @@ class MarketChartPainter extends CustomPainter {
     final labelStyle = TextStyle(
       fontSize: 10.5,
       fontWeight: FontWeight.w600,
-      color: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF475569),
+      color: isDark ? const Color(0xFFCBD5E1) : AppTheme.slateMedium,
     );
 
     for (int i = 0; i < count; i++) {

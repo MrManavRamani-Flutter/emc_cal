@@ -1,6 +1,6 @@
 # Automated Upgrade & Code Health Report
 
-> **Auto-generated** by [`tool/audit_upgrades.dart`](../tool/audit_upgrades.dart) on `2026-12-21T13:41:27`.
+> **Auto-generated** by [`tool/audit_upgrades.dart`](../tool/audit_upgrades.dart) on `2026-12-21T13:46:45`.
 > Re-run anytime with `dart run tool/audit_upgrades.dart` to refresh all counts, priorities, and clickable line links.
 
 ## 📊 Summary Snapshot
@@ -9,7 +9,7 @@
 | :--- | :--- | ---: | :--- |
 | 📁 Codebase | Dart files scanned in `lib/` | 124 | ℹ️ Info |
 | 📁 Codebase | Total lines in `lib/` | 72952 | ℹ️ Info |
-| 🎨 UI Upgrade | Hardcoded `Color(0x...)` outside core theme | 1317 | 🔴 High |
+| 🎨 UI Upgrade | Hardcoded `Color(0x...)` outside core theme | 1167 | 🔴 High |
 | 🎨 UI Upgrade | Hardcoded `fontSize:` overrides | 1790 | 🔴 High |
 | 🎨 UI Upgrade | `shrinkWrap: true` lists | 0 | 🟢 Clean |
 | 🏗️ File / Architecture | Oversized files (`> 1,000` lines) | 22 | 🔴 High |
@@ -56,10 +56,10 @@ Targets: hardcoded `Color(0x...)` outside `app_theme.dart` / `app_colors.dart`, 
 
 | Priority | File | `Color(0x...)` | `fontSize:` | `shrinkWrap` | Sample Lines |
 | :--- | :--- | ---: | ---: | ---: | :--- |
-| 🔴 High | [lib/screens/customers/customers_screen.dart](../lib/screens/customers/customers_screen.dart) | 180 | 122 | 0 | Color: L124, L129, L141, L167, L185 (+175 more) • fontSize: L139, L167, L185, L207, L229 (+117 more) |
 | 🔴 High | [lib/data/pdf_exporter.dart](../lib/data/pdf_exporter.dart) | 0 | 205 | 0 | fontSize: L154, L163, L173, L197, L205 (+200 more) |
-| 🔴 High | [lib/screens/production/dashboard_screen.dart](../lib/screens/production/dashboard_screen.dart) | 112 | 93 | 0 | Color: L212, L341, L343, L618, L619 (+107 more) • fontSize: L253, L393, L416, L518, L536 (+88 more) |
+| 🔴 High | [lib/screens/customers/customers_screen.dart](../lib/screens/customers/customers_screen.dart) | 78 | 122 | 0 | Color: L124, L129, L266, L344, L493 (+73 more) • fontSize: L139, L167, L185, L207, L229 (+117 more) |
 | 🔴 High | [lib/screens/settings/settings_screen.dart](../lib/screens/settings/settings_screen.dart) | 47 | 121 | 0 | Color: L167, L168, L293, L567, L569 (+42 more) • fontSize: L231, L297, L313, L346, L360 (+116 more) |
+| 🔴 High | [lib/screens/production/dashboard_screen.dart](../lib/screens/production/dashboard_screen.dart) | 64 | 93 | 0 | Color: L212, L341, L618, L734, L840 (+59 more) • fontSize: L253, L393, L416, L518, L536 (+88 more) |
 | 🔴 High | [lib/screens/materials/challan_details_dialog.dart](../lib/screens/materials/challan_details_dialog.dart) | 76 | 80 | 0 | Color: L203, L206, L221, L228, L246 (+71 more) • fontSize: L219, L227, L258, L263, L275 (+75 more) |
 | 🔴 High | [lib/screens/expenses/expenses_screen.dart](../lib/screens/expenses/expenses_screen.dart) | 108 | 47 | 0 | Color: L155, L160, L172, L204, L232 (+103 more) • fontSize: L170, L203, L230, L268, L282 (+42 more) |
 | 🔴 High | [lib/screens/materials/materials_screen.dart](../lib/screens/materials/materials_screen.dart) | 77 | 58 | 0 | Color: L284, L315, L332, L338, L342 (+72 more) • fontSize: L310, L315, L323, L342, L353 (+53 more) |
