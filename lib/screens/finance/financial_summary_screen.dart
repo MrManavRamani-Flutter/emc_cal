@@ -24,6 +24,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
   DateTimeRange? _customRange;
   String _selectedAccount = 'All Accounts';
   bool _avoidDoubleCountIncome = true;
+  bool _includePayroll = false;
   String _ledgerTypeFilter = 'All'; // 'All', 'Income', 'Expense'
   final TextEditingController _ledgerSearchCtrl = TextEditingController();
   final TextEditingController _partySearchCtrl = TextEditingController();
@@ -134,16 +135,21 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
 
     final upadList = provider.employeeUpads.where((u) => _inRange(u.date, range)).toList();
     final staffUpadTotal = upadList.fold<double>(0.0, (s, u) => s + u.amount);
+    final payrollTotal = _includePayroll
+        ? provider.employees
+            .where((e) => e.isActive)
+            .fold<double>(0.0, (s, e) => s + e.monthlySalary)
+        : 0.0;
 
     final isDeptFiltered = _selectedAccount != 'All Accounts';
     final totalIncome = _avoidDoubleCountIncome && productionIncome > 0 && customerBilled > 0
         ? (productionIncome > customerBilled ? productionIncome : customerBilled)
         : (productionIncome + customerBilled);
-    final totalExpense = generalExpenses + materialPurchases + staffUpadTotal;
+    final totalExpense = generalExpenses + materialPurchases + staffUpadTotal + payrollTotal;
     final netProfitLoss = totalIncome - totalExpense;
     final isProfit = netProfitLoss >= 0;
     final profitMarginPct = totalIncome > 0 ? ((netProfitLoss / totalIncome) * 100.0) : 0.0;
-    final netCashFlow = customerReceived - (generalExpenses + materialPaid + staffUpadTotal);
+    final netCashFlow = customerReceived - (generalExpenses + materialPaid + staffUpadTotal + payrollTotal);
 
     // Department-wise Production Income breakdown
     final Map<String, Map<String, dynamic>> deptMap = {};
@@ -313,6 +319,22 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                           ),
                         ),
                       ),
+                      FilterChip(
+                        label: Text(
+                          'Include Payroll',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: _includePayroll ? FontWeight.w800 : FontWeight.w600,
+                            color: _includePayroll ? Colors.white : AppTheme.textPrimary(context),
+                          ),
+                        ),
+                        selected: _includePayroll,
+                        selectedColor: highlight,
+                        checkmarkColor: Colors.white,
+                        backgroundColor: AppTheme.cardBg(context),
+                        side: BorderSide(color: _includePayroll ? highlight : AppTheme.border(context)),
+                        onSelected: (v) => setState(() => _includePayroll = v),
+                      ),
                       ElevatedButton.icon(
                         onPressed: () async {
                           try {
@@ -448,7 +470,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                     width: itemW,
                     title: 'TOTAL EXPENSES',
                     amount: '$currency${fmt.format(totalExpense)}',
-                    subtitle: 'Gen: $currency${fmt.format(generalExpenses)} | Mat: $currency${fmt.format(materialPurchases)} | Upad: $currency${fmt.format(staffUpadTotal)}',
+                    subtitle: 'Gen: $currency${fmt.format(generalExpenses)} | Mat: $currency${fmt.format(materialPurchases)} | Upad: $currency${fmt.format(staffUpadTotal)}${_includePayroll ? ' | Payroll: $currency${fmt.format(payrollTotal)}' : ''}',
                     color: const Color(0xFFF59E0B),
                     icon: Icons.north_east_rounded,
                     isDark: isDark,
@@ -474,6 +496,78 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                     isDark: isDark,
                   ),
                 ],
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          // Month-over-Month P&L Comparison Strip
+          Builder(
+            builder: (context) {
+              final now = DateTime.now();
+              final thisStart = DateTime(now.year, now.month, 1);
+              final prevStart = DateTime(now.year, now.month - 1, 1);
+              final prevEnd = thisStart.subtract(const Duration(seconds: 1));
+              double monthNet(DateTime s, DateTime e) {
+                final inc = provider.allRecords
+                    .where((r) => !r.isSample && !r.date.isBefore(s) && !r.date.isAfter(e))
+                    .fold<double>(0.0, (sum, r) => sum + r.finalAmount);
+                final gen = provider.expenses
+                    .where((x) => !x.date.isBefore(s) && !x.date.isAfter(e))
+                    .fold<double>(0.0, (sum, x) => sum + x.amount);
+                final mat = provider.materials
+                    .where((m) => !m.date.isBefore(s) && !m.date.isAfter(e))
+                    .fold<double>(0.0, (sum, m) => sum + m.amount);
+                final up = provider.employeeUpads
+                    .where((u) => !u.date.isBefore(s) && !u.date.isAfter(e))
+                    .fold<double>(0.0, (sum, u) => sum + u.amount);
+                return inc - (gen + mat + up);
+              }
+              final thisNet = monthNet(thisStart, now);
+              final prevNet = monthNet(prevStart, prevEnd);
+              final diff = thisNet - prevNet;
+              final pct = prevNet.abs() > 0.01 ? (diff / prevNet.abs()) * 100.0 : 0.0;
+              final up = diff >= 0;
+              return Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: AppTheme.cardDecoration(context, radius: 10),
+                child: Wrap(
+                  spacing: 16,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      'Month-over-Month Net (Production - Expenses)',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.textPrimary(context)),
+                    ),
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text('This Month: $currency${fmt.format(thisNet)}',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context))),
+                        Text('Last Month: $currency${fmt.format(prevNet)}',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context))),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: AppTheme.pillDecoration(context, color: up ? AppTheme.successGreenDark : AppTheme.dangerRed),
+                          child: Text(
+                            prevNet.abs() > 0.01
+                                ? '${up ? '+' : ''}${pct.toStringAsFixed(1)}% vs Last Month'
+                                : '${up ? '+' : '-'}$currency${fmt.format(diff.abs())}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              color: up ? AppTheme.successGreenDark : AppTheme.dangerRed,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               );
             },
           ),

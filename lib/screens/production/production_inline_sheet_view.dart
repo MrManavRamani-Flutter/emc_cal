@@ -500,6 +500,57 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     return result;
   }
 
+  void _copyDayToNight(_InlineRowDraft dayDraft, ProductionProvider provider) {
+    setState(() {
+      final nightIdx = _drafts.indexWhere(
+        (x) =>
+            x.khata.trim().toLowerCase() == dayDraft.khata.trim().toLowerCase() &&
+            x.machineNo.trim().toUpperCase() == dayDraft.machineNo.trim().toUpperCase() &&
+            x.shift.toLowerCase() == 'night' &&
+            _isSameDay(x.date, dayDraft.date),
+      );
+      if (nightIdx >= 0) {
+        final n = _drafts[nightIdx];
+        n.designCtrl.text = dayDraft.designCtrl.text;
+        n.itemCtrl.text = dayDraft.itemCtrl.text;
+        n.embTimeCtrl.text = dayDraft.embTimeCtrl.text;
+        n.headsCtrl.text = dayDraft.headsCtrl.text;
+        n.rateCtrl.text = dayDraft.rateCtrl.text;
+        n.meterCtrl.text = dayDraft.meterCtrl.text;
+        n.calculationMethod = dayDraft.calculationMethod;
+        n.isDirty = true;
+      } else {
+        final machineObj = provider.getMachinesForAccount(dayDraft.khata).where((x) => x.machineNo == dayDraft.machineNo).firstOrNull;
+        final autoOp = provider.singleAutoOperatorForMachine(
+              dayDraft.khata,
+              dayDraft.machineNo,
+              fallbackDefault: machineObj?.defaultOperator ?? '',
+            ) ??
+            '';
+        _drafts.add(_InlineRowDraft(
+          khata: dayDraft.khata,
+          date: dayDraft.date,
+          shift: 'Night',
+          machineNo: dayDraft.machineNo,
+          calculationMethod: dayDraft.calculationMethod,
+          isUserDraft: true,
+          operatorName: autoOp,
+          designNo: dayDraft.designCtrl.text,
+          itemType: dayDraft.itemCtrl.text,
+          embTime: dayDraft.embTimeCtrl.text,
+          heads: dayDraft.headsCtrl.text,
+          rate: dayDraft.rateCtrl.text,
+          meter: dayDraft.meterCtrl.text,
+        ));
+        _sortDrafts();
+      }
+    });
+    AppSnackBar.showSuccess(
+      context,
+      message: 'Copied ${dayDraft.machineNo} setup to Night shift!',
+    );
+  }
+
   void _autoFillFromDesign(
     _InlineRowDraft draft,
     ProductionProvider provider, {
@@ -2207,11 +2258,16 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                             'No rows match the current filter. Click "+ Add Row" above to add an entry.',
                             style: TextStyle(fontSize: 13, color: AppTheme.textMuted(context)),
                           ),
-                        ),
+                        )
+                      else
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 540),
+                          child: SingleChildScrollView(
+                            child: Column(
+                              children: [
                       ...visibleDrafts.asMap().entries.map((entry) {
                         final rowIdx = entry.key;
                         final d = entry.value;
-                        final calc = d.compute(provider);
                         final isLowStitch = !d.isBreakdown &&
                             d.totalStitch > 0 &&
                             d.totalStitch < provider.settings.lowProductionStitchThreshold;
@@ -2836,11 +2892,22 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                 width: colW(74),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 3),
-                                  child: Text(
-                                    d.isBreakdown ? '₹0.00' : '₹${DecimalUtils.formatAmount(calc.finalAmount)}',
-                                    textAlign: TextAlign.right,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF059669)),
+                                  child: AnimatedBuilder(
+                                    animation: Listenable.merge([
+                                      d.stitchCtrl,
+                                      d.meterCtrl,
+                                      d.headsCtrl,
+                                      d.rateCtrl,
+                                    ]),
+                                    builder: (context, _) {
+                                      final liveCalc = d.compute(provider);
+                                      return Text(
+                                        d.isBreakdown ? '₹0.00' : '₹${DecimalUtils.formatAmount(liveCalc.finalAmount)}',
+                                        textAlign: TextAlign.right,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF059669)),
+                                      );
+                                    },
                                   ),
                                 ),
                               ),
@@ -2953,7 +3020,19 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 4),
+                                    if (d.shift.toLowerCase() == 'day') ...[
+                                      const SizedBox(width: 2),
+                                      ExcludeFocus(
+                                        child: IconButton(
+                                          tooltip: 'Copy D.No, Item, Time, Heads & Rate to Night row',
+                                          icon: Icon(Icons.nightlight_round, size: 13, color: accent),
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(minWidth: 22, minHeight: 28),
+                                          onPressed: () => _copyDayToNight(d, provider),
+                                        ),
+                                      ),
+                                    ],
+                                    const SizedBox(width: 2),
                                     IconButton(
                                       focusNode: d.deleteBtnFocus,
                                       tooltip: d.existingId == null ? 'Delete Row' : 'Delete Record',
@@ -3006,6 +3085,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                 label: const Text('Load +60 More', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                               ),
                             ],
+                          ),
+                        ),
+                              ],
+                            ),
                           ),
                         ),
                     ],

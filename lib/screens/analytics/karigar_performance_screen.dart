@@ -42,6 +42,8 @@ class PerformanceStat {
   int sampleStitches = 0;
   double sampleAmount = 0;
   final Set<String> stitchDays = {};
+  final Set<String> dayShiftDays = {};
+  final Set<String> nightShiftDays = {};
   final Set<String> workingDays = {}; // all real production days (attendance)
   final Set<String> machineKeys = {};
   final Map<String, int> dailyStitch = {}; // yyyyMMdd -> stitches
@@ -50,6 +52,8 @@ class PerformanceStat {
   bool get hasStitchWork => stitchDays.isNotEmpty;
   bool get hasRealWork => batches > 0;
   int get daysWorked => workingDays.length;
+  double get dayAvgPerDay => dayShiftDays.isEmpty ? 0 : dayStitches / dayShiftDays.length;
+  double get nightAvgPerDay => nightShiftDays.isEmpty ? 0 : nightStitches / nightShiftDays.length;
 
   /// Formula #1: Total Stitch / Working Days
   double get avgPerDay => workingDays.isEmpty ? 0 : stitches / workingDays.length;
@@ -99,8 +103,10 @@ List<PerformanceStat> buildPerformanceRanking(
       s.stitches += r.totalStitch;
       if (r.shift.toLowerCase() == 'night') {
         s.nightStitches += r.totalStitch;
+        s.nightShiftDays.add(d);
       } else {
         s.dayStitches += r.totalStitch;
+        s.dayShiftDays.add(d);
       }
       s.stitchDays.add(d);
       s.dailyStitch[d] = (s.dailyStitch[d] ?? 0) + r.totalStitch;
@@ -628,10 +634,23 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
         : (_sortMode == RankingSortMode.amount ? s.amount : s.stitches.toDouble());
     final frac = (value / maxVal).clamp(0.0, 1.0);
 
+    final provider = context.read<ProductionProvider>();
+    final empSalary = _byMachine
+        ? 0.0
+        : (provider.employees
+                .where((e) => _normKey(e.name) == _normKey(s.name))
+                .firstOrNull
+                ?.monthlySalary ??
+            0.0);
+    final roi = empSalary > 0 ? (s.amount / empSalary) : 0.0;
+
     final parts = <String>[
       if (ranked) '${fmt.format(s.stitches)} st',
-      if (ranked && _shift == 'All Shifts') 'Day: ${fmt.format(s.dayStitches)} | Night: ${fmt.format(s.nightStitches)}',
+      if (ranked && _shift == 'All Shifts')
+        'Day: ${fmt.format(s.dayStitches)} (${fmt.format(s.dayAvgPerDay.round())}/d) | Night: ${fmt.format(s.nightStitches)} (${fmt.format(s.nightAvgPerDay.round())}/d)',
       if (ranked) '${fmt.format(s.avgPerDay.round())}/day',
+      if (!_byMachine && empSalary > 0 && s.amount > 0)
+        'ROI: ${roi.toStringAsFixed(1)}x (₹${fmt.format(s.amount.round())} / ₹${fmt.format(empSalary.round())})',
       if (!_byMachine && s.machineKeys.isNotEmpty) 'M: ${s.machineKeys.take(3).join(', ')}${s.machineKeys.length > 3 ? '...' : ''}',
       if (s.meter > 0) '${s.meter.toStringAsFixed(2)} m',
       if (s.pieces > 0) '${fmt.format(s.pieces)} pcs',

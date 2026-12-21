@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:emb_cal/core/calculation_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -474,5 +475,17 @@ void main() {
     expect(matchM01, isNotNull);
     expect(matchM01!.rate, 1.45);
     expect(matchM01.machineNo, 'M-01');
+  });
+
+  test('CalculationEngine clamps negative inputs to zero safely', () {
+    final res = CalculationEngine.calculate(
+      totalStitch: -5000,
+      rate: -2.0,
+      heads: -12,
+    );
+    expect(res.totalStitch, 0);
+    expect(res.rate, 0.0);
+    expect(res.heads, 0);
+    expect(res.finalAmount, 0.0);
   });
 }

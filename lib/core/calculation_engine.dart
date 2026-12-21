@@ -43,15 +43,18 @@ class CalculationEngine {
   }) {
     final safeDivider = stitchDivider <= 0 ? defaultStitchDivider : stitchDivider;
     final safeHeadDivisor = headMultiplier <= 0 ? 1.0 : headMultiplier;
-    final effectiveHeads = heads / safeHeadDivisor;
-    final safeRate = DecimalUtils.round4(rate);
-    final safeMeter = DecimalUtils.round4(meter);
+    final safeHeadsInput = heads < 0 ? 0 : heads;
+    final effectiveHeads = safeHeadsInput / safeHeadDivisor;
+    final safeStitch = totalStitch < 0 ? 0 : totalStitch;
+    final safeRate = rate < 0 ? 0.0 : DecimalUtils.round4(rate);
+    final safeMeter = meter < 0 ? 0.0 : DecimalUtils.round4(meter);
+    final safePieces = pieces < 0 ? 0 : pieces;
 
     if (calculationMethod == ProductionRecord.methodRateMeter) {
       final finalAmount = DecimalUtils.round4(safeRate * safeMeter);
       return CalculationResult(
-        totalStitch: totalStitch,
-        finalStitch: totalStitch > 0 ? DecimalUtils.round4(totalStitch / safeDivider) : 0.0,
+        totalStitch: safeStitch,
+        finalStitch: safeStitch > 0 ? DecimalUtils.round4(safeStitch / safeDivider) : 0.0,
         rate: safeRate,
         amount: safeRate,
         heads: effectiveHeads.round(),
@@ -60,10 +63,10 @@ class CalculationEngine {
     }
 
     if (calculationMethod == ProductionRecord.methodRatePieces) {
-      final finalAmount = DecimalUtils.round4(safeRate * pieces);
+      final finalAmount = DecimalUtils.round4(safeRate * safePieces);
       return CalculationResult(
-        totalStitch: totalStitch,
-        finalStitch: totalStitch > 0 ? DecimalUtils.round4(totalStitch / safeDivider) : 0.0,
+        totalStitch: safeStitch,
+        finalStitch: safeStitch > 0 ? DecimalUtils.round4(safeStitch / safeDivider) : 0.0,
         rate: safeRate,
         amount: safeRate,
         heads: effectiveHeads.round(),
@@ -72,13 +75,13 @@ class CalculationEngine {
     }
 
     if (formulaMode == SettingsModel.formulaImageHeadFirst) {
-      final totalHeadStitches = totalStitch * effectiveHeads;
+      final totalHeadStitches = safeStitch * effectiveHeads;
       final finalStitch = totalHeadStitches / safeDivider;
       final finalAmount = DecimalUtils.round4(finalStitch * safeRate);
-      final perHeadAmount = DecimalUtils.round4((totalStitch / safeDivider) * safeRate);
+      final perHeadAmount = DecimalUtils.round4((safeStitch / safeDivider) * safeRate);
       return CalculationResult(
-        totalStitch: totalStitch,
-        finalStitch: DecimalUtils.round4(totalStitch / safeDivider),
+        totalStitch: safeStitch,
+        finalStitch: DecimalUtils.round4(safeStitch / safeDivider),
         rate: safeRate,
         amount: perHeadAmount,
         heads: effectiveHeads.round(),
@@ -86,12 +89,12 @@ class CalculationEngine {
       );
     }
 
-    final finalStitch = DecimalUtils.round4(calculateFinalStitch(totalStitch, stitchDivider: safeDivider));
+    final finalStitch = DecimalUtils.round4(calculateFinalStitch(safeStitch, stitchDivider: safeDivider));
     final amount = DecimalUtils.round4(calculateAmount(finalStitch, safeRate));
     final finalAmount = DecimalUtils.round4(amount * effectiveHeads);
 
     return CalculationResult(
-      totalStitch: totalStitch,
+      totalStitch: safeStitch,
       finalStitch: finalStitch,
       rate: safeRate,
       amount: amount,
