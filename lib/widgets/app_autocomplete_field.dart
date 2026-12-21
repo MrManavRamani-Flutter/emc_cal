@@ -342,7 +342,7 @@ class _AppAutocompleteFieldState<T extends Object> extends State<AppAutocomplete
                                       softWrap: false,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 11.5,
+                                        fontSize: AppTheme.fontSmPlus,
                                         fontWeight: isHighlighted ? FontWeight.bold : FontWeight.w600,
                                         color: isHighlighted
                                             ? Colors.white
@@ -369,7 +369,7 @@ class _AppAutocompleteFieldState<T extends Object> extends State<AppAutocomplete
           textCapitalization: widget.textCapitalization,
           style: widget.style ??
               TextStyle(
-                fontSize: 11.5,
+                fontSize: AppTheme.fontSmPlus,
                 fontWeight: FontWeight.w600,
                 color: AppTheme.textPrimary(context),
               ),

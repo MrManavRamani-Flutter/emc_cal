@@ -224,7 +224,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                               child: Text(
                                 isEditing ? 'Edit Product & Default Rate' : 'New Product Master Setup',
                                 style: TextStyle(
-                                  fontSize: 20,
+                                  fontSize: AppTheme.fontDisplay,
                                   fontWeight: FontWeight.w800,
                                   color: AppTheme.textPrimary(context),
                                   letterSpacing: -0.2,
@@ -244,7 +244,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                                 child: Text(
                                   '#ID: ${widget.initialProduct!.id}',
                                   style: TextStyle(
-                                    fontSize: 12.5,
+                                    fontSize: AppTheme.fontMdPlus,
                                     fontWeight: FontWeight.w800,
                                     fontFamily: 'monospace',
                                     color: accent,
@@ -257,7 +257,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                         const SizedBox(height: 2),
                         Text(
                           'Configure product defaults (rates, units, mm, mtr) to auto-fill material challans',
-                          style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                          style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
                         ),
                       ],
                     ),
@@ -354,7 +354,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                             Text(
                               isEditing ? 'Edit Product & Rate' : 'Add Material Product Master',
                               style: TextStyle(
-                                fontSize: 18,
+                                fontSize: AppTheme.fontHeading,
                                 fontWeight: FontWeight.bold,
                                 color: AppTheme.textPrimary(context),
                               ),
@@ -365,7 +365,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                                 gu: 'અહીં એક વાર પ્રોડક્ટ અને તેનો ડિફૉલ્ટ ભાવ સેટ કરો',
                                 hi: 'यहाँ एक बार प्रोडक्ट और उसकी डिफ़ॉल्ट दर सेट करें (One-time Setup)',
                               ),
-                              style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                              style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                             ),
                           ],
                         ),
@@ -399,7 +399,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
         // Category Selection Tabs
         Text(
           AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Category *', gu: 'કેટેગરી *', hi: 'श्रेणी (Category) *'),
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+          style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
         ),
                 const SizedBox(height: 8),
                 Row(
@@ -409,7 +409,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                         ? const Color(0xFF2563EB)
                         : cat == 'Beads'
                             ? const Color(0xFF7C3AED)
-                            : const Color(0xFF059669);
+                            : AppTheme.successGreenDark;
 
                     return Expanded(
                       child: Container(
@@ -433,7 +433,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                               child: Text(
                                 AppStrings.categoryName(cat, context.select<ProductionProvider, String>((p) => p.settings.appLanguage)),
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: AppTheme.fontMd,
                                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                                   color: isSelected ? catColor : AppTheme.textPrimary(context),
                                 ),
@@ -450,17 +450,17 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                 // Product Name
                 Text(
                   AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Product Name *', gu: 'પ્રોડક્ટનું નામ *', hi: 'उत्पाद का नाम *'),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                  style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                 ),
                 const SizedBox(height: 6),
                 TextFormField(
                   controller: _nameCtrl,
                   textCapitalization: TextCapitalization.characters,
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                  style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                   validator: (v) => v == null || v.trim().isEmpty ? 'Product name is required' : null,
                   decoration: InputDecoration(
                     hintText: 'Ex: Open Cut, KM Chocolate 24, Sonavale 1500',
-                    hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
+                    hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.normal),
                     prefixIcon: const Icon(Icons.style_rounded, size: 18),
                     isDense: true,
                   ),
@@ -470,7 +470,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                 // Supplier (Required)
                 Text(
                   AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Supplier *', gu: 'સપ્લાયર *', hi: 'सप्लायर *'),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                  style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                 ),
                 const SizedBox(height: 6),
                 AppAutocompleteField<String>(
@@ -487,7 +487,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                   },
                   decoration: InputDecoration(
                     hintText: 'Select or enter Supplier name',
-                    hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
+                    hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.normal),
                     prefixIcon: const Icon(Icons.storefront_rounded, size: 18),
                     isDense: true,
                   ),
@@ -506,12 +506,12 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                         children: [
                           Text(
                             AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Default Rate (₹) *', gu: 'ડિફૉલ્ટ ભાવ (₹) *', hi: 'डिफ़ॉल्ट दर (₹) *'),
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                            style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                           ),
                           const SizedBox(height: 6),
                           TextFormField(
                             controller: _rateCtrl,
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                            style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             validator: (v) {
                               final val = double.tryParse(v ?? '');
@@ -521,7 +521,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                             },
                             decoration: InputDecoration(
                               hintText: 'Ex: 85.00 / 18.00',
-                              hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
+                              hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.normal),
                               prefixText: '₹ ',
                               prefixStyle: TextStyle(color: AppTheme.textPrimary(context), fontWeight: FontWeight.w600),
                               prefixIcon: const Icon(Icons.currency_rupee_rounded, size: 18),
@@ -540,14 +540,14 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                         children: [
                           Text(
                             'Unit / Form *',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                            style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                           ),
                           const SizedBox(height: 6),
                           DropdownButtonFormField<String>(
                             initialValue: _units.contains(_unit) ? _unit : 'piece',
                             isExpanded: true,
                             items: _units.map((u) {
-                              return DropdownMenuItem(value: u, child: Text(u, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context))));
+                              return DropdownMenuItem(value: u, child: Text(u, style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context))));
                             }).toList(),
                             onChanged: (val) {
                               if (val != null) setState(() => _unit = val);
@@ -573,15 +573,15 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Meter (MTR - Optional)', gu: 'મીટર (MTR - મરજિયાત)', hi: 'मीटर (MTR - वैकल्पिक)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                              Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Meter (MTR - Optional)', gu: 'મીટર (MTR - મરજિયાત)', hi: 'मीटर (MTR - वैकल्पिक)'), style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                               const SizedBox(height: 6),
                               TextFormField(
                                 controller: _mtrCtrl,
-                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                 decoration: InputDecoration(
                                   hintText: 'Ex: 190.00 / 1000',
-                                  hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
+                                  hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.normal),
                                   suffixText: 'm',
                                   suffixStyle: TextStyle(color: AppTheme.textSecondary(context)),
                                   isDense: true,
@@ -596,15 +596,15 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Size (MM - Optional)', gu: 'સાઈઝ (MM - મરજિયાત)', hi: 'साइज (MM - वैकल्पिक)'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                            Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Size (MM - Optional)', gu: 'સાઈઝ (MM - મરજિયાત)', hi: 'साइज (MM - वैकल्पिक)'), style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                             const SizedBox(height: 6),
                             TextFormField(
                               controller: _mmCtrl,
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                              style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               decoration: InputDecoration(
                                 hintText: 'Ex: 5.00 / 3.00',
-                                hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
+                                hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.normal),
                                 suffixText: 'mm',
                                 suffixStyle: TextStyle(color: AppTheme.textSecondary(context)),
                                 isDense: true,

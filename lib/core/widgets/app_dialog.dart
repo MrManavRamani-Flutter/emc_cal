@@ -89,7 +89,7 @@ class AppDialog extends StatelessWidget {
                         Text(
                           title,
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: AppTheme.fontTitle,
                             fontWeight: FontWeight.bold,
                             color: textPrimary,
                           ),
@@ -99,7 +99,7 @@ class AppDialog extends StatelessWidget {
                           Text(
                             subtitle!,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppTheme.fontMd,
                               color: textSecondary,
                             ),
                           ),
@@ -131,7 +131,7 @@ class AppDialog extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: border, width: 1)),
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                color: isDark ? AppTheme.darkNavy : AppTheme.slateBackground,
                 borderRadius: const BorderRadius.only(
                   bottomLeft: Radius.circular(14),
                   bottomRight: Radius.circular(14),

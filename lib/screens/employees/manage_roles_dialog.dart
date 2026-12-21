@@ -77,11 +77,11 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            Icon(Icons.edit_rounded, color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4F46E5), size: 22),
+            Icon(Icons.edit_rounded, color: isDark ? const Color(0xFFA5B4FC) : AppTheme.indigoDark, size: 22),
             const SizedBox(width: 10),
             Text(
               AppStrings.t(lang, en: 'Edit Role: $currentUpper', gu: 'રોલ બદલો: $currentUpper', hi: 'भूमिका बदलें: $currentUpper'),
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textPrimary),
+              style: TextStyle(fontSize: AppTheme.fontTitle, fontWeight: FontWeight.bold, color: textPrimary),
             ),
           ],
         ),
@@ -94,7 +94,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                   en: 'Enter new name. All assigned employees will be updated automatically.',
                   gu: 'રોલનું નવું નામ દાખલ કરો. તમામ કર્મચારીઓનો રોલ આપમેળે અપડેટ થઈ જશે.',
                   hi: 'नया नाम दर्ज करें। सभी कर्मचारियों की भूमिका स्वतः अपडेट हो जाएगी।'),
-              style: TextStyle(fontSize: 12, color: textMuted),
+              style: TextStyle(fontSize: AppTheme.fontMd, color: textMuted),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -102,17 +102,17 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
               autofocus: true,
               textCapitalization: TextCapitalization.characters,
               inputFormatters: [UpperCaseTextFormatter()],
-              style: TextStyle(color: textPrimary, fontSize: 14),
+              style: TextStyle(color: textPrimary, fontSize: AppTheme.fontLg),
               decoration: InputDecoration(
                 labelText: AppStrings.t(lang, en: 'New Role Name', gu: 'નવું નામ', hi: 'नया नाम'),
-                labelStyle: TextStyle(color: textMuted, fontSize: 13),
+                labelStyle: TextStyle(color: textMuted, fontSize: AppTheme.fontBody),
                 filled: true,
                 fillColor: surfaceSubtle,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
                 enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.8),
+                  borderSide: const BorderSide(color: AppTheme.indigoAccent, width: 1.8),
                 ),
               ),
             ),
@@ -125,7 +125,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF4F46E5),
+              backgroundColor: AppTheme.indigoDark,
               foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
@@ -176,7 +176,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: Row(
             children: [
-              const Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626)),
+              const Icon(Icons.warning_amber_rounded, color: AppTheme.dangerRedDark),
               const SizedBox(width: 8),
               Text(AppStrings.t(lang, en: 'Role in Use', gu: 'ચેતવણી (રોલ વપરાશમાં છે)', hi: 'भूमिका उपयोग में है'), style: TextStyle(color: textPrimary)),
             ],
@@ -186,7 +186,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                 en: 'This role is currently assigned to $assignedCount employee(s). Do you really want to remove "$role"?',
                 gu: 'આ રોલ હાલમાં $assignedCount કર્મચારી(ઓ) સાથે જોડાયેલ છે. શું તમે ખરેખર રોલ "$role" લિસ્ટમાંથી હટાવવા માંગો છો?',
                 hi: 'यह भूमिका वर्तमान में $assignedCount कर्मचारी(यों) को सौंपी गई है। क्या आप वास्तव में "$role" हटाना चाहते हैं?'),
-            style: TextStyle(color: textSecondary, fontSize: 13),
+            style: TextStyle(color: textSecondary, fontSize: AppTheme.fontBody),
           ),
           actions: [
             TextButton(
@@ -238,7 +238,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF3730A3) : const Color(0xFF4F46E5),
+                color: isDark ? const Color(0xFF3730A3) : AppTheme.indigoDark,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
               ),
               child: Row(
@@ -258,12 +258,12 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                       children: [
                         Text(
                           AppStrings.t(lang, en: 'Manage Employee Roles', gu: 'રોલ / પદવી મેનેજ કરો', hi: 'कर्मचारी भूमिकाएं प्रबंधित करें'),
-                          style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                          style: const TextStyle(color: Colors.white, fontSize: AppTheme.fontTitle, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           AppStrings.t(lang, en: 'Add, edit or delete employee roles', gu: 'નવા રોલ ઉમેરો, સુધારો અથવા ડિલીટ કરો', hi: 'नई भूमिकाएं जोड़ें, संपादित करें या हटाएं'),
-                          style: const TextStyle(color: Colors.white70, fontSize: 12),
+                          style: const TextStyle(color: Colors.white70, fontSize: AppTheme.fontMd),
                         ),
                       ],
                     ),
@@ -291,7 +291,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                         onSubmitted: (_) => _addRole(provider),
                         style: TextStyle(
                           color: textPrimary,
-                          fontSize: 13.5,
+                          fontSize: AppTheme.fontBodyLg,
                           fontWeight: FontWeight.w500,
                         ),
                         decoration: InputDecoration(
@@ -299,9 +299,9 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                               en: 'e.g. Supervisor, Thread Cutter, Folder...',
                               gu: 'દા.ત. Supervisor, Thread Cutter, Folder...',
                               hi: 'उदा. Supervisor, Thread Cutter, Folder...'),
-                          hintStyle: TextStyle(color: textMuted, fontSize: 13),
+                          hintStyle: TextStyle(color: textMuted, fontSize: AppTheme.fontBody),
                           labelText: AppStrings.t(lang, en: 'Add New Role', gu: 'નવો રોલ ઉમેરો', hi: 'नई भूमिका जोड़ें'),
-                          labelStyle: TextStyle(color: textSecondary, fontSize: 13),
+                          labelStyle: TextStyle(color: textSecondary, fontSize: AppTheme.fontBody),
                           prefixIcon: Icon(Icons.work_outline_rounded, size: 20, color: textMuted),
                           filled: true,
                           fillColor: surfaceSubtle,
@@ -316,7 +316,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(color: Color(0xFF6366F1), width: 1.8),
+                            borderSide: const BorderSide(color: AppTheme.indigoAccent, width: 1.8),
                           ),
                         ),
                       ),
@@ -324,7 +324,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                     const SizedBox(width: 10),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF4F46E5),
+                        backgroundColor: AppTheme.indigoDark,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -375,8 +375,8 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                                   '${index + 1}',
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4F46E5),
-                                    fontSize: 12,
+                                    color: isDark ? const Color(0xFFA5B4FC) : AppTheme.indigoDark,
+                                    fontSize: AppTheme.fontMd,
                                   ),
                                 ),
                               ),
@@ -389,7 +389,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                                       role,
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
-                                        fontSize: 14,
+                                        fontSize: AppTheme.fontLg,
                                         color: textPrimary,
                                       ),
                                     ),
@@ -398,7 +398,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                                           ? '$employeeCount ${AppStrings.t(lang, en: 'employees working', gu: 'કર્મચારીઓ કાર્યરત', hi: 'कर्मचारी कार्यरत')}'
                                           : AppStrings.t(lang, en: 'Empty (No employees assigned)', gu: 'ખાલી (કોઈ કર્મચારી નથી)', hi: 'रिक्त (कोई कर्मचारी नहीं)'),
                                       style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize: AppTheme.fontSm,
                                         color: employeeCount > 0 ? AppTheme.successGreen : textMuted,
                                         fontWeight: employeeCount > 0 ? FontWeight.w600 : FontWeight.normal,
                                       ),
@@ -411,14 +411,14 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                                 icon: Icon(
                                   Icons.edit_outlined,
                                   size: 18,
-                                  color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4F46E5),
+                                  color: isDark ? const Color(0xFFA5B4FC) : AppTheme.indigoDark,
                                 ),
                                 tooltip: AppStrings.t(lang, en: 'Edit Role', gu: 'રોલ સુધારો', hi: 'भूमिका संपादित करें'),
                                 onPressed: () => _editRoleDialog(context, role, provider),
                               ),
                               // Delete Button
                               IconButton(
-                                icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFEF4444)),
+                                icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppTheme.dangerRed),
                                 tooltip: AppStrings.t(lang, en: 'Delete Role', gu: 'રોલ હટાવો', hi: 'भूमिका हटाएं'),
                                 onPressed: () => _deleteRole(role, provider),
                               ),
@@ -456,13 +456,13 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                     icon: const Icon(Icons.restore_rounded, size: 16),
                     label: Text(
                       AppStrings.t(lang, en: 'Reset to Defaults', gu: 'ડિફૉલ્ટ રીસેટ', hi: 'डिफ़ॉल्ट रीसेट'),
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: AppTheme.fontMd),
                     ),
                   ),
                   const Spacer(),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: isDark ? const Color(0xFF334155) : AppTheme.slateDark,
+                      backgroundColor: isDark ? AppTheme.slateMuted : AppTheme.slateDark,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),

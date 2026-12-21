@@ -1,0 +1,990 @@
+part of 'production_inline_sheet_view.dart';
+
+class _InlineRowDraft {
+  final int? existingId;
+  final String khata;
+  DateTime date;
+  String shift;
+  String machineNo;
+  String calculationMethod;
+  bool isBreakdown;
+  bool isSample;
+  bool isDirty;
+  bool isUserDraft;
+  bool hasValidationError = false;
+  Set<String> missingFields = {};
+
+  final TextEditingController dateCtrl;
+  final TextEditingController operatorCtrl;
+  final TextEditingController frameCtrl;
+  final TextEditingController tBreakCtrl;
+  final TextEditingController designCtrl;
+  final TextEditingController embTimeCtrl;
+  final TextEditingController itemCtrl;
+  final TextEditingController stitchCtrl;
+  final TextEditingController meterCtrl;
+  final TextEditingController piecesCtrl;
+  final TextEditingController headsCtrl;
+  final TextEditingController rateCtrl;
+  final TextEditingController notesCtrl;
+
+  final FocusNode dateFocus = FocusNode();
+  final FocusNode operatorFocus = FocusNode();
+  final FocusNode frameFocus = FocusNode();
+  final FocusNode tBreakFocus = FocusNode();
+  final FocusNode stitchFocus = FocusNode();
+  final FocusNode designFocus = FocusNode();
+  final FocusNode itemFocus = FocusNode();
+  final FocusNode embTimeFocus = FocusNode();
+  final FocusNode meterFocus = FocusNode();
+  final FocusNode piecesFocus = FocusNode();
+  final FocusNode headsFocus = FocusNode();
+  final FocusNode rateFocus = FocusNode();
+  final FocusNode notesFocus = FocusNode();
+  // Keeps the Notes TextField state alive when its Tooltip wrapper appears/disappears.
+  final GlobalKey notesFieldKey = GlobalKey();
+  final FocusNode saveBtnFocus = FocusNode();
+  final FocusNode deleteBtnFocus = FocusNode();
+
+  _InlineRowDraft({
+    this.existingId,
+    required this.khata,
+    required this.date,
+    required this.shift,
+    required this.machineNo,
+    this.calculationMethod = ProductionRecord.methodStitch,
+    this.isBreakdown = false,
+    this.isSample = false,
+    this.isUserDraft = false,
+    String operatorName = '',
+    String frame = '',
+    String tBreak = '',
+    String designNo = '',
+    String embTime = '',
+    String itemType = '',
+    String stitch = '',
+    String meter = '',
+    String pieces = '',
+    String heads = '12',
+    String rate = '',
+    String notes = '',
+  })  : isDirty = existingId == null,
+        dateCtrl = TextEditingController(text: DateParseUtils.formatDmy(date)),
+        operatorCtrl = TextEditingController(text: operatorName),
+        frameCtrl = TextEditingController(text: frame),
+        tBreakCtrl = TextEditingController(text: tBreak),
+        designCtrl = TextEditingController(text: designNo),
+        embTimeCtrl = TextEditingController(text: embTime),
+        itemCtrl = TextEditingController(text: itemType),
+        stitchCtrl = TextEditingController(text: stitch),
+        meterCtrl = TextEditingController(text: meter),
+        piecesCtrl = TextEditingController(text: pieces),
+        headsCtrl = TextEditingController(text: heads),
+        rateCtrl = TextEditingController(text: rate),
+        notesCtrl = TextEditingController(text: notes);
+
+  bool get hasItemSelected {
+    final t = itemCtrl.text.trim().toUpperCase();
+    return t.isNotEmpty && t != 'NONE';
+  }
+
+  bool get hasAnyUserData =>
+      designCtrl.text.trim().isNotEmpty ||
+      stitchCtrl.text.trim().isNotEmpty ||
+      meterCtrl.text.trim().isNotEmpty ||
+      piecesCtrl.text.trim().isNotEmpty ||
+      frameCtrl.text.trim().isNotEmpty ||
+      tBreakCtrl.text.trim().isNotEmpty ||
+      notesCtrl.text.trim().isNotEmpty ||
+      isBreakdown;
+
+  factory _InlineRowDraft.fromRecord(ProductionRecord r) {
+    return _InlineRowDraft(
+      existingId: r.id,
+      khata: r.accountName,
+      date: r.date,
+      shift: r.shift,
+      machineNo: r.machineNo,
+      calculationMethod: r.calculationMethod,
+      isBreakdown: !r.isCustomCalcMethod && r.totalStitch == 0,
+      isSample: r.isSample,
+      operatorName: r.operatorName,
+      frame: r.frame,
+      tBreak: r.threadBreakingCount > 0 ? '${r.threadBreakingCount}' : '',
+      designNo: r.designNo,
+      embTime: _formatLoadedTime(r.embDesignTime),
+      itemType: r.itemType,
+      stitch: r.totalStitch > 0 ? '${r.totalStitch}' : '',
+      meter: r.meter > 0 ? DecimalUtils.formatInput(r.meter, blankIfZero: true) : '',
+      pieces: r.pieces > 0 ? '${r.pieces}' : '',
+      heads: '${r.heads}',
+      rate: DecimalUtils.formatInput(r.rate, blankIfZero: false),
+      notes: r.notes,
+    );
+  }
+
+  static String _formatLoadedTime(String raw) {
+    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return raw;
+    if (digits.length >= 4) {
+      return '${digits.substring(0, 2)}:${digits.substring(2, 4)}';
+    }
+    if (digits.length == 3) {
+      return '0${digits.substring(0, 1)}:${digits.substring(1, 3)}';
+    }
+    return raw;
+  }
+
+  int get totalStitch => !isBreakdown
+      ? (int.tryParse(stitchCtrl.text.replaceAll(',', '').trim()) ?? 0)
+      : 0;
+
+  double get meter => !isBreakdown
+      ? DecimalUtils.parse4(meterCtrl.text)
+      : 0.0;
+
+  int get pieces => !isBreakdown
+      ? (int.tryParse(piecesCtrl.text.replaceAll(',', '').trim()) ?? 0)
+      : 0;
+
+  int get heads => int.tryParse(headsCtrl.text.trim()) ?? 12;
+  double get rate => DecimalUtils.parse4(rateCtrl.text);
+
+  CalculationResult compute(ProductionProvider provider) {
+    return CalculationEngine.calculate(
+      totalStitch: totalStitch,
+      rate: rate,
+      heads: heads,
+      stitchDivider: provider.settings.stitchDivider,
+      formulaMode: provider.settings.stitchFormulaMode,
+      calculationMethod: calculationMethod,
+      meter: meter,
+      pieces: pieces,
+    );
+  }
+
+  void dispose() {
+    dateCtrl.dispose();
+    operatorCtrl.dispose();
+    frameCtrl.dispose();
+    tBreakCtrl.dispose();
+    designCtrl.dispose();
+    embTimeCtrl.dispose();
+    itemCtrl.dispose();
+    stitchCtrl.dispose();
+    meterCtrl.dispose();
+    piecesCtrl.dispose();
+    headsCtrl.dispose();
+    rateCtrl.dispose();
+    notesCtrl.dispose();
+    dateFocus.dispose();
+    operatorFocus.dispose();
+    frameFocus.dispose();
+    tBreakFocus.dispose();
+    stitchFocus.dispose();
+    designFocus.dispose();
+    itemFocus.dispose();
+    embTimeFocus.dispose();
+    meterFocus.dispose();
+    piecesFocus.dispose();
+    headsFocus.dispose();
+    rateFocus.dispose();
+    notesFocus.dispose();
+    saveBtnFocus.dispose();
+    deleteBtnFocus.dispose();
+  }
+}
+
+extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
+  Widget _buildRightFilterSidebar(
+    BuildContext context,
+    ProductionProvider provider,
+    List<String> khatas,
+    List<String> availableMonths,
+    List<({String value, String label})> machineOpts,
+    Color accent,
+    Color highlight,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppTheme.cardBg(context),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: accent.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.tune_rounded, size: 16, color: accent),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'Production Filters',
+                  style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w800, color: AppTheme.textPrimary(context)),
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  _updateState(() {
+                    _activeKhata = 'All Khatas';
+                    _machineFilter = 'All Machines';
+                    _shiftFilter = 'All Shifts';
+                    _operatorFilter = 'All Operators';
+                    _sampleFilter = 'All';
+                    _unassignedOpOnly = false;
+                    _dateScopeMode = 'range';
+                    _rangeStart = DateTime.now().subtract(const Duration(days: 1));
+                    _rangeEnd = DateTime.now();
+                    _selectedDate = null;
+                    _selectedMonthKey = null;
+                    _filterDateCtrl.clear();
+                    _searchCtrl.clear();
+                    _renderLimit = 60;
+                    _lastSyncSignature = '';
+                  });
+                  _notifyScope();
+                },
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('Reset', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w700)),
+              ),
+              IconButton(
+                onPressed: () => _updateState(() => _showFilterSidebar = false),
+                icon: const Icon(Icons.close_rounded, size: 16),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                tooltip: 'Hide Filters',
+              ),
+            ],
+          ),
+          Divider(height: 16, color: AppTheme.border(context)),
+          Text('1. SEARCH', style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 36,
+            child: TextField(
+              controller: _searchCtrl,
+              onChanged: (_) {
+                _updateState(() {});
+                _notifyScope();
+              },
+              style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textPrimary(context)),
+              decoration: InputDecoration(
+                hintText: 'M.No, Operator, D.No...',
+                hintStyle: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
+                prefixIcon: Icon(Icons.search_rounded, size: 16, color: AppTheme.textMuted(context)),
+                filled: true,
+                fillColor: AppTheme.surfaceSubtle(context),
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 1.5)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('2. KHATA', style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              Transform.scale(
+                scale: _activeKhata == 'All Khatas' ? 1.04 : 1.0,
+                child: ChoiceChip(
+                  label: Text(
+                    'All Khatas (${khatas.fold<int>(0, (s, k) => s + _uniqueMachinesForKhata(provider, k).length)} M)',
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSmPlus,
+                      fontWeight: _activeKhata == 'All Khatas' ? FontWeight.w800 : FontWeight.w600,
+                      color: _activeKhata == 'All Khatas' ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                    ),
+                  ),
+                  selected: _activeKhata == 'All Khatas',
+                  backgroundColor: AppTheme.surfaceSubtle(context),
+                  selectedColor: highlight,
+                  checkmarkColor: AppTheme.contrastText(highlight),
+                  side: BorderSide(color: _activeKhata == 'All Khatas' ? highlight : AppTheme.border(context)),
+                  onSelected: (_) {
+                    _updateState(() {
+                      _activeKhata = 'All Khatas';
+                      _machineFilter = 'All Machines';
+                      _lastSyncSignature = '';
+                    });
+                    _notifyScope();
+                  },
+                ),
+              ),
+              ...khatas.map((k) {
+                final isSel = _activeKhata == k;
+                final mCount = _uniqueMachinesForKhata(provider, k).length;
+                return Transform.scale(
+                  scale: isSel ? 1.04 : 1.0,
+                  child: ChoiceChip(
+                    label: Text(
+                      '$k ($mCount M)',
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSmPlus,
+                        fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
+                        color: isSel ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                      ),
+                    ),
+                    selected: isSel,
+                    backgroundColor: AppTheme.surfaceSubtle(context),
+                    selectedColor: highlight,
+                    checkmarkColor: AppTheme.contrastText(highlight),
+                    side: BorderSide(color: isSel ? highlight : AppTheme.border(context)),
+                    onSelected: (_) {
+                      _updateState(() {
+                        _activeKhata = k;
+                        _machineFilter = 'All Machines';
+                        _lastSyncSignature = '';
+                      });
+                      _notifyScope();
+                    },
+                  ),
+                );
+              }),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text('3. DATE FILTER', style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              Transform.scale(
+                scale: _dateScopeMode == 'range' ? 1.04 : 1.0,
+                child: ChoiceChip(
+                  label: Text(
+                    (_dateScopeMode == 'range' && _rangeStart != null && _rangeEnd != null)
+                        ? '${DateFormat('dd-MM').format(_rangeStart!)} → ${DateFormat('dd-MM').format(_rangeEnd!)}'
+                        : 'Date Range',
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSm,
+                      fontWeight: _dateScopeMode == 'range' ? FontWeight.w800 : FontWeight.w600,
+                      color: _dateScopeMode == 'range' ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                    ),
+                  ),
+                  selected: _dateScopeMode == 'range',
+                  backgroundColor: AppTheme.surfaceSubtle(context),
+                  selectedColor: highlight,
+                  checkmarkColor: AppTheme.contrastText(highlight),
+                  side: BorderSide(color: _dateScopeMode == 'range' ? highlight : AppTheme.border(context)),
+                  onSelected: (_) async {
+                    final picked = await showDateRangePicker(
+                      context: context,
+                      firstDate: DateTime(2015),
+                      lastDate: DateTime(2050),
+                      initialDateRange: (_rangeStart != null && _rangeEnd != null)
+                          ? DateTimeRange(start: _rangeStart!, end: _rangeEnd!)
+                          : DateTimeRange(
+                              start: DateTime.now().subtract(const Duration(days: 6)),
+                              end: DateTime.now(),
+                            ),
+                    );
+                    if (picked != null && mounted) {
+                      _updateState(() {
+                        _dateScopeMode = 'range';
+                        _rangeStart = picked.start;
+                        _rangeEnd = picked.end;
+                        _selectedDate = null;
+                        _selectedMonthKey = null;
+                        _renderLimit = 60;
+                        _filterDateCtrl.clear();
+                        _lastSyncSignature = '';
+                      });
+                      _notifyScope();
+                    }
+                  },
+                ),
+              ),
+              Transform.scale(
+                scale: _dateScopeMode == 'all' ? 1.04 : 1.0,
+                child: ChoiceChip(
+                  label: Text(
+                    'All Dates',
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSm,
+                      fontWeight: _dateScopeMode == 'all' ? FontWeight.w800 : FontWeight.w600,
+                      color: _dateScopeMode == 'all' ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                    ),
+                  ),
+                  selected: _dateScopeMode == 'all',
+                  backgroundColor: AppTheme.surfaceSubtle(context),
+                  selectedColor: highlight,
+                  checkmarkColor: AppTheme.contrastText(highlight),
+                  side: BorderSide(color: _dateScopeMode == 'all' ? highlight : AppTheme.border(context)),
+                  onSelected: (_) {
+                    _updateState(() {
+                      _dateScopeMode = 'all';
+                      _selectedDate = null;
+                      _rangeStart = null;
+                      _rangeEnd = null;
+                      _selectedMonthKey = null;
+                      _renderLimit = 60;
+                      _filterDateCtrl.clear();
+                      _lastSyncSignature = '';
+                    });
+                    _notifyScope();
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Container(
+            width: double.infinity,
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceSubtle(context),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: _dateScopeMode == 'month' && _selectedMonthKey != null ? accent : AppTheme.border(context)),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String?>(
+                isExpanded: true,
+                value: _dateScopeMode == 'month' && availableMonths.contains(_selectedMonthKey) ? _selectedMonthKey : null,
+                dropdownColor: AppTheme.cardBg(context),
+                style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                items: [
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('Select Month'),
+                  ),
+                  ...availableMonths.map((ym) {
+                    final label = DateFormat('MMM yyyy').format(DateTime.parse('$ym-01'));
+                    return DropdownMenuItem<String?>(
+                      value: ym,
+                      child: Text(label),
+                    );
+                  }),
+                ],
+                onChanged: (ym) {
+                  _updateState(() {
+                    _selectedMonthKey = ym;
+                    _selectedDate = null;
+                    _dateScopeMode = ym == null ? 'all' : 'month';
+                    _renderLimit = 60;
+                    _filterDateCtrl.clear();
+                    _lastSyncSignature = '';
+                  });
+                  _notifyScope();
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 36,
+            child: Focus(
+              skipTraversal: true,
+              onFocusChange: (hasFocus) {
+                if (!hasFocus) _applyFilterDateInput(_filterDateCtrl.text);
+              },
+              child: TextField(
+                controller: _filterDateCtrl,
+                onSubmitted: _applyFilterDateInput,
+                style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                decoration: InputDecoration(
+                  hintText: 'Single Date (DD-MM-YYYY)',
+                  hintStyle: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
+                  filled: true,
+                  fillColor: AppTheme.surfaceSubtle(context),
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: _selectedDate != null ? accent : AppTheme.border(context))),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: _selectedDate != null ? accent : AppTheme.border(context))),
+                  suffixIconConstraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_selectedDate != null || _filterDateCtrl.text.isNotEmpty)
+                        InkWell(
+                          onTap: () => _applyFilterDateInput(''),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: Icon(Icons.close_rounded, size: 14, color: AppTheme.textMuted(context)),
+                          ),
+                        ),
+                      InkWell(
+                        onTap: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: _selectedDate ?? _defaultEntryDate,
+                            firstDate: DateTime(2015),
+                            lastDate: DateTime(2050),
+                          );
+                          if (picked != null) {
+                            final fmt = DateParseUtils.formatDmy(picked);
+                            _updateState(() {
+                              _selectedDate = picked;
+                              _selectedMonthKey = null;
+                              _dateScopeMode = 'date';
+                              _renderLimit = 60;
+                              _defaultEntryDate = picked;
+                              _filterDateCtrl.text = fmt;
+                              _defaultEntryDateCtrl.text = fmt;
+                              _lastSyncSignature = '';
+                            });
+                            _notifyScope();
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 2, right: 6),
+                          child: Icon(Icons.calendar_today_rounded, size: 14, color: accent),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('4. MACHINE', style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceSubtle(context),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppTheme.border(context)),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                isExpanded: true,
+                value: machineOpts.any((o) => o.value == _machineFilter) ? _machineFilter : 'All Machines',
+                dropdownColor: AppTheme.cardBg(context),
+                style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                items: machineOpts
+                    .map((o) => DropdownMenuItem(value: o.value, child: Text(o.label, style: const TextStyle(fontSize: AppTheme.fontMd))))
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) {
+                    _updateState(() => _machineFilter = v);
+                    _notifyScope();
+                  }
+                },
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('5. SHIFT & OPERATOR', style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              ...['All Shifts', 'Day', 'Night'].map((sh) {
+                final sel = _shiftFilter == sh;
+                return Transform.scale(
+                  scale: sel ? 1.04 : 1.0,
+                  child: ChoiceChip(
+                    label: Text(
+                      sh,
+                      style: TextStyle(
+                        fontSize: AppTheme.fontSmPlus,
+                        fontWeight: sel ? FontWeight.w800 : FontWeight.w600,
+                        color: sel ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                      ),
+                    ),
+                    selected: sel,
+                    backgroundColor: AppTheme.surfaceSubtle(context),
+                    selectedColor: highlight,
+                    checkmarkColor: AppTheme.contrastText(highlight),
+                    side: BorderSide(color: sel ? highlight : AppTheme.border(context)),
+                    onSelected: (_) {
+                      _updateState(() => _shiftFilter = sh);
+                      _notifyScope();
+                    },
+                  ),
+                );
+              }),
+              FilterChip(
+                label: Text(
+                  'No Operator',
+                  style: TextStyle(
+                    fontSize: AppTheme.fontSmPlus,
+                    fontWeight: _unassignedOpOnly ? FontWeight.w800 : FontWeight.w600,
+                    color: _unassignedOpOnly ? Colors.white : AppTheme.textPrimary(context),
+                  ),
+                ),
+                selected: _unassignedOpOnly,
+                backgroundColor: AppTheme.surfaceSubtle(context),
+                selectedColor: AppTheme.dangerRed,
+                checkmarkColor: Colors.white,
+                side: BorderSide(color: _unassignedOpOnly ? AppTheme.dangerRed : AppTheme.border(context)),
+                onSelected: (v) {
+                  _updateState(() => _unassignedOpOnly = v);
+                },
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Builder(
+            builder: (context) {
+              final opNames = <String>{
+                ...provider.employees.map((e) => e.name.trim()).where((n) => n.isNotEmpty),
+                ...provider.allRecords.map((r) => r.operatorName.trim()).where((n) => n.isNotEmpty),
+              }.toList()
+                ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+              final safeOp = opNames.contains(_operatorFilter) ? _operatorFilter : 'All Operators';
+              return Container(
+                width: double.infinity,
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: AppTheme.surfaceSubtle(context),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppTheme.border(context)),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    isExpanded: true,
+                    value: safeOp,
+                    dropdownColor: AppTheme.cardBg(context),
+                    style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                    items: [
+                      const DropdownMenuItem(value: 'All Operators', child: Text('All Operators', style: TextStyle(fontSize: AppTheme.fontMd))),
+                      ...opNames.map((n) => DropdownMenuItem(value: n, child: Text(n, style: const TextStyle(fontSize: AppTheme.fontMd)))),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) _updateState(() => _operatorFilter = v);
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          Text('6. SAMPLE ENTRIES', style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final sOpt in const [
+                (id: 'All', label: 'All'),
+                (id: 'Real', label: 'Real Only'),
+                (id: 'Sample', label: 'Sample Only'),
+              ])
+                ChoiceChip(
+                  label: Text(
+                    sOpt.label,
+                    style: TextStyle(
+                      fontSize: AppTheme.fontSm,
+                      fontWeight: _sampleFilter == sOpt.id ? FontWeight.w800 : FontWeight.w600,
+                      color: _sampleFilter == sOpt.id ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                    ),
+                  ),
+                  selected: _sampleFilter == sOpt.id,
+                  backgroundColor: AppTheme.surfaceSubtle(context),
+                  selectedColor: highlight,
+                  checkmarkColor: AppTheme.contrastText(highlight),
+                  side: BorderSide(color: _sampleFilter == sOpt.id ? highlight : AppTheme.border(context)),
+                  onSelected: (_) => _updateState(() => _sampleFilter = sOpt.id),
+                ),
+            ],
+          ),
+          if (widget.onExportFilteredPdf != null || widget.onExportFilteredExcel != null) ...[
+            const SizedBox(height: 14),
+            Divider(height: 12, color: AppTheme.border(context)),
+            Text('7. QUICK EXPORT (ACTIVE FILTERS)', style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                if (widget.onExportFilteredPdf != null)
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: widget.onExportFilteredPdf,
+                      icon: const Icon(Icons.picture_as_pdf_rounded, size: 14, color: AppTheme.dangerRedDark),
+                      label: const Text('PDF', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.dangerRedDark)),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        side: BorderSide(color: AppTheme.dangerRedDark.withValues(alpha: 0.45)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                  ),
+                if (widget.onExportFilteredPdf != null && widget.onExportFilteredExcel != null)
+                  const SizedBox(width: 8),
+                if (widget.onExportFilteredExcel != null)
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: widget.onExportFilteredExcel,
+                      icon: const Icon(Icons.table_view_rounded, size: 14, color: AppTheme.successGreenDark),
+                      label: const Text('Excel', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        side: BorderSide(color: AppTheme.successGreenDark.withValues(alpha: 0.45)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _sumCell(BuildContext context, String text, {bool bold = false, TextAlign align = TextAlign.right}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      child: Text(
+        text,
+        textAlign: align,
+        style: TextStyle(
+          fontSize: AppTheme.fontMd,
+          fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
+          color: AppTheme.textPrimary(context),
+        ),
+      ),
+    );
+  }
+
+  void _loadYesterdaySetup(ProductionProvider provider, List<String> khatas) {
+    final parsedDefault = DateParseUtils.parseFlexibleDmy(_defaultEntryDateCtrl.text);
+    if (parsedDefault != null) {
+      _defaultEntryDate = parsedDefault;
+      _defaultEntryDateCtrl.text = DateParseUtils.formatDmy(parsedDefault);
+    }
+    final targetDate = _selectedDate ?? _defaultEntryDate;
+    final yesterday = DateTime(targetDate.year, targetDate.month, targetDate.day).subtract(const Duration(days: 1));
+    final isAllKhatas = _activeKhata == 'All Khatas';
+    final targetKhata = (!isAllKhatas && _activeKhata.isNotEmpty)
+        ? _activeKhata
+        : (khatas.isNotEmpty ? khatas.first : '');
+
+    final yRecords = provider.allRecords.where((r) {
+      if (!_ProductionInlineSheetViewState._isSameDay(r.date, yesterday)) return false;
+      if (!isAllKhatas && r.accountName.trim().toLowerCase() != targetKhata.trim().toLowerCase()) return false;
+      return true;
+    }).toList();
+
+    if (yRecords.isEmpty) {
+      AppSnackBar.showWarning(
+        context,
+        message: 'No saved records found for yesterday (${DateFormat('dd-MM-yyyy').format(yesterday)}).',
+      );
+      return;
+    }
+
+    int updated = 0;
+    _InlineRowDraft? firstTarget;
+    _updateState(() {
+      for (final d in _drafts) {
+        if (d.existingId != null) continue;
+        if (d.designCtrl.text.trim().isNotEmpty || d.totalStitch > 0) continue;
+        final match = yRecords.where((r) =>
+            r.accountName.trim().toLowerCase() == d.khata.trim().toLowerCase() &&
+            r.machineNo == d.machineNo &&
+            r.shift.toLowerCase() == d.shift.toLowerCase()).firstOrNull ??
+            yRecords.where((r) =>
+                r.accountName.trim().toLowerCase() == d.khata.trim().toLowerCase() &&
+                r.machineNo == d.machineNo).firstOrNull;
+        if (match == null) continue;
+
+        if (match.operatorName.trim().isNotEmpty) d.operatorCtrl.text = match.operatorName;
+        if (match.frame.trim().isNotEmpty) d.frameCtrl.text = match.frame;
+        if (match.designNo.trim().isNotEmpty) d.designCtrl.text = match.designNo;
+        if (match.itemType.trim().isNotEmpty) d.itemCtrl.text = match.itemType;
+        if (match.embDesignTime.trim().isNotEmpty && match.embDesignTime != '00:00') {
+          d.embTimeCtrl.text = match.embDesignTime;
+        }
+        if (match.heads > 0) d.headsCtrl.text = '${match.heads}';
+        if (match.rate > 0) d.rateCtrl.text = DecimalUtils.formatInput(match.rate, blankIfZero: false);
+        d.isDirty = true;
+        d.isUserDraft = true;
+        firstTarget ??= d;
+        updated++;
+      }
+    });
+
+    if (updated > 0 && firstTarget != null) {
+      AppSnackBar.showSuccess(
+        context,
+        message: 'Loaded yesterday\'s setup into $updated row(s). Enter Total Stitch and press Ctrl/Cmd+S!',
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) FocusScope.of(context).requestFocus(firstTarget!.stitchFocus);
+      });
+    } else {
+      AppSnackBar.showInfo(
+        context,
+        message: 'Blank rows already have designs/stitches or no matching machines from yesterday.',
+      );
+    }
+  }
+
+  Widget _shortcutBadge(BuildContext context, String keys, String desc, Color accent) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.16),
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: accent.withValues(alpha: 0.4)),
+          ),
+          child: Text(keys, style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: accent)),
+        ),
+        const SizedBox(width: 5),
+        Text(desc, style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context))),
+      ],
+    );
+  }
+
+  Widget _hdr(String label, double w) {
+    return SizedBox(
+      width: w,
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+
+  void _normalizeTimeCtrl(TextEditingController ctrl) {
+    final digits = ctrl.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return;
+    String formatted;
+    if (digits.length == 1) {
+      formatted = '0$digits:00';
+    } else if (digits.length == 2) {
+      formatted = '$digits:00';
+    } else if (digits.length == 3) {
+      formatted = '0${digits.substring(0, 1)}:${digits.substring(1, 3)}';
+    } else {
+      formatted = '${digits.substring(0, 2)}:${digits.substring(2, 4)}';
+    }
+    if (ctrl.text != formatted) {
+      ctrl.value = TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+      );
+    }
+  }
+
+  Widget _cellInput(
+    TextEditingController ctrl,
+    double width,
+    _InlineRowDraft draft, {
+    String hint = '',
+    bool numeric = false,
+    bool bold = false,
+    bool isWarning = false,
+    FocusNode? focusNode,
+    FocusNode? nextFocus,
+    VoidCallback? onEnterSubmit,
+    VoidCallback? onBeforeNextFocus,
+    List<TextInputFormatter>? inputFormatters,
+    String? fieldKey,
+  }) {
+    final warnColor = AppTheme.dangerRed;
+    final accent = Theme.of(context).colorScheme.primary;
+    Widget buildField(bool hasFocus) {
+      return AnimatedScale(
+        scale: hasFocus ? 1.05 : 1.0,
+        duration: const Duration(milliseconds: 100),
+        child: SizedBox(
+          width: width,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: TextField(
+              controller: ctrl,
+              focusNode: focusNode,
+              inputFormatters: inputFormatters,
+              onChanged: (_) {
+                final needsRebuild = !draft.isDirty ||
+                    (fieldKey != null && draft.missingFields.contains(fieldKey));
+                draft.isDirty = true;
+                if (fieldKey != null) draft.missingFields.remove(fieldKey);
+                if (needsRebuild) {
+                  _updateState(() {});
+                }
+              },
+              textInputAction: TextInputAction.done,
+              onEditingComplete: () {},
+              onSubmitted: (_) {
+                onBeforeNextFocus?.call();
+                if (nextFocus != null) {
+                  FocusScope.of(context).requestFocus(nextFocus);
+                } else if (onEnterSubmit != null) {
+                  onEnterSubmit();
+                }
+              },
+              keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+              textAlign: numeric ? TextAlign.right : TextAlign.left,
+              style: TextStyle(
+                fontSize: hasFocus ? 12 : 11,
+                fontWeight: (bold || isWarning || hasFocus) ? FontWeight.w700 : FontWeight.w500,
+                color: isWarning ? warnColor : AppTheme.textPrimary(context),
+              ),
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: TextStyle(fontSize: AppTheme.fontXsPlus, color: AppTheme.textMuted(context)),
+                filled: true,
+                fillColor: isWarning
+                    ? warnColor.withValues(alpha: 0.08)
+                    : (hasFocus ? accent.withValues(alpha: 0.10) : AppTheme.surfaceSubtle(context)),
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6.5),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(5),
+                  borderSide: BorderSide(color: isWarning ? warnColor.withValues(alpha: 0.7) : AppTheme.border(context)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(5),
+                  borderSide: BorderSide(color: isWarning ? warnColor.withValues(alpha: 0.7) : AppTheme.border(context)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(5),
+                  borderSide: BorderSide(color: isWarning ? warnColor : accent, width: 1.8),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (focusNode != null) {
+      return AnimatedBuilder(
+        animation: focusNode,
+        builder: (_, __) => buildField(focusNode.hasFocus),
+      );
+    }
+    return buildField(false);
+  }
+}
+
+class _TimeColonFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final clipped = digits.length > 4 ? digits.substring(0, 4) : digits;
+    final formatted = clipped.length >= 3
+        ? '${clipped.substring(0, 2)}:${clipped.substring(2)}'
+        : clipped;
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}

@@ -124,7 +124,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     final activeCount = provider.employees.where((e) => e.isActive).length;
 
     return Scaffold(
-      backgroundColor: isDark ? AppTheme.darkScaffoldBg : const Color(0xFFF8FAFC),
+      backgroundColor: isDark ? AppTheme.darkScaffoldBg : AppTheme.slateBackground,
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -152,7 +152,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                       const SizedBox(height: 2),
                       Text(
                         '$activeCount Active Operators • Machine-wise, Day/Night & Khata-wise Ranking with PDF',
-                        style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                        style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                       ),
                     ],
                   ),
@@ -160,7 +160,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                 ElevatedButton.icon(
                   onPressed: () => _openAddEditOperator(),
                   icon: const Icon(Icons.person_add_rounded, size: 16),
-                  label: const Text('Add Operator', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                  label: const Text('Add Operator', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMdPlus)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accent,
                     foregroundColor: Colors.white,
@@ -216,10 +216,10 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                 child: TextField(
                                   controller: _searchController,
                                   onChanged: (_) => setState(() {}),
-                                  style: TextStyle(fontSize: 12.5, color: AppTheme.textPrimary(context)),
+                                  style: TextStyle(fontSize: AppTheme.fontMdPlus, color: AppTheme.textPrimary(context)),
                                   decoration: InputDecoration(
                                     hintText: 'Search operator by name, khata, machine or phone...',
-                                    hintStyle: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                                    hintStyle: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
                                     prefixIcon: Icon(Icons.search_rounded, size: 17, color: AppTheme.textMuted(context)),
                                     suffixIcon: _searchController.text.isNotEmpty
                                         ? IconButton(
@@ -252,7 +252,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                 label: Text(
                                   st,
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: AppTheme.fontMd,
                                     fontWeight: FontWeight.w600,
                                     color: _statusFilter == st ? Colors.white : AppTheme.textPrimary(context),
                                   ),
@@ -276,9 +276,9 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                 child: DropdownButton<String>(
                                   value: safeKhata,
                                   dropdownColor: AppTheme.cardBg(context),
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                  style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                   items: khataItems
-                                      .map((k) => DropdownMenuItem(value: k, child: Text(k, style: const TextStyle(fontSize: 12))))
+                                      .map((k) => DropdownMenuItem(value: k, child: Text(k, style: const TextStyle(fontSize: AppTheme.fontMd))))
                                       .toList(),
                                   onChanged: (v) {
                                     if (v != null) setState(() => _khataFilter = v);
@@ -315,7 +315,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                       }
                                     },
                               icon: const Icon(Icons.table_view_rounded, size: 15),
-                              label: const Text('Export Excel', style: TextStyle(fontSize: 12)),
+                              label: const Text('Export Excel', style: TextStyle(fontSize: AppTheme.fontMd)),
                             ),
                           ],
                         ),
@@ -366,7 +366,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             Text(
               label,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: AppTheme.fontMdPlus,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 color: selected ? accent : AppTheme.textPrimary(context),
               ),
@@ -402,14 +402,14 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             ),
             child: const Row(
               children: [
-                SizedBox(width: 40, child: Text('#', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                Expanded(flex: 2, child: Text('Operator Name', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                SizedBox(width: 80, child: Text('Status', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                Expanded(flex: 2, child: Padding(padding: EdgeInsets.only(left: 10), child: Text('Khata', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)))),
-                Expanded(flex: 3, child: Padding(padding: EdgeInsets.only(left: 10), child: Text('Assigned Machines', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)))),
-                SizedBox(width: 112, child: Text('Phone', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                SizedBox(width: 96, child: Text('Joining Date', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                SizedBox(width: 96, child: Text('Actions', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                SizedBox(width: 40, child: Text('#', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold))),
+                Expanded(flex: 2, child: Text('Operator Name', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold))),
+                SizedBox(width: 80, child: Text('Status', textAlign: TextAlign.center, style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold))),
+                Expanded(flex: 2, child: Padding(padding: EdgeInsets.only(left: 10), child: Text('Khata', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold)))),
+                Expanded(flex: 3, child: Padding(padding: EdgeInsets.only(left: 10), child: Text('Assigned Machines', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold)))),
+                SizedBox(width: 112, child: Text('Phone', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold))),
+                SizedBox(width: 96, child: Text('Joining Date', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold))),
+                SizedBox(width: 96, child: Text('Actions', textAlign: TextAlign.center, style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold))),
               ],
             ),
           ),
@@ -433,7 +433,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                         width: 40,
                         child: Text(
                           '${idx + 1}',
-                          style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                          style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                         ),
                       ),
                       Expanded(
@@ -441,7 +441,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                         child: Text(
                           emp.name,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                          style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
                         ),
                       ),
                       SizedBox(
@@ -455,7 +455,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                             ),
                             child: Text(
                               emp.isActive ? 'Active' : 'Inactive',
-                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: statusColor),
+                              style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: statusColor),
                             ),
                           ),
                         ),
@@ -467,7 +467,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                           child: Text(
                             _khataText(emp),
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12, color: AppTheme.textSecondary(context)),
+                            style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textSecondary(context)),
                           ),
                         ),
                       ),
@@ -478,7 +478,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                           child: Text(
                             _machinesText(emp),
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
+                            style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textPrimary(context)),
                           ),
                         ),
                       ),
@@ -487,14 +487,14 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                         child: Text(
                           emp.phone.isEmpty ? '-' : emp.phone,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                          style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                         ),
                       ),
                       SizedBox(
                         width: 96,
                         child: Text(
                           DateFormat('dd-MM-yyyy').format(emp.joiningDate),
-                          style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                          style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                         ),
                       ),
                       SizedBox(

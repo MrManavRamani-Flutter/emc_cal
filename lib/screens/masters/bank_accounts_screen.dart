@@ -77,7 +77,7 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
                     const SizedBox(width: 10),
                     Text(
                       isEdit ? 'Edit Bank / UPI Account' : 'Add Bank / UPI Account',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontSize: AppTheme.fontTitle, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
@@ -236,12 +236,12 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
-                        color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A),
+                        color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                       ),
                     ),
                     Text(
                       'Manage bank name, holder name, account number & UPI ID for instant selection during payments',
-                      style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B)),
+                      style: TextStyle(fontSize: AppTheme.fontMd, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                     ),
                   ],
                 ),
@@ -266,7 +266,7 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.account_balance_outlined, size: 48, color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8)),
+                        Icon(Icons.account_balance_outlined, size: 48, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted),
                         const SizedBox(height: 10),
                         const Text('No Bank or UPI accounts added yet.', style: TextStyle(fontWeight: FontWeight.w600)),
                         const SizedBox(height: 10),
@@ -295,13 +295,13 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
                           ),
                           child: const Row(
                             children: [
-                              SizedBox(width: 36, child: Text('#', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                              Expanded(flex: 2, child: Text('Bank / App Name', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                              Expanded(flex: 2, child: Text('Holder Name', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                              Expanded(flex: 2, child: Text('Account No.', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                              Expanded(flex: 2, child: Text('UPI ID', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                              SizedBox(width: 78, child: Text('Status', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                              SizedBox(width: 84, child: Text('Actions', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
+                              SizedBox(width: 36, child: Text('#', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold))),
+                              Expanded(flex: 2, child: Text('Bank / App Name', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold))),
+                              Expanded(flex: 2, child: Text('Holder Name', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold))),
+                              Expanded(flex: 2, child: Text('Account No.', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold))),
+                              Expanded(flex: 2, child: Text('UPI ID', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold))),
+                              SizedBox(width: 78, child: Text('Status', textAlign: TextAlign.center, style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold))),
+                              SizedBox(width: 84, child: Text('Actions', textAlign: TextAlign.center, style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold))),
                             ],
                           ),
                         ),
@@ -321,14 +321,14 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
                                   children: [
                                     SizedBox(
                                       width: 36,
-                                      child: Text('${idx + 1}', style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context))),
+                                      child: Text('${idx + 1}', style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context))),
                                     ),
                                     Expanded(
                                       flex: 2,
                                       child: Text(
                                         b.bankName,
                                         overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                                        style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
                                       ),
                                     ),
                                     Expanded(
@@ -336,7 +336,7 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
                                       child: Text(
                                         b.holderName.isEmpty ? '-' : b.holderName,
                                         overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(fontSize: 12, color: AppTheme.textSecondary(context)),
+                                        style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textSecondary(context)),
                                       ),
                                     ),
                                     Expanded(
@@ -344,7 +344,7 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
                                       child: Text(
                                         b.accountNumber.isEmpty ? '-' : b.accountNumber,
                                         overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(fontSize: 11.5, fontFamily: 'monospace', color: AppTheme.textPrimary(context)),
+                                        style: TextStyle(fontSize: AppTheme.fontSmPlus, fontFamily: 'monospace', color: AppTheme.textPrimary(context)),
                                       ),
                                     ),
                                     Expanded(
@@ -352,7 +352,7 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
                                       child: Text(
                                         b.upiId.isEmpty ? '-' : b.upiId,
                                         overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(fontSize: 11.5, color: b.upiId.isEmpty ? AppTheme.textMuted(context) : AppTheme.successGreen),
+                                        style: TextStyle(fontSize: AppTheme.fontSmPlus, color: b.upiId.isEmpty ? AppTheme.textMuted(context) : AppTheme.successGreen),
                                       ),
                                     ),
                                     SizedBox(
@@ -366,7 +366,7 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
                                           ),
                                           child: Text(
                                             b.isActive ? 'ACTIVE' : 'INACTIVE',
-                                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: statusColor),
+                                            style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.bold, color: statusColor),
                                           ),
                                         ),
                                       ),

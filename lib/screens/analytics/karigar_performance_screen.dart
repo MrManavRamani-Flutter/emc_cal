@@ -295,10 +295,10 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                       child: TextField(
                         controller: _searchCtrl,
                         onChanged: (_) => setState(() {}),
-                        style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
+                        style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textPrimary(context)),
                         decoration: InputDecoration(
                           hintText: 'Search ${_byMachine ? 'machine' : 'karigar'}...',
-                          hintStyle: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                          hintStyle: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                           prefixIcon: const Icon(Icons.search_rounded, size: 15),
                           filled: true,
                           fillColor: AppTheme.surfaceSubtle(context),
@@ -344,7 +344,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                 ),
                 child: Text(
                   filterSummaryParts.join(' • '),
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
+                  style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
                 ),
               ),
               const SizedBox(width: 8),
@@ -370,7 +370,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                       Text(
                         _showFilterSidebar ? 'Hide Filters' : 'Filters',
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppTheme.fontSmPlus,
                           fontWeight: FontWeight.w700,
                           color: (_showFilterSidebar || hasActiveFilters) ? Colors.white : AppTheme.textPrimary(context),
                         ),
@@ -412,22 +412,22 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                                   children: [
                                     Text(
                                       'Top ${_byMachine ? _Txt.machine : _Txt.karigar}: ${ranking.first.name}',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.successGreen),
+                                      style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w700, color: AppTheme.successGreen),
                                     ),
                                     Text(
                                       'Ranked: $stitchWorkers',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                      style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                     ),
                                     if (!_byMachine)
                                       Text(
                                         'Present Today: $presentTodayCount / ${provider.employees.where((e) => e.isActive).length}',
-                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accent),
+                                        style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: accent),
                                       ),
                                     if (!_byMachine)
                                       Text(
                                         'Needs Attention: ${low.length}',
                                         style: TextStyle(
-                                          fontSize: 12,
+                                          fontSize: AppTheme.fontMd,
                                           fontWeight: FontWeight.w700,
                                           color: low.isEmpty ? AppTheme.textMuted(context) : AppTheme.dangerRed,
                                         ),
@@ -435,14 +435,14 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                                     if (totalSampleCount > 0)
                                       Text(
                                         'Samples (Separate): $totalSampleCount • ${NumberFormat.decimalPattern('en_IN').format(totalSampleStitches)} st • ₹${totalSampleAmount.toStringAsFixed(0)}',
-                                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.amberAccent),
+                                        style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w700, color: AppTheme.amberAccent),
                                       ),
                                   ],
                                 ),
                               ),
                             Text(
                               _byMachine ? _Txt.hintMachine : _Txt.hintKarigar,
-                              style: TextStyle(fontSize: 12, color: AppTheme.textSecondary(context)),
+                              style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textSecondary(context)),
                             ),
                           ],
                         ),
@@ -526,7 +526,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
               children: [
                 Icon(Icons.tune_rounded, size: 16, color: accent),
                 const SizedBox(width: 6),
-                Text('Ranking Filters', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                Text('Ranking Filters', style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                 const Spacer(),
                 TextButton(
                   onPressed: () => setState(() {
@@ -539,7 +539,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     _needsAttentionOnly = false;
                   }),
                   style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), minimumSize: Size.zero),
-                  child: const Text('Reset', style: TextStyle(fontSize: 11.5)),
+                  child: const Text('Reset', style: TextStyle(fontSize: AppTheme.fontSmPlus)),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close_rounded, size: 16),
@@ -556,7 +556,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Date Range', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context))),
+                  Text('Date Range', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context))),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
@@ -574,7 +574,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Text('Account / Khata', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context))),
+                  Text('Account / Khata', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context))),
                   const SizedBox(height: 6),
                   SizedBox(
                     width: double.infinity,
@@ -584,14 +584,14 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     })),
                   ),
                   const SizedBox(height: 14),
-                  Text('Machine', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context))),
+                  Text('Machine', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context))),
                   const SizedBox(height: 6),
                   SizedBox(
                     width: double.infinity,
                     child: _dropdownPairs(machineOpts, safeMachine, (v) => setState(() => _machine = v)),
                   ),
                   const SizedBox(height: 14),
-                  Text('Shift', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context))),
+                  Text('Shift', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context))),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
@@ -602,7 +602,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  Text('Ranking Metric', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context))),
+                  Text('Ranking Metric', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context))),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
@@ -615,7 +615,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                   ),
                   if (!_byMachine) ...[
                     const SizedBox(height: 14),
-                    Text('Performance Alert', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context))),
+                    Text('Performance Alert', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context))),
                     const SizedBox(height: 6),
                     _chip(
                       'Needs Attention Only ($lowCount)',
@@ -644,21 +644,21 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
       ),
       child: Row(
         children: [
-          const SizedBox(width: 38, child: Text('Rank', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-          Expanded(flex: 2, child: Text(_byMachine ? _Txt.machine : _Txt.karigar, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-          const Expanded(flex: 2, child: Text('Graph', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-          const SizedBox(width: 82, child: Text('Day St', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-          const SizedBox(width: 82, child: Text('Night St', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-          const SizedBox(width: 88, child: Text('Total St', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-          const SizedBox(width: 78, child: Text('Avg/Day', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-          const SizedBox(width: 84, child: Text('Amount (₹)', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-          const SizedBox(width: 44, child: Text('Days', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-          const SizedBox(width: 60, child: Text('Today', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-          const SizedBox(width: 74, child: Text('Sample', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+          const SizedBox(width: 38, child: Text('Rank', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold))),
+          Expanded(flex: 2, child: Text(_byMachine ? _Txt.machine : _Txt.karigar, style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold))),
+          const Expanded(flex: 2, child: Text('Graph', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold))),
+          const SizedBox(width: 82, child: Text('Day St', textAlign: TextAlign.right, style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold))),
+          const SizedBox(width: 82, child: Text('Night St', textAlign: TextAlign.right, style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold))),
+          const SizedBox(width: 88, child: Text('Total St', textAlign: TextAlign.right, style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold))),
+          const SizedBox(width: 78, child: Text('Avg/Day', textAlign: TextAlign.right, style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold))),
+          const SizedBox(width: 84, child: Text('Amount (₹)', textAlign: TextAlign.right, style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold))),
+          const SizedBox(width: 44, child: Text('Days', textAlign: TextAlign.right, style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold))),
+          const SizedBox(width: 60, child: Text('Today', textAlign: TextAlign.center, style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold))),
+          const SizedBox(width: 74, child: Text('Sample', textAlign: TextAlign.right, style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold))),
           if (!_byMachine)
-            const Expanded(flex: 2, child: Padding(padding: EdgeInsets.only(left: 10), child: Text('Machines', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)))),
-          const SizedBox(width: 42, child: Text('Ent', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-          const SizedBox(width: 92, child: Text('Status', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+            const Expanded(flex: 2, child: Padding(padding: EdgeInsets.only(left: 10), child: Text('Machines', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)))),
+          const SizedBox(width: 42, child: Text('Ent', textAlign: TextAlign.right, style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold))),
+          const SizedBox(width: 92, child: Text('Status', textAlign: TextAlign.center, style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold))),
         ],
       ),
     );
@@ -714,7 +714,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     width: 38,
                     child: Text(
                       ranked ? '#${origIdx + 1}' : '-',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: barColor),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: barColor),
                     ),
                   ),
                   Expanded(
@@ -722,7 +722,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     child: Text(
                       s.name,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                     ),
                   ),
                   Expanded(
@@ -740,14 +740,14 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                               ),
                             ),
                           )
-                        : Text('Mtr/Pcs', style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted(context))),
+                        : Text('Mtr/Pcs', style: TextStyle(fontSize: AppTheme.fontXsPlus, color: AppTheme.textMuted(context))),
                   ),
                   SizedBox(
                     width: 82,
                     child: Text(
                       ranked ? fmt.format(s.dayStitches) : '-',
                       textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textSecondary(context)),
                     ),
                   ),
                   SizedBox(
@@ -755,7 +755,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     child: Text(
                       ranked ? fmt.format(s.nightStitches) : '-',
                       textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textSecondary(context)),
                     ),
                   ),
                   SizedBox(
@@ -763,7 +763,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     child: Text(
                       ranked ? fmt.format(s.stitches) : '-',
                       textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                     ),
                   ),
                   SizedBox(
@@ -771,7 +771,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     child: Text(
                       ranked ? fmt.format(s.avgPerDay.round()) : '-',
                       textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textSecondary(context)),
                     ),
                   ),
                   SizedBox(
@@ -779,7 +779,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     child: Text(
                       s.amount > 0 ? fmt.format(s.amount.round()) : '-',
                       textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.successGreen),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: AppTheme.successGreen),
                     ),
                   ),
                   SizedBox(
@@ -787,7 +787,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     child: Text(
                       '${s.daysWorked}',
                       textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                     ),
                   ),
                   SizedBox(
@@ -796,7 +796,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                       child: Text(
                         isPresentToday ? 'Present' : 'Absent',
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: AppTheme.fontXsPlus,
                           fontWeight: FontWeight.bold,
                           color: isPresentToday ? AppTheme.successGreen : AppTheme.textMuted(context),
                         ),
@@ -808,7 +808,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     child: Text(
                       s.sampleCount > 0 ? '${s.sampleCount} (₹${s.sampleAmount.toStringAsFixed(0)})' : '-',
                       textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 11, color: s.sampleCount > 0 ? AppTheme.amberAccent : AppTheme.textMuted(context)),
+                      style: TextStyle(fontSize: AppTheme.fontSm, color: s.sampleCount > 0 ? AppTheme.amberAccent : AppTheme.textMuted(context)),
                     ),
                   ),
                   if (!_byMachine)
@@ -819,7 +819,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                         child: Text(
                           s.machineKeys.join(', '),
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                          style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                         ),
                       ),
                     ),
@@ -828,17 +828,17 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     child: Text(
                       '${s.batches}',
                       textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textSecondary(context)),
                     ),
                   ),
                   SizedBox(
                     width: 92,
                     child: Center(
                       child: isLow
-                          ? Text(_Txt.needsAttention, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.dangerRed))
+                          ? Text(_Txt.needsAttention, style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: AppTheme.dangerRed))
                           : (isTop
-                              ? Text('Top ${origIdx + 1}', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.successGreen))
-                              : Text('OK', style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted(context)))),
+                              ? Text('Top ${origIdx + 1}', style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: AppTheme.successGreen))
+                              : Text('OK', style: TextStyle(fontSize: AppTheme.fontXsPlus, color: AppTheme.textMuted(context)))),
                     ),
                   ),
                 ],
@@ -906,7 +906,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                   width: 36,
                   child: Text(
                     ranked ? '#${i + 1}' : '-',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: barColor),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody, color: barColor),
                   ),
                 ),
                 Expanded(
@@ -916,7 +916,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      fontSize: 13,
+                      fontSize: AppTheme.fontBody,
                       color: AppTheme.textPrimary(context),
                     ),
                   ),
@@ -935,7 +935,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                         )
                       : Text(
                           _Txt.meterPcsOnly,
-                          style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                          style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                         ),
                 ),
                 if (isLow)
@@ -943,7 +943,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     padding: const EdgeInsets.only(left: 8),
                     child: Text(
                       _Txt.needsAttention,
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: barColor),
+                      style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w700, color: barColor),
                     ),
                   ),
               ],
@@ -952,7 +952,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
               padding: const EdgeInsets.only(left: 36, top: 4),
               child: Text(
                 parts.join(' \u2022 '),
-                style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
+                style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textSecondary(context)),
               ),
             ),
           ],
@@ -1065,7 +1065,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                           width: 64,
                           child: Text(
                             '${d.substring(6, 8)}-${d.substring(4, 6)}',
-                            style: const TextStyle(fontSize: 12),
+                            style: const TextStyle(fontSize: AppTheme.fontMd),
                           ),
                         ),
                         Expanded(
@@ -1081,7 +1081,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                         child: Text(
                           fmt.format(s.dailyStitch[d]),
                           textAlign: TextAlign.right,
-                          style: const TextStyle(fontSize: 12),
+                          style: const TextStyle(fontSize: AppTheme.fontMd),
                         ),
                       ),
                     ],
@@ -1110,7 +1110,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: AppTheme.fontMd,
             fontWeight: selected ? FontWeight.bold : FontWeight.w500,
             color: selected ? accent : AppTheme.textPrimary(context),
           ),
@@ -1125,7 +1125,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
       value: safe,
       isDense: true,
       underline: const SizedBox.shrink(),
-      style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
+      style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textPrimary(context)),
       items: [for (final i in items) DropdownMenuItem(value: i, child: Text(i))],
       onChanged: (v) {
         if (v != null) onChanged(v);
@@ -1143,7 +1143,7 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
       value: safe,
       isDense: true,
       underline: const SizedBox.shrink(),
-      style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
+      style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textPrimary(context)),
       items: [for (final i in items) DropdownMenuItem(value: i.value, child: Text(i.label))],
       onChanged: (v) {
         if (v != null) onChanged(v);

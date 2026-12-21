@@ -14,202 +14,8 @@ import '../../providers/production_provider.dart';
 import '../../widgets/app_autocomplete_field.dart';
 import '../../widgets/app_snack_bar.dart';
 
-class _InlineRowDraft {
-  final int? existingId;
-  final String khata;
-  DateTime date;
-  String shift;
-  String machineNo;
-  String calculationMethod;
-  bool isBreakdown;
-  bool isSample;
-  bool isDirty;
-  bool isUserDraft;
-  bool hasValidationError = false;
-  Set<String> missingFields = {};
+part 'production_inline_sheet_parts.dart';
 
-  final TextEditingController dateCtrl;
-  final TextEditingController operatorCtrl;
-  final TextEditingController frameCtrl;
-  final TextEditingController tBreakCtrl;
-  final TextEditingController designCtrl;
-  final TextEditingController embTimeCtrl;
-  final TextEditingController itemCtrl;
-  final TextEditingController stitchCtrl;
-  final TextEditingController meterCtrl;
-  final TextEditingController piecesCtrl;
-  final TextEditingController headsCtrl;
-  final TextEditingController rateCtrl;
-  final TextEditingController notesCtrl;
-
-  final FocusNode dateFocus = FocusNode();
-  final FocusNode operatorFocus = FocusNode();
-  final FocusNode frameFocus = FocusNode();
-  final FocusNode tBreakFocus = FocusNode();
-  final FocusNode stitchFocus = FocusNode();
-  final FocusNode designFocus = FocusNode();
-  final FocusNode itemFocus = FocusNode();
-  final FocusNode embTimeFocus = FocusNode();
-  final FocusNode meterFocus = FocusNode();
-  final FocusNode piecesFocus = FocusNode();
-  final FocusNode headsFocus = FocusNode();
-  final FocusNode rateFocus = FocusNode();
-  final FocusNode notesFocus = FocusNode();
-  // Keeps the Notes TextField state alive when its Tooltip wrapper appears/disappears.
-  final GlobalKey notesFieldKey = GlobalKey();
-  final FocusNode saveBtnFocus = FocusNode();
-  final FocusNode deleteBtnFocus = FocusNode();
-
-  _InlineRowDraft({
-    this.existingId,
-    required this.khata,
-    required this.date,
-    required this.shift,
-    required this.machineNo,
-    this.calculationMethod = ProductionRecord.methodStitch,
-    this.isBreakdown = false,
-    this.isSample = false,
-    this.isUserDraft = false,
-    String operatorName = '',
-    String frame = '',
-    String tBreak = '',
-    String designNo = '',
-    String embTime = '',
-    String itemType = '',
-    String stitch = '',
-    String meter = '',
-    String pieces = '',
-    String heads = '12',
-    String rate = '',
-    String notes = '',
-  })  : isDirty = existingId == null,
-        dateCtrl = TextEditingController(text: DateParseUtils.formatDmy(date)),
-        operatorCtrl = TextEditingController(text: operatorName),
-        frameCtrl = TextEditingController(text: frame),
-        tBreakCtrl = TextEditingController(text: tBreak),
-        designCtrl = TextEditingController(text: designNo),
-        embTimeCtrl = TextEditingController(text: embTime),
-        itemCtrl = TextEditingController(text: itemType),
-        stitchCtrl = TextEditingController(text: stitch),
-        meterCtrl = TextEditingController(text: meter),
-        piecesCtrl = TextEditingController(text: pieces),
-        headsCtrl = TextEditingController(text: heads),
-        rateCtrl = TextEditingController(text: rate),
-        notesCtrl = TextEditingController(text: notes);
-
-  bool get hasItemSelected {
-    final t = itemCtrl.text.trim().toUpperCase();
-    return t.isNotEmpty && t != 'NONE';
-  }
-
-  bool get hasAnyUserData =>
-      designCtrl.text.trim().isNotEmpty ||
-      stitchCtrl.text.trim().isNotEmpty ||
-      meterCtrl.text.trim().isNotEmpty ||
-      piecesCtrl.text.trim().isNotEmpty ||
-      frameCtrl.text.trim().isNotEmpty ||
-      tBreakCtrl.text.trim().isNotEmpty ||
-      notesCtrl.text.trim().isNotEmpty ||
-      isBreakdown;
-
-  factory _InlineRowDraft.fromRecord(ProductionRecord r) {
-    return _InlineRowDraft(
-      existingId: r.id,
-      khata: r.accountName,
-      date: r.date,
-      shift: r.shift,
-      machineNo: r.machineNo,
-      calculationMethod: r.calculationMethod,
-      isBreakdown: !r.isCustomCalcMethod && r.totalStitch == 0,
-      isSample: r.isSample,
-      operatorName: r.operatorName,
-      frame: r.frame,
-      tBreak: r.threadBreakingCount > 0 ? '${r.threadBreakingCount}' : '',
-      designNo: r.designNo,
-      embTime: _formatLoadedTime(r.embDesignTime),
-      itemType: r.itemType,
-      stitch: r.totalStitch > 0 ? '${r.totalStitch}' : '',
-      meter: r.meter > 0 ? DecimalUtils.formatInput(r.meter, blankIfZero: true) : '',
-      pieces: r.pieces > 0 ? '${r.pieces}' : '',
-      heads: '${r.heads}',
-      rate: DecimalUtils.formatInput(r.rate, blankIfZero: false),
-      notes: r.notes,
-    );
-  }
-
-  static String _formatLoadedTime(String raw) {
-    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.isEmpty) return raw;
-    if (digits.length >= 4) {
-      return '${digits.substring(0, 2)}:${digits.substring(2, 4)}';
-    }
-    if (digits.length == 3) {
-      return '0${digits.substring(0, 1)}:${digits.substring(1, 3)}';
-    }
-    return raw;
-  }
-
-  int get totalStitch => !isBreakdown
-      ? (int.tryParse(stitchCtrl.text.replaceAll(',', '').trim()) ?? 0)
-      : 0;
-
-  double get meter => !isBreakdown
-      ? DecimalUtils.parse4(meterCtrl.text)
-      : 0.0;
-
-  int get pieces => !isBreakdown
-      ? (int.tryParse(piecesCtrl.text.replaceAll(',', '').trim()) ?? 0)
-      : 0;
-
-  int get heads => int.tryParse(headsCtrl.text.trim()) ?? 12;
-  double get rate => DecimalUtils.parse4(rateCtrl.text);
-
-  CalculationResult compute(ProductionProvider provider) {
-    return CalculationEngine.calculate(
-      totalStitch: totalStitch,
-      rate: rate,
-      heads: heads,
-      stitchDivider: provider.settings.stitchDivider,
-      formulaMode: provider.settings.stitchFormulaMode,
-      calculationMethod: calculationMethod,
-      meter: meter,
-      pieces: pieces,
-    );
-  }
-
-  void dispose() {
-    dateCtrl.dispose();
-    operatorCtrl.dispose();
-    frameCtrl.dispose();
-    tBreakCtrl.dispose();
-    designCtrl.dispose();
-    embTimeCtrl.dispose();
-    itemCtrl.dispose();
-    stitchCtrl.dispose();
-    meterCtrl.dispose();
-    piecesCtrl.dispose();
-    headsCtrl.dispose();
-    rateCtrl.dispose();
-    notesCtrl.dispose();
-    dateFocus.dispose();
-    operatorFocus.dispose();
-    frameFocus.dispose();
-    tBreakFocus.dispose();
-    stitchFocus.dispose();
-    designFocus.dispose();
-    itemFocus.dispose();
-    embTimeFocus.dispose();
-    meterFocus.dispose();
-    piecesFocus.dispose();
-    headsFocus.dispose();
-    rateFocus.dispose();
-    notesFocus.dispose();
-    saveBtnFocus.dispose();
-    deleteBtnFocus.dispose();
-  }
-}
-
-/// Khata-wise Excel-style Inline Production Entry & Edit Sheet.
 class ProductionInlineSheetView extends StatefulWidget {
   final void Function(String activeKhata, String? selectedMonthKey, DateTime? selectedDate)? onScopeChanged;
   final void Function(String machineFilter, String shiftFilter, String searchQuery)? onFiltersChanged;
@@ -727,7 +533,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                   isDelete
                       ? 'Deleting ${draft.khata} • ${draft.machineNo} (${draft.shift}) will move it to Recycle Bin. Enter Confirmation Password:'
                       : 'Updating ${draft.khata} • ${draft.machineNo} (${draft.shift}). Enter Confirmation Password:',
-                  style: const TextStyle(fontSize: 12.5),
+                  style: const TextStyle(fontSize: AppTheme.fontMdPlus),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -1195,7 +1001,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           ),
           content: Text(
             'Are you sure you want to delete this unsaved row for ${draft.khata} • ${draft.machineNo} (${draft.shift})?',
-            style: const TextStyle(fontSize: 12.5),
+            style: const TextStyle(fontSize: AppTheme.fontMdPlus),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
@@ -1302,7 +1108,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
               children: [
                 Icon(
                   isUpdating ? Icons.edit_note_rounded : Icons.category_rounded,
-                  color: isUpdating ? const Color(0xFFF59E0B) : AppTheme.primaryBlue,
+                  color: isUpdating ? AppTheme.amberBright : AppTheme.primaryBlue,
                   size: 22,
                 ),
                 const SizedBox(width: 8),
@@ -1323,19 +1129,19 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       margin: const EdgeInsets.only(bottom: 10),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.20 : 0.14),
+                        color: AppTheme.amberBright.withValues(alpha: isDark ? 0.20 : 0.14),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.75)),
+                        border: Border.all(color: AppTheme.amberBright.withValues(alpha: 0.75)),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.edit_rounded, size: 16, color: Color(0xFFF59E0B)),
+                          const Icon(Icons.edit_rounded, size: 16, color: AppTheme.amberBright),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Editing "$activeEditTarget" — modify Name or Rate and click Update',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppTheme.fontMd,
                                 fontWeight: FontWeight.w700,
                                 color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
                               ),
@@ -1353,7 +1159,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               visualDensity: VisualDensity.compact,
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             ),
-                            child: const Text('Cancel Edit', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                            child: const Text('Cancel Edit', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold)),
                           ),
                         ],
                       ),
@@ -1370,13 +1176,13 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF10B981)),
+                          const Icon(Icons.check_circle_rounded, size: 16, color: AppTheme.successGreen),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               feedbackMsg!,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppTheme.fontMd,
                                 fontWeight: FontWeight.w700,
                                 color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF065F46),
                               ),
@@ -1402,7 +1208,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                             border: const OutlineInputBorder(),
                             enabledBorder: OutlineInputBorder(
                               borderSide: BorderSide(
-                                color: isUpdating ? const Color(0xFFF59E0B) : AppTheme.border(ctx),
+                                color: isUpdating ? AppTheme.amberBright : AppTheme.border(ctx),
                                 width: isUpdating ? 1.5 : 1.0,
                               ),
                             ),
@@ -1427,7 +1233,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                             border: const OutlineInputBorder(),
                             enabledBorder: OutlineInputBorder(
                               borderSide: BorderSide(
-                                color: isUpdating ? const Color(0xFFF59E0B) : AppTheme.border(ctx),
+                                color: isUpdating ? AppTheme.amberBright : AppTheme.border(ctx),
                                 width: isUpdating ? 1.5 : 1.0,
                               ),
                             ),
@@ -1463,11 +1269,11 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         return Container(
                           decoration: BoxDecoration(
                             color: isRowEditing
-                                ? const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.20 : 0.12)
+                                ? AppTheme.amberBright.withValues(alpha: isDark ? 0.20 : 0.12)
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(8),
                             border: isRowEditing
-                                ? Border.all(color: const Color(0xFFF59E0B), width: 1.3)
+                                ? Border.all(color: AppTheme.amberBright, width: 1.3)
                                 : null,
                           ),
                           child: ListTile(
@@ -1486,7 +1292,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                             },
                             title: Row(
                               children: [
-                                Text(it, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                                Text(it, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody)),
                                 if (isRowEditing) ...[
                                   const SizedBox(width: 8),
                                   Container(
@@ -1497,7 +1303,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     ),
                                     child: const Text(
                                       'EDITING',
-                                      style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Colors.white),
+                                      style: TextStyle(fontSize: AppTheme.fontXxs, fontWeight: FontWeight.w800, color: Colors.white),
                                     ),
                                   ),
                                 ],
@@ -1508,7 +1314,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   ? 'Default Rate: ₹${DecimalUtils.format(r, minDecimals: 2)}'
                                   : 'No default rate set',
                               style: TextStyle(
-                                fontSize: 11.5,
+                                fontSize: AppTheme.fontSmPlus,
                                 color: (r != null && r > 0) ? AppTheme.successGreen : Colors.grey,
                                 fontWeight: (r != null && r > 0) ? FontWeight.w600 : FontWeight.normal,
                               ),
@@ -1521,7 +1327,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   icon: Icon(
                                     isRowEditing ? Icons.edit_rounded : Icons.edit_outlined,
                                     size: 17,
-                                    color: isRowEditing ? const Color(0xFFF59E0B) : null,
+                                    color: isRowEditing ? AppTheme.amberBright : null,
                                   ),
                                   onPressed: () {
                                     addCtrl.text = it;
@@ -1745,22 +1551,22 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                           scopeTitleSuffix.isNotEmpty
                               ? scopeTitleSuffix.replaceFirst(' • ', '')
                               : 'All Dates',
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppTheme.textSecondary(context)),
+                          style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w800, color: AppTheme.textSecondary(context)),
                         ),
                       ],
                     ),
                     // Visual Stitches Pill (Blue)
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      decoration: AppTheme.pillDecoration(context, color: const Color(0xFF3B82F6)),
+                      decoration: AppTheme.pillDecoration(context, color: AppTheme.infoBlue),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.linear_scale_rounded, size: 14, color: Color(0xFF3B82F6)),
+                          const Icon(Icons.linear_scale_rounded, size: 14, color: AppTheme.infoBlue),
                           const SizedBox(width: 5),
                           Text(
                             '${NumberFormat('#,##,##0', 'en_IN').format(grandStitch)} st',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF3B82F6)),
+                            style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w900, color: AppTheme.infoBlue),
                           ),
                         ],
                       ),
@@ -1776,7 +1582,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                           const SizedBox(width: 3),
                           Text(
                             DecimalUtils.formatAmount(grandAmt),
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: AppTheme.successGreenDark),
+                            style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w900, color: AppTheme.successGreenDark),
                           ),
                         ],
                       ),
@@ -1792,7 +1598,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                           const SizedBox(width: 5),
                           Text(
                             'All (${allOver.totalBatches}): ₹${DecimalUtils.formatAmount(allOverAmt)}',
-                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AppTheme.amberAccent),
+                            style: const TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w800, color: AppTheme.amberAccent),
                           ),
                         ],
                       ),
@@ -1805,7 +1611,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         children: [
                           Text(
                             _showGrandSummary ? 'Hide' : 'Details',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: accent),
+                            style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w800, color: accent),
                           ),
                           const SizedBox(width: 2),
                           Icon(
@@ -1902,7 +1708,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                   ),
                   TableRow(
                     decoration: BoxDecoration(
-                      color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF1F5F9),
+                      color: isDark ? Colors.white.withValues(alpha: 0.04) : AppTheme.slateSurface,
                     ),
                     children: [
                       _sumCell(context, 'ALL-OVER (${allOver.totalBatches})', bold: true, align: TextAlign.left),
@@ -1925,7 +1731,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     final fSampleAmt = DecimalUtils.round4(fSamples.fold<double>(0.0, (s, r) => s + r.finalAmount));
                 return Text(
                   'Sample Costing (Excluded from Real Production): Filtered ${fSamples.length} batch(es) • ${NumberFormat('#,##,##0').format(fSampleSt)} st • ₹${DecimalUtils.formatAmount(fSampleAmt)}   |   All-Over Sample: ${allOver.sampleBatches} batch(es) • ${NumberFormat('#,##,##0').format(allOver.sampleStitches)} st • ₹${DecimalUtils.formatAmount(allOver.sampleAmount)}',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.amberAccent),
+                  style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: AppTheme.amberAccent),
                 );
               },
             ),
@@ -1970,7 +1776,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         child: TextField(
                           controller: _defaultEntryDateCtrl,
                           onSubmitted: _applyDefaultEntryDateInput,
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                          style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
                           decoration: InputDecoration(
                             labelText: 'Entry Date',
                             hintText: 'DD-MM-YYYY',
@@ -2050,7 +1856,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       });
                     },
                     icon: const Icon(Icons.add_rounded, size: 15),
-                    label: const Text('Add Row', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    label: const Text('Add Row', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: highlight,
                       foregroundColor: AppTheme.contrastText(highlight),
@@ -2063,10 +1869,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     child: OutlinedButton.icon(
                       onPressed: () => _loadYesterdaySetup(provider, khatas),
                       icon: const Icon(Icons.history_rounded, size: 15),
-                      label: const Text('Load Yesterday (Alt+Y)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      label: const Text('Load Yesterday (Alt+Y)', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF0284C7),
-                        side: BorderSide(color: const Color(0xFF0284C7).withValues(alpha: 0.5)),
+                        foregroundColor: AppTheme.skyBlue,
+                        side: BorderSide(color: AppTheme.skyBlue.withValues(alpha: 0.5)),
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
@@ -2078,7 +1884,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       icon: const Icon(Icons.done_all_rounded, size: 15),
                       label: Text(
                         'Save All (${_drafts.where((d) => d.existingId == null && (d.isUserDraft || d.hasAnyUserData)).length})',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.successGreen,
@@ -2093,14 +1899,14 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     label: Text(
                       'Design Items & Rates (${provider.settings.designItems.length})',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTheme.fontMd,
                         fontWeight: FontWeight.w800,
                         color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      backgroundColor: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.20 : 0.14),
-                      side: BorderSide(color: const Color(0xFFF59E0B).withValues(alpha: 0.75), width: 1.5),
+                      backgroundColor: AppTheme.amberBright.withValues(alpha: isDark ? 0.20 : 0.14),
+                      side: BorderSide(color: AppTheme.amberBright.withValues(alpha: 0.75), width: 1.5),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -2117,7 +1923,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     decoration: AppTheme.pillDecoration(context, color: accent),
                     child: Text(
                       '${_activeKhata.isEmpty ? "All Khatas" : _activeKhata} • $_shiftFilter${_machineFilter != "All Machines" ? " • $_machineFilter" : ""}${_unassignedOpOnly ? " • No Operator" : ""}',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent),
+                      style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w700, color: accent),
                     ),
                   ),
                   ElevatedButton.icon(
@@ -2125,7 +1931,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     icon: Icon(_showFilterSidebar ? Icons.chevron_right_rounded : Icons.tune_rounded, size: 16),
                     label: Text(
                       _showFilterSidebar ? 'Hide Filters' : 'Filters',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _showFilterSidebar ? highlight : AppTheme.cardBg(context),
@@ -2160,7 +1966,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                 children: [
                   Icon(Icons.bolt_rounded, size: 14, color: accent),
                   const SizedBox(width: 4),
-                  Text('Fast Entry Shortcuts:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: accent)),
+                  Text('Fast Entry Shortcuts:', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: accent)),
                 ],
               ),
               _shortcutBadge(context, 'Ctrl / Cmd + S', 'Save & Next Machine', accent),
@@ -2185,7 +1991,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       decoration: AppTheme.pillDecoration(context, color: AppTheme.successGreenDark),
                       child: const Text(
                         'All Machines Saved Today',
-                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark),
+                        style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark),
                       ),
                     ),
                   ];
@@ -2210,7 +2016,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       decoration: AppTheme.pillDecoration(context, color: AppTheme.amberAccent),
                       child: Text(
                         'Pending Today (${pendingMachs.length}): ${pendingMachs.take(4).join(', ')}${pendingMachs.length > 4 ? '...' : ''}',
-                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.amberAccent),
+                        style: const TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: AppTheme.amberAccent),
                       ),
                     ),
                   ),
@@ -2319,7 +2125,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                           padding: const EdgeInsets.symmetric(vertical: 28),
                           child: Text(
                             'No rows match the current filter. Click "+ Add Row" above to add an entry.',
-                            style: TextStyle(fontSize: 13, color: AppTheme.textMuted(context)),
+                            style: TextStyle(fontSize: AppTheme.fontBody, color: AppTheme.textMuted(context)),
                           ),
                         )
                       else
@@ -2361,14 +2167,14 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                 : d.existingId == null
                                     ? accent.withValues(alpha: isDark ? 0.12 : 0.06)
                                     : isModifiedExisting
-                                        ? const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.14 : 0.08)
+                                        ? AppTheme.amberBright.withValues(alpha: isDark ? 0.14 : 0.08)
                                         : (rowIdx.isOdd ? AppTheme.surfaceSubtle(context).withValues(alpha: 0.45) : Colors.transparent),
                             border: Border(
                               top: BorderSide(color: AppTheme.border(context).withValues(alpha: 0.55)),
                               left: isIncompleteHighlight
                                   ? BorderSide(color: AppTheme.dangerRed, width: 3.5)
                                   : isModifiedExisting
-                                      ? const BorderSide(color: Color(0xFFF59E0B), width: 3)
+                                      ? const BorderSide(color: AppTheme.amberBright, width: 3)
                                       : BorderSide.none,
                             ),
                           ),
@@ -2396,7 +2202,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                               items: khatas
                                                   .map((k) => DropdownMenuItem(
                                                         value: k,
-                                                        child: Text(k, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                                                        child: Text(k, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.w700)),
                                                       ))
                                                   .toList(),
                                               onChanged: (newKhata) {
@@ -2447,7 +2253,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                               d.khata,
                                               textAlign: TextAlign.center,
                                               overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                                              style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
                                             ),
                                           ),
                                   ),
@@ -2481,13 +2287,13 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                           FocusScope.of(context).requestFocus(d.operatorFocus);
                                         },
                                         style: TextStyle(
-                                          fontSize: 10.5,
+                                          fontSize: AppTheme.fontXsPlus,
                                           fontWeight: FontWeight.w700,
                                           color: isDateInvalid ? AppTheme.dangerRed : AppTheme.textPrimary(context),
                                         ),
                                         decoration: InputDecoration(
                                           hintText: 'DD-MM-YYYY',
-                                          hintStyle: TextStyle(fontSize: 10, color: AppTheme.textMuted(context)),
+                                          hintStyle: TextStyle(fontSize: AppTheme.fontXs, color: AppTheme.textMuted(context)),
                                           filled: true,
                                           fillColor: isDateInvalid
                                               ? AppTheme.dangerRed.withValues(alpha: 0.08)
@@ -2558,7 +2364,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                                   maxLines: 1,
                                                   softWrap: false,
                                                   overflow: TextOverflow.visible,
-                                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                                                  style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold),
                                                 ),
                                               ))
                                           .toList(),
@@ -2600,7 +2406,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                         d.shift,
                                         maxLines: 1,
                                         softWrap: false,
-                                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold),
+                                        style: const TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold),
                                       ),
                                     ),
                                   ),
@@ -2614,7 +2420,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   child: AppAutocompleteField<String>(
                                     controller: d.operatorCtrl,
                                     focusNode: d.operatorFocus,
-                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                    style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                     optionsBuilder: (q) {
                                       final currentOp = d.operatorCtrl.text.trim();
                                       final opsWithNone = <String>[
@@ -2653,7 +2459,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(d.frameFocus),
                                     decoration: InputDecoration(
                                       hintText: allowedOps.isEmpty ? 'No op assigned' : 'Operator',
-                                      hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                                      hintStyle: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                                       filled: true,
                                       fillColor: d.missingFields.contains('operator')
                                           ? AppTheme.dangerRed.withValues(alpha: 0.10)
@@ -2724,10 +2530,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                       _autoFillFromDesign(d, provider);
                                       FocusScope.of(context).requestFocus(d.embTimeFocus);
                                     },
-                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                    style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                     decoration: InputDecoration(
                                       hintText: 'D.No',
-                                      hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                                      hintStyle: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                                       filled: true,
                                       fillColor: d.missingFields.contains('design')
                                           ? AppTheme.dangerRed.withValues(alpha: 0.10)
@@ -2772,7 +2578,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                       scale: 0.68,
                                       child: Switch(
                                         value: d.calculationMethod == ProductionRecord.methodRateMeter,
-                                        activeThumbColor: const Color(0xFF0D9488),
+                                        activeThumbColor: AppTheme.tealAccent,
                                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                         onChanged: (isMeter) {
                                           setState(() {
@@ -2798,7 +2604,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   child: AppAutocompleteField<String>(
                                     controller: d.itemCtrl,
                                     focusNode: d.itemFocus,
-                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                    style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                     optionsBuilder: (q) {
                                       final sortedItems = List<String>.from(provider.settings.designItems)
                                         ..sort((a, b) => a.trim().toLowerCase().compareTo(b.trim().toLowerCase()));
@@ -2856,7 +2662,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     ),
                                     decoration: InputDecoration(
                                       hintText: 'None',
-                                      hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                                      hintStyle: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                                       filled: true,
                                       fillColor: AppTheme.surfaceSubtle(context),
                                       isDense: true,
@@ -2896,7 +2702,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                     textAlign: TextAlign.right,
                                     style: TextStyle(
-                                      fontSize: 11.5,
+                                      fontSize: AppTheme.fontSmPlus,
                                       fontWeight: d.calculationMethod == ProductionRecord.methodRateMeter ? FontWeight.w700 : FontWeight.w500,
                                       color: (d.calculationMethod == ProductionRecord.methodRateMeter || d.hasItemSelected)
                                           ? AppTheme.textPrimary(context)
@@ -2904,7 +2710,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     ),
                                     decoration: InputDecoration(
                                       hintText: (d.calculationMethod == ProductionRecord.methodRateMeter || d.hasItemSelected) ? '0.0' : '-',
-                                      hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                                      hintStyle: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                                       filled: true,
                                       fillColor: !(d.calculationMethod == ProductionRecord.methodRateMeter || d.hasItemSelected)
                                           ? AppTheme.surfaceSubtle(context).withValues(alpha: 0.4)
@@ -2924,7 +2730,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                           color: d.missingFields.contains('meter')
                                               ? AppTheme.dangerRed
                                               : (d.calculationMethod == ProductionRecord.methodRateMeter
-                                                  ? const Color(0xFF0D9488)
+                                                  ? AppTheme.tealAccent
                                                   : AppTheme.border(context)),
                                         ),
                                       ),
@@ -2969,7 +2775,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                         d.isBreakdown ? '₹0.00' : '₹${DecimalUtils.formatAmount(liveCalc.finalAmount)}',
                                         textAlign: TextAlign.right,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF059669)),
+                                        style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w800, color: AppTheme.successGreenDark),
                                       );
                                     },
                                   ),
@@ -3014,7 +2820,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                     margin: const EdgeInsets.symmetric(horizontal: 16),
                                     textStyle: const TextStyle(
-                                      fontSize: 12.5,
+                                      fontSize: AppTheme.fontMdPlus,
                                       color: Colors.white,
                                       height: 1.35,
                                       fontWeight: FontWeight.w500,
@@ -3080,7 +2886,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                         child: Text(
                                           d.existingId == null ? 'Save' : (d.isDirty ? 'Update*' : 'Update'),
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                                          style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold),
                                         ),
                                       ),
                                     ),
@@ -3137,7 +2943,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                             children: [
                               Text(
                                 'Showing $_renderLimit of $_totalMatchingSavedCount records (fast paged mode)',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
+                                style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
                               ),
                               const SizedBox(width: 12),
                               OutlinedButton.icon(
@@ -3146,7 +2952,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   _lastSyncSignature = '';
                                 }),
                                 icon: const Icon(Icons.expand_more_rounded, size: 16),
-                                label: const Text('Load +60 More', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                                label: const Text('Load +60 More', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold)),
                               ),
                             ],
                           ),
@@ -3188,796 +2994,5 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     );
   }
 
-  Widget _buildRightFilterSidebar(
-    BuildContext context,
-    ProductionProvider provider,
-    List<String> khatas,
-    List<String> availableMonths,
-    List<({String value, String label})> machineOpts,
-    Color accent,
-    Color highlight,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppTheme.cardBg(context),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: accent.withValues(alpha: 0.35)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.tune_rounded, size: 16, color: accent),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Production Filters',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppTheme.textPrimary(context)),
-                ),
-              ),
-              TextButton(
-                onPressed: () {
-                  setState(() {
-                    _activeKhata = 'All Khatas';
-                    _machineFilter = 'All Machines';
-                    _shiftFilter = 'All Shifts';
-                    _operatorFilter = 'All Operators';
-                    _sampleFilter = 'All';
-                    _unassignedOpOnly = false;
-                    _dateScopeMode = 'range';
-                    _rangeStart = DateTime.now().subtract(const Duration(days: 1));
-                    _rangeEnd = DateTime.now();
-                    _selectedDate = null;
-                    _selectedMonthKey = null;
-                    _filterDateCtrl.clear();
-                    _searchCtrl.clear();
-                    _renderLimit = 60;
-                    _lastSyncSignature = '';
-                  });
-                  _notifyScope();
-                },
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text('Reset', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
-              ),
-              IconButton(
-                onPressed: () => setState(() => _showFilterSidebar = false),
-                icon: const Icon(Icons.close_rounded, size: 16),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-                tooltip: 'Hide Filters',
-              ),
-            ],
-          ),
-          Divider(height: 16, color: AppTheme.border(context)),
-          Text('1. SEARCH', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 36,
-            child: TextField(
-              controller: _searchCtrl,
-              onChanged: (_) {
-                setState(() {});
-                _notifyScope();
-              },
-              style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
-              decoration: InputDecoration(
-                hintText: 'M.No, Operator, D.No...',
-                hintStyle: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
-                prefixIcon: Icon(Icons.search_rounded, size: 16, color: AppTheme.textMuted(context)),
-                filled: true,
-                fillColor: AppTheme.surfaceSubtle(context),
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
-                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 1.5)),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text('2. KHATA', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              Transform.scale(
-                scale: _activeKhata == 'All Khatas' ? 1.04 : 1.0,
-                child: ChoiceChip(
-                  label: Text(
-                    'All Khatas (${khatas.fold<int>(0, (s, k) => s + _uniqueMachinesForKhata(provider, k).length)} M)',
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: _activeKhata == 'All Khatas' ? FontWeight.w800 : FontWeight.w600,
-                      color: _activeKhata == 'All Khatas' ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
-                    ),
-                  ),
-                  selected: _activeKhata == 'All Khatas',
-                  backgroundColor: AppTheme.surfaceSubtle(context),
-                  selectedColor: highlight,
-                  checkmarkColor: AppTheme.contrastText(highlight),
-                  side: BorderSide(color: _activeKhata == 'All Khatas' ? highlight : AppTheme.border(context)),
-                  onSelected: (_) {
-                    setState(() {
-                      _activeKhata = 'All Khatas';
-                      _machineFilter = 'All Machines';
-                      _lastSyncSignature = '';
-                    });
-                    _notifyScope();
-                  },
-                ),
-              ),
-              ...khatas.map((k) {
-                final isSel = _activeKhata == k;
-                final mCount = _uniqueMachinesForKhata(provider, k).length;
-                return Transform.scale(
-                  scale: isSel ? 1.04 : 1.0,
-                  child: ChoiceChip(
-                    label: Text(
-                      '$k ($mCount M)',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
-                        color: isSel ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
-                      ),
-                    ),
-                    selected: isSel,
-                    backgroundColor: AppTheme.surfaceSubtle(context),
-                    selectedColor: highlight,
-                    checkmarkColor: AppTheme.contrastText(highlight),
-                    side: BorderSide(color: isSel ? highlight : AppTheme.border(context)),
-                    onSelected: (_) {
-                      setState(() {
-                        _activeKhata = k;
-                        _machineFilter = 'All Machines';
-                        _lastSyncSignature = '';
-                      });
-                      _notifyScope();
-                    },
-                  ),
-                );
-              }),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text('3. DATE FILTER', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              Transform.scale(
-                scale: _dateScopeMode == 'range' ? 1.04 : 1.0,
-                child: ChoiceChip(
-                  label: Text(
-                    (_dateScopeMode == 'range' && _rangeStart != null && _rangeEnd != null)
-                        ? '${DateFormat('dd-MM').format(_rangeStart!)} → ${DateFormat('dd-MM').format(_rangeEnd!)}'
-                        : 'Date Range',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: _dateScopeMode == 'range' ? FontWeight.w800 : FontWeight.w600,
-                      color: _dateScopeMode == 'range' ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
-                    ),
-                  ),
-                  selected: _dateScopeMode == 'range',
-                  backgroundColor: AppTheme.surfaceSubtle(context),
-                  selectedColor: highlight,
-                  checkmarkColor: AppTheme.contrastText(highlight),
-                  side: BorderSide(color: _dateScopeMode == 'range' ? highlight : AppTheme.border(context)),
-                  onSelected: (_) async {
-                    final picked = await showDateRangePicker(
-                      context: context,
-                      firstDate: DateTime(2015),
-                      lastDate: DateTime(2050),
-                      initialDateRange: (_rangeStart != null && _rangeEnd != null)
-                          ? DateTimeRange(start: _rangeStart!, end: _rangeEnd!)
-                          : DateTimeRange(
-                              start: DateTime.now().subtract(const Duration(days: 6)),
-                              end: DateTime.now(),
-                            ),
-                    );
-                    if (picked != null && mounted) {
-                      setState(() {
-                        _dateScopeMode = 'range';
-                        _rangeStart = picked.start;
-                        _rangeEnd = picked.end;
-                        _selectedDate = null;
-                        _selectedMonthKey = null;
-                        _renderLimit = 60;
-                        _filterDateCtrl.clear();
-                        _lastSyncSignature = '';
-                      });
-                      _notifyScope();
-                    }
-                  },
-                ),
-              ),
-              Transform.scale(
-                scale: _dateScopeMode == 'all' ? 1.04 : 1.0,
-                child: ChoiceChip(
-                  label: Text(
-                    'All Dates',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: _dateScopeMode == 'all' ? FontWeight.w800 : FontWeight.w600,
-                      color: _dateScopeMode == 'all' ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
-                    ),
-                  ),
-                  selected: _dateScopeMode == 'all',
-                  backgroundColor: AppTheme.surfaceSubtle(context),
-                  selectedColor: highlight,
-                  checkmarkColor: AppTheme.contrastText(highlight),
-                  side: BorderSide(color: _dateScopeMode == 'all' ? highlight : AppTheme.border(context)),
-                  onSelected: (_) {
-                    setState(() {
-                      _dateScopeMode = 'all';
-                      _selectedDate = null;
-                      _rangeStart = null;
-                      _rangeEnd = null;
-                      _selectedMonthKey = null;
-                      _renderLimit = 60;
-                      _filterDateCtrl.clear();
-                      _lastSyncSignature = '';
-                    });
-                    _notifyScope();
-                  },
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Container(
-            width: double.infinity,
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: AppTheme.surfaceSubtle(context),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: _dateScopeMode == 'month' && _selectedMonthKey != null ? accent : AppTheme.border(context)),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String?>(
-                isExpanded: true,
-                value: _dateScopeMode == 'month' && availableMonths.contains(_selectedMonthKey) ? _selectedMonthKey : null,
-                dropdownColor: AppTheme.cardBg(context),
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('Select Month'),
-                  ),
-                  ...availableMonths.map((ym) {
-                    final label = DateFormat('MMM yyyy').format(DateTime.parse('$ym-01'));
-                    return DropdownMenuItem<String?>(
-                      value: ym,
-                      child: Text(label),
-                    );
-                  }),
-                ],
-                onChanged: (ym) {
-                  setState(() {
-                    _selectedMonthKey = ym;
-                    _selectedDate = null;
-                    _dateScopeMode = ym == null ? 'all' : 'month';
-                    _renderLimit = 60;
-                    _filterDateCtrl.clear();
-                    _lastSyncSignature = '';
-                  });
-                  _notifyScope();
-                },
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 36,
-            child: Focus(
-              skipTraversal: true,
-              onFocusChange: (hasFocus) {
-                if (!hasFocus) _applyFilterDateInput(_filterDateCtrl.text);
-              },
-              child: TextField(
-                controller: _filterDateCtrl,
-                onSubmitted: _applyFilterDateInput,
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                decoration: InputDecoration(
-                  hintText: 'Single Date (DD-MM-YYYY)',
-                  hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
-                  filled: true,
-                  fillColor: AppTheme.surfaceSubtle(context),
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: _selectedDate != null ? accent : AppTheme.border(context))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: _selectedDate != null ? accent : AppTheme.border(context))),
-                  suffixIconConstraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                  suffixIcon: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (_selectedDate != null || _filterDateCtrl.text.isNotEmpty)
-                        InkWell(
-                          onTap: () => _applyFilterDateInput(''),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 3),
-                            child: Icon(Icons.close_rounded, size: 14, color: AppTheme.textMuted(context)),
-                          ),
-                        ),
-                      InkWell(
-                        onTap: () async {
-                          final picked = await showDatePicker(
-                            context: context,
-                            initialDate: _selectedDate ?? _defaultEntryDate,
-                            firstDate: DateTime(2015),
-                            lastDate: DateTime(2050),
-                          );
-                          if (picked != null) {
-                            final fmt = DateParseUtils.formatDmy(picked);
-                            setState(() {
-                              _selectedDate = picked;
-                              _selectedMonthKey = null;
-                              _dateScopeMode = 'date';
-                              _renderLimit = 60;
-                              _defaultEntryDate = picked;
-                              _filterDateCtrl.text = fmt;
-                              _defaultEntryDateCtrl.text = fmt;
-                              _lastSyncSignature = '';
-                            });
-                            _notifyScope();
-                          }
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 2, right: 6),
-                          child: Icon(Icons.calendar_today_rounded, size: 14, color: accent),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text('4. MACHINE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
-          const SizedBox(height: 6),
-          Container(
-            width: double.infinity,
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: AppTheme.surfaceSubtle(context),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppTheme.border(context)),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                isExpanded: true,
-                value: machineOpts.any((o) => o.value == _machineFilter) ? _machineFilter : 'All Machines',
-                dropdownColor: AppTheme.cardBg(context),
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                items: machineOpts
-                    .map((o) => DropdownMenuItem(value: o.value, child: Text(o.label, style: const TextStyle(fontSize: 12))))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) {
-                    setState(() => _machineFilter = v);
-                    _notifyScope();
-                  }
-                },
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text('5. SHIFT & OPERATOR', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              ...['All Shifts', 'Day', 'Night'].map((sh) {
-                final sel = _shiftFilter == sh;
-                return Transform.scale(
-                  scale: sel ? 1.04 : 1.0,
-                  child: ChoiceChip(
-                    label: Text(
-                      sh,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: sel ? FontWeight.w800 : FontWeight.w600,
-                        color: sel ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
-                      ),
-                    ),
-                    selected: sel,
-                    backgroundColor: AppTheme.surfaceSubtle(context),
-                    selectedColor: highlight,
-                    checkmarkColor: AppTheme.contrastText(highlight),
-                    side: BorderSide(color: sel ? highlight : AppTheme.border(context)),
-                    onSelected: (_) {
-                      setState(() => _shiftFilter = sh);
-                      _notifyScope();
-                    },
-                  ),
-                );
-              }),
-              FilterChip(
-                label: Text(
-                  'No Operator',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: _unassignedOpOnly ? FontWeight.w800 : FontWeight.w600,
-                    color: _unassignedOpOnly ? Colors.white : AppTheme.textPrimary(context),
-                  ),
-                ),
-                selected: _unassignedOpOnly,
-                backgroundColor: AppTheme.surfaceSubtle(context),
-                selectedColor: AppTheme.dangerRed,
-                checkmarkColor: Colors.white,
-                side: BorderSide(color: _unassignedOpOnly ? AppTheme.dangerRed : AppTheme.border(context)),
-                onSelected: (v) {
-                  setState(() => _unassignedOpOnly = v);
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Builder(
-            builder: (context) {
-              final opNames = <String>{
-                ...provider.employees.map((e) => e.name.trim()).where((n) => n.isNotEmpty),
-                ...provider.allRecords.map((r) => r.operatorName.trim()).where((n) => n.isNotEmpty),
-              }.toList()
-                ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-              final safeOp = opNames.contains(_operatorFilter) ? _operatorFilter : 'All Operators';
-              return Container(
-                width: double.infinity,
-                height: 36,
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  color: AppTheme.surfaceSubtle(context),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppTheme.border(context)),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    isExpanded: true,
-                    value: safeOp,
-                    dropdownColor: AppTheme.cardBg(context),
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                    items: [
-                      const DropdownMenuItem(value: 'All Operators', child: Text('All Operators', style: TextStyle(fontSize: 12))),
-                      ...opNames.map((n) => DropdownMenuItem(value: n, child: Text(n, style: const TextStyle(fontSize: 12)))),
-                    ],
-                    onChanged: (v) {
-                      if (v != null) setState(() => _operatorFilter = v);
-                    },
-                  ),
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-          Text('6. SAMPLE ENTRIES', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final sOpt in const [
-                (id: 'All', label: 'All'),
-                (id: 'Real', label: 'Real Only'),
-                (id: 'Sample', label: 'Sample Only'),
-              ])
-                ChoiceChip(
-                  label: Text(
-                    sOpt.label,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: _sampleFilter == sOpt.id ? FontWeight.w800 : FontWeight.w600,
-                      color: _sampleFilter == sOpt.id ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
-                    ),
-                  ),
-                  selected: _sampleFilter == sOpt.id,
-                  backgroundColor: AppTheme.surfaceSubtle(context),
-                  selectedColor: highlight,
-                  checkmarkColor: AppTheme.contrastText(highlight),
-                  side: BorderSide(color: _sampleFilter == sOpt.id ? highlight : AppTheme.border(context)),
-                  onSelected: (_) => setState(() => _sampleFilter = sOpt.id),
-                ),
-            ],
-          ),
-          if (widget.onExportFilteredPdf != null || widget.onExportFilteredExcel != null) ...[
-            const SizedBox(height: 14),
-            Divider(height: 12, color: AppTheme.border(context)),
-            Text('7. QUICK EXPORT (ACTIVE FILTERS)', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                if (widget.onExportFilteredPdf != null)
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: widget.onExportFilteredPdf,
-                      icon: const Icon(Icons.picture_as_pdf_rounded, size: 14, color: Color(0xFFDC2626)),
-                      label: const Text('PDF', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFFDC2626))),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        side: BorderSide(color: AppTheme.dangerRedDark.withValues(alpha: 0.45)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                    ),
-                  ),
-                if (widget.onExportFilteredPdf != null && widget.onExportFilteredExcel != null)
-                  const SizedBox(width: 8),
-                if (widget.onExportFilteredExcel != null)
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: widget.onExportFilteredExcel,
-                      icon: const Icon(Icons.table_view_rounded, size: 14, color: AppTheme.successGreenDark),
-                      label: const Text('Excel', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        side: BorderSide(color: AppTheme.successGreenDark.withValues(alpha: 0.45)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _sumCell(BuildContext context, String text, {bool bold = false, TextAlign align = TextAlign.right}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      child: Text(
-        text,
-        textAlign: align,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
-          color: AppTheme.textPrimary(context),
-        ),
-      ),
-    );
-  }
-
-  void _loadYesterdaySetup(ProductionProvider provider, List<String> khatas) {
-    final parsedDefault = DateParseUtils.parseFlexibleDmy(_defaultEntryDateCtrl.text);
-    if (parsedDefault != null) {
-      _defaultEntryDate = parsedDefault;
-      _defaultEntryDateCtrl.text = DateParseUtils.formatDmy(parsedDefault);
-    }
-    final targetDate = _selectedDate ?? _defaultEntryDate;
-    final yesterday = DateTime(targetDate.year, targetDate.month, targetDate.day).subtract(const Duration(days: 1));
-    final isAllKhatas = _activeKhata == 'All Khatas';
-    final targetKhata = (!isAllKhatas && _activeKhata.isNotEmpty)
-        ? _activeKhata
-        : (khatas.isNotEmpty ? khatas.first : '');
-
-    final yRecords = provider.allRecords.where((r) {
-      if (!_isSameDay(r.date, yesterday)) return false;
-      if (!isAllKhatas && r.accountName.trim().toLowerCase() != targetKhata.trim().toLowerCase()) return false;
-      return true;
-    }).toList();
-
-    if (yRecords.isEmpty) {
-      AppSnackBar.showWarning(
-        context,
-        message: 'No saved records found for yesterday (${DateFormat('dd-MM-yyyy').format(yesterday)}).',
-      );
-      return;
-    }
-
-    int updated = 0;
-    _InlineRowDraft? firstTarget;
-    setState(() {
-      for (final d in _drafts) {
-        if (d.existingId != null) continue;
-        if (d.designCtrl.text.trim().isNotEmpty || d.totalStitch > 0) continue;
-        final match = yRecords.where((r) =>
-            r.accountName.trim().toLowerCase() == d.khata.trim().toLowerCase() &&
-            r.machineNo == d.machineNo &&
-            r.shift.toLowerCase() == d.shift.toLowerCase()).firstOrNull ??
-            yRecords.where((r) =>
-                r.accountName.trim().toLowerCase() == d.khata.trim().toLowerCase() &&
-                r.machineNo == d.machineNo).firstOrNull;
-        if (match == null) continue;
-
-        if (match.operatorName.trim().isNotEmpty) d.operatorCtrl.text = match.operatorName;
-        if (match.frame.trim().isNotEmpty) d.frameCtrl.text = match.frame;
-        if (match.designNo.trim().isNotEmpty) d.designCtrl.text = match.designNo;
-        if (match.itemType.trim().isNotEmpty) d.itemCtrl.text = match.itemType;
-        if (match.embDesignTime.trim().isNotEmpty && match.embDesignTime != '00:00') {
-          d.embTimeCtrl.text = match.embDesignTime;
-        }
-        if (match.heads > 0) d.headsCtrl.text = '${match.heads}';
-        if (match.rate > 0) d.rateCtrl.text = DecimalUtils.formatInput(match.rate, blankIfZero: false);
-        d.isDirty = true;
-        d.isUserDraft = true;
-        firstTarget ??= d;
-        updated++;
-      }
-    });
-
-    if (updated > 0 && firstTarget != null) {
-      AppSnackBar.showSuccess(
-        context,
-        message: 'Loaded yesterday\'s setup into $updated row(s). Enter Total Stitch and press Ctrl/Cmd+S!',
-      );
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) FocusScope.of(context).requestFocus(firstTarget!.stitchFocus);
-      });
-    } else {
-      AppSnackBar.showInfo(
-        context,
-        message: 'Blank rows already have designs/stitches or no matching machines from yesterday.',
-      );
-    }
-  }
-
-  Widget _shortcutBadge(BuildContext context, String keys, String desc, Color accent) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          decoration: BoxDecoration(
-            color: accent.withValues(alpha: 0.16),
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: accent.withValues(alpha: 0.4)),
-          ),
-          child: Text(keys, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: accent)),
-        ),
-        const SizedBox(width: 5),
-        Text(desc, style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
-      ],
-    );
-  }
-
-  Widget _hdr(String label, double w) {
-    return SizedBox(
-      width: w,
-      child: Text(
-        label,
-        textAlign: TextAlign.center,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
-      ),
-    );
-  }
-
-  void _normalizeTimeCtrl(TextEditingController ctrl) {
-    final digits = ctrl.text.replaceAll(RegExp(r'[^0-9]'), '');
-    if (digits.isEmpty) return;
-    String formatted;
-    if (digits.length == 1) {
-      formatted = '0$digits:00';
-    } else if (digits.length == 2) {
-      formatted = '$digits:00';
-    } else if (digits.length == 3) {
-      formatted = '0${digits.substring(0, 1)}:${digits.substring(1, 3)}';
-    } else {
-      formatted = '${digits.substring(0, 2)}:${digits.substring(2, 4)}';
-    }
-    if (ctrl.text != formatted) {
-      ctrl.value = TextEditingValue(
-        text: formatted,
-        selection: TextSelection.collapsed(offset: formatted.length),
-      );
-    }
-  }
-
-  Widget _cellInput(
-    TextEditingController ctrl,
-    double width,
-    _InlineRowDraft draft, {
-    String hint = '',
-    bool numeric = false,
-    bool bold = false,
-    bool isWarning = false,
-    FocusNode? focusNode,
-    FocusNode? nextFocus,
-    VoidCallback? onEnterSubmit,
-    VoidCallback? onBeforeNextFocus,
-    List<TextInputFormatter>? inputFormatters,
-    String? fieldKey,
-  }) {
-    final warnColor = AppTheme.dangerRed;
-    final accent = Theme.of(context).colorScheme.primary;
-    Widget buildField(bool hasFocus) {
-      return AnimatedScale(
-        scale: hasFocus ? 1.05 : 1.0,
-        duration: const Duration(milliseconds: 100),
-        child: SizedBox(
-          width: width,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: TextField(
-              controller: ctrl,
-              focusNode: focusNode,
-              inputFormatters: inputFormatters,
-              onChanged: (_) {
-                final needsRebuild = !draft.isDirty ||
-                    (fieldKey != null && draft.missingFields.contains(fieldKey));
-                draft.isDirty = true;
-                if (fieldKey != null) draft.missingFields.remove(fieldKey);
-                if (needsRebuild) {
-                  setState(() {});
-                }
-              },
-              textInputAction: TextInputAction.done,
-              onEditingComplete: () {},
-              onSubmitted: (_) {
-                onBeforeNextFocus?.call();
-                if (nextFocus != null) {
-                  FocusScope.of(context).requestFocus(nextFocus);
-                } else if (onEnterSubmit != null) {
-                  onEnterSubmit();
-                }
-              },
-              keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
-              textAlign: numeric ? TextAlign.right : TextAlign.left,
-              style: TextStyle(
-                fontSize: hasFocus ? 12 : 11,
-                fontWeight: (bold || isWarning || hasFocus) ? FontWeight.w700 : FontWeight.w500,
-                color: isWarning ? warnColor : AppTheme.textPrimary(context),
-              ),
-              decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: TextStyle(fontSize: 10.5, color: AppTheme.textMuted(context)),
-                filled: true,
-                fillColor: isWarning
-                    ? warnColor.withValues(alpha: 0.08)
-                    : (hasFocus ? accent.withValues(alpha: 0.10) : AppTheme.surfaceSubtle(context)),
-                isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6.5),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(5),
-                  borderSide: BorderSide(color: isWarning ? warnColor.withValues(alpha: 0.7) : AppTheme.border(context)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(5),
-                  borderSide: BorderSide(color: isWarning ? warnColor.withValues(alpha: 0.7) : AppTheme.border(context)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(5),
-                  borderSide: BorderSide(color: isWarning ? warnColor : accent, width: 1.8),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    if (focusNode != null) {
-      return AnimatedBuilder(
-        animation: focusNode,
-        builder: (_, __) => buildField(focusNode.hasFocus),
-      );
-    }
-    return buildField(false);
-  }
-}
-
-/// Automatically inserts `:` after 2 digits while typing time (e.g. `0448` -> `04:48`).
-class _TimeColonFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
-    final clipped = digits.length > 4 ? digits.substring(0, 4) : digits;
-    final formatted = clipped.length >= 3
-        ? '${clipped.substring(0, 2)}:${clipped.substring(2)}'
-        : clipped;
-    return TextEditingValue(
-      text: formatted,
-      selection: TextSelection.collapsed(offset: formatted.length),
-    );
-  }
+  void _updateState(VoidCallback fn) => setState(fn);
 }

@@ -395,7 +395,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                       const SizedBox(height: 4),
                       Text(
                         'Enter design and stitches for all machines in one go. Press Enter to jump to next machine!',
-                        style: TextStyle(fontSize: 13, color: AppTheme.textSecondary(context)),
+                        style: TextStyle(fontSize: AppTheme.fontBody, color: AppTheme.textSecondary(context)),
                       ),
                     ],
                   ),
@@ -412,7 +412,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+                color: isDark ? AppTheme.slateDark : AppTheme.slateBackground,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: AppTheme.border(context)),
               ),
@@ -424,7 +424,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Date *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        const Text('Date *', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
                         InkWell(
                           onTap: _pickDate,
@@ -435,7 +435,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                             decoration: BoxDecoration(
                               border: Border.all(color: AppTheme.border(context)),
                               borderRadius: BorderRadius.circular(8),
-                              color: isDark ? const Color(0xFF0F172A) : Colors.white,
+                              color: isDark ? AppTheme.darkNavy : Colors.white,
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -444,7 +444,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                   DateFormat('dd-MM-yyyy').format(_selectedDate),
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 12.5,
+                                    fontSize: AppTheme.fontMdPlus,
                                     color: AppTheme.textPrimary(context),
                                   ),
                                 ),
@@ -464,7 +464,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Khata / Account', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        const Text('Khata / Account', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
                         DropdownButtonFormField<String>(
                           isExpanded: true,
@@ -503,7 +503,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Shift', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        const Text('Shift', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
                         DropdownButtonFormField<String>(
                           isExpanded: true,
@@ -533,7 +533,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Default Design # (Global)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        const Text('Default Design # (Global)', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
                         TextFormField(
                           controller: _globalDesignController,
@@ -556,7 +556,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Rate (₹)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        const Text('Rate (₹)', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
                         TextFormField(
                           controller: _globalRateController,
@@ -578,7 +578,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Head Mode', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                          const Text('Head Mode', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 4),
                           Container(
                             height: 38,
@@ -610,7 +610,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
-                                            fontSize: 10.5,
+                                            fontSize: AppTheme.fontXsPlus,
                                             fontWeight: FontWeight.w700,
                                             color: _headMultiplier == opt.$1 ? Colors.white : AppTheme.textMuted(context),
                                           ),
@@ -661,7 +661,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                       );
                     },
                     icon: const Icon(Icons.history_rounded, size: 15),
-                    label: const Text('Load Prev Day', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                    label: const Text('Load Prev Day', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold)),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                     ),
@@ -697,7 +697,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                         );
                       },
                       icon: const Icon(Icons.copy_all_rounded, size: 15),
-                      label: const Text('Copy Day → Night', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                      label: const Text('Copy Day → Night', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold)),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
                       ),
@@ -717,17 +717,17 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
               ),
               child: const Row(
                 children: [
-                  Expanded(flex: 6, child: Text('M#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 11, child: Text('Operator', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 5, child: Text('Frame', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 5, child: Text('T.Break', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 9, child: Text('Stitch *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 8, child: Text('D.No', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 7, child: Text('Time', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 9, child: Text('Note', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 5, child: Text('Head', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 6, child: Text('Rate', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5))),
-                  Expanded(flex: 9, child: Text('Final Amt', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5), textAlign: TextAlign.right)),
+                  Expanded(flex: 6, child: Text('M#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontSmPlus))),
+                  Expanded(flex: 11, child: Text('Operator', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontSmPlus))),
+                  Expanded(flex: 5, child: Text('Frame', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontSmPlus))),
+                  Expanded(flex: 5, child: Text('T.Break', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontSmPlus))),
+                  Expanded(flex: 9, child: Text('Stitch *', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontSmPlus))),
+                  Expanded(flex: 8, child: Text('D.No', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontSmPlus))),
+                  Expanded(flex: 7, child: Text('Time', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontSmPlus))),
+                  Expanded(flex: 9, child: Text('Note', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontSmPlus))),
+                  Expanded(flex: 5, child: Text('Head', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontSmPlus))),
+                  Expanded(flex: 6, child: Text('Rate', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontSmPlus))),
+                  Expanded(flex: 9, child: Text('Final Amt', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontSmPlus), textAlign: TextAlign.right)),
                 ],
               ),
             ),
@@ -777,11 +777,11 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(machineNo, style: TextStyle(fontWeight: FontWeight.bold, color: accent, fontSize: 12.5)),
+                                  Text(machineNo, style: TextStyle(fontWeight: FontWeight.bold, color: accent, fontSize: AppTheme.fontMdPlus)),
                                   Text(
                                     isNight ? '🌙 Night' : '☀️ Day',
                                     style: TextStyle(
-                                      fontSize: 10.5,
+                                      fontSize: AppTheme.fontXsPlus,
                                       fontWeight: FontWeight.bold,
                                       color: isNight ? Colors.indigo.shade300 : Colors.amber.shade700,
                                     ),
@@ -813,7 +813,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                 },
                                 onChanged: (val) => _operatorSelections[rowKey] = val.trim(),
                                 onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                                style: const TextStyle(fontSize: 11),
+                                style: const TextStyle(fontSize: AppTheme.fontSm),
                                 decoration: InputDecoration(
                                   isDense: true,
                                   hintText: 'Karigar...',
@@ -831,7 +831,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                 controller: _frameControllers[rowKey],
                                 textInputAction: TextInputAction.next,
                                 onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                                style: const TextStyle(fontSize: 11.5),
+                                style: const TextStyle(fontSize: AppTheme.fontSmPlus),
                                 decoration: InputDecoration(
                                   isDense: true,
                                   hintText: '2',
@@ -851,7 +851,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                 onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                                 keyboardType: TextInputType.number,
                                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                                style: const TextStyle(fontSize: 11.5),
+                                style: const TextStyle(fontSize: AppTheme.fontSmPlus),
                                 decoration: InputDecoration(
                                   isDense: true,
                                   hintText: '0',
@@ -870,7 +870,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                 focusNode: _stitchFocusNodes[rowKey],
                                 keyboardType: TextInputType.number,
                                 enabled: !isBreakdown,
-                                style: const TextStyle(fontSize: 11.5),
+                                style: const TextStyle(fontSize: AppTheme.fontSmPlus),
                                 decoration: InputDecoration(
                                   isDense: true,
                                   hintText: '15000',
@@ -894,7 +894,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                 textInputAction: TextInputAction.next,
                                 onChanged: (val) => _applyDesignMemoryForRow(rowKey, val),
                                 onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                                style: const TextStyle(fontSize: 11.5),
+                                style: const TextStyle(fontSize: AppTheme.fontSmPlus),
                                 decoration: InputDecoration(
                                   isDense: true,
                                   hintText: _globalDesignController.text.isEmpty ? 'D-101' : _globalDesignController.text,
@@ -914,7 +914,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                 onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                                 keyboardType: TextInputType.number,
                                 inputFormatters: [_BatchEmbTimeFormatter()],
-                                style: const TextStyle(fontSize: 11.5, fontFamily: 'monospace'),
+                                style: const TextStyle(fontSize: AppTheme.fontSmPlus, fontFamily: 'monospace'),
                                 decoration: InputDecoration(
                                   isDense: true,
                                   hintText: '00:00',
@@ -932,7 +932,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                 controller: _noteControllers[rowKey],
                                 textInputAction: TextInputAction.next,
                                 onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                                style: const TextStyle(fontSize: 11.5),
+                                style: const TextStyle(fontSize: AppTheme.fontSmPlus),
                                 decoration: InputDecoration(
                                   isDense: true,
                                   hintText: 'Note...',
@@ -951,7 +951,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                 textInputAction: TextInputAction.next,
                                 onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                                 keyboardType: TextInputType.number,
-                                style: const TextStyle(fontSize: 11.5),
+                                style: const TextStyle(fontSize: AppTheme.fontSmPlus),
                                 decoration: InputDecoration(
                                   isDense: true,
                                   hintText: machine.headCapacity.toString(),
@@ -970,7 +970,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                 textInputAction: TextInputAction.next,
                                 onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
                                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                style: const TextStyle(fontSize: 11.5),
+                                style: const TextStyle(fontSize: AppTheme.fontSmPlus),
                                 decoration: InputDecoration(
                                   isDense: true,
                                   hintText: _globalRateController.text.isEmpty
@@ -1011,7 +1011,7 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                                   );
                                   return Text(
                                     '₹${NumberFormat('#,##,##0.00##').format(liveCalc.finalAmount)}',
-                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: isBreakdown ? Colors.red : AppTheme.textPrimary(context)),
+                                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMdPlus, color: isBreakdown ? Colors.red : AppTheme.textPrimary(context)),
                                     textAlign: TextAlign.right,
                                     overflow: TextOverflow.ellipsis,
                                   );
@@ -1034,8 +1034,8 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Total Shift Stitches: ${NumberFormat('#,##,###').format(_totalStitches)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                    Text('Total Shift Value: ₹${NumberFormat('#,##,##0.00##').format(_totalAmount)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: accent)),
+                    Text('Total Shift Stitches: ${NumberFormat('#,##,###').format(_totalStitches)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontLg)),
+                    Text('Total Shift Value: ₹${NumberFormat('#,##,##0.00##').format(_totalAmount)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontLg, color: accent)),
                   ],
                 ),
                 const Spacer(),

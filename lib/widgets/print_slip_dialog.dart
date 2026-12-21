@@ -259,10 +259,10 @@ Worker Sign / Thumb        Authorized Manager
     final lang = context.watch<ProductionProvider>().settings.appLanguage;
     final isDark = AppTheme.isDark(context);
     final cardBg = isDark ? AppTheme.darkCardBg : Colors.white;
-    final textPrimary = isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A);
-    final textSecondary = isDark ? AppTheme.darkTextSecondary : const Color(0xFF475569);
-    final textMuted = isDark ? AppTheme.darkTextMuted : const Color(0xFF64748B);
-    final borderColor = isDark ? AppTheme.darkBorder : const Color(0xFFCBD5E1);
+    final textPrimary = isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy;
+    final textSecondary = isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateLight;
+    final borderColor = isDark ? AppTheme.darkBorder : AppTheme.darkTextSecondary;
     final currencyFmt = NumberFormat('#,##,##0.00##', 'en_IN');
     final dateStr = DateFormat('dd-MM-yyyy hh:mm a').format(data.dateTime);
 
@@ -277,7 +277,7 @@ Worker Sign / Thumb        Authorized Manager
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                color: isDark ? AppTheme.darkNavy : AppTheme.slateBackground,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
                 border: Border(bottom: BorderSide(color: borderColor)),
               ),
@@ -286,10 +286,10 @@ Worker Sign / Thumb        Authorized Manager
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFDC2626).withValues(alpha: 0.15),
+                      color: AppTheme.dangerRedDark.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: AppSvgIcon.printIcon(size: 18, color: const Color(0xFFDC2626)),
+                    child: AppSvgIcon.printIcon(size: 18, color: AppTheme.dangerRedDark),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -300,7 +300,7 @@ Worker Sign / Thumb        Authorized Manager
                         gu: 'ફિઝિકલ વાઉચર / સ્લિપ પ્રીવ્યુ',
                         hi: 'भौतिक वाउचर / पर्ची पूर्वावलोकन',
                       ),
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: textPrimary),
+                      style: TextStyle(fontSize: AppTheme.fontSubheading, fontWeight: FontWeight.bold, color: textPrimary),
                     ),
                   ),
                   IconButton(
@@ -318,9 +318,9 @@ Worker Sign / Thumb        Authorized Manager
                 child: Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF0F172A) : Colors.white,
+                    color: isDark ? AppTheme.darkNavy : Colors.white,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: isDark ? const Color(0xFF334155) : const Color(0xFF94A3B8), width: 1.2),
+                    border: Border.all(color: isDark ? AppTheme.slateMuted : AppTheme.darkTextMuted, width: 1.2),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
@@ -339,7 +339,7 @@ Worker Sign / Thumb        Authorized Manager
                             Text(
                               data.companyName,
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: AppTheme.fontTitle,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 0.8,
                                 color: textPrimary,
@@ -348,19 +348,19 @@ Worker Sign / Thumb        Authorized Manager
                             const SizedBox(height: 2),
                             Text(
                               data.companyAddress,
-                              style: TextStyle(fontSize: 11, color: textMuted),
+                              style: TextStyle(fontSize: AppTheme.fontSm, color: textMuted),
                             ),
                             const SizedBox(height: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                                color: isDark ? AppTheme.slateDark : AppTheme.slateBorder,
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
                                 data.title,
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: AppTheme.fontSm,
                                   fontWeight: FontWeight.bold,
                                   color: textPrimary,
                                 ),
@@ -392,7 +392,7 @@ Worker Sign / Thumb        Authorized Manager
                             ? AppStrings.t(lang, en: 'Advance Deducted:', gu: 'આ મહિને આપેલ ઉપાડ:', hi: 'इस माह का अग्रिम:')
                             : AppStrings.t(lang, en: "Today's Advance:", gu: 'આજનો ઉપાડ:', hi: 'आज का अग्रिम:'),
                         '₹${currencyFmt.format(data.currentAmount)}',
-                        const Color(0xFFD97706),
+                        AppTheme.amberAccent,
                         textMuted,
                         boldVal: true,
                       ),
@@ -405,7 +405,7 @@ Worker Sign / Thumb        Authorized Manager
                           color: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.3) : const Color(0xFFF0FDF4),
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
-                            color: isDark ? const Color(0xFF059669) : const Color(0xFF86EFAC),
+                            color: isDark ? AppTheme.successGreenDark : const Color(0xFF86EFAC),
                           ),
                         ),
                         child: Row(
@@ -416,7 +416,7 @@ Worker Sign / Thumb        Authorized Manager
                                   ? AppStrings.t(lang, en: 'Net Salary Paid in Hand:', gu: 'હાથમાં ચૂકવેલ ચોખ્ખો પગાર:', hi: 'हाथ में शुद्ध भुगतान वेतन:')
                                   : AppStrings.t(lang, en: 'Estimated Remaining Salary:', gu: 'અંદાજિત બાકી પગાર:', hi: 'अनुमानित शेष वेतन:'),
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppTheme.fontMd,
                                 fontWeight: FontWeight.bold,
                                 color: isDark ? const Color(0xFF34D399) : const Color(0xFF15803D),
                               ),
@@ -424,7 +424,7 @@ Worker Sign / Thumb        Authorized Manager
                             Text(
                               '₹${currencyFmt.format(data.netPayable)}',
                               style: TextStyle(
-                                fontSize: 15,
+                                fontSize: AppTheme.fontSubheading,
                                 fontWeight: FontWeight.w900,
                                 color: isDark ? const Color(0xFF34D399) : const Color(0xFF15803D),
                               ),
@@ -437,7 +437,7 @@ Worker Sign / Thumb        Authorized Manager
                         const SizedBox(height: 8),
                         Text(
                           '${AppStrings.t(lang, en: 'Notes / Reason:', gu: 'નોંધ / વિગત:', hi: 'टिप्पणी / विवरण:')} ${data.notes}',
-                          style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: textSecondary),
+                          style: TextStyle(fontSize: AppTheme.fontSm, fontStyle: FontStyle.italic, color: textSecondary),
                         ),
                       ],
 
@@ -450,7 +450,7 @@ Worker Sign / Thumb        Authorized Manager
                             gu: '* પગાર કરતાં વધુ ઉપાડ હોવાથી બાકી રકમ આવતા મહિનાના ખાતામાં આપમેળે ટ્રાન્સફર થશે.',
                             hi: '* वेतन से अधिक अग्रिम होने के कारण शेष राशि अगले महीने के खाते में स्वतः स्थानांतरित हो जाएगी।',
                           ),
-                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+                          style: const TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: AppTheme.dangerRedDark),
                         ),
                       ],
 
@@ -466,7 +466,7 @@ Worker Sign / Thumb        Authorized Manager
                               const SizedBox(height: 4),
                               Text(
                                 AppStrings.t(lang, en: 'Worker Sign / Thumb', gu: 'કારીગર સહી / અંગૂઠો', hi: 'कारीगर हस्ताक्षर / अंगूठा'),
-                                style: TextStyle(fontSize: 10, color: textMuted),
+                                style: TextStyle(fontSize: AppTheme.fontXs, color: textMuted),
                               ),
                             ],
                           ),
@@ -476,7 +476,7 @@ Worker Sign / Thumb        Authorized Manager
                               const SizedBox(height: 4),
                               Text(
                                 AppStrings.t(lang, en: 'Authorized Manager Sign', gu: 'ઓથોરાઇઝ્ડ મેનેજર સહી', hi: 'अधिकृत व्यवस्थापक हस्ताक्षर'),
-                                style: TextStyle(fontSize: 10, color: textMuted),
+                                style: TextStyle(fontSize: AppTheme.fontXs, color: textMuted),
                               ),
                             ],
                           ),
@@ -488,7 +488,7 @@ Worker Sign / Thumb        Authorized Manager
                       Center(
                         child: Text(
                           'All Over Task • 100% Computerized Slip',
-                          style: TextStyle(fontSize: 9.5, color: textMuted),
+                          style: TextStyle(fontSize: AppTheme.fontXxs, color: textMuted),
                         ),
                       ),
                     ],
@@ -501,7 +501,7 @@ Worker Sign / Thumb        Authorized Manager
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                color: isDark ? AppTheme.darkNavy : AppTheme.slateBackground,
                 borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
                 border: Border(top: BorderSide(color: borderColor)),
               ),
@@ -515,14 +515,14 @@ Worker Sign / Thumb        Authorized Manager
                     icon: const Icon(Icons.copy_rounded, size: 16),
                     label: Text(
                       AppStrings.t(lang, en: 'Copy Text', gu: 'ટેક્સ્ટ કોપી કરો', hi: 'टेक्स्ट कॉपी करें'),
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: AppTheme.fontMd),
                     ),
                     onPressed: () => _handleCopyText(context),
                   ),
                   const Spacer(),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0066FF),
+                      backgroundColor: AppTheme.primaryBlue,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -549,11 +549,11 @@ Worker Sign / Thumb        Authorized Manager
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(fontSize: 11.5, color: textMuted)),
+          Text(label, style: TextStyle(fontSize: AppTheme.fontSmPlus, color: textMuted)),
           Text(
             value,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppTheme.fontMd,
               fontWeight: boldVal ? FontWeight.bold : FontWeight.w500,
               color: textPrimary,
             ),
@@ -571,7 +571,7 @@ Worker Sign / Thumb        Authorized Manager
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: List.generate(
             dashCount,
-            (_) => Text('-', style: TextStyle(color: isDark ? Colors.white30 : Colors.black26, fontSize: 11)),
+            (_) => Text('-', style: TextStyle(color: isDark ? Colors.white30 : Colors.black26, fontSize: AppTheme.fontSm)),
           ),
         );
       },

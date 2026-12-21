@@ -197,7 +197,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
               const SizedBox(width: 10),
               Text(
                 AppStrings.t(lang, en: 'WhatsApp Receipt Preview', gu: 'WhatsApp રસીદ પ્રીવ્યૂ', hi: 'व्हाट्सएप रसीद पूर्वावलोकन'),
-                style: const TextStyle(fontSize: 16),
+                style: const TextStyle(fontSize: AppTheme.fontTitle),
               ),
             ],
           ),
@@ -215,7 +215,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                 message,
                 style: const TextStyle(
                   fontFamily: 'monospace',
-                  fontSize: 12.5,
+                  fontSize: AppTheme.fontMdPlus,
                   color: Color(0xFF111B21),
                   height: 1.4,
                 ),
@@ -306,10 +306,10 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
   Widget build(BuildContext context) {
     final lang = context.watch<ProductionProvider>().settings.appLanguage;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final labelColor = isDark ? AppTheme.darkTextPrimary : const Color(0xFF334155);
+    final labelColor = isDark ? AppTheme.darkTextPrimary : AppTheme.slateMuted;
     final fieldBg = isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground;
     final fieldBorder = isDark ? AppTheme.darkBorder : AppTheme.slateBorder;
-    final textStyle = TextStyle(color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy, fontSize: 13.5);
+    final textStyle = TextStyle(color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy, fontSize: AppTheme.fontBodyLg);
 
     final baseSalary = _selectedEmployee?.monthlySalary ?? 0.0;
     final totalUpadAfter = widget.currentPendingUpad + _enteredAmount;
@@ -331,8 +331,8 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      Color(0xFFD97706), // Warm Amber
-                      Color(0xFFF59E0B),
+                      AppTheme.amberAccent, // Warm Amber
+                      AppTheme.amberBright,
                     ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -375,7 +375,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                               hi: 'कर्मचारी को दी गई अग्रिम राशि दर्ज करें'),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.9),
-                            fontSize: 11.5,
+                            fontSize: AppTheme.fontSmPlus,
                           ),
                         ),
                       ],
@@ -401,7 +401,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                       // Employee Selection
                       Text(
                         AppStrings.t(lang, en: 'Select Employee *', gu: 'કર્મચારી પસંદ કરો *', hi: 'कर्मचारी चुनें *'),
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelColor),
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelColor),
                       ),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<EmployeeModel>(
@@ -417,7 +417,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                   emp.name,
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 14,
+                                    fontSize: AppTheme.fontLg,
                                     color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                                   ),
                                 ),
@@ -431,8 +431,8 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                   child: Text(
                                     emp.role.trim().toUpperCase(),
                                     style: TextStyle(
-                                      fontSize: 11,
-                                      color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4F46E5),
+                                      fontSize: AppTheme.fontSm,
+                                      color: isDark ? const Color(0xFFA5B4FC) : AppTheme.indigoDark,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -441,7 +441,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                 Text(
                                   '${AppStrings.t(lang, en: 'Salary', gu: 'પગાર', hi: 'वेतन')}: ₹${emp.monthlySalary.toStringAsFixed(0)}',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: AppTheme.fontMd,
                                     color: isDark ? const Color(0xFF34D399) : AppTheme.successGreenDark,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -464,7 +464,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(color: Color(0xFFD97706), width: 1.5),
+                            borderSide: const BorderSide(color: AppTheme.amberAccent, width: 1.5),
                           ),
                         ),
                         items: widget.employees.map((emp) {
@@ -476,7 +476,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                   emp.name,
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 14,
+                                    fontSize: AppTheme.fontLg,
                                     color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                                   ),
                                 ),
@@ -490,8 +490,8 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                   child: Text(
                                     emp.role.trim().toUpperCase(),
                                     style: TextStyle(
-                                      fontSize: 11,
-                                      color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4F46E5),
+                                      fontSize: AppTheme.fontSm,
+                                      color: isDark ? const Color(0xFFA5B4FC) : AppTheme.indigoDark,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -500,7 +500,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                 Text(
                                   '${AppStrings.t(lang, en: 'Salary', gu: 'પગાર', hi: 'वेतन')}: ₹${emp.monthlySalary.toStringAsFixed(0)}',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: AppTheme.fontMd,
                                     color: isDark ? const Color(0xFF34D399) : AppTheme.successGreenDark,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -525,7 +525,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                               children: [
                                 Text(
                                   AppStrings.t(lang, en: 'Advance Amount (₹) *', gu: 'ઉપાડ રકમ (₹) *', hi: 'अग्रिम राशि (₹) *'),
-                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelColor),
+                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelColor),
                                 ),
                                 const SizedBox(height: 6),
                                 TextFormField(
@@ -535,8 +535,8 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                   autofocus: true,
                                   decoration: InputDecoration(
                                     hintText: AppStrings.t(lang, en: 'e.g. 2000', gu: 'દા.ત. 2000', hi: 'उदा. 2000'),
-                                    hintStyle: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted, fontSize: 13),
-                                    prefixIcon: const Icon(Icons.currency_rupee_rounded, color: Color(0xFFD97706)),
+                                    hintStyle: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted, fontSize: AppTheme.fontBody),
+                                    prefixIcon: const Icon(Icons.currency_rupee_rounded, color: AppTheme.amberAccent),
                                     filled: true,
                                     fillColor: fieldBg,
                                     border: OutlineInputBorder(
@@ -549,7 +549,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(10),
-                                      borderSide: const BorderSide(color: Color(0xFFD97706), width: 1.5),
+                                      borderSide: const BorderSide(color: AppTheme.amberAccent, width: 1.5),
                                     ),
                                   ),
                                   validator: (val) {
@@ -580,7 +580,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                               children: [
                                 Text(
                                   AppStrings.t(lang, en: 'Advance Date', gu: 'ઉપાડ તારીખ', hi: 'अग्रिम तारीख'),
-                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelColor),
+                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelColor),
                                 ),
                                 const SizedBox(height: 6),
                                 InkWell(
@@ -642,7 +642,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                   AppStrings.t(lang, en: 'Salary & Advance Balance', gu: 'પગાર અને ઉપાડ ગણતરી', hi: 'वेतन एवं अग्रिम संतुलन'),
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 12.5,
+                                    fontSize: AppTheme.fontMdPlus,
                                     color: isDark
                                         ? (isNegative ? const Color(0xFFFCA5A5) : const Color(0xFF86EFAC))
                                         : (isNegative ? const Color(0xFF991B1B) : const Color(0xFF166534)),
@@ -655,10 +655,10 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(AppStrings.t(lang, en: 'Base Monthly Salary:', gu: 'મૂળ માસિક પગાર:', hi: 'मूल मासिक वेतन:'),
-                                    style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium)),
+                                    style: TextStyle(fontSize: AppTheme.fontMd, color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium)),
                                 Text(
                                   '₹${baseSalary.toStringAsFixed(0)}',
-                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
+                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                                 ),
                               ],
                             ),
@@ -667,10 +667,10 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(AppStrings.t(lang, en: 'Existing Advance:', gu: 'હાલનો બાકી ઉપાડ:', hi: 'मौजूदा बकाया अग्रिम:'),
-                                    style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium)),
+                                    style: TextStyle(fontSize: AppTheme.fontMd, color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium)),
                                 Text(
                                   '- ₹${widget.currentPendingUpad.toStringAsFixed(0)}',
-                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: isDark ? const Color(0xFFFBBF24) : AppTheme.amberAccent),
+                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: isDark ? const Color(0xFFFBBF24) : AppTheme.amberAccent),
                                 ),
                               ],
                             ),
@@ -679,10 +679,10 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(AppStrings.t(lang, en: 'New Advance:', gu: 'નવો ઉપાડ:', hi: 'नया अग्रिम:'),
-                                    style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium)),
+                                    style: TextStyle(fontSize: AppTheme.fontMd, color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium)),
                                 Text(
                                   '- ₹${_enteredAmount.toStringAsFixed(0)}',
-                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: isDark ? const Color(0xFFF87171) : AppTheme.dangerRedDark),
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody, color: isDark ? const Color(0xFFF87171) : AppTheme.dangerRedDark),
                                 ),
                               ],
                             ),
@@ -692,13 +692,13 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                               children: [
                                 Text(
                                   AppStrings.t(lang, en: 'Remaining Salary Balance:', gu: 'ઉપાડ બાદ બાકી પગાર:', hi: 'अग्रिम बाद शेष वेतन:'),
-                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMdPlus, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                                 ),
                                 Text(
                                   '₹${remainingSalary.toStringAsFixed(0)}',
                                   style: TextStyle(
                                     fontWeight: FontWeight.w900,
-                                    fontSize: 15,
+                                    fontSize: AppTheme.fontSubheading,
                                     color: isNegative ? (isDark ? const Color(0xFFF87171) : AppTheme.dangerRedDark) : (isDark ? const Color(0xFF34D399) : const Color(0xFF16A34A)),
                                   ),
                                 ),
@@ -713,7 +713,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                               ),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.info_outline_rounded, size: 15, color: Color(0xFF0284C7)),
+                                  const Icon(Icons.info_outline_rounded, size: 15, color: AppTheme.skyBlue),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
@@ -722,9 +722,9 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                           gu: 'નિયમ: આ ઉપાડ કર્મચારી પાસેથી રોકડો પાછો લેવાનો નથી. તે આગામી પગારમાંથી સીધો કટ થશે.',
                                           hi: 'नियम: यह अग्रिम नकद वापस नहीं लेना है, यह अगले वेतन से काटा जाएगा।'),
                                       style: TextStyle(
-                                        fontSize: 11.5,
+                                        fontSize: AppTheme.fontSmPlus,
                                         fontWeight: FontWeight.w500,
-                                        color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF334155),
+                                        color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMuted,
                                       ),
                                     ),
                                   ),
@@ -748,7 +748,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                           gu: 'ચેતવણી: કુલ ઉપાડ મૂળ પગાર કરતાં વધી ગયો છે!',
                                           hi: 'चेतावनी: कुल अग्रिम मूल वेतन से अधिक हो गया है!'),
                                       style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize: AppTheme.fontSm,
                                         color: isDark ? const Color(0xFFFCA5A5) : AppTheme.dangerRedDark,
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -796,7 +796,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                           AppStrings.t(lang, en: 'Send WhatsApp Receipt', gu: 'WhatsApp રસીદ મોકલો', hi: 'व्हाट्सएप रसीद भेजें'),
                                           style: TextStyle(
                                             fontWeight: FontWeight.bold,
-                                            fontSize: 12.5,
+                                            fontSize: AppTheme.fontMdPlus,
                                             color: isDark ? Colors.white : const Color(0xFF14532D),
                                           ),
                                         ),
@@ -806,7 +806,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                               gu: 'ઉપાડ નોંધતાં જ કર્મચારીને સીધો WhatsApp મેસેજ જશે',
                                               hi: 'अग्रिम दर्ज करते ही कर्मचारी को तुरंत व्हाट्सएप संदेश जाएगा'),
                                           style: TextStyle(
-                                            fontSize: 11,
+                                            fontSize: AppTheme.fontSm,
                                             color: isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534),
                                           ),
                                         ),
@@ -835,7 +835,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                     children: [
                                       Text(
                                         'Language: English',
-                                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534)),
+                                        style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534)),
                                       ),
                                     ],
                                   ),
@@ -849,7 +849,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                                     label: Text(
                                       AppStrings.t(lang, en: 'Preview', gu: 'પ્રીવ્યૂ', hi: 'पूर्वावलोकन'),
                                       style: TextStyle(
-                                        fontSize: 11.5,
+                                        fontSize: AppTheme.fontSmPlus,
                                         color: isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D),
                                         fontWeight: FontWeight.bold,
                                       ),
@@ -872,7 +872,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFF1F5F9))),
+                border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateSurface)),
               ),
               child: Row(
                 children: [
@@ -881,7 +881,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                     icon: const Icon(Icons.chat_bubble_rounded, color: Color(0xFF25D366), size: 16),
                     label: Text(
                       AppStrings.t(lang, en: 'Send WhatsApp', gu: 'WhatsApp મોકલો', hi: 'व्हाट्सएप भेजें'),
-                      style: const TextStyle(color: Color(0xFF15803D), fontWeight: FontWeight.bold, fontSize: 12),
+                      style: const TextStyle(color: Color(0xFF15803D), fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd),
                     ),
                     style: OutlinedButton.styleFrom(
                       side: const BorderSide(color: Color(0xFF25D366), width: 1.2),
@@ -892,13 +892,13 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                   const SizedBox(width: 8),
                   OutlinedButton.icon(
                     onPressed: _printSlipPreview,
-                    icon: const Icon(Icons.print_rounded, color: Color(0xFF0066FF), size: 16),
+                    icon: const Icon(Icons.print_rounded, color: AppTheme.primaryBlue, size: 16),
                     label: Text(
                       AppStrings.t(lang, en: 'Print Slip', gu: 'સ્લિપ પ્રિન્ટ કરો', hi: 'स्लिप प्रिंट करें'),
-                      style: const TextStyle(color: Color(0xFF0066FF), fontWeight: FontWeight.bold, fontSize: 12),
+                      style: const TextStyle(color: AppTheme.primaryBlue, fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Color(0xFF0066FF), width: 1.2),
+                      side: const BorderSide(color: AppTheme.primaryBlue, width: 1.2),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
@@ -919,7 +919,7 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
                     onPressed: _save,
                     icon: const Icon(Icons.check_rounded, size: 17),
                     label: Text(AppStrings.t(lang, en: 'Save Advance', gu: 'ઉપાડ નોંધો', hi: 'अग्रिम सहेजें'),
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.amberAccent,
                       foregroundColor: Colors.white,

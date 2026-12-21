@@ -49,5 +49,5 @@ All **19 tables** are exported to JSON (`exportBackupJson`) and restored/merged 
 
 ## 5. Branding & Modular Architecture
 - Classic OM brand logo (`assets/images/om_logo.jpg` + macOS `AppIcon.appiconset` + Windows `.ico`) rendered via `AppLogoImage`.
-- Large screens and data modules are split cleanly via Dart `part` files (`database_backup_restore.dart`, `database_entity_ops.dart`, `dashboard_trend_charts.dart`).
+- Large screens and data modules are split cleanly via Dart `part` files (`database_backup_restore.dart`, `database_entity_ops.dart`, `dashboard_trend_charts.dart`, `production_inline_sheet_parts.dart`, `production_provider_entities.dart`, `pdf_exporter_production_finance.dart`, `settings_tabs_part.dart`, `customers_tabs_part.dart`).
 - Automated code health & upgrade progress is tracked in [UPGRADE_AUDIT_REPORT.md](UPGRADE_AUDIT_REPORT.md) via `dart run tool/audit_upgrades.dart`.

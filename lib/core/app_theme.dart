@@ -65,7 +65,34 @@ class AppTheme {
   static const Color purpleLight = Color(0xFFFAF5FF);
 
   static const Color amberAccent = Color(0xFFD97706);
+  static const Color amberBright = Color(0xFFF59E0B);
   static const Color amberLight = Color(0xFFFFFBEB);
+
+  static const Color indigoAccent = Color(0xFF6366F1);
+  static const Color indigoDark = Color(0xFF4F46E5);
+  static const Color infoBlue = Color(0xFF3B82F6);
+  static const Color skyBlue = Color(0xFF0284C7);
+  static const Color tealAccent = Color(0xFF0D9488);
+  static const Color slateSurface = Color(0xFFF1F5F9);
+  static const Color slateMuted = Color(0xFF334155);
+
+  // Centralized Typography Scale (pairs with MediaQuery textScaler)
+  static const double fontXxs = 9.5;
+  static const double fontXs = 10.0;
+  static const double fontXsPlus = 10.5;
+  static const double fontSm = 11.0;
+  static const double fontSmPlus = 11.5;
+  static const double fontMd = 12.0;
+  static const double fontMdPlus = 12.5;
+  static const double fontBody = 13.0;
+  static const double fontBodyLg = 13.5;
+  static const double fontLg = 14.0;
+  static const double fontSubheading = 15.0;
+  static const double fontTitle = 16.0;
+  static const double fontHeading = 18.0;
+  static const double fontDisplay = 20.0;
+  static const double fontHero = 22.0;
+  static const double fontGiant = 24.0;
 
   // Hex Color Parsing Helper
   static Color parseColor(String? hex, [Color fallback = primaryBlue]) {

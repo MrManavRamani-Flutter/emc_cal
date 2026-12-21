@@ -130,7 +130,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                       backgroundColor: AppTheme.primaryBlue.withValues(alpha: 0.15),
                       child: Text(
                         supp.name.isNotEmpty ? supp.name[0].toUpperCase() : 'S',
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryBlue, fontSize: 18),
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryBlue, fontSize: AppTheme.fontHeading),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -154,7 +154,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                               if (supp.gstNo.isNotEmpty) 'GST: ${supp.gstNo}',
                             ].join('  •  '),
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppTheme.fontMd,
                               color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                             ),
                             overflow: TextOverflow.ellipsis,
@@ -164,8 +164,8 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                     ),
                     OutlinedButton.icon(
                       onPressed: () => _exportPdf(context, supp, items),
-                      icon: const Icon(Icons.picture_as_pdf_rounded, size: 16, color: Color(0xFFDC2626)),
-                      label: const Text('PDF Ledger', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                      icon: const Icon(Icons.picture_as_pdf_rounded, size: 16, color: AppTheme.dangerRedDark),
+                      label: const Text('PDF Ledger', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMdPlus)),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -175,7 +175,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                     ElevatedButton.icon(
                       onPressed: () => _openEditSupplier(context, supp),
                       icon: const Icon(Icons.edit_note_rounded, size: 18),
-                      label: const Text('Manage Catalog / Edit', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+                      label: const Text('Manage Catalog / Edit', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMdPlus)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primaryBlue,
                         foregroundColor: Colors.white,
@@ -204,7 +204,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                       title: 'Total Supply Purchased',
                       value: '₹${_currFmt.format(totalSpend)}',
                       subtitle: '$challanCount Challans • ${items.length} Entries • ${_qtyFmt.format(totalQty)} Qty',
-                      color: const Color(0xFF6366F1),
+                      color: AppTheme.indigoAccent,
                       icon: Icons.shopping_bag_rounded,
                     ),
                     const SizedBox(width: 12),
@@ -302,11 +302,11 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
+                  Text(title, style: TextStyle(fontSize: AppTheme.fontSmPlus, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
                   const SizedBox(height: 2),
-                  Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color), overflow: TextOverflow.ellipsis),
+                  Text(value, style: TextStyle(fontSize: AppTheme.fontTitle, fontWeight: FontWeight.w800, color: color), overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 2),
-                  Text(subtitle, style: TextStyle(fontSize: 10.5, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight), overflow: TextOverflow.ellipsis),
+                  Text(subtitle, style: TextStyle(fontSize: AppTheme.fontXsPlus, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight), overflow: TextOverflow.ellipsis),
                 ],
               ),
             ),
@@ -376,7 +376,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                 ),
                 child: Text(
                   sp.category,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: catColor),
+                  style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: catColor),
                 ),
               ),
               const SizedBox(width: 12),
@@ -387,7 +387,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                   children: [
                     Text(
                       sp.productName,
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontSize: AppTheme.fontBodyLg, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -395,7 +395,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                       '${sp.mtr > 0 ? "  •  Mtr: ${DecimalUtils.format(sp.mtr)}" : ""}'
                       '${sp.mm > 0 ? "  •  MM: ${DecimalUtils.format(sp.mm)}" : ""}'
                       '${sp.defaultQty > 0 ? "  •  Def. Qty: ${_qtyFmt.format(sp.defaultQty)}" : ""}',
-                      style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                     ),
                   ],
                 ),
@@ -405,17 +405,17 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                 children: [
                   Text(
                     'Purchased: ${_qtyFmt.format(boughtQty)} ${sp.unit}',
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: Color(0xFF6366F1)),
+                    style: const TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.bold, color: AppTheme.indigoAccent),
                   ),
                   Text(
                     'Total: ₹${_currFmt.format(boughtAmt)}',
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
+                    style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                   ),
                 ],
               ),
               const SizedBox(width: 10),
               IconButton(
-                icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFEF4444)),
+                icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppTheme.dangerRed),
                 tooltip: 'Remove from catalog',
                 onPressed: () async {
                   if (sp.id == null) return;
@@ -476,26 +476,26 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                   children: [
                     Text(
                       '${item.productName}${item.mm > 0 ? " (${DecimalUtils.format(item.mm)}mm)" : ""}',
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontSize: AppTheme.fontBodyLg, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Date: ${item.formattedDate}'
                       '${item.challanNo.isNotEmpty && item.challanNo != "-" ? "  •  Challan #${item.challanNo}" : ""}'
                       '  •  ${item.category}',
-                      style: TextStyle(fontSize: 11.5, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                     ),
                   ],
                 ),
               ),
               Text(
                 '${_qtyFmt.format(item.qty)} ${item.itemType} × ₹${_currFmt.format(item.rate)}',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600),
               ),
               const SizedBox(width: 16),
               Text(
                 '₹${_currFmt.format(item.amount)}',
-                style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                style: const TextStyle(fontSize: AppTheme.fontBodyLg, fontWeight: FontWeight.w800),
               ),
               const SizedBox(width: 12),
               Container(
@@ -506,7 +506,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen>
                 ),
                 child: Text(
                   item.isPaid ? 'PAID' : 'PENDING',
-                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: statusColor),
+                  style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: statusColor),
                 ),
               ),
             ],

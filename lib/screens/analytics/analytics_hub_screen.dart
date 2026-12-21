@@ -103,7 +103,7 @@ class _AnalyticsHubScreenState extends State<AnalyticsHubScreen> {
             Text(
               label,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: AppTheme.fontBody,
                 fontWeight: selected ? FontWeight.bold : FontWeight.w500,
                 color: selected ? accent : AppTheme.textPrimary(context),
               ),

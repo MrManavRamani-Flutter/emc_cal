@@ -160,7 +160,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                   const SizedBox(height: 3),
                   Text(
                     subTitle,
-                    style: TextStyle(fontSize: 12, color: AppTheme.textSecondary(context)),
+                    style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textSecondary(context)),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -243,7 +243,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
             child: Text(
               bannerText,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: AppTheme.fontSmPlus,
                 fontWeight: FontWeight.w600,
                 color: accent,
               ),
@@ -304,8 +304,8 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
         title: matTitle,
         subtitle: matSub,
         value: '$matCount',
-        icon: AppSvgIcon.materials(size: 20, color: const Color(0xFFD97706)),
-        color: const Color(0xFFD97706),
+        icon: AppSvgIcon.materials(size: 20, color: AppTheme.amberAccent),
+        color: AppTheme.amberAccent,
         isDark: isDark,
       ),
       _metricCard(
@@ -313,8 +313,8 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
         title: empTitle,
         subtitle: empSub,
         value: '$empCount',
-        icon: AppSvgIcon.employees(size: 20, color: const Color(0xFF0D9488)),
-        color: const Color(0xFF0D9488),
+        icon: AppSvgIcon.employees(size: 20, color: AppTheme.tealAccent),
+        color: AppTheme.tealAccent,
         isDark: isDark,
       ),
       _metricCard(
@@ -382,7 +382,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: AppTheme.fontXsPlus,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.textMuted(context),
                   ),
@@ -391,7 +391,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                 Text(
                   value,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: AppTheme.fontTitle,
                     fontWeight: FontWeight.bold,
                     color: AppTheme.textPrimary(context),
                   ),
@@ -462,7 +462,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   hintText: hintText,
-                  hintStyle: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                  hintStyle: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
                   prefixIcon: Padding(
                     padding: const EdgeInsets.all(9.0),
                     child: AppSvgIcon.search(size: 16, color: AppTheme.textMuted(context)),
@@ -490,7 +490,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                     borderSide: BorderSide(color: accent, width: 1.5),
                   ),
                 ),
-                style: const TextStyle(fontSize: 12.5),
+                style: const TextStyle(fontSize: AppTheme.fontMdPlus),
               ),
             ),
           ),
@@ -517,7 +517,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                     decoration: BoxDecoration(
                       color: isSelected
                           ? accent
-                          : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
+                          : (isDark ? AppTheme.slateDark : AppTheme.slateSurface),
                       borderRadius: BorderRadius.circular(6),
                       border: Border.all(
                         color: isSelected ? accent : AppTheme.border(context),
@@ -529,7 +529,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                         Text(
                           label,
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: AppTheme.fontSmPlus,
                             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                             color: isSelected ? Colors.white : AppTheme.textPrimary(context),
                           ),
@@ -540,13 +540,13 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? Colors.white.withValues(alpha: 0.25)
-                                : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+                                : (isDark ? AppTheme.slateMuted : AppTheme.slateBorder),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             '$count',
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: AppTheme.fontXs,
                               fontWeight: FontWeight.bold,
                               color: isSelected ? Colors.white : AppTheme.textSecondary(context),
                             ),
@@ -580,7 +580,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
+              color: isDark ? AppTheme.slateDark : AppTheme.slateSurface,
               shape: BoxShape.circle,
             ),
             child: AppSvgIcon.recycleBin(size: 48, color: AppTheme.textMuted(context)),
@@ -589,7 +589,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
           Text(
             emptyTitle,
             style: TextStyle(
-              fontSize: 16,
+              fontSize: AppTheme.fontTitle,
               fontWeight: FontWeight.bold,
               color: AppTheme.textPrimary(context),
             ),
@@ -598,7 +598,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
           Text(
             emptySubtitle,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: AppTheme.fontMdPlus,
               color: AppTheme.textMuted(context),
             ),
             textAlign: TextAlign.center,
@@ -658,7 +658,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                   child: Text(
                     item.localizedTypeName(lang),
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: AppTheme.fontXs,
                       fontWeight: FontWeight.bold,
                       color: item.typeColor,
                     ),
@@ -671,7 +671,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: AppTheme.fontMdPlus,
                       fontWeight: FontWeight.w600,
                       color: AppTheme.textPrimary(context),
                     ),
@@ -680,7 +680,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                 const SizedBox(width: 8),
                 Text(
                   dateStr,
-                  style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                  style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                 ),
               ],
             ),
@@ -695,7 +695,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
               ElevatedButton.icon(
                 onPressed: () => _restoreItem(context, provider, item),
                 icon: AppSvgIcon.restore(size: 13, color: Colors.white),
-                label: Text(AppStrings.get('restore', lang), style: const TextStyle(fontSize: 11.5)),
+                label: Text(AppStrings.get('restore', lang), style: const TextStyle(fontSize: AppTheme.fontSmPlus)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.successGreenDark,
                   foregroundColor: Colors.white,
@@ -713,7 +713,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
                   icon: const Icon(Icons.delete_forever_rounded, size: 13, color: AppTheme.dangerRed),
                   label: Text(
                     AppStrings.t(lang, en: 'Delete', gu: 'ડીલીટ', hi: 'हटाएं'),
-                    style: const TextStyle(fontSize: 11.5, color: AppTheme.dangerRed),
+                    style: const TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.dangerRed),
                   ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppTheme.dangerRed,

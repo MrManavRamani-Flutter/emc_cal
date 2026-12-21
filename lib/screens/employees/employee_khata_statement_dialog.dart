@@ -351,7 +351,7 @@ Please find below the complete up-to-date statement of your salary and advance a
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
               decoration: const BoxDecoration(
-                color: Color(0xFF1E293B),
+                color: AppTheme.slateDark,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
               ),
               child: Row(
@@ -360,13 +360,13 @@ Please find below the complete up-to-date statement of your salary and advance a
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF4F46E5),
+                      color: AppTheme.indigoDark,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       emp.name.isNotEmpty ? emp.name[0].toUpperCase() : 'E',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 20),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: AppTheme.fontDisplay),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -378,19 +378,19 @@ Please find below the complete up-to-date statement of your salary and advance a
                           children: [
                             Text(
                               emp.name,
-                              style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                              style: const TextStyle(color: Colors.white, fontSize: AppTheme.fontHeading, fontWeight: FontWeight.bold),
                             ),
                             const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF4F46E5).withValues(alpha: 0.3),
+                                color: AppTheme.indigoDark.withValues(alpha: 0.3),
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(color: const Color(0xFF818CF8)),
                               ),
                               child: Text(
                                 emp.role.trim().toUpperCase(),
-                                style: const TextStyle(color: Color(0xFFC7D2FE), fontSize: 11, fontWeight: FontWeight.bold),
+                                style: const TextStyle(color: Color(0xFFC7D2FE), fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -408,7 +408,7 @@ Please find below the complete up-to-date statement of your salary and advance a
                                     : AppStrings.t(lang, en: 'Inactive', gu: 'છૂટા થયેલ', hi: 'निष्क्रिय'),
                                 style: TextStyle(
                                   color: emp.isActive ? const Color(0xFF34D399) : const Color(0xFFF87171),
-                                  fontSize: 11,
+                                  fontSize: AppTheme.fontSm,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -418,7 +418,7 @@ Please find below the complete up-to-date statement of your salary and advance a
                         const SizedBox(height: 3),
                         Text(
                           '${AppStrings.t(lang, en: 'Phone', gu: 'ફોન', hi: 'फोन')}: ${emp.phone.isEmpty ? AppStrings.t(lang, en: 'N/A', gu: 'નથી', hi: 'नहीं') : emp.phone} | ${AppStrings.t(lang, en: 'Joining Date', gu: 'જોઈનિંગ તારીખ', hi: 'कार्यग्रहण तिथि')}: ${DateFormat('dd-MM-yyyy').format(emp.joiningDate)}',
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
+                          style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: AppTheme.fontMd),
                         ),
                       ],
                     ),
@@ -495,8 +495,8 @@ Please find below the complete up-to-date statement of your salary and advance a
                     AppStrings.t(lang, en: 'Advance Ledger:', gu: 'ઉપાડ હિસાબ પત્રક:', hi: 'उपाड हिसाब बही:'),
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF334155),
+                      fontSize: AppTheme.fontLg,
+                      color: isDark ? AppTheme.darkTextPrimary : AppTheme.slateMuted,
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -513,15 +513,15 @@ Please find below the complete up-to-date statement of your salary and advance a
                     height: 38,
                     child: TextField(
                       controller: _searchController,
-                      style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
+                      style: TextStyle(fontSize: AppTheme.fontMd, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                       onChanged: (_) => setState(() {}),
                       decoration: InputDecoration(
                         hintText: AppStrings.t(lang, en: 'Search note or amount...', gu: 'નોંધ અથવા રકમ શોધો...', hi: 'नोट या राशि खोजें...'),
-                        hintStyle: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted),
+                        hintStyle: TextStyle(fontSize: AppTheme.fontMd, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted),
                         prefixIcon: Icon(Icons.search_rounded, size: 16, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted),
                         contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
                         filled: true,
-                        fillColor: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+                        fillColor: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateSurface,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
                       ),
                     ),
@@ -553,7 +553,7 @@ Please find below the complete up-to-date statement of your salary and advance a
                                     gu: 'ફિલ્ટર મુજબ કોઈ રેકોર્ડ મળ્યો નથી.',
                                     hi: 'फ़िल्टर के अनुसार कोई रिकॉर्ड नहीं मिला।',
                                   ),
-                            style: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight, fontSize: 13),
+                            style: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight, fontSize: AppTheme.fontBody),
                           ),
                         ],
                       ),
@@ -568,11 +568,11 @@ Please find below the complete up-to-date statement of your salary and advance a
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
                           child: DataTable(
-                            headingRowColor: WidgetStateProperty.all(isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9)),
+                            headingRowColor: WidgetStateProperty.all(isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateSurface),
                             headingTextStyle: TextStyle(
                               fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                              color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF334155),
+                              fontSize: AppTheme.fontMd,
+                              color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMuted,
                             ),
                             dataRowMinHeight: 48,
                             dataRowMaxHeight: 52,
@@ -604,15 +604,15 @@ Please find below the complete up-to-date statement of your salary and advance a
                                     '${index + 1}',
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 12,
+                                      fontSize: AppTheme.fontMd,
                                       color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                                     ),
                                   )),
                                   DataCell(Text(
                                     DateFormat('dd-MM-yyyy').format(upad.date),
                                     style: TextStyle(
-                                      fontSize: 13,
-                                      color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF334155),
+                                      fontSize: AppTheme.fontBody,
+                                      color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMuted,
                                     ),
                                   )),
                                   DataCell(
@@ -620,7 +620,7 @@ Please find below the complete up-to-date statement of your salary and advance a
                                       '₹${upad.amount.toStringAsFixed(0)}',
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
-                                        fontSize: 14,
+                                        fontSize: AppTheme.fontLg,
                                         color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
                                       ),
                                     ),
@@ -629,7 +629,7 @@ Please find below the complete up-to-date statement of your salary and advance a
                                     Text(
                                       upad.notes.isEmpty ? '—' : upad.notes,
                                       style: TextStyle(
-                                        fontSize: 13,
+                                        fontSize: AppTheme.fontBody,
                                         color: isDark ? AppTheme.darkTextMuted : AppTheme.slateMedium,
                                       ),
                                     ),
@@ -652,8 +652,8 @@ Please find below the complete up-to-date statement of your salary and advance a
                                             ? AppStrings.t(lang, en: 'Settled', gu: 'ચૂકતે', hi: 'निपटारा')
                                             : AppStrings.t(lang, en: 'Pending', gu: 'ચાલુ પેન્ડિંગ', hi: 'बकाया'),
                                         style: TextStyle(
-                                          color: upad.isSettled ? AppTheme.successGreen : const Color(0xFFF59E0B),
-                                          fontSize: 11,
+                                          color: upad.isSettled ? AppTheme.successGreen : AppTheme.amberBright,
+                                          fontSize: AppTheme.fontSm,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
@@ -664,7 +664,7 @@ Please find below the complete up-to-date statement of your salary and advance a
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         IconButton(
-                                          icon: const Icon(Icons.print_rounded, size: 19, color: Color(0xFF6366F1)),
+                                          icon: const Icon(Icons.print_rounded, size: 19, color: AppTheme.indigoAccent),
                                           tooltip: AppStrings.t(lang, en: 'Print Advance Slip', gu: 'ઉપાડ સ્લિપ પ્રિન્ટ કરો', hi: 'अग्रिम पर्ची प्रिंट करें'),
                                           onPressed: () => _printSingleUpadSlip(emp, upad, pendingUpad),
                                         ),
@@ -674,7 +674,7 @@ Please find below the complete up-to-date statement of your salary and advance a
                                           onPressed: () => _sendSingleUpadWhatsApp(emp, upad, pendingUpad),
                                         ),
                                         IconButton(
-                                          icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFDC2626)),
+                                          icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppTheme.dangerRedDark),
                                           tooltip: AppStrings.t(lang, en: 'Delete Advance', gu: 'ઉપાડ ડિલીટ કરો', hi: 'अग्रिम हटाएं'),
                                           onPressed: () async {
                                             final confirm = await showDialog<bool>(
@@ -759,8 +759,8 @@ Please find below the complete up-to-date statement of your salary and advance a
                       // Employee Message History Button
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF6366F1),
-                          side: BorderSide(color: isDark ? const Color(0xFF6366F1).withValues(alpha: 0.5) : const Color(0xFF93C5FD)),
+                          foregroundColor: AppTheme.indigoAccent,
+                          side: BorderSide(color: isDark ? AppTheme.indigoAccent.withValues(alpha: 0.5) : const Color(0xFF93C5FD)),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         ),
                         onPressed: () {
@@ -780,12 +780,12 @@ Please find below the complete up-to-date statement of your salary and advance a
                       // Print Statement Slip Button
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF6366F1),
-                          side: BorderSide(color: isDark ? const Color(0xFF6366F1).withValues(alpha: 0.5) : const Color(0xFF818CF8)),
+                          foregroundColor: AppTheme.indigoAccent,
+                          side: BorderSide(color: isDark ? AppTheme.indigoAccent.withValues(alpha: 0.5) : const Color(0xFF818CF8)),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         ),
                         onPressed: () => _printKhataStatementSlip(emp, filteredUpads, pendingUpad, remainingSalary),
-                        icon: const Icon(Icons.receipt_long_rounded, color: Color(0xFF6366F1), size: 16),
+                        icon: const Icon(Icons.receipt_long_rounded, color: AppTheme.indigoAccent, size: 16),
                         label: Text(AppStrings.t(lang, en: 'Print Statement', gu: 'સ્લિપ પ્રિન્ટ', hi: 'पर्ची प्रिंट')),
                       ),
                       const SizedBox(width: 8),
@@ -804,8 +804,8 @@ Please find below the complete up-to-date statement of your salary and advance a
                       // Add Upad Button
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFFF59E0B),
-                          side: BorderSide(color: isDark ? const Color(0xFFF59E0B).withValues(alpha: 0.5) : AppTheme.amberAccent),
+                          foregroundColor: AppTheme.amberBright,
+                          side: BorderSide(color: isDark ? AppTheme.amberBright.withValues(alpha: 0.5) : AppTheme.amberAccent),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         ),
                         onPressed: () => _openAddUpad(emp, pendingUpad),
@@ -891,7 +891,7 @@ Please find below the complete up-to-date statement of your salary and advance a
                   Text(
                     label,
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: AppTheme.fontXs,
                       fontWeight: FontWeight.w600,
                       color: isHighlight
                           ? Colors.white70
@@ -907,7 +907,7 @@ Please find below the complete up-to-date statement of your salary and advance a
                     child: Text(
                       '₹${amount.toStringAsFixed(0)}',
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: AppTheme.fontSubheading,
                         fontWeight: FontWeight.bold,
                         color: isHighlight ? Colors.white : (isDark ? AppTheme.darkTextPrimary : color),
                       ),
@@ -924,7 +924,7 @@ Please find below the complete up-to-date statement of your salary and advance a
 
   Widget _statusFilterChip(String label, String value, Color? color, bool isDark) {
     final isSelected = _statusFilter == value;
-    final activeColor = color ?? const Color(0xFF4F46E5);
+    final activeColor = color ?? AppTheme.indigoDark;
 
     return InkWell(
       onTap: () => setState(() => _statusFilter = value),
@@ -934,7 +934,7 @@ Please find below the complete up-to-date statement of your salary and advance a
         decoration: BoxDecoration(
           color: isSelected
               ? activeColor
-              : (isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9)),
+              : (isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateSurface),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: isSelected
@@ -945,7 +945,7 @@ Please find below the complete up-to-date statement of your salary and advance a
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: AppTheme.fontSm,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
             color: isSelected ? Colors.white : (isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium),
           ),

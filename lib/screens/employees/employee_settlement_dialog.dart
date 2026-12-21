@@ -47,15 +47,15 @@ class EmployeeSettlementDialog extends StatelessWidget {
       customActions: [
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
-            foregroundColor: const Color(0xFF0066FF),
-            side: const BorderSide(color: Color(0xFF0066FF)),
+            foregroundColor: AppTheme.primaryBlue,
+            side: const BorderSide(color: AppTheme.primaryBlue),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
           icon: const Icon(Icons.print_rounded, size: 16),
           label: Text(
             AppStrings.t(lang, en: 'Print Salary Slip', gu: 'પગાર પાવતી સ્લિપ પ્રિન્ટ કરો', hi: 'वेतन रसीद स्लिप प्रिंट करें'),
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd),
           ),
           onPressed: () {
             PrintSlipDialog.show(
@@ -89,10 +89,10 @@ class EmployeeSettlementDialog extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.3) : const Color(0xFFECFDF5),
+              color: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.3) : AppTheme.successGreenLight,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: isDark ? const Color(0xFF059669) : const Color(0xFFA7F3D0),
+                color: isDark ? AppTheme.successGreenDark : const Color(0xFFA7F3D0),
                 width: 1.2,
               ),
             ),
@@ -104,7 +104,7 @@ class EmployeeSettlementDialog extends StatelessWidget {
                     Text(
                       AppStrings.t(lang, en: '1. Base Monthly Salary:', gu: '૧. મૂળ માસિક પગાર:', hi: '१. मूल मासिक वेतन:'),
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppTheme.fontBody,
                         color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF065F46),
                         fontWeight: FontWeight.w500,
                       ),
@@ -113,7 +113,7 @@ class EmployeeSettlementDialog extends StatelessWidget {
                       '₹${employee.monthlySalary.toStringAsFixed(0)}',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 15,
+                        fontSize: AppTheme.fontSubheading,
                         color: isDark ? Colors.white : const Color(0xFF065F46),
                       ),
                     ),
@@ -126,7 +126,7 @@ class EmployeeSettlementDialog extends StatelessWidget {
                     Text(
                       AppStrings.t(lang, en: '2. Advance Deducted This Month:', gu: '૨. આ મહિને આપેલ ઉપાડ (કપાત):', hi: '२. इस माह का अग्रिम (कटौती):'),
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppTheme.fontBody,
                         color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
                         fontWeight: FontWeight.w500,
                       ),
@@ -135,7 +135,7 @@ class EmployeeSettlementDialog extends StatelessWidget {
                       '- ₹${totalUpad.toStringAsFixed(0)}',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 15,
+                        fontSize: AppTheme.fontSubheading,
                         color: isDark ? const Color(0xFFFBBF24) : const Color(0xFFB45309),
                       ),
                     ),
@@ -143,7 +143,7 @@ class EmployeeSettlementDialog extends StatelessWidget {
                 ),
                 Divider(
                   height: 20,
-                  color: isDark ? const Color(0xFF059669).withValues(alpha: 0.4) : const Color(0xFFA7F3D0),
+                  color: isDark ? AppTheme.successGreenDark.withValues(alpha: 0.4) : const Color(0xFFA7F3D0),
                 ),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -152,7 +152,7 @@ class EmployeeSettlementDialog extends StatelessWidget {
                       AppStrings.t(lang, en: 'Net Payout to Worker:', gu: 'હાથમાં ચૂકવવાપાત્ર ચોખ્ખો પગાર:', hi: 'श्रमिक को शुद्ध देय वेतन:'),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        fontSize: 13.5,
+                        fontSize: AppTheme.fontBodyLg,
                         color: isDark ? const Color(0xFF34D399) : const Color(0xFF047857),
                       ),
                     ),
@@ -160,7 +160,7 @@ class EmployeeSettlementDialog extends StatelessWidget {
                       '₹${netPayable.toStringAsFixed(0)}',
                       style: TextStyle(
                         fontWeight: FontWeight.w900,
-                        fontSize: 22,
+                        fontSize: AppTheme.fontHero,
                         color: isDark ? const Color(0xFF34D399) : const Color(0xFF047857),
                       ),
                     ),
@@ -185,7 +185,7 @@ class EmployeeSettlementDialog extends StatelessWidget {
                                 en: 'Notice: Total advance exceeds salary by ₹${(totalUpad - employee.monthlySalary).toStringAsFixed(0)}. Excess advance carries forward to next month.',
                                 gu: 'ધ્યાન આપો: આ મહિને લીધેલ કુલ ઉપાડ માસિક પગાર કરતાં ₹${(totalUpad - employee.monthlySalary).toStringAsFixed(0)} વધી ગયો છે. આ વધારાની રકમ આપોઆપ આવતા મહિનાના ઉપાડમાં કૅરી-ફૉરવર્ડ (બાકી ઉપાડ) તરીકે નોંધાશે.',
                                 hi: 'ध्यान दें: कुल अग्रिम मासिक वेतन से ₹${(totalUpad - employee.monthlySalary).toStringAsFixed(0)} अधिक है। यह अतिरिक्त राशि अगले माह में अग्रिम के रूप में ले जाई जाएगी।'),
-                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.dangerRedDark),
+                            style: const TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.dangerRedDark),
                           ),
                         ),
                       ],
@@ -201,14 +201,14 @@ class EmployeeSettlementDialog extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+              color: isDark ? AppTheme.slateDark : AppTheme.slateBackground,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: border),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.info_outline_rounded, size: 18, color: Color(0xFF0284C7)),
+                const Icon(Icons.info_outline_rounded, size: 18, color: AppTheme.skyBlue),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -222,7 +222,7 @@ class EmployeeSettlementDialog extends StatelessWidget {
                             gu: 'મહત્વપૂર્ણ નિયમ: કર્મચારી પાસેથી ઉપાડ રોકડો પાછો લેવાનો નથી. ઉપાડ તેમના આ મહિનાના પગારમાંથી સીધો કટ થઈ ચૂક્યો છે. હવે તેમને માત્ર ચોખ્ખી રકમ (₹${netPayable.toStringAsFixed(0)}) જ હાથમાં ચૂકવવાની છે.',
                             hi: 'महत्वपूर्ण नियम: अग्रिम नकद वापस नहीं लेना है, यह वेतन से कट चुका है। अब केवल शुद्ध राशि (₹${netPayable.toStringAsFixed(0)}) ही देय है।'),
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppTheme.fontMd,
                       height: 1.4,
                       color: textSecondary,
                     ),
@@ -241,14 +241,14 @@ class EmployeeSettlementDialog extends StatelessWidget {
                 '${AppStrings.t(lang, en: 'Advance Details This Month', gu: 'આ મહિને આપેલ ઉપાડ વિગતો', hi: 'इस माह का अग्रिम विवरण')} (${pendingUpads.length} ${AppStrings.t(lang, en: 'entries', gu: 'વખત', hi: 'प्रविष्टियां')})',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  fontSize: 13.5,
+                  fontSize: AppTheme.fontBodyLg,
                   color: textPrimary,
                 ),
               ),
               if (pendingUpads.isEmpty)
                 Text(
                   AppStrings.t(lang, en: 'No advance taken', gu: 'કોઈ ઉપાડ લીધેલ નથી', hi: 'कोई अग्रिम नहीं लिया गया'),
-                  style: TextStyle(fontSize: 12, color: textSecondary),
+                  style: TextStyle(fontSize: AppTheme.fontMd, color: textSecondary),
                 ),
             ],
           ),
@@ -259,7 +259,7 @@ class EmployeeSettlementDialog extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                color: isDark ? AppTheme.darkNavy : AppTheme.slateBackground,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: border),
               ),
@@ -269,14 +269,14 @@ class EmployeeSettlementDialog extends StatelessWidget {
                       en: 'This employee has taken no advance this month. Full salary is payable.',
                       gu: 'આ કર્મચારીએ આ મહિને કોઈ ઉપાડ લીધેલ નથી. પૂરો પગાર ચૂકવવાપાત્ર છે.',
                       hi: 'इस कर्मचारी ने इस माह कोई अग्रिम नहीं लिया है। पूरा वेतन देय है।'),
-                  style: TextStyle(color: textSecondary, fontSize: 13),
+                  style: TextStyle(color: textSecondary, fontSize: AppTheme.fontBody),
                 ),
               ),
             )
           else
             Container(
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : Colors.white,
+                color: isDark ? AppTheme.darkNavy : Colors.white,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: border),
               ),
@@ -297,7 +297,7 @@ class EmployeeSettlementDialog extends StatelessWidget {
                             color: isDark ? const Color(0xFF78350F).withValues(alpha: 0.4) : const Color(0xFFFEF3C7),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: const Icon(Icons.remove_circle_outline_rounded, size: 16, color: Color(0xFFD97706)),
+                          child: const Icon(Icons.remove_circle_outline_rounded, size: 16, color: AppTheme.amberAccent),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -308,14 +308,14 @@ class EmployeeSettlementDialog extends StatelessWidget {
                                 DateFormat('dd/MM/yyyy').format(upad.date),
                                 style: TextStyle(
                                   fontWeight: FontWeight.w600,
-                                  fontSize: 13,
+                                  fontSize: AppTheme.fontBody,
                                   color: textPrimary,
                                 ),
                               ),
                               if (upad.notes.isNotEmpty)
                                 Text(
                                   upad.notes,
-                                  style: TextStyle(fontSize: 11, color: textSecondary),
+                                  style: TextStyle(fontSize: AppTheme.fontSm, color: textSecondary),
                                 ),
                             ],
                           ),
@@ -324,8 +324,8 @@ class EmployeeSettlementDialog extends StatelessWidget {
                           '₹${upad.amount.toStringAsFixed(0)}',
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            color: Color(0xFFD97706),
+                            fontSize: AppTheme.fontLg,
+                            color: AppTheme.amberAccent,
                           ),
                         ),
                       ],

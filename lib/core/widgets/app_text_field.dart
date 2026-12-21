@@ -49,7 +49,7 @@ class AppTextField extends StatelessWidget {
     final textPrimary = AppTheme.textPrimary(context);
     final textSecondary = AppTheme.textSecondary(context);
     final accent = theme.colorScheme.primary;
-    final fillBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFFFFFFF);
+    final fillBg = isDark ? AppTheme.darkNavy : AppTheme.white;
     bool isFocused = focusNode?.hasFocus ?? false;
 
     return StatefulBuilder(
@@ -60,7 +60,7 @@ class AppTextField extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: AppTheme.fontMdPlus,
                 fontWeight: FontWeight.w600,
                 color: isFocused ? accent : textSecondary,
                 letterSpacing: 0.1,
@@ -93,8 +93,8 @@ class AppTextField extends StatelessWidget {
                     isDense: true,
                     hintText: hintText,
                     hintStyle: TextStyle(
-                      fontSize: 13,
-                      color: isDark ? const Color(0xFF64748B) : const Color(0xFF94A3B8),
+                      fontSize: AppTheme.fontBody,
+                      color: isDark ? AppTheme.slateLight : AppTheme.darkTextMuted,
                     ),
                     filled: true,
                     fillColor: isFocused ? accent.withValues(alpha: 0.06) : fillBg,
@@ -103,13 +103,13 @@ class AppTextField extends StatelessWidget {
                         : null,
                     prefixText: prefixText,
                     prefixStyle: TextStyle(
-                      fontSize: 13.5,
+                      fontSize: AppTheme.fontBodyLg,
                       fontWeight: FontWeight.bold,
                       color: textPrimary,
                     ),
                     suffixText: suffixText,
                     suffixStyle: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: AppTheme.fontMdPlus,
                       color: textSecondary,
                     ),
                     suffixIcon: suffixIcon,

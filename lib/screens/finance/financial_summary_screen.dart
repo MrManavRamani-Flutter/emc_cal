@@ -256,7 +256,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                   const SizedBox(height: 2),
                   Text(
                     'Real-time Income, Expenses, Net Profit/Loss, Cash Flow, Receivables & Payables',
-                    style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                    style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
                   ),
                   const SizedBox(height: 12),
                   Wrap(
@@ -269,7 +269,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                           label: Text(
                             preset,
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: AppTheme.fontSmPlus,
                               fontWeight: _datePreset == preset ? FontWeight.w800 : FontWeight.w600,
                               color: _datePreset == preset ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
                             ),
@@ -290,7 +290,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                           _datePreset == 'Custom' && _customRange != null
                               ? '${DateFormat('dd/MM').format(_customRange!.start)} - ${DateFormat('dd/MM').format(_customRange!.end)}'
                               : 'Custom',
-                          style: const TextStyle(fontSize: 12),
+                          style: const TextStyle(fontSize: AppTheme.fontMd),
                         ),
                       ),
                       Container(
@@ -308,7 +308,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                                 : 'All Accounts',
                             isDense: true,
                             dropdownColor: AppTheme.cardBg(context),
-                            style: TextStyle(fontSize: 12.5, color: AppTheme.textPrimary(context)),
+                            style: TextStyle(fontSize: AppTheme.fontMdPlus, color: AppTheme.textPrimary(context)),
                             items: [
                               const DropdownMenuItem(value: 'All Accounts', child: Text('All Categories')),
                               ...provider.accounts.map((a) => DropdownMenuItem(value: a.name, child: Text(a.name))),
@@ -323,7 +323,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                         label: Text(
                           'Include Payroll',
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: AppTheme.fontSmPlus,
                             fontWeight: _includePayroll ? FontWeight.w800 : FontWeight.w600,
                             color: _includePayroll ? Colors.white : AppTheme.textPrimary(context),
                           ),
@@ -369,7 +369,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                           }
                         },
                         icon: const Icon(Icons.picture_as_pdf_rounded, size: 15),
-                        label: const Text('Export PDF', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                        label: const Text('Export PDF', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.dangerRedDark,
                           foregroundColor: Colors.white,
@@ -401,7 +401,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                           }
                         },
                         icon: const Icon(Icons.cleaning_services_rounded, size: 15),
-                        label: const Text('Clean & Sample Data', style: TextStyle(fontSize: 12)),
+                        label: const Text('Clean & Sample Data', style: TextStyle(fontSize: AppTheme.fontMd)),
                       ),
                     ],
                   ),
@@ -426,7 +426,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                   Expanded(
                     child: Text(
                       'Department Filter Active ($_selectedAccount): Production Value & Department breakdown show $_selectedAccount only. Customer Bills, General Expenses, Material Purchases & Staff Upad are Factory-wide.',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w500, color: AppTheme.textPrimary(context)),
                     ),
                   ),
                 ],
@@ -461,7 +461,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                     subtitle: _avoidDoubleCountIncome && productionIncome > 0 && customerBilled > 0
                         ? 'Smart (Max of Prod/Bills) • Prod: $currency${fmt.format(productionIncome)}${sampleProdRecords.isNotEmpty ? ' | Sample: $currency${fmt.format(sampleCostTotal)}' : ''}'
                         : 'Prod: $currency${fmt.format(productionIncome)} | Bills: $currency${fmt.format(customerBilled)}${sampleProdRecords.isNotEmpty ? ' | Sample: $currency${fmt.format(sampleCostTotal)}' : ''}',
-                    color: const Color(0xFF3B82F6),
+                    color: AppTheme.infoBlue,
                     icon: Icons.south_west_rounded,
                     isDark: isDark,
                   ),
@@ -471,7 +471,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                     title: 'TOTAL EXPENSES',
                     amount: '$currency${fmt.format(totalExpense)}',
                     subtitle: 'Gen: $currency${fmt.format(generalExpenses)} | Mat: $currency${fmt.format(materialPurchases)} | Upad: $currency${fmt.format(staffUpadTotal)}${_includePayroll ? ' | Payroll: $currency${fmt.format(payrollTotal)}' : ''}',
-                    color: const Color(0xFFF59E0B),
+                    color: AppTheme.amberBright,
                     icon: Icons.north_east_rounded,
                     isDark: isDark,
                   ),
@@ -539,7 +539,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                   children: [
                     Text(
                       'Month-over-Month Net (Production - Expenses)',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w800, color: AppTheme.textPrimary(context)),
                     ),
                     Wrap(
                       spacing: 16,
@@ -547,9 +547,9 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text('This Month: $currency${fmt.format(thisNet)}',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context))),
+                            style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context))),
                         Text('Last Month: $currency${fmt.format(prevNet)}',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context))),
+                            style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context))),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: AppTheme.pillDecoration(context, color: up ? AppTheme.successGreenDark : AppTheme.dangerRed),
@@ -558,7 +558,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                                 ? '${up ? '+' : ''}${pct.toStringAsFixed(1)}% vs Last Month'
                                 : '${up ? '+' : '-'}$currency${fmt.format(diff.abs())}',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: AppTheme.fontSm,
                               fontWeight: FontWeight.w800,
                               color: up ? AppTheme.successGreenDark : AppTheme.dangerRed,
                             ),
@@ -589,7 +589,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                   children: [
                     Text(
                       'Income vs Expense Visualization & Breakdown',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontSubheading, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                     ),
                     Wrap(
                       spacing: 8,
@@ -601,18 +601,18 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: (_avoidDoubleCountIncome ? const Color(0xFF3B82F6) : AppTheme.slateLight).withValues(alpha: 0.14),
+                              color: (_avoidDoubleCountIncome ? AppTheme.infoBlue : AppTheme.slateLight).withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: (_avoidDoubleCountIncome ? const Color(0xFF3B82F6) : AppTheme.slateLight).withValues(alpha: 0.35),
+                                color: (_avoidDoubleCountIncome ? AppTheme.infoBlue : AppTheme.slateLight).withValues(alpha: 0.35),
                               ),
                             ),
                             child: Text(
                               _avoidDoubleCountIncome ? 'Income: Smart (No Double-Count)' : 'Income: Sum (Prod + Bills)',
                               style: TextStyle(
-                                fontSize: 11.5,
+                                fontSize: AppTheme.fontSmPlus,
                                 fontWeight: FontWeight.w600,
-                                color: _avoidDoubleCountIncome ? const Color(0xFF3B82F6) : AppTheme.textSecondary(context),
+                                color: _avoidDoubleCountIncome ? AppTheme.infoBlue : AppTheme.textSecondary(context),
                               ),
                             ),
                           ),
@@ -626,7 +626,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                           child: Text(
                             'Net Cash Flow: ${netCashFlow >= 0 ? '+' : '-'}$currency${fmt.format(netCashFlow.abs())}',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppTheme.fontMd,
                               fontWeight: FontWeight.bold,
                               color: netCashFlow >= 0 ? AppTheme.successGreen : AppTheme.dangerRed,
                             ),
@@ -650,8 +650,8 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Income ($incPct%)', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF3B82F6))),
-                            Text('Expenses ($expPct%)', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFFF59E0B))),
+                            Text('Income ($incPct%)', style: const TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: AppTheme.infoBlue)),
+                            Text('Expenses ($expPct%)', style: const TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: AppTheme.amberBright)),
                           ],
                         ),
                         const SizedBox(height: 6),
@@ -663,11 +663,11 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                               children: [
                                 Expanded(
                                   flex: (incomeRatio * 1000).round(),
-                                  child: Container(color: const Color(0xFF3B82F6)),
+                                  child: Container(color: AppTheme.infoBlue),
                                 ),
                                 Expanded(
                                   flex: ((1 - incomeRatio) * 1000).round(),
-                                  child: Container(color: const Color(0xFFF59E0B)),
+                                  child: Container(color: AppTheme.amberBright),
                                 ),
                               ],
                             ),
@@ -682,10 +682,10 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                   spacing: 24,
                   runSpacing: 12,
                   children: [
-                    _miniStat(context, 'Production Value', '$currency${fmt.format(productionIncome)}', const Color(0xFF3B82F6)),
-                    _miniStat(context, 'Customer Billed', '$currency${fmt.format(customerBilled)}', const Color(0xFF6366F1)),
+                    _miniStat(context, 'Production Value', '$currency${fmt.format(productionIncome)}', AppTheme.infoBlue),
+                    _miniStat(context, 'Customer Billed', '$currency${fmt.format(customerBilled)}', AppTheme.indigoAccent),
                     _miniStat(context, 'Customer Received', '$currency${fmt.format(customerReceived)}', AppTheme.successGreen),
-                    _miniStat(context, 'General Expenses', '$currency${fmt.format(generalExpenses)}', const Color(0xFFF59E0B)),
+                    _miniStat(context, 'General Expenses', '$currency${fmt.format(generalExpenses)}', AppTheme.amberBright),
                     _miniStat(context, 'Material Purchases', '$currency${fmt.format(materialPurchases)}', const Color(0xFFEA580C)),
                     _miniStat(context, 'Material Paid', '$currency${fmt.format(materialPaid)}', const Color(0xFFEC4899)),
                     _miniStat(context, 'Staff Upad / Advances', '$currency${fmt.format(staffUpadTotal)}', AppTheme.dangerRed),
@@ -725,17 +725,17 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                             children: [
                               Text(
                                 dept['name'].toString(),
-                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                                style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
                               ),
                               const SizedBox(width: 8),
                               Text(
                                 '${dept['batches']} batches • ${NumberFormat('#,##,##0').format(dept['stitches'])} st',
-                                style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                                style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                               ),
                               const Spacer(),
                               Text(
                                 '$currency${fmt.format(amt)} (${(share * 100).toStringAsFixed(1)}%)',
-                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: accent),
+                                style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.bold, color: accent),
                               ),
                             ],
                           ),
@@ -829,7 +829,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
             Text(
               label,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: AppTheme.fontMdPlus,
                 fontWeight: sel ? FontWeight.bold : FontWeight.w500,
                 color: sel ? accent : AppTheme.textPrimary(context),
               ),
@@ -918,7 +918,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
             children: [
               for (final t in const ['All', 'Income', 'Expense'])
                 ChoiceChip(
-                  label: Text(t, style: const TextStyle(fontSize: 12)),
+                  label: Text(t, style: const TextStyle(fontSize: AppTheme.fontMd)),
                   selected: _ledgerTypeFilter == t,
                   selectedColor: accent,
                   onSelected: (_) => setState(() => _ledgerTypeFilter = t),
@@ -929,7 +929,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                 child: TextField(
                   controller: _ledgerSearchCtrl,
                   onChanged: (_) => setState(() {}),
-                  style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
+                  style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textPrimary(context)),
                   decoration: InputDecoration(
                     hintText: 'Search party, source, detail...',
                     prefixIcon: const Icon(Icons.search_rounded, size: 16),
@@ -942,7 +942,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
               ),
               Text(
                 'Income: $currency${fmt.format(totalIn)}  |  Expense: $currency${fmt.format(totalOut)}',
-                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
               ),
               OutlinedButton.icon(
                 onPressed: filtered.isEmpty
@@ -966,7 +966,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                         );
                       },
                 icon: const Icon(Icons.picture_as_pdf_rounded, size: 15),
-                label: const Text('Export PDF', style: TextStyle(fontSize: 12)),
+                label: const Text('Export PDF', style: TextStyle(fontSize: AppTheme.fontMd)),
               ),
               OutlinedButton.icon(
                 onPressed: filtered.isEmpty
@@ -994,7 +994,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                         }
                       },
                 icon: const Icon(Icons.table_view_rounded, size: 15),
-                label: const Text('Export Excel', style: TextStyle(fontSize: 12)),
+                label: const Text('Export Excel', style: TextStyle(fontSize: AppTheme.fontMd)),
               ),
             ],
           ),
@@ -1022,7 +1022,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                               width: 82,
                               child: Text(
                                 DateFormat('dd-MM-yyyy').format(item['date'] as DateTime),
-                                style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                                style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                               ),
                             ),
                             Container(
@@ -1033,7 +1033,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                               ),
                               child: Text(
                                 item['type'] as String,
-                                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: c),
+                                style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: c),
                               ),
                             ),
                             const SizedBox(width: 10),
@@ -1042,7 +1042,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                               child: Text(
                                 '${item['source']} • ${item['party']}',
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                               ),
                             ),
                             Expanded(
@@ -1050,12 +1050,12 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                               child: Text(
                                 item['detail'] as String,
                                 overflow: TextOverflow.ellipsis,
-                                style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
+                                style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textSecondary(context)),
                               ),
                             ),
                             Text(
                               '${isInc ? '+' : '-'}$currency${fmt.format(item['amount'])}',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: c),
+                              style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.bold, color: c),
                             ),
                           ],
                         ),
@@ -1119,7 +1119,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                 child: TextField(
                   controller: _partySearchCtrl,
                   onChanged: (_) => setState(() {}),
-                  style: TextStyle(fontSize: 12, color: AppTheme.textPrimary(context)),
+                  style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textPrimary(context)),
                   decoration: InputDecoration(
                     hintText: 'Search Customer or Supplier party...',
                     prefixIcon: const Icon(Icons.search_rounded, size: 16),
@@ -1160,7 +1160,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                         );
                       },
                 icon: const Icon(Icons.picture_as_pdf_rounded, size: 15),
-                label: const Text('Export PDF', style: TextStyle(fontSize: 12)),
+                label: const Text('Export PDF', style: TextStyle(fontSize: AppTheme.fontMd)),
               ),
               OutlinedButton.icon(
                 onPressed: (custList.isEmpty && supList.isEmpty)
@@ -1196,7 +1196,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                         }
                       },
                 icon: const Icon(Icons.table_view_rounded, size: 15),
-                label: const Text('Export Excel', style: TextStyle(fontSize: 12)),
+                label: const Text('Export Excel', style: TextStyle(fontSize: AppTheme.fontMd)),
               ),
             ],
           ),
@@ -1258,7 +1258,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context))),
+          Text(title, style: TextStyle(fontSize: AppTheme.fontBodyLg, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context))),
           const SizedBox(height: 10),
           Expanded(
             child: entries.isEmpty
@@ -1278,7 +1278,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                               Expanded(
                                 child: Text(
                                   e.key,
-                                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                  style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -1287,11 +1287,11 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                                 children: [
                                   Text(
                                     'Total: $currency${fmt.format(e.value['total'])}',
-                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: color),
+                                    style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.bold, color: color),
                                   ),
                                   Text(
                                     'Paid: $currency${fmt.format(e.value['paid'])} • Due: $currency${fmt.format(e.value['due'])}',
-                                    style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                                    style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                                   ),
                                 ],
                               ),
@@ -1411,7 +1411,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
               Expanded(
                 child: Text(
                   title,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.textMuted(context)),
+                  style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w700, color: AppTheme.textMuted(context)),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1429,7 +1429,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
           const SizedBox(height: 4),
           Text(
             subtitle,
-            style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context)),
+            style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context)),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -1443,9 +1443,9 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context))),
+        Text(label, style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context))),
         const SizedBox(height: 2),
-        Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: color)),
+        Text(value, style: TextStyle(fontSize: AppTheme.fontSubheading, fontWeight: FontWeight.bold, color: color)),
       ],
     );
   }
@@ -1473,7 +1473,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
           Row(
             children: [
               Expanded(
-                child: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                child: Text(title, style: TextStyle(fontSize: AppTheme.fontLg, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -1481,7 +1481,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                   color: color.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text('${entries.length}', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color)),
+                child: Text('${entries.length}', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: color)),
               ),
             ],
           ),
@@ -1489,7 +1489,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
           if (entries.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text(emptyText, style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted(context))),
+              child: Text(emptyText, style: TextStyle(fontSize: AppTheme.fontMdPlus, color: AppTheme.textMuted(context))),
             )
           else
             ...entries.map((e) {
@@ -1505,13 +1505,13 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                         Expanded(
                           child: Text(
                             e.key,
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                            style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                         Text(
                           '$currency${fmt.format(e.value)}',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: color),
+                          style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.bold, color: color),
                         ),
                       ],
                     ),

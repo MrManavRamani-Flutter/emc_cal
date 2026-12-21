@@ -276,7 +276,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             icon: const Icon(Icons.flash_on, size: 16, color: Colors.white),
                             label: const Text('Batch Matrix (M01-08)'),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF10B981),
+                              backgroundColor: AppTheme.successGreen,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -334,10 +334,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                 value: 'pdf_filter_form',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.tune_rounded, size: 16, color: Color(0xFF0284C7)),
+                                    Icon(Icons.tune_rounded, size: 16, color: AppTheme.skyBlue),
                                     SizedBox(width: 10),
                                     Expanded(
-                                      child: Text('PDF Export Filter Form (Khata / Date / Op / M.No)...', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF0284C7))),
+                                      child: Text('PDF Export Filter Form (Khata / Date / Op / M.No)...', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w700, color: AppTheme.skyBlue)),
                                     ),
                                   ],
                                 ),
@@ -347,10 +347,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                 value: 'current_with_amt',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.picture_as_pdf_rounded, size: 16, color: Color(0xFFDC2626)),
+                                    Icon(Icons.picture_as_pdf_rounded, size: 16, color: AppTheme.dangerRedDark),
                                     SizedBox(width: 10),
                                     Expanded(
-                                      child: Text('Current Khata PDF (With Rate & Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      child: Text('Current Khata PDF (With Rate & Amt)', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600)),
                                     ),
                                   ],
                                 ),
@@ -359,10 +359,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                 value: 'current_no_amt',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.visibility_off_outlined, size: 16, color: Color(0xFFDC2626)),
+                                    Icon(Icons.visibility_off_outlined, size: 16, color: AppTheme.dangerRedDark),
                                     SizedBox(width: 10),
                                     Expanded(
-                                      child: Text('Current Khata PDF (No Rate & Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      child: Text('Current Khata PDF (No Rate & Amt)', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600)),
                                     ),
                                   ],
                                 ),
@@ -372,10 +372,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                 value: 'separate_with_amt',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.file_copy_rounded, size: 16, color: Color(0xFF059669)),
+                                    Icon(Icons.file_copy_rounded, size: 16, color: AppTheme.successGreenDark),
                                     SizedBox(width: 10),
                                     Expanded(
-                                      child: Text('Separate Khata PDFs (All Khatas • With Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      child: Text('Separate Khata PDFs (All Khatas • With Amt)', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600)),
                                     ),
                                   ],
                                 ),
@@ -384,10 +384,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                 value: 'separate_no_amt',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.file_copy_outlined, size: 16, color: Color(0xFF059669)),
+                                    Icon(Icons.file_copy_outlined, size: 16, color: AppTheme.successGreenDark),
                                     SizedBox(width: 10),
                                     Expanded(
-                                      child: Text('Separate Khata PDFs (All Khatas • No Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      child: Text('Separate Khata PDFs (All Khatas • No Amt)', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600)),
                                     ),
                                   ],
                                 ),
@@ -397,10 +397,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                 value: 'all_with_amt',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.layers_rounded, size: 16, color: Color(0xFF4F46E5)),
+                                    Icon(Icons.layers_rounded, size: 16, color: AppTheme.indigoDark),
                                     SizedBox(width: 10),
                                     Expanded(
-                                      child: Text('All Khatas Combined PDF (With Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      child: Text('All Khatas Combined PDF (With Amt)', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600)),
                                     ),
                                   ],
                                 ),
@@ -409,10 +409,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                 value: 'all_no_amt',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.layers_outlined, size: 16, color: Color(0xFF4F46E5)),
+                                    Icon(Icons.layers_outlined, size: 16, color: AppTheme.indigoDark),
                                     SizedBox(width: 10),
                                     Expanded(
-                                      child: Text('All Khatas Combined PDF (No Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      child: Text('All Khatas Combined PDF (No Amt)', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600)),
                                     ),
                                   ],
                                 ),
@@ -422,10 +422,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                 value: 'custom_with_amt',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.filter_alt_rounded, size: 16, color: Color(0xFFD97706)),
+                                    Icon(Icons.filter_alt_rounded, size: 16, color: AppTheme.amberAccent),
                                     SizedBox(width: 10),
                                     Expanded(
-                                      child: Text('Custom Filtered PDF (Active Filters • With Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      child: Text('Custom Filtered PDF (Active Filters • With Amt)', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600)),
                                     ),
                                   ],
                                 ),
@@ -434,10 +434,10 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                 value: 'custom_no_amt',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.filter_alt_outlined, size: 16, color: Color(0xFFD97706)),
+                                    Icon(Icons.filter_alt_outlined, size: 16, color: AppTheme.amberAccent),
                                     SizedBox(width: 10),
                                     Expanded(
-                                      child: Text('Custom Filtered PDF (Active Filters • No Amt)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                      child: Text('Custom Filtered PDF (Active Filters • No Amt)', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600)),
                                     ),
                                   ],
                                 ),
@@ -447,19 +447,19 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: const Color(0xFFDC2626).withValues(alpha: 0.45)),
+                                border: Border.all(color: AppTheme.dangerRedDark.withValues(alpha: 0.45)),
                               ),
                               child: const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(Icons.picture_as_pdf_rounded, size: 15, color: Color(0xFFDC2626)),
+                                  Icon(Icons.picture_as_pdf_rounded, size: 15, color: AppTheme.dangerRedDark),
                                   SizedBox(width: 6),
                                   Text(
                                     'PDF',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFFDC2626)),
+                                    style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.dangerRedDark),
                                   ),
                                   SizedBox(width: 2),
-                                  Icon(Icons.arrow_drop_down, size: 16, color: Color(0xFFDC2626)),
+                                  Icon(Icons.arrow_drop_down, size: 16, color: AppTheme.dangerRedDark),
                                 ],
                               ),
                             ),
@@ -469,7 +469,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             icon: const Icon(Icons.table_view_rounded, size: 15, color: AppTheme.successGreenDark),
                             label: const Text(
                               'Excel',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark),
+                              style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark),
                             ),
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -518,7 +518,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                        color: isDark ? AppTheme.darkNavy : AppTheme.slateBackground,
                         border: Border(top: BorderSide(color: AppTheme.border(context))),
                       ),
                       child: Wrap(
@@ -532,7 +532,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                 ? 'Scoped Total: ${realScoped.length} Batch(es) (+$sampleScopedCount Sample)'
                                 : 'Scoped Total: ${realScoped.length} Batch(es)',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppTheme.fontMd,
                               fontWeight: FontWeight.w700,
                               color: AppTheme.textSecondary(context),
                             ),
@@ -543,12 +543,12 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                             children: [
                               Text(
                                 'Total Stitch: ${NumberFormat('#,##,##0', 'en_IN').format(realScoped.fold<int>(0, (s, r) => s + r.totalStitch))} st',
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accent),
+                                style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w700, color: accent),
                               ),
                               Text(
                                 'Total Amount: $currency${DecimalUtils.formatAmount(realScoped.fold<double>(0.0, (s, r) => s + r.finalAmount))}',
                                 style: const TextStyle(
-                                  fontSize: 12.5,
+                                  fontSize: AppTheme.fontMdPlus,
                                   fontWeight: FontWeight.w800,
                                   color: AppTheme.successGreenDark,
                                 ),

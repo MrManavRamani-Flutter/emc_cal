@@ -275,7 +275,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                                     : AppStrings.t(lang, en: 'New Supplier Master', gu: 'નવો સપ્લાયર માસ્ટર', hi: 'नया आपूर्तिकर्ता मास्टर'),
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 22,
+                                  fontSize: AppTheme.fontHero,
                                   fontWeight: FontWeight.w800,
                                   color: AppTheme.textPrimary(context),
                                   letterSpacing: -0.2,
@@ -294,7 +294,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                                 child: Text(
                                   '#ID: ${widget.initialSupplier!.id}',
                                   style: const TextStyle(
-                                    fontSize: 12.5,
+                                    fontSize: AppTheme.fontMdPlus,
                                     fontWeight: FontWeight.w800,
                                     fontFamily: 'monospace',
                                     color: AppTheme.primaryBlue,
@@ -310,7 +310,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                               en: 'Party / Trader directory master for instant 1-click selection during Material entry',
                               gu: 'મટિરિયલ એન્ટ્રીમાં ત્વરિત પસંદગી માટે પાર્ટી / વેપારી ડિરેક્ટરી માસ્ટર',
                               hi: 'सामग्री प्रविष्टि के दौरान त्वरित चयन के लिए पार्टी / व्यापारी निर्देशिका मास्टर'),
-                          style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                          style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
                         ),
                       ],
                     ),
@@ -419,7 +419,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                                   en: 'Enter party / supplier details to reuse in material entries',
                                   gu: 'મટિરિયલ એન્ટ્રીઓમાં વાપરવા માટે પાર્ટી / સપ્લાયર વિગતો દાખલ કરો',
                                   hi: 'सामग्री प्रविष्टियों में उपयोग के लिए पार्टी / आपूर्तिकर्ता विवरण दर्ज करें'),
-                              style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                              style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                             ),
                           ],
                         ),
@@ -451,7 +451,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
     final nameField = TextFormField(
       controller: _nameCtrl,
       autofocus: true,
-      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+      style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
       textInputAction: TextInputAction.next,
       onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
       validator: (v) {
@@ -466,7 +466,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
       decoration: InputDecoration(
         labelText: '${AppStrings.t(lang, en: 'Supplier / Party Name', gu: 'સપ્લાયર / પાર્ટી નું નામ', hi: 'आपूर्तिकर्ता / पार्टी का नाम')} *',
         hintText: 'e.g. Jay Ambe Thread, Radha Raman, SN TEX',
-        hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
+        hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.normal),
         prefixIcon: const Icon(Icons.business_rounded, size: 18),
         isDense: true,
       ),
@@ -474,14 +474,14 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
 
     final phoneField = TextFormField(
       controller: _phoneCtrl,
-      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+      style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
       keyboardType: TextInputType.phone,
       textInputAction: TextInputAction.next,
       onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
       decoration: InputDecoration(
         labelText: AppStrings.t(lang, en: 'Mobile / Phone', gu: 'મોબાઇલ / ફોન', hi: 'मोबाइल / फ़ोन'),
         hintText: 'e.g. 9825100000',
-        hintStyle: TextStyle(color: hintColor, fontSize: 12.5, fontWeight: FontWeight.normal),
+        hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.normal),
         prefixIcon: const Icon(Icons.phone_outlined, size: 18),
         isDense: true,
       ),
@@ -501,7 +501,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
               ? AppStrings.t(lang, en: 'Active Supplier', gu: 'સક્રિય સપ્લાયર', hi: 'सक्रिय आपूर्तिकर्ता')
               : AppStrings.t(lang, en: 'Inactive / Archived', gu: 'નિષ્ક્રિય / આર્કાઇવ', hi: 'निष्क्रिय / संग्रहीत'),
           style: TextStyle(
-            fontSize: 12.5,
+            fontSize: AppTheme.fontMdPlus,
             fontWeight: FontWeight.w600,
             color: _isActive ? AppTheme.successGreenDark : AppTheme.textMuted(context),
           ),
@@ -558,7 +558,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
               ),
               child: Text(
                 AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें'),
-                style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 13),
+                style: TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontBody),
               ),
             ),
             const SizedBox(width: 12),
@@ -569,7 +569,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                 isEditing
                     ? AppStrings.t(lang, en: 'Update Supplier', gu: 'સપ્લાયર અપડેટ કરો', hi: 'आपूर्तिकर्ता अपडेट करें')
                     : AppStrings.t(lang, en: 'Save Supplier', gu: 'સપ્લાયર સાચવો', hi: 'आपूर्तिकर्ता सहेजें'),
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.primaryBlue,
@@ -614,12 +614,12 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                         gu: 'સપ્લાયર પ્રોડક્ટ્સ અને રેટ લિસ્ટ (${_catalogItems.length})',
                         hi: 'आपूर्तिकर्ता उत्पाद और दर सूची (${_catalogItems.length})',
                       ),
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontBodyLg, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Rate changes here apply to future Challans only — all previous Challan rates stay locked & unchanged.',
-                      style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted(context)),
+                      style: TextStyle(fontSize: AppTheme.fontXsPlus, color: AppTheme.textMuted(context)),
                     ),
                   ],
                 ),
@@ -638,7 +638,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                   ? AppTheme.primaryBlue
                   : (cat == 'Beads' ? Colors.purpleAccent : AppTheme.successGreenDark);
               return ChoiceChip(
-                label: Text(AppStrings.categoryName(cat, lang), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: selected ? Colors.white : AppTheme.textPrimary(context))),
+                label: Text(AppStrings.categoryName(cat, lang), style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: selected ? Colors.white : AppTheme.textPrimary(context))),
                 selected: selected,
                 selectedColor: catColor,
                 backgroundColor: AppTheme.cardBg(context),
@@ -692,11 +692,11 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                   controller: _draftProductNameCtrl,
                   readOnly: _draftMasterProduct != null,
                   textCapitalization: TextCapitalization.characters,
-                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                  style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                   decoration: InputDecoration(
                     labelText: 'Product Name',
                     hintText: 'Or type product name...',
-                    hintStyle: TextStyle(color: hintColor, fontSize: 11.5),
+                    hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontSmPlus),
                     isDense: true,
                     filled: _draftMasterProduct != null,
                   ),
@@ -716,8 +716,8 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   textInputAction: TextInputAction.next,
                   onSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                  decoration: InputDecoration(labelText: 'Price (₹)', hintText: '0.00', hintStyle: TextStyle(color: hintColor, fontSize: 11), isDense: true),
+                  style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                  decoration: InputDecoration(labelText: 'Price (₹)', hintText: '0.00', hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontSm), isDense: true),
                 ),
               ),
               const SizedBox(width: 8),
@@ -728,8 +728,8 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   textInputAction: TextInputAction.next,
                   onSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                  decoration: InputDecoration(labelText: 'Meter', hintText: '0.00', hintStyle: TextStyle(color: hintColor, fontSize: 11), isDense: true),
+                  style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                  decoration: InputDecoration(labelText: 'Meter', hintText: '0.00', hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontSm), isDense: true),
                 ),
               ),
               const SizedBox(width: 8),
@@ -741,8 +741,8 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   textInputAction: TextInputAction.next,
                   onSubmitted: (_) => FocusScope.of(context).nextFocus(),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                  decoration: InputDecoration(labelText: 'MM', hintText: '0.00', hintStyle: TextStyle(color: hintColor, fontSize: 11), isDense: true, filled: _draftMasterProduct != null),
+                  style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                  decoration: InputDecoration(labelText: 'MM', hintText: '0.00', hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontSm), isDense: true, filled: _draftMasterProduct != null),
                 ),
               ),
               const SizedBox(width: 8),
@@ -753,8 +753,8 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) => _addCatalogItem(),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                  decoration: InputDecoration(labelText: 'Def. Qty', hintText: '0', hintStyle: TextStyle(color: hintColor, fontSize: 11), isDense: true),
+                  style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                  decoration: InputDecoration(labelText: 'Def. Qty', hintText: '0', hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontSm), isDense: true),
                 ),
               ),
               const SizedBox(width: 8),
@@ -772,7 +772,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                     child: DropdownButton<String>(
                       value: _draftUnit,
                       isExpanded: true,
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                       items: _units.map((u) => DropdownMenuItem(value: u, child: Text(u))).toList(),
                       onChanged: (v) {
                         if (v != null) setState(() => _draftUnit = v);
@@ -787,7 +787,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                 icon: Icon(_editingCatalogIndex != null ? Icons.check_rounded : Icons.add_rounded, size: 16),
                 label: Text(
                   _editingCatalogIndex != null ? 'Update' : 'Add',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold),
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primaryBlue,
@@ -813,22 +813,22 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF151C2C) : const Color(0xFFF1F5F9),
+                      color: isDark ? const Color(0xFF151C2C) : AppTheme.slateSurface,
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
                       border: Border(bottom: BorderSide(color: isDark ? Colors.white12 : Colors.black12)),
                     ),
                     child: Row(
                       children: [
-                        SizedBox(width: 28, child: Text('#', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)))),
-                        SizedBox(width: 78, child: Text('CATEGORY', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)))),
-                        Expanded(flex: 3, child: Text('PRODUCT NAME', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)))),
-                        Expanded(flex: 2, child: Align(alignment: Alignment.centerRight, child: Text('PRICE (₹)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
-                        Expanded(flex: 1, child: Align(alignment: Alignment.centerRight, child: Text('MTR', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
-                        Expanded(flex: 1, child: Align(alignment: Alignment.centerRight, child: Text('MM', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
-                        Expanded(flex: 1, child: Align(alignment: Alignment.centerRight, child: Text('QTY', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
-                        SizedBox(width: 58, child: Center(child: Text('UNIT', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
-                        Expanded(flex: 2, child: Text('RATE UPDATED', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)))),
-                        SizedBox(width: 60, child: Center(child: Text('ACTION', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
+                        SizedBox(width: 28, child: Text('#', style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)))),
+                        SizedBox(width: 78, child: Text('CATEGORY', style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)))),
+                        Expanded(flex: 3, child: Text('PRODUCT NAME', style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)))),
+                        Expanded(flex: 2, child: Align(alignment: Alignment.centerRight, child: Text('PRICE (₹)', style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
+                        Expanded(flex: 1, child: Align(alignment: Alignment.centerRight, child: Text('MTR', style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
+                        Expanded(flex: 1, child: Align(alignment: Alignment.centerRight, child: Text('MM', style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
+                        Expanded(flex: 1, child: Align(alignment: Alignment.centerRight, child: Text('QTY', style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
+                        SizedBox(width: 58, child: Center(child: Text('UNIT', style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
+                        Expanded(flex: 2, child: Text('RATE UPDATED', style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)))),
+                        SizedBox(width: 60, child: Center(child: Text('ACTION', style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))))),
                       ],
                     ),
                   ),
@@ -859,7 +859,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                               child: Text(
                                 '${idx + 1}',
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: AppTheme.fontSm,
                                   fontWeight: isRowEditing ? FontWeight.bold : FontWeight.normal,
                                   color: isRowEditing ? Colors.white : AppTheme.textMuted(context),
                                 ),
@@ -880,7 +880,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                                   child: Text(
                                     item.category,
                                     style: TextStyle(
-                                      fontSize: 10,
+                                      fontSize: AppTheme.fontXs,
                                       fontWeight: FontWeight.bold,
                                       color: isRowEditing ? Colors.white : AppTheme.primaryBlue,
                                     ),
@@ -893,7 +893,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                               child: Text(
                                 item.productName,
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: AppTheme.fontMd,
                                   fontWeight: FontWeight.bold,
                                   color: isRowEditing ? Colors.white : AppTheme.textPrimary(context),
                                 ),
@@ -908,12 +908,12 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                                 children: [
                                   Text(
                                     '₹${DecimalUtils.format(item.rate, minDecimals: 2)}',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isRowEditing ? Colors.white : AppTheme.textPrimary(context)),
+                                    style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: isRowEditing ? Colors.white : AppTheme.textPrimary(context)),
                                   ),
                                   if (item.previousRate != null && (item.previousRate! - item.rate).abs() > 0.00005)
                                     Text(
                                       'Prev: ₹${DecimalUtils.format(item.previousRate!, minDecimals: 2)}',
-                                      style: TextStyle(fontSize: 9.5, color: isRowEditing ? Colors.white.withValues(alpha: 0.85) : AppTheme.textMuted(context)),
+                                      style: TextStyle(fontSize: AppTheme.fontXxs, color: isRowEditing ? Colors.white.withValues(alpha: 0.85) : AppTheme.textMuted(context)),
                                     ),
                                 ],
                               ),
@@ -923,7 +923,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                               child: Text(
                                 item.mtr > 0 ? DecimalUtils.format(item.mtr) : '-',
                                 textAlign: TextAlign.right,
-                                style: TextStyle(fontSize: 11.5, color: isRowEditing ? Colors.white : AppTheme.textMuted(context)),
+                                style: TextStyle(fontSize: AppTheme.fontSmPlus, color: isRowEditing ? Colors.white : AppTheme.textMuted(context)),
                               ),
                             ),
                             Expanded(
@@ -931,7 +931,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                               child: Text(
                                 item.mm > 0 ? DecimalUtils.format(item.mm) : '-',
                                 textAlign: TextAlign.right,
-                                style: TextStyle(fontSize: 11.5, color: isRowEditing ? Colors.white : AppTheme.textMuted(context)),
+                                style: TextStyle(fontSize: AppTheme.fontSmPlus, color: isRowEditing ? Colors.white : AppTheme.textMuted(context)),
                               ),
                             ),
                             Expanded(
@@ -939,7 +939,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                               child: Text(
                                 item.defaultQty > 0 ? DecimalUtils.format(item.defaultQty) : '-',
                                 textAlign: TextAlign.right,
-                                style: TextStyle(fontSize: 11.5, color: isRowEditing ? Colors.white : AppTheme.textMuted(context)),
+                                style: TextStyle(fontSize: AppTheme.fontSmPlus, color: isRowEditing ? Colors.white : AppTheme.textMuted(context)),
                               ),
                             ),
                             SizedBox(
@@ -947,7 +947,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                               child: Center(
                                 child: Text(
                                   item.unit,
-                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: isRowEditing ? Colors.white : AppTheme.textPrimary(context)),
+                                  style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: isRowEditing ? Colors.white : AppTheme.textPrimary(context)),
                                 ),
                               ),
                             ),
@@ -955,7 +955,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
                               flex: 2,
                               child: Text(
                                 updatedLabel,
-                                style: TextStyle(fontSize: 10.5, color: isRowEditing ? Colors.white.withValues(alpha: 0.9) : AppTheme.textMuted(context)),
+                                style: TextStyle(fontSize: AppTheme.fontXsPlus, color: isRowEditing ? Colors.white.withValues(alpha: 0.9) : AppTheme.textMuted(context)),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),

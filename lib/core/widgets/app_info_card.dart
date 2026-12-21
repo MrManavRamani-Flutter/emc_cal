@@ -67,7 +67,7 @@ class AppInfoCard extends StatelessWidget {
                     child: Text(
                       title,
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: AppTheme.fontMdPlus,
                         fontWeight: FontWeight.w600,
                         color: textSecondary,
                         letterSpacing: 0.2,
@@ -130,7 +130,7 @@ class AppInfoCard extends StatelessWidget {
                             Text(
                               trendText!,
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: AppTheme.fontSm,
                                 fontWeight: FontWeight.bold,
                                 color: (isTrendPositive ?? true)
                                     ? (isDark ? const Color(0xFF34D399) : AppTheme.successGreenDark)
@@ -145,7 +145,7 @@ class AppInfoCard extends StatelessWidget {
                         child: Text(
                           subtitle!,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppTheme.fontMd,
                             color: textSecondary,
                             fontWeight: FontWeight.w500,
                           ),

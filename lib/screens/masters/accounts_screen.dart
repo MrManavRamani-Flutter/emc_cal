@@ -52,8 +52,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setDialogState) {
             final isDark = Theme.of(context).brightness == Brightness.dark;
-            final inputFill = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
-            final borderColor = isDark ? const Color(0xFF334155) : AppTheme.slateBorder;
+            final inputFill = isDark ? AppTheme.darkNavy : AppTheme.slateBackground;
+            final borderColor = isDark ? AppTheme.slateMuted : AppTheme.slateBorder;
 
             final lang = context.read<ProductionProvider>().settings.appLanguage;
             return Scaffold(
@@ -77,7 +77,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                       account == null
                           ? AppStrings.t(lang, en: 'Add New Account / Khata', gu: 'નવું ખાતું ઉમેરો', hi: 'नया खाता जोड़ें')
                           : AppStrings.t(lang, en: 'Edit Account / Khata', gu: 'ખાતું સુધારો', hi: 'खाता संपादित करें'),
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontHeading),
                     ),
                   ],
                 ),
@@ -137,7 +137,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                       // Color Theme Picker
                       const Text(
                         'Account Theme Color',
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody),
                       ),
                       const SizedBox(height: 8),
                       Wrap(
@@ -365,10 +365,10 @@ class _AccountsScreenState extends State<AccountsScreen> {
     final totalBatches = provider.allRecords.length;
     final totalRevenue = provider.allRecords.fold<double>(0.0, (s, r) => s + r.finalAmount);
 
-    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final cardBg = isDark ? AppTheme.slateDark : Colors.white;
+    final borderColor = isDark ? AppTheme.slateMuted : AppTheme.slateBorder;
     final textPrimary = isDark ? Colors.white : AppTheme.darkNavy;
-    final textMuted = isDark ? const Color(0xFF94A3B8) : AppTheme.slateMedium;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateMedium;
 
     return SingleChildScrollView(
       padding: AppTheme.pagePadding,
@@ -394,13 +394,13 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   const SizedBox(height: 2),
                   Text(
                     'Manage area-wise accounts (250 Area, 400 Area, Beads Khatu) and reorder tables on Dashboard',
-                    style: TextStyle(fontSize: 11.5, color: textMuted),
+                    style: TextStyle(fontSize: AppTheme.fontSmPlus, color: textMuted),
                   ),
                 ],
               ),
               ElevatedButton.icon(
                 icon: const Icon(Icons.add_rounded, size: 16),
-                label: const Text('Add Account / Khatu', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                label: const Text('Add Account / Khatu', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: accent,
                   foregroundColor: Colors.white,
@@ -486,7 +486,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                       Text(
                         'Configured Accounts & Dashboard Order (${accounts.length})',
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: AppTheme.fontSubheading,
                           fontWeight: FontWeight.bold,
                           color: textPrimary,
                         ),
@@ -497,14 +497,14 @@ class _AccountsScreenState extends State<AccountsScreen> {
                         child: TextField(
                           controller: _searchCtrl,
                           onChanged: (val) => setState(() => _searchFilter = val.trim()),
-                          style: TextStyle(fontSize: 13, color: textPrimary),
+                          style: TextStyle(fontSize: AppTheme.fontBody, color: textPrimary),
                           decoration: InputDecoration(
                             hintText: 'Search account or area...',
-                            hintStyle: TextStyle(fontSize: 12.5, color: textMuted),
+                            hintStyle: TextStyle(fontSize: AppTheme.fontMdPlus, color: textMuted),
                             prefixIcon: Icon(Icons.search_rounded, size: 17, color: textMuted),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
                             filled: true,
-                            fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                            fillColor: isDark ? AppTheme.darkNavy : AppTheme.slateBackground,
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
                             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
                           ),
@@ -528,7 +528,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                           sortColumnIndex: _sortColumnIndex,
                           sortAscending: _sortAscending,
                           headingRowColor: WidgetStateProperty.all(
-                            isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                            isDark ? AppTheme.darkNavy : AppTheme.slateSurface,
                           ),
                           columns: [
                             DataColumn(
@@ -608,7 +608,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                         ),
                                         child: Text(
                                           'Pos #${index + 1}',
-                                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: color),
+                                          style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: color),
                                         ),
                                       ),
                                       const SizedBox(width: 6),
@@ -639,7 +639,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                       const SizedBox(width: 8),
                                       Text(
                                         acc.name,
-                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textPrimary),
+                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody, color: textPrimary),
                                       ),
                                     ],
                                   ),
@@ -650,12 +650,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                     decoration: BoxDecoration(
-                                      color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                                      color: isDark ? AppTheme.slateMuted : AppTheme.slateBorder,
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(
                                       acc.area.isNotEmpty ? acc.area : '—',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textPrimary),
+                                      style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: textPrimary),
                                     ),
                                   ),
                                 ),
@@ -675,7 +675,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                         ),
                                       ),
                                       const SizedBox(width: 6),
-                                      Text(acc.colorHex, style: TextStyle(fontSize: 11.5, color: textMuted)),
+                                      Text(acc.colorHex, style: TextStyle(fontSize: AppTheme.fontSmPlus, color: textMuted)),
                                     ],
                                   ),
                                 ),
@@ -684,7 +684,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                 DataCell(
                                   Text(
                                     '${summary.totalEntries}',
-                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textPrimary),
+                                    style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w600, color: textPrimary),
                                   ),
                                 ),
 
@@ -692,7 +692,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                 DataCell(
                                   Text(
                                     NumberFormat('#,##,###').format(summary.totalStitch),
-                                    style: TextStyle(fontSize: 13, color: textPrimary),
+                                    style: TextStyle(fontSize: AppTheme.fontBody, color: textPrimary),
                                   ),
                                 ),
 
@@ -701,7 +701,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                   Text(
                                     '$currency${NumberFormat('#,##,##0.00').format(summary.finalAmount)}',
                                     style: TextStyle(
-                                      fontSize: 13,
+                                      fontSize: AppTheme.fontBody,
                                       fontWeight: FontWeight.bold,
                                       color: isDark ? const Color(0xFF4ADE80) : AppTheme.successGreenDark,
                                     ),
@@ -721,7 +721,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                     child: Text(
                                       acc.isActive ? 'Active' : 'Inactive',
                                       style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize: AppTheme.fontSm,
                                         fontWeight: FontWeight.bold,
                                         color: acc.isActive ? AppTheme.successGreenDark : AppTheme.dangerRed,
                                       ),
@@ -774,9 +774,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
       width: width,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isDark ? AppTheme.slateDark : Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0)),
+        border: Border.all(color: isDark ? AppTheme.slateMuted : AppTheme.slateBorder),
       ),
       child: Row(
         children: [
@@ -796,15 +796,15 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 12,
-                    color: isDark ? const Color(0xFF94A3B8) : AppTheme.slateMedium,
+                    fontSize: AppTheme.fontMd,
+                    color: isDark ? AppTheme.darkTextMuted : AppTheme.slateMedium,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   value,
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: AppTheme.fontHeading,
                     fontWeight: FontWeight.bold,
                     color: isDark ? Colors.white : AppTheme.darkNavy,
                   ),
@@ -820,8 +820,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
   TextStyle _headerStyle(bool isDark) {
     return TextStyle(
       fontWeight: FontWeight.bold,
-      fontSize: 12,
-      color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy,
+      fontSize: AppTheme.fontMd,
+      color: isDark ? AppTheme.slateBackground : AppTheme.darkNavy,
     );
   }
 }

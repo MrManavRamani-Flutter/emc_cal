@@ -325,7 +325,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                   gu: 'બેકઅપ સારાંશ: $prodCount પ્રોડક્શન રેકોર્ડ્સ, $matCount મટિરિયલ્સ ($exportedAt).',
                   hi: 'बैकअप सारांश: $prodCount उत्पादन रिकॉर्ड, $matCount सामग्री ($exportedAt)।',
                 ),
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody),
               ),
               const SizedBox(height: 16),
               // Option A: Smart Merge or Direct Full Restore if empty
@@ -334,13 +334,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF10B981).withValues(alpha: 0.1),
+                    color: AppTheme.successGreen.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.4)),
+                    border: Border.all(color: AppTheme.successGreen.withValues(alpha: 0.4)),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.merge_type_rounded, color: Color(0xFF10B981), size: 28),
+                      const Icon(Icons.merge_type_rounded, color: AppTheme.successGreen, size: 28),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -360,7 +360,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                                       gu: 'A) સ્માર્ટ મર્જ (સુરક્ષિત / વર્તમાન ડેટા સચવાય)',
                                       hi: 'A) स्मार्ट मर्ज (सुरक्षित / वर्तमान डेटा सुरक्षित)',
                                     ),
-                              style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF047857), fontSize: 14),
+                              style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF047857), fontSize: AppTheme.fontLg),
                             ),
                             const SizedBox(height: 3),
                             Text(
@@ -377,7 +377,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                                       gu: 'બેકઅપમાંથી નવા રેકોર્ડ્સ ઉમેરે છે અને મેચ થતાં રેકોર્ડ્સ અપડેટ કરે છે. વર્તમાન ડેટા ડિલીટ કે ઓવરરાઈટ થયા વગર ૧૦૦% સુરક્ષિત રહે છે.',
                                       hi: 'बैकअप से नए रिकॉर्ड जोड़ता है और मेल खाने वाले अपडेट करता है। वर्तमान डेटा बिना हटे या ओवरराइट हुए 100% सुरक्षित रहता है।',
                                     ),
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: AppTheme.fontMd),
                             ),
                           ],
                         ),
@@ -407,7 +407,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                           children: [
                             Text(
                               AppStrings.t(lang, en: 'B) Full Overwrite (Replace All)', gu: 'B) ફુલ ઓવરરાઇટ (બધું બદલો)', hi: 'B) फुल ओवरराइट (सभी बदलें)'),
-                              style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.dangerRed, fontSize: 14),
+                              style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.dangerRed, fontSize: AppTheme.fontLg),
                             ),
                             const SizedBox(height: 3),
                             Text(
@@ -417,7 +417,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                                 gu: 'વર્તમાન રેકોર્ડ્સને બદલે છે. પહેલા આપોઆપ AutoBackup_BeforeRestore સેફટી બેકઅપ સાચવે છે.',
                                 hi: 'वर्तमान रिकॉर्ड्स को बदलता है। पहले स्वतः AutoBackup_BeforeRestore सुरक्षा बैकअप सहेजता है।',
                               ),
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: AppTheme.fontMd),
                             ),
                           ],
                         ),
@@ -553,9 +553,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
     final lang = provider.settings.appLanguage;
 
-    final borderColor = isDark ? const Color(0xFF334155) : AppTheme.slateBorder;
-    final primaryTextColor = isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy;
-    final labelTextColor = isDark ? const Color(0xFFE2E8F0) : AppTheme.textSecondary(context);
+    final borderColor = isDark ? AppTheme.slateMuted : AppTheme.slateBorder;
+    final primaryTextColor = isDark ? AppTheme.slateBackground : AppTheme.darkNavy;
+    final labelTextColor = isDark ? AppTheme.slateBorder : AppTheme.textSecondary(context);
 
     String formatStatLabel(String en, String gu, String hi) {
       return AppStrings.t(lang, en: en, gu: gu, hi: hi);
@@ -582,12 +582,12 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 children: [
                   Text(
                     AppStrings.get('dbBackupRestore', lang),
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: primaryTextColor),
+                    style: TextStyle(fontSize: AppTheme.fontHeading, fontWeight: FontWeight.bold, color: primaryTextColor),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     AppStrings.get('offlineDataProtection', lang),
-                    style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                    style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
                   ),
                 ],
               ),
@@ -615,7 +615,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           // 1. Create Backup Section
           Text(
             AppStrings.get('createBackupStep', lang),
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: primaryTextColor),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontLg, color: primaryTextColor),
           ),
           const SizedBox(height: 4),
           Text(
@@ -624,7 +624,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 : (lang == 'hi'
                     ? 'सभी उत्पादन रिकॉर्ड्स, सामग्री, मशीनें, खाते, मास्टर कैटलॉग और रीसायकल बिन आइटम्स सुरक्षित JSON फाइल में निर्यात करें।'
                     : 'Exports all Production Records, Materials, Machines, Khatas, Master Catalog, and Recycle Bin items into a secure JSON backup file.'),
-            style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+            style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
           ),
           const SizedBox(height: 12),
 
@@ -656,13 +656,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 constraints: const BoxConstraints(minWidth: 200),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+                  color: isDark ? AppTheme.slateDark : AppTheme.slateBackground,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: borderColor),
                 ),
                 child: Text(
                   '${lang == "gu" ? "છેલ્લો બેકઅપ" : (lang == "hi" ? "अंतिम बैकअप" : "Last Backup")}:\n$_lastBackupInfo',
-                  style: TextStyle(fontSize: 11, color: labelTextColor, height: 1.3),
+                  style: TextStyle(fontSize: AppTheme.fontSm, color: labelTextColor, height: 1.3),
                 ),
               ),
             ],
@@ -672,7 +672,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           // 2. Restore Database Section
           Text(
             AppStrings.get('restoreDatabaseStep', lang),
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: primaryTextColor),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontLg, color: primaryTextColor),
           ),
           const SizedBox(height: 4),
           Text(
@@ -681,7 +681,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 : (lang == 'hi'
                     ? 'सभी रिकॉर्ड्स पुनर्स्थापित करने के लिए मौजूदा बैकअप फाइल (.json या .db) चुनें।'
                     : 'Select an existing All Over Task backup file (.json or .db) to restore all records.'),
-            style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+            style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
           ),
           const SizedBox(height: 12),
 
@@ -703,7 +703,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               Text(
                 _selectedRestoreFileName,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: AppTheme.fontMd,
                   fontWeight: _selectedRestoreContent != null ? FontWeight.bold : FontWeight.normal,
                   color: _selectedRestoreContent != null ? AppTheme.successGreenDark : labelTextColor,
                 ),
@@ -732,7 +732,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                       Text(
                         lang == 'gu' ? 'માન્ય બેકઅપ ફાઈલ પ્રમાણિત:' : (lang == 'hi' ? 'वैध बैकअप फाइल सत्यापित:' : 'Valid Backup File Verified:'),
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppTheme.fontMd,
                           fontWeight: FontWeight.bold,
                           color: isDark ? Colors.white : AppTheme.darkNavy,
                         ),
@@ -772,24 +772,24 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                         children: [
                           Text(
                             'Backup Version: $ver • Total Analyzed Records: $totalAll${isLegacyMachines ? ' (Legacy Machine Schema → Safe Auto-Upgrade)' : ''}',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.successGreenDark),
+                            style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w700, color: AppTheme.successGreenDark),
                           ),
                           const SizedBox(height: 6),
                           Wrap(
                             spacing: 12,
                             runSpacing: 4,
                             children: [
-                              Text('• ${formatStatLabel("Production", "પ્રોડક્શન", "उत्पादन")}: $prodCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
-                              Text('• ${formatStatLabel("Materials", "મટિરિયલ્સ", "सामग्री")}: $matCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
-                              Text('• ${formatStatLabel("Machines", "મશીનો", "मशीनें")}: $machCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
-                              Text('• ${formatStatLabel("Accounts", "ખાતાઓ", "खाते")}: $accCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
-                              Text('• Employees: $empCnt (Upad: $upadCnt)', style: TextStyle(fontSize: 11, color: labelTextColor)),
-                              Text('• Customers: $custCnt (Orders: $ordCnt, Bills: $billCnt)', style: TextStyle(fontSize: 11, color: labelTextColor)),
-                              Text('• Expenses: $expCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
-                              Text('• Suppliers: $suppCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
-                              Text('• Bank/UPI: $bankCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
-                              Text('• Recycle Bin: $binCnt', style: TextStyle(fontSize: 11, color: labelTextColor)),
-                              Text('• Exported: ${_restorePreviewData!['exported_at'] ?? _restorePreviewData!['backup_timestamp'] ?? "Backup File"}', style: TextStyle(fontSize: 11, color: labelTextColor)),
+                              Text('• ${formatStatLabel("Production", "પ્રોડક્શન", "उत्पादन")}: $prodCnt', style: TextStyle(fontSize: AppTheme.fontSm, color: labelTextColor)),
+                              Text('• ${formatStatLabel("Materials", "મટિરિયલ્સ", "सामग्री")}: $matCnt', style: TextStyle(fontSize: AppTheme.fontSm, color: labelTextColor)),
+                              Text('• ${formatStatLabel("Machines", "મશીનો", "मशीनें")}: $machCnt', style: TextStyle(fontSize: AppTheme.fontSm, color: labelTextColor)),
+                              Text('• ${formatStatLabel("Accounts", "ખાતાઓ", "खाते")}: $accCnt', style: TextStyle(fontSize: AppTheme.fontSm, color: labelTextColor)),
+                              Text('• Employees: $empCnt (Upad: $upadCnt)', style: TextStyle(fontSize: AppTheme.fontSm, color: labelTextColor)),
+                              Text('• Customers: $custCnt (Orders: $ordCnt, Bills: $billCnt)', style: TextStyle(fontSize: AppTheme.fontSm, color: labelTextColor)),
+                              Text('• Expenses: $expCnt', style: TextStyle(fontSize: AppTheme.fontSm, color: labelTextColor)),
+                              Text('• Suppliers: $suppCnt', style: TextStyle(fontSize: AppTheme.fontSm, color: labelTextColor)),
+                              Text('• Bank/UPI: $bankCnt', style: TextStyle(fontSize: AppTheme.fontSm, color: labelTextColor)),
+                              Text('• Recycle Bin: $binCnt', style: TextStyle(fontSize: AppTheme.fontSm, color: labelTextColor)),
+                              Text('• Exported: ${_restorePreviewData!['exported_at'] ?? _restorePreviewData!['backup_timestamp'] ?? "Backup File"}', style: TextStyle(fontSize: AppTheme.fontSm, color: labelTextColor)),
                             ],
                           ),
                         ],
@@ -815,7 +815,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                 ? (lang == 'gu' ? 'ડેટાબેઝ પુનઃસ્થાપિત થાય છે...' : (lang == 'hi' ? 'डेटाबेस पुनर्स्थापित हो रहा है...' : 'Restoring Database...'))
                 : AppStrings.get('restoreDatabase', lang)),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF10B981),
+              backgroundColor: AppTheme.successGreen,
               foregroundColor: Colors.white,
               disabledBackgroundColor: Colors.grey.shade400,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -832,12 +832,12 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               children: [
                 Text(
                   'Recent Auto & Saved Backups (${_recentBackups.length})',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5, color: primaryTextColor),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBodyLg, color: primaryTextColor),
                 ),
                 OutlinedButton.icon(
                   onPressed: _openBackupsFolder,
                   icon: const Icon(Icons.folder_open_rounded, size: 15),
-                  label: const Text('Open Backups Folder', style: TextStyle(fontSize: 12)),
+                  label: const Text('Open Backups Folder', style: TextStyle(fontSize: AppTheme.fontMd)),
                 ),
               ],
             ),
@@ -850,12 +850,12 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               final isSafety = name.contains('BeforeRestore') || name.contains('BeforeMerge');
               final isWeekly = name.contains('Weekly') || name.contains('weekly');
               final tagLabel = isSafety ? 'Safety Snapshot' : (isWeekly ? 'Weekly Merge' : 'Backup');
-              final tagColor = isSafety ? AppTheme.amberAccent : (isWeekly ? const Color(0xFF0284C7) : AppTheme.successGreenDark);
+              final tagColor = isSafety ? AppTheme.amberAccent : (isWeekly ? AppTheme.skyBlue : AppTheme.successGreenDark);
               return Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withValues(alpha: 0.03) : const Color(0xFFF8FAFC),
+                  color: isDark ? Colors.white.withValues(alpha: 0.03) : AppTheme.slateBackground,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: isSafety ? AppTheme.amberAccent.withValues(alpha: 0.45) : AppTheme.border(context)),
                 ),
@@ -872,7 +872,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                               Flexible(
                                 child: Text(
                                   name,
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: primaryTextColor),
+                                  style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w700, color: primaryTextColor),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -882,7 +882,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                                 decoration: AppTheme.pillDecoration(context, color: tagColor),
                                 child: Text(
                                   tagLabel,
-                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: tagColor),
+                                  style: TextStyle(fontSize: AppTheme.fontXxs, fontWeight: FontWeight.w800, color: tagColor),
                                 ),
                               ),
                             ],
@@ -890,7 +890,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                           const SizedBox(height: 2),
                           Text(
                             '$modified  •  $kb KB',
-                            style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                            style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                           ),
                         ],
                       ),
@@ -899,7 +899,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
                     TextButton.icon(
                       onPressed: () => _loadBackupFromFile(file),
                       icon: const Icon(Icons.upload_file_rounded, size: 15),
-                      label: const Text('Load', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      label: const Text('Load', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),
@@ -916,7 +916,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               Expanded(
                 child: Text(
                   AppStrings.get('tipBackupNotice', lang),
-                  style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                  style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                 ),
               ),
             ],
@@ -940,7 +940,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
             children: [
               Text(
                 AppStrings.get('liveDbStatus', lang),
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: primaryTextColor),
+                style: TextStyle(fontSize: AppTheme.fontLg, fontWeight: FontWeight.bold, color: primaryTextColor),
               ),
               const SizedBox(height: 14),
               _dbStatRow(formatStatLabel('Production Records', 'પ્રોડક્શન રેકોર્ડ્સ', 'उत्पादन रिकॉर्ड्स'), '${provider.allRecords.length}', Icons.precision_manufacturing_rounded, context),
@@ -979,13 +979,13 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
               const SizedBox(height: 12),
               Text(
                 'All Over Task',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: primaryTextColor),
+                style: TextStyle(fontSize: AppTheme.fontSubheading, fontWeight: FontWeight.bold, color: primaryTextColor),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 4),
-              Text('Embroidery Production Calculator', style: TextStyle(fontSize: 11, color: labelTextColor)),
+              Text('Embroidery Production Calculator', style: TextStyle(fontSize: AppTheme.fontSm, color: labelTextColor)),
               const SizedBox(height: 4),
-              Text('100% Offline SQLite Architecture', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
+              Text('100% Offline SQLite Architecture', style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context))),
             ],
           ),
         ),
@@ -1036,11 +1036,11 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           Icon(icon, size: 14, color: AppTheme.textMuted(context)),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(label, style: TextStyle(fontSize: 12, color: AppTheme.textSecondary(context))),
+            child: Text(label, style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textSecondary(context))),
           ),
           Text(
             value,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+            style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
           ),
         ],
       ),

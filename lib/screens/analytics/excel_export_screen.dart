@@ -183,11 +183,11 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
     final isDark = provider.settings.isDarkMode;
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
 
-    final dropdownBg = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final inputFill = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
-    final borderColor = isDark ? const Color(0xFF334155) : AppTheme.slateBorder;
-    final primaryTextColor = isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy;
-    final labelTextColor = isDark ? const Color(0xFFE2E8F0) : AppTheme.textSecondary(context);
+    final dropdownBg = isDark ? AppTheme.slateDark : Colors.white;
+    final inputFill = isDark ? AppTheme.darkNavy : AppTheme.slateBackground;
+    final borderColor = isDark ? AppTheme.slateMuted : AppTheme.slateBorder;
+    final primaryTextColor = isDark ? AppTheme.slateBackground : AppTheme.darkNavy;
+    final labelTextColor = isDark ? AppTheme.slateBorder : AppTheme.textSecondary(context);
 
     InputDecoration inputDecor() => InputDecoration(
           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -218,12 +218,12 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                   children: [
                     Text(
                       'Export Production Report',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: primaryTextColor),
+                      style: TextStyle(fontSize: AppTheme.fontHeading, fontWeight: FontWeight.bold, color: primaryTextColor),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Generate professional spreadsheets and inspect system format specifications',
-                      style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                      style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
                     ),
                   ],
                 ),
@@ -233,13 +233,13 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
             const SizedBox(height: 20),
 
             // Report Type
-            Text('Report Type', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor)),
+            Text('Report Type', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelTextColor)),
             const SizedBox(height: 6),
             DropdownButtonFormField<String>(
               isExpanded: true,
               initialValue: _reportType,
               dropdownColor: dropdownBg,
-              style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.w500),
+              style: TextStyle(color: primaryTextColor, fontSize: AppTheme.fontBody, fontWeight: FontWeight.w500),
               decoration: inputDecor(),
               items: [
                 DropdownMenuItem(value: 'Daily Report', child: Text('Daily Report', style: TextStyle(color: primaryTextColor))),
@@ -260,7 +260,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Date Range', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor)),
+                      Text('Date Range', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelTextColor)),
                       const SizedBox(height: 6),
                       Row(
                         children: [
@@ -318,13 +318,13 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Machine No.', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor)),
+                          Text('Machine No.', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelTextColor)),
                           const SizedBox(height: 6),
                           DropdownButtonFormField<String>(
                             isExpanded: true,
                             initialValue: safeVal,
                             dropdownColor: dropdownBg,
-                            style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.w500),
+                            style: TextStyle(color: primaryTextColor, fontSize: AppTheme.fontBody, fontWeight: FontWeight.w500),
                             decoration: inputDecor(),
                             items: opts
                                 .map((o) => DropdownMenuItem(value: o.value, child: Text(o.label, style: TextStyle(color: primaryTextColor))))
@@ -347,13 +347,13 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Khata / Department', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor)),
+                      Text('Khata / Department', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelTextColor)),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
                         isExpanded: true,
                         initialValue: provider.accounts.any((a) => a.name == _selectedKhata) ? _selectedKhata : 'All Accounts',
                         dropdownColor: dropdownBg,
-                        style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.w500),
+                        style: TextStyle(color: primaryTextColor, fontSize: AppTheme.fontBody, fontWeight: FontWeight.w500),
                         decoration: inputDecor(),
                         items: [
                           DropdownMenuItem(value: 'All Accounts', child: Text('All Khatas', style: TextStyle(color: primaryTextColor))),
@@ -376,13 +376,13 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Shift', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor)),
+                      Text('Shift', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelTextColor)),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
                         isExpanded: true,
                         initialValue: _selectedShift,
                         dropdownColor: dropdownBg,
-                        style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.w500),
+                        style: TextStyle(color: primaryTextColor, fontSize: AppTheme.fontBody, fontWeight: FontWeight.w500),
                         decoration: inputDecor(),
                         items: ['All Shifts', 'Day', 'Night']
                             .map((s) => DropdownMenuItem(value: s, child: Text(s, style: TextStyle(color: primaryTextColor))))
@@ -407,13 +407,13 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Operator', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor)),
+                          Text('Operator', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelTextColor)),
                           const SizedBox(height: 6),
                           DropdownButtonFormField<String>(
                             isExpanded: true,
                             initialValue: safeOp,
                             dropdownColor: dropdownBg,
-                            style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.w500),
+                            style: TextStyle(color: primaryTextColor, fontSize: AppTheme.fontBody, fontWeight: FontWeight.w500),
                             decoration: inputDecor(),
                             items: [
                               DropdownMenuItem(value: 'All Operators', child: Text('All Operators', style: TextStyle(color: primaryTextColor))),
@@ -433,13 +433,13 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Sample Entries', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelTextColor)),
+                      Text('Sample Entries', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelTextColor)),
                       const SizedBox(height: 6),
                       DropdownButtonFormField<String>(
                         isExpanded: true,
                         initialValue: _sampleFilter,
                         dropdownColor: dropdownBg,
-                        style: TextStyle(color: primaryTextColor, fontSize: 13, fontWeight: FontWeight.w500),
+                        style: TextStyle(color: primaryTextColor, fontSize: AppTheme.fontBody, fontWeight: FontWeight.w500),
                         decoration: inputDecor(),
                         items: const [
                           DropdownMenuItem(value: 'All', child: Text('All Entries')),
@@ -460,7 +460,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
             // Include Columns Checkboxes
             Text(
               'Include Columns',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: primaryTextColor),
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontLg, color: primaryTextColor),
             ),
             const SizedBox(height: 12),
 
@@ -530,7 +530,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                 decoration: BoxDecoration(
                   color: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.5) : AppTheme.successGreenLight,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: isDark ? const Color(0xFF059669) : Colors.transparent),
+                  border: Border.all(color: isDark ? AppTheme.successGreenDark : Colors.transparent),
                 ),
                 child: Row(
                   children: [
@@ -540,7 +540,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                       child: Text(
                         'Saved: $_exportSuccessPath',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppTheme.fontMd,
                           fontWeight: FontWeight.w600,
                           color: isDark ? const Color(0xFF34D399) : AppTheme.successGreenDark,
                         ),

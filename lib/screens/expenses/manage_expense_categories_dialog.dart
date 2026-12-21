@@ -62,11 +62,11 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            const Icon(Icons.edit_rounded, color: Color(0xFFEF4444), size: 22),
+            const Icon(Icons.edit_rounded, color: AppTheme.dangerRed, size: 22),
             const SizedBox(width: 10),
             Text(
               AppStrings.t(lang, en: 'Edit Category', gu: 'કેટેગરી બદલો', hi: 'श्रेणी बदलें'),
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textPrimary),
+              style: TextStyle(fontSize: AppTheme.fontTitle, fontWeight: FontWeight.bold, color: textPrimary),
             ),
           ],
         ),
@@ -76,7 +76,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
           children: [
             Text(
               'Current: ${ExpenseCategories.getLabel(currentCategory, lang)} ($currentCategory)',
-              style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+              style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -122,7 +122,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            const Icon(Icons.delete_forever_rounded, color: Color(0xFFDC2626), size: 24),
+            const Icon(Icons.delete_forever_rounded, color: AppTheme.dangerRedDark, size: 24),
             const SizedBox(width: 8),
             Text(AppStrings.t(lang,
                 en: 'Delete Category ($category)?',
@@ -139,7 +139,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                   en: 'Are you sure you want to remove this category from the active list?',
                   gu: 'શું તમે આ કેટેગરીને લિસ્ટમાંથી કાઢી નાખવા માંગો છો?',
                   hi: 'क्या आप इस श्रेणी को सूची से हटाना चाहते हैं?'),
-              style: const TextStyle(fontSize: 14),
+              style: const TextStyle(fontSize: AppTheme.fontLg),
             ),
             if (usageCount > 0) ...[
               const SizedBox(height: 10),
@@ -152,7 +152,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                 ),
                 child: Text(
                   'Note: $usageCount expense records are currently using this category. Existing records will remain safe.',
-                  style: const TextStyle(fontSize: 12, color: Color(0xFFB91C1C), fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontSize: AppTheme.fontMd, color: Color(0xFFB91C1C), fontWeight: FontWeight.w600),
                 ),
               ),
             ],
@@ -185,7 +185,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            const Icon(Icons.restart_alt_rounded, color: Color(0xFFF59E0B), size: 24),
+            const Icon(Icons.restart_alt_rounded, color: AppTheme.amberBright, size: 24),
             const SizedBox(width: 8),
             Text(AppStrings.t(lang,
                 en: 'Reset to Factory Defaults?',
@@ -205,7 +205,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
             child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFF59E0B), foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.amberBright, foregroundColor: Colors.white),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(AppStrings.t(lang, en: 'Reset Defaults', gu: 'રીસેટ કરો', hi: 'रीसेट करें')),
           ),
@@ -251,7 +251,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                       color: AppTheme.dangerRed.withValues(alpha: isDark ? 0.25 : 0.12),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.category_rounded, color: Color(0xFFEF4444), size: 24),
+                    child: const Icon(Icons.category_rounded, color: AppTheme.dangerRed, size: 24),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -263,7 +263,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                               en: 'Manage Expense Categories',
                               gu: 'કારખાના ખર્ચ કેટેગરીઝ',
                               hi: 'कारखाना खर्च श्रेणियां'),
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textPrimary),
+                          style: TextStyle(fontSize: AppTheme.fontHeading, fontWeight: FontWeight.bold, color: textPrimary),
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -271,7 +271,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                               en: 'Add, edit, or customize operating expense categories for your factory',
                               gu: 'કારખાનાના તમામ દૈનિક ખર્ચાઓ માટે કેટેગરી ઉમેરો અથવા બદલો',
                               hi: 'कारखाने के दैनिक खर्चों के लिए श्रेणी जोड़ें या संपादित करें'),
-                          style: TextStyle(fontSize: 12, color: textMuted),
+                          style: TextStyle(fontSize: AppTheme.fontMd, color: textMuted),
                         ),
                       ],
                     ),
@@ -330,14 +330,14 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                 children: [
                   Text(
                     '${AppStrings.t(lang, en: 'Active Categories', gu: 'એક્ટિવ કેટેગરીઝ', hi: 'सक्रिय श्रेणियां')} (${categories.length})',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textPrimary),
+                    style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.bold, color: textPrimary),
                   ),
                   TextButton.icon(
                     onPressed: () => _confirmResetDefaults(context, provider),
                     icon: const Icon(Icons.restore_rounded, size: 15),
                     label: Text(
                       AppStrings.t(lang, en: 'Reset Defaults', gu: 'મૂળ કેટેગરીઝ', hi: 'मूल श्रेणियां'),
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: AppTheme.fontMd),
                     ),
                   ),
                 ],
@@ -374,7 +374,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: const Center(
-                                child: Icon(Icons.label_rounded, size: 16, color: Color(0xFFEF4444)),
+                                child: Icon(Icons.label_rounded, size: 16, color: AppTheme.dangerRed),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -385,14 +385,14 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                                   Text(
                                     label,
                                     style: TextStyle(
-                                      fontSize: 13.5,
+                                      fontSize: AppTheme.fontBodyLg,
                                       fontWeight: FontWeight.w700,
                                       color: textPrimary,
                                     ),
                                   ),
                                   Text(
                                     'Code: $cat${isDefault ? " • Standard" : " • Custom"}',
-                                    style: TextStyle(fontSize: 11, color: textMuted),
+                                    style: TextStyle(fontSize: AppTheme.fontSm, color: textMuted),
                                   ),
                                 ],
                               ),
@@ -402,13 +402,13 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                               decoration: BoxDecoration(
                                 color: count > 0
                                     ? AppTheme.successGreen.withValues(alpha: 0.12)
-                                    : (isDark ? const Color(0xFF334155) : AppTheme.slateBorder),
+                                    : (isDark ? AppTheme.slateMuted : AppTheme.slateBorder),
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: Text(
                                 '$count entries',
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: AppTheme.fontSm,
                                   fontWeight: FontWeight.bold,
                                   color: count > 0 ? AppTheme.successGreen : textMuted,
                                 ),
@@ -422,7 +422,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                               onPressed: () => _editCategoryDialog(context, cat, provider),
                             ),
                             IconButton(
-                              icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFDC2626)),
+                              icon: const Icon(Icons.delete_outline_rounded, size: 17, color: AppTheme.dangerRedDark),
                               tooltip: 'Delete',
                               visualDensity: VisualDensity.compact,
                               onPressed: () => _confirmDeleteCategory(context, cat, count, provider),
@@ -442,7 +442,7 @@ class _ManageExpenseCategoriesDialogState extends State<ManageExpenseCategoriesD
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(context).pop(),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isDark ? const Color(0xFF334155) : AppTheme.slateBorder,
+                    backgroundColor: isDark ? AppTheme.slateMuted : AppTheme.slateBorder,
                     foregroundColor: textPrimary,
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

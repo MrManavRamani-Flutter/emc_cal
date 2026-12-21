@@ -411,7 +411,7 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.picture_as_pdf_rounded, color: Color(0xFFDC2626), size: 20),
+                  const Icon(Icons.picture_as_pdf_rounded, color: AppTheme.dangerRedDark, size: 20),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -419,11 +419,11 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                       children: [
                         Text(
                           'Custom PDF Export Filter Form',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                          style: TextStyle(fontSize: AppTheme.fontSubheading, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                         ),
                         Text(
                           'Select Khata, Date/Period, Shift, Operators & Machines to export tailored PDF instantly',
-                          style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                          style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                         ),
                       ],
                     ),
@@ -431,7 +431,7 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                   TextButton.icon(
                     onPressed: _resetAll,
                     icon: const Icon(Icons.refresh_rounded, size: 15),
-                    label: const Text('Reset All', style: TextStyle(fontSize: 11.5)),
+                    label: const Text('Reset All', style: TextStyle(fontSize: AppTheme.fontSmPlus)),
                   ),
                   IconButton(
                     icon: const Icon(Icons.close_rounded, size: 18),
@@ -455,9 +455,9 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                       runSpacing: 6,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Text('Quick Presets:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: accent)),
+                        Text('Quick Presets:', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: accent)),
                         ActionChip(
-                          label: const Text('Today • Owner Copy', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                          label: const Text('Today • Owner Copy', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600)),
                           onPressed: () => setState(() {
                             _dateMode = 'today';
                             _shift = 'All';
@@ -465,7 +465,7 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                           }),
                         ),
                         ActionChip(
-                          label: const Text('Today • Operator Copy', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                          label: const Text('Today • Operator Copy', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600)),
                           onPressed: () => setState(() {
                             _dateMode = 'today';
                             _shift = 'All';
@@ -473,7 +473,7 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                           }),
                         ),
                         ActionChip(
-                          label: const Text('This Month • All Khatas', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                          label: const Text('This Month • All Khatas', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600)),
                           onPressed: () => setState(() {
                             _selectedKhatas.clear();
                             _dateMode = 'month';
@@ -549,11 +549,11 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                         width: 240,
                         child: TextField(
                           controller: _particularCtrl,
-                          style: const TextStyle(fontSize: 12),
+                          style: const TextStyle(fontSize: AppTheme.fontMd),
                           decoration: InputDecoration(
                             isDense: true,
                             labelText: 'Particular Date (DD-MM-YYYY)',
-                            labelStyle: const TextStyle(fontSize: 11.5),
+                            labelStyle: const TextStyle(fontSize: AppTheme.fontSmPlus),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                             suffixIcon: IconButton(
@@ -587,11 +587,11 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                             width: 210,
                             child: TextField(
                               controller: _rangeStartCtrl,
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: AppTheme.fontMd),
                               decoration: InputDecoration(
                                 isDense: true,
                                 labelText: 'From Date (DD-MM-YYYY)',
-                                labelStyle: const TextStyle(fontSize: 11.5),
+                                labelStyle: const TextStyle(fontSize: AppTheme.fontSmPlus),
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                                 suffixIcon: IconButton(
@@ -618,11 +618,11 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                             width: 210,
                             child: TextField(
                               controller: _rangeEndCtrl,
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: AppTheme.fontMd),
                               decoration: InputDecoration(
                                 isDense: true,
                                 labelText: 'To Date (DD-MM-YYYY)',
-                                labelStyle: const TextStyle(fontSize: 11.5),
+                                labelStyle: const TextStyle(fontSize: AppTheme.fontSmPlus),
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                                 suffixIcon: IconButton(
@@ -735,11 +735,11 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                           child: TextField(
                             controller: _opSearchCtrl,
                             onChanged: (_) => setState(() {}),
-                            style: const TextStyle(fontSize: 11.5),
+                            style: const TextStyle(fontSize: AppTheme.fontSmPlus),
                             decoration: InputDecoration(
                               isDense: true,
                               hintText: 'Filter operator...',
-                              hintStyle: const TextStyle(fontSize: 11),
+                              hintStyle: const TextStyle(fontSize: AppTheme.fontSm),
                               prefixIcon: const Icon(Icons.search, size: 14),
                               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -810,7 +810,7 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                                               ..addAll(allVisibleKeys);
                                           }),
                                   icon: const Icon(Icons.select_all_rounded, size: 14),
-                                  label: const Text('Select All', style: TextStyle(fontSize: 11.5)),
+                                  label: const Text('Select All', style: TextStyle(fontSize: AppTheme.fontSmPlus)),
                                   style: TextButton.styleFrom(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     minimumSize: const Size(0, 28),
@@ -822,7 +822,7 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                                       ? null
                                       : () => setState(() => _selectedMachineKeys.clear()),
                                   icon: const Icon(Icons.deselect_rounded, size: 14),
-                                  label: const Text('Deselect All', style: TextStyle(fontSize: 11.5)),
+                                  label: const Text('Deselect All', style: TextStyle(fontSize: AppTheme.fontSmPlus)),
                                   style: TextButton.styleFrom(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     minimumSize: const Size(0, 28),
@@ -849,7 +849,7 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                                         children: [
                                           Text(
                                             '$k (${(_machinesByKhata[k] ?? const []).length})',
-                                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: accent),
+                                            style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: accent),
                                           ),
                                           const Spacer(),
                                           InkWell(
@@ -858,7 +858,7 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                                                 _selectedMachineKeys.add(_machineKey(k, m));
                                               }
                                             }),
-                                            child: Text('All', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: accent)),
+                                            child: Text('All', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: accent)),
                                           ),
                                           const SizedBox(width: 10),
                                           InkWell(
@@ -867,7 +867,7 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                                                 _selectedMachineKeys.remove(_machineKey(k, m));
                                               }
                                             }),
-                                            child: Text('Clear', style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
+                                            child: Text('Clear', style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context))),
                                           ),
                                         ],
                                       ),
@@ -912,12 +912,12 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                       children: [
                         FilterChip(
                           selected: _includeRateAndAmount,
-                          label: Text(_includeRateAndAmount ? 'With Rate & Amount (Owner Copy)' : 'Without Rate & Amount (Operator Copy)', style: const TextStyle(fontSize: 11.5)),
+                          label: Text(_includeRateAndAmount ? 'With Rate & Amount (Owner Copy)' : 'Without Rate & Amount (Operator Copy)', style: const TextStyle(fontSize: AppTheme.fontSmPlus)),
                           onSelected: (v) => setState(() => _includeRateAndAmount = v),
                         ),
                         FilterChip(
                           selected: _separateKhataFiles,
-                          label: Text(_separateKhataFiles ? 'Separate PDF File per Khata' : 'Combined PDF (1 Page per Khata)', style: const TextStyle(fontSize: 11.5)),
+                          label: Text(_separateKhataFiles ? 'Separate PDF File per Khata' : 'Combined PDF (1 Page per Khata)', style: const TextStyle(fontSize: AppTheme.fontSmPlus)),
                           onSelected: (v) => setState(() => _separateKhataFiles = v),
                         ),
                       ],
@@ -945,23 +945,23 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                       children: [
                         Text(
                           'Matched: ${filtered.length} Records',
-                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: filtered.isEmpty ? AppTheme.dangerRed : accent),
+                          style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.bold, color: filtered.isEmpty ? AppTheme.dangerRed : accent),
                         ),
                         Text(
                           'Stitches: ${NumberFormat('#,##,##0').format(totalStitch)}',
-                          style: TextStyle(fontSize: 12, color: AppTheme.textSecondary(context)),
+                          style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textSecondary(context)),
                         ),
                         if (_includeRateAndAmount)
                           Text(
                             'Amount: ₹${DecimalUtils.formatAmount(totalAmt)}',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark),
+                            style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark),
                           ),
                       ],
                     ),
                   ),
                   TextButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel', style: TextStyle(fontSize: 12)),
+                    child: const Text('Cancel', style: TextStyle(fontSize: AppTheme.fontMd)),
                   ),
                   const SizedBox(width: 8),
                   ElevatedButton.icon(
@@ -971,10 +971,10 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
                         : const Icon(Icons.picture_as_pdf_rounded, size: 16),
                     label: Text(
                       _isExporting ? 'Exporting...' : 'Export PDF (${filtered.length}) • Ctrl/Cmd+Enter',
-                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                      style: const TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.bold),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFDC2626),
+                      backgroundColor: AppTheme.dangerRedDark,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -998,7 +998,7 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
         const SizedBox(width: 6),
         Text(
           text,
-          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+          style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
         ),
       ],
     );
@@ -1024,7 +1024,7 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
         ),
         child: Text(
           label,
-          style: TextStyle(fontSize: 11.5, fontWeight: selected ? FontWeight.bold : FontWeight.w500, color: fg),
+          style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: selected ? FontWeight.bold : FontWeight.w500, color: fg),
         ),
       ),
     );

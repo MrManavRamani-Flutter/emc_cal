@@ -281,7 +281,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           title: Row(
             children: [
-              const Icon(Icons.payment_rounded, color: Color(0xFF10B981), size: 22),
+              const Icon(Icons.payment_rounded, color: AppTheme.successGreen, size: 22),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(AppStrings.t(lang,
@@ -307,12 +307,12 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                   children: [
                     Text(
                       '${AppStrings.t(lang, en: "Supplier / Vendor", gu: "વેપારી (માલ આપનાર)", hi: "सप्लायर (सामग्री आपूर्तिकर्ता)")}: ${ch.supplierName}',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       '${AppStrings.t(lang, en: "Total Purchase Bill", gu: "કુલ ખરીદી બિલ", hi: "कुल खरीद बिल")}: ₹ ${NumberFormat("#,##,##0.00##").format(ch.totalAmount)}',
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
+                      style: const TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w700, color: Color(0xFF2563EB)),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -320,7 +320,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                         en: 'Note: All Over Task purchases material from this supplier and pays this bill amount.',
                         gu: 'નોંધ: કંપની આ વેપારી પાસેથી કાચો માલ ખરીદે છે અને આ રકમ વેપારીને ચૂકવવાની થાય છે.',
                         hi: 'नोट: कंपनी इस सप्लायर से कच्चा माल खरीदती है और यह बिल सप्लायर को भुगतान करना होता है।'),
-                      style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                      style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                     ),
                   ],
                 ),
@@ -339,7 +339,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                     const SizedBox(width: 6),
                     Text(
                       'Current Status: ${isCurrentlyPaid ? AppStrings.t(lang, en: "Paid to Supplier", gu: "સપ્લાયરને ચૂકતે થયેલ", hi: "सप्लायर को भुगतान किया") : AppStrings.t(lang, en: "Payable to Supplier / Due", gu: "સપ્લાયરને ચૂકવવાનું બાકી", hi: "सप्लायर को देय बाकी")}',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: isCurrentlyPaid ? AppTheme.successGreen : AppTheme.dangerRed),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd, color: isCurrentlyPaid ? AppTheme.successGreen : AppTheme.dangerRed),
                     ),
                   ],
                 ),
@@ -350,7 +350,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                   en: 'Update payment made to supplier for this purchase challan:',
                   gu: 'આ ખરીદી ચલણ માટે સપ્લાયરને ચૂકવણી સ્થિતિ અપડેટ કરો:',
                   hi: 'इस खरीद चालान के लिए सप्लायर भुगतान स्थिति अपडेट करें:'),
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(fontSize: AppTheme.fontMd),
               ),
             ],
           ),
@@ -405,7 +405,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           title: Row(
             children: [
-              const Icon(Icons.payment_rounded, color: Color(0xFF10B981), size: 22),
+              const Icon(Icons.payment_rounded, color: AppTheme.successGreen, size: 22),
               const SizedBox(width: 8),
               Flexible(child: Text('Item #${item.id} Supplier Payment')),
             ],
@@ -414,11 +414,11 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${item.productName} (${AppStrings.categoryName(item.category, lang)})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              Text('${item.productName} (${AppStrings.categoryName(item.category, lang)})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody)),
               const SizedBox(height: 4),
-              Text('Supplier / Vendor: ${item.supplierName} • Challan #${item.challanNo}', style: const TextStyle(fontSize: 12)),
+              Text('Supplier / Vendor: ${item.supplierName} • Challan #${item.challanNo}', style: const TextStyle(fontSize: AppTheme.fontMd)),
               const SizedBox(height: 4),
-              Text('Purchase Bill Amount: ₹ ${NumberFormat("#,##,##0.00##").format(item.amount)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
+              Text('Purchase Bill Amount: ₹ ${NumberFormat("#,##,##0.00##").format(item.amount)}', style: const TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.bold, color: Color(0xFF2563EB))),
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -433,7 +433,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                     const SizedBox(width: 6),
                     Text(
                       'Payment Status: ${isCurrentlyPaid ? AppStrings.t(lang, en: "Paid to Supplier", gu: "સપ્લાયરને ચૂકતે થયેલ", hi: "सप्लायर को भुगतान किया") : AppStrings.t(lang, en: "Payable to Supplier / Due", gu: "સપ્લાયરને ચૂકવવાનું બાકી", hi: "सप्लायर को देय बाकी")}',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: isCurrentlyPaid ? AppTheme.successGreen : AppTheme.dangerRed),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd, color: isCurrentlyPaid ? AppTheme.successGreen : AppTheme.dangerRed),
                     ),
                   ],
                 ),
@@ -487,7 +487,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: Row(
           children: [
-            const Icon(Icons.check_circle_rounded, color: Color(0xFF10B981), size: 22),
+            const Icon(Icons.check_circle_rounded, color: AppTheme.successGreen, size: 22),
             const SizedBox(width: 8),
             Text(AppStrings.t(lang,
               en: 'Mark All Paid to Supplier?',
@@ -777,7 +777,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                           en: 'Company purchases raw materials (Sequence, Beads, Thread) from suppliers on challan • Track purchase bills & payments payable to vendors',
                           gu: 'કંપની દ્વારા વેપારીઓ પાસેથી કાચા માલની ખરીદી (દોરા, સીક્વન્સ, મોતી) • ખરીદી ચલણ બિલ અને સપ્લાયરને ચૂકવવાપાત્ર હિસાબ',
                           hi: 'कंपनी द्वारा सप्लायरों से कच्चा माल खरीद (धागा, सीक्वेंस, मोती) • खरीद चालान बिल और सप्लायरों को देय भुगतान'),
-                        style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                        style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
                       ),
                     ],
                   ),
@@ -881,7 +881,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     Color getTabColor(int idx) {
       switch (idx) {
         case 0:
-          return const Color(0xFF0284C7);
+          return AppTheme.skyBlue;
         case 1:
           return const Color(0xFF2563EB);
         case 2:
@@ -889,7 +889,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         case 3:
           return AppTheme.successGreenDark;
         case 4:
-          return const Color(0xFF6366F1);
+          return AppTheme.indigoAccent;
         default:
           return accent;
       }
@@ -982,7 +982,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               child: Text(
                 label.toUpperCase(),
                 style: TextStyle(
-                  fontSize: 12.5,
+                  fontSize: AppTheme.fontMdPlus,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                   color: isSelected
                       ? (isDark ? Colors.white : AppTheme.darkNavy)
@@ -997,7 +997,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               decoration: BoxDecoration(
                 color: isSelected
                     ? color.withValues(alpha: isDark ? 0.25 : 0.15)
-                    : (isDark ? AppTheme.slateDark : const Color(0xFFCBD5E1)),
+                    : (isDark ? AppTheme.slateDark : AppTheme.darkTextSecondary),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isSelected ? color.withValues(alpha: 0.5) : Colors.transparent,
@@ -1007,7 +1007,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
               child: Text(
                 '$count',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: AppTheme.fontSm,
                   fontWeight: FontWeight.w800,
                   color: isSelected ? color : AppTheme.textMuted(context),
                 ),
@@ -1098,7 +1098,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 onChanged: (val) => provider.setMaterialSearchQuery(val),
                 decoration: InputDecoration(
                   hintText: searchHint,
-                  hintStyle: TextStyle(color: hintColor, fontSize: 12),
+                  hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontMd),
                   prefixIcon: const Icon(Icons.search_rounded, size: 18),
                   suffixIcon: _searchCtrl.text.isNotEmpty
                       ? IconButton(
@@ -1131,7 +1131,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 child: DropdownButton<String>(
                   value: provider.materialDateFilter,
                   icon: const Icon(Icons.calendar_month_rounded, size: 16),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                  style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                   items: ['All Time', 'Today', 'Yesterday', 'This Week', 'This Month', 'Last Month', 'Custom'].map((opt) {
                     return DropdownMenuItem(value: opt, child: Text(opt));
                   }).toList(),
@@ -1162,7 +1162,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                       ? provider.materialSupplierFilter
                       : 'All Suppliers',
                   icon: const Icon(Icons.store_rounded, size: 16),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                  style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                   items: provider.materialSuppliers.map((s) {
                     return DropdownMenuItem(
                       value: s,
@@ -1201,7 +1201,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 child: DropdownButton<String>(
                   value: _supplierMasterStatus,
                   icon: const Icon(Icons.toggle_on_rounded, size: 16),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                  style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                   items: [
                     DropdownMenuItem(value: 'All', child: Text(AppStrings.t(provider.settings.appLanguage, en: 'All Status', gu: 'તમામ સ્ટેટસ', hi: 'सभी स्थिति'))),
                     DropdownMenuItem(value: 'Active', child: Text(AppStrings.t(provider.settings.appLanguage, en: 'Active Only', gu: 'માત્ર સક્રિય', hi: 'केवल सक्रिय'))),
@@ -1222,7 +1222,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
             const SizedBox(width: 10),
             ActionChip(
               avatar: const Icon(Icons.filter_alt_off_rounded, size: 15, color: Colors.white),
-              label: Text(AppStrings.t(provider.settings.appLanguage, en: 'Reset Filters', gu: 'ફિલ્ટર ક્લીયર', hi: 'फ़िल्टर साफ़ करें'), style: const TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.bold)),
+              label: Text(AppStrings.t(provider.settings.appLanguage, en: 'Reset Filters', gu: 'ફિલ્ટર ક્લીયર', hi: 'फ़िल्टर साफ़ करें'), style: const TextStyle(fontSize: AppTheme.fontSmPlus, color: Colors.white, fontWeight: FontWeight.bold)),
               backgroundColor: AppTheme.dangerRedDark,
               side: BorderSide.none,
               onPressed: () {
@@ -1281,7 +1281,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         child: DropdownButton<String>(
           value: currentValue,
           icon: const Icon(Icons.inventory_2_rounded, size: 16),
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+          style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
           items: productOptions.map((p) {
             return DropdownMenuItem(
               value: p,
@@ -1358,13 +1358,13 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0284C7).withValues(alpha: 0.14),
+                            color: AppTheme.skyBlue.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.3)),
+                            border: Border.all(color: AppTheme.skyBlue.withValues(alpha: 0.3)),
                           ),
                           child: Text(
                             '${challans.length} Challans • ${items.length} Items',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
+                            style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: AppTheme.skyBlue),
                           ),
                         ),
                       ],
@@ -1374,7 +1374,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                       '${AppStrings.t(provider.settings.appLanguage, en: "Supplier Order Statement & Ledger (Raw Material Purchases)", gu: "ઓર્ડર વિગત અને હિસાબ (કાચો માલ ખરીદી)", hi: "सप्लायर ऑर्डर लेजर एवं हिसाब (कच्चा माल खरीद)")}'
                       '${supp != null && supp.phone.isNotEmpty ? " • 📞 ${supp.phone}" : ""}'
                       '${supp != null && supp.city.isNotEmpty ? " • 📍 ${supp.city}" : ""}',
-                      style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                     ),
                   ],
                 ),
@@ -1393,7 +1393,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                       backgroundColor: AppTheme.dangerRedDark.withValues(alpha: 0.12),
                       foregroundColor: AppTheme.dangerRedDark,
                       elevation: 0,
-                      side: const BorderSide(color: Color(0xFFDC2626), width: 1),
+                      side: const BorderSide(color: AppTheme.dangerRedDark, width: 1),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -1407,7 +1407,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                       backgroundColor: AppTheme.successGreenDark.withValues(alpha: 0.12),
                       foregroundColor: AppTheme.successGreenDark,
                       elevation: 0,
-                      side: const BorderSide(color: Color(0xFF059669), width: 1),
+                      side: const BorderSide(color: AppTheme.successGreenDark, width: 1),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -1499,7 +1499,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           context,
           AppStrings.t(lang, en: 'Inward Stock / Qty', gu: 'ખરીદી જથ્થો (આવક)', hi: 'खरीद मात्रा (आवक)'),
           '${NumberFormat('#,##,##0.00##').format(totalQty)} units',
-          const Color(0xFFF59E0B),
+          AppTheme.amberBright,
         ),
         const SizedBox(width: 10),
         _miniKpi(
@@ -1524,11 +1524,11 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
+            Text(label, style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context))),
             const SizedBox(height: 2),
             Text(
               value,
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: color),
+              style: TextStyle(fontSize: AppTheme.fontSubheading, fontWeight: FontWeight.bold, color: color),
               overflow: TextOverflow.ellipsis,
             ),
           ],
@@ -1552,9 +1552,9 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     }
 
     final isDark = AppTheme.isDark(context);
-    final headerBg = isDark ? AppTheme.slateDark : const Color(0xFFF1F5F9);
+    final headerBg = isDark ? AppTheme.slateDark : AppTheme.slateSurface;
     final headerStyle = TextStyle(
-      fontSize: 12,
+      fontSize: AppTheme.fontMd,
       fontWeight: FontWeight.bold,
       color: AppTheme.textPrimary(context),
     );
@@ -1648,7 +1648,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                             child: Text(
                               ch.items.isNotEmpty && ch.items.first.id != null ? '#${ch.items.first.id}' : '—',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: AppTheme.fontSm,
                                 fontWeight: FontWeight.w700,
                                 fontFamily: 'monospace',
                                 color: AppTheme.textSecondary(context),
@@ -1660,7 +1660,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                             flex: 11,
                             child: Text(
                               DateFormat('dd-MM-yyyy').format(ch.date),
-                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontMd),
                             ),
                           ),
                           // 2. Challan # Badge
@@ -1671,14 +1671,14 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0284C7).withValues(alpha: 0.12),
+                                  color: AppTheme.skyBlue.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.3)),
+                                  border: Border.all(color: AppTheme.skyBlue.withValues(alpha: 0.3)),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.receipt_rounded, size: 12, color: Color(0xFF0284C7)),
+                                    const Icon(Icons.receipt_rounded, size: 12, color: AppTheme.skyBlue),
                                     const SizedBox(width: 4),
                                     Flexible(
                                       child: Text(
@@ -1686,10 +1686,10 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
-                                          fontSize: 11.5,
+                                          fontSize: AppTheme.fontSmPlus,
                                           fontWeight: FontWeight.w800,
                                           fontFamily: 'monospace',
-                                          color: Color(0xFF0284C7),
+                                          color: AppTheme.skyBlue,
                                         ),
                                       ),
                                     ),
@@ -1703,7 +1703,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                             flex: 19,
                             child: Text(
                               ch.supplierName.isEmpty ? '—' : ch.supplierName,
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                              style: const TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.w600),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -1727,7 +1727,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                       color: color.withValues(alpha: 0.12),
                                       borderRadius: BorderRadius.circular(4),
                                     ),
-                                    child: Text(c, style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: color)),
+                                    child: Text(c, style: TextStyle(fontSize: AppTheme.fontXxs, fontWeight: FontWeight.bold, color: color)),
                                   );
                                 }),
                                 Container(
@@ -1738,7 +1738,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                   ),
                                   child: Text(
                                     '${ch.itemCount} ${ch.itemCount == 1 ? "item" : "items"}',
-                                    style: TextStyle(fontSize: 9.5, color: AppTheme.textMuted(context), fontWeight: FontWeight.w600),
+                                    style: TextStyle(fontSize: AppTheme.fontXxs, color: AppTheme.textMuted(context), fontWeight: FontWeight.w600),
                                   ),
                                 ),
                               ],
@@ -1749,7 +1749,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                             flex: 11,
                             child: Text(
                               NumberFormat('#,##,##0.00##').format(ch.totalQty),
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: AppTheme.fontMd),
                               textAlign: TextAlign.right,
                             ),
                           ),
@@ -1758,7 +1758,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                             flex: 15,
                             child: Text(
                               '₹ ${NumberFormat('#,##,##0.00##').format(ch.totalAmount)}',
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: AppTheme.successGreenDark),
+                              style: const TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w900, color: AppTheme.successGreenDark),
                               textAlign: TextAlign.right,
                             ),
                           ),
@@ -1779,14 +1779,14 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                       color: isPaid
                                           ? AppTheme.successGreen.withValues(alpha: 0.14)
                                           : isPartial
-                                              ? const Color(0xFFF59E0B).withValues(alpha: 0.14)
+                                              ? AppTheme.amberBright.withValues(alpha: 0.14)
                                               : AppTheme.dangerRed.withValues(alpha: 0.14),
                                       borderRadius: BorderRadius.circular(20),
                                       border: Border.all(
                                         color: isPaid
                                             ? AppTheme.successGreen.withValues(alpha: 0.45)
                                             : isPartial
-                                                ? const Color(0xFFF59E0B).withValues(alpha: 0.45)
+                                                ? AppTheme.amberBright.withValues(alpha: 0.45)
                                                 : AppTheme.dangerRed.withValues(alpha: 0.45),
                                       ),
                                     ),
@@ -1803,7 +1803,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                           color: isPaid
                                               ? AppTheme.successGreen
                                               : isPartial
-                                                  ? const Color(0xFFF59E0B)
+                                                  ? AppTheme.amberBright
                                                   : AppTheme.dangerRed,
                                         ),
                                         const SizedBox(width: 4),
@@ -1817,12 +1817,12 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontSize: 11,
+                                              fontSize: AppTheme.fontSm,
                                               fontWeight: FontWeight.w700,
                                               color: isPaid
                                                   ? AppTheme.successGreen
                                                   : isPartial
-                                                      ? const Color(0xFFF59E0B)
+                                                      ? AppTheme.amberBright
                                                       : AppTheme.dangerRed,
                                             ),
                                           ),
@@ -1868,7 +1868,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                     icon: const Icon(Icons.expand_more_rounded, size: 18),
                     label: Text(
                       'Load +50 More (${sortedChallans.length - visibleChallans.length} remaining)',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                      style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600),
                     ),
                   ),
                 ),
@@ -1897,9 +1897,9 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     }
 
     final isDark = AppTheme.isDark(context);
-    final headerBg = isDark ? AppTheme.slateDark : const Color(0xFFF1F5F9);
+    final headerBg = isDark ? AppTheme.slateDark : AppTheme.slateSurface;
     final headerStyle = TextStyle(
-      fontSize: 12,
+      fontSize: AppTheme.fontMd,
       fontWeight: FontWeight.bold,
       color: AppTheme.textPrimary(context),
     );
@@ -1995,7 +1995,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                             child: Text(
                               item.id != null ? '#${item.id}' : '—',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: AppTheme.fontSm,
                                 fontWeight: FontWeight.w700,
                                 fontFamily: 'monospace',
                                 color: AppTheme.textSecondary(context),
@@ -2008,7 +2008,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(item.formattedDate, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                Text(item.formattedDate, style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600)),
                                 const SizedBox(height: 3),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -2019,7 +2019,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                   child: Text(
                                     item.challanNo.isNotEmpty ? '#${item.challanNo}' : 'No Challan',
                                     style: TextStyle(
-                                      fontSize: 10.5,
+                                      fontSize: AppTheme.fontXsPlus,
                                       fontWeight: FontWeight.w800,
                                       fontFamily: 'monospace',
                                       color: catColor,
@@ -2037,13 +2037,13 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                               children: [
                                 Text(
                                   item.productName.toUpperCase(),
-                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold),
+                                  style: const TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.bold),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 if (specs.isNotEmpty)
                                   Text(
                                     specs,
-                                    style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                                    style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                                     overflow: TextOverflow.ellipsis,
                                   ),
                               ],
@@ -2054,7 +2054,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                             flex: 16,
                             child: Text(
                               item.supplierName.isEmpty ? '—' : item.supplierName,
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: AppTheme.fontMd),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -2063,7 +2063,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                             flex: 11,
                             child: Text(
                               '${NumberFormat("#,##,##0.00##").format(item.qty)} ${item.itemType}',
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                              style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600),
                               textAlign: TextAlign.right,
                             ),
                           ),
@@ -2072,7 +2072,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                             flex: 9,
                             child: Text(
                               '₹ ${DecimalUtils.format(item.rate, minDecimals: 2)}',
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: AppTheme.fontMd),
                               textAlign: TextAlign.right,
                             ),
                           ),
@@ -2081,7 +2081,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                             flex: 13,
                             child: Text(
                               '₹ ${NumberFormat("#,##,##0.00##").format(item.amount)}',
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: AppTheme.successGreenDark),
+                              style: const TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.w900, color: AppTheme.successGreenDark),
                               textAlign: TextAlign.right,
                             ),
                           ),
@@ -2126,7 +2126,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
-                                              fontSize: 10.5,
+                                              fontSize: AppTheme.fontXsPlus,
                                               fontWeight: FontWeight.bold,
                                               color: item.isPaid ? AppTheme.successGreen : AppTheme.dangerRed,
                                             ),
@@ -2153,7 +2153,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                     borderRadius: BorderRadius.circular(4),
                                     child: const Padding(
                                       padding: EdgeInsets.all(4),
-                                      child: Icon(Icons.picture_as_pdf_outlined, size: 15, color: Color(0xFFDC2626)),
+                                      child: Icon(Icons.picture_as_pdf_outlined, size: 15, color: AppTheme.dangerRedDark),
                                     ),
                                   ),
                                 ),
@@ -2227,9 +2227,9 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     }
 
     final isDark = AppTheme.isDark(context);
-    final headerBg = isDark ? AppTheme.slateDark : const Color(0xFFF1F5F9);
+    final headerBg = isDark ? AppTheme.slateDark : AppTheme.slateSurface;
     final headerStyle = TextStyle(
-      fontSize: 12,
+      fontSize: AppTheme.fontMd,
       fontWeight: FontWeight.bold,
       color: AppTheme.textPrimary(context),
     );
@@ -2311,7 +2311,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                         child: Text(
                           '#${supp.id ?? "—"}',
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: AppTheme.fontSmPlus,
                             fontWeight: FontWeight.w700,
                             fontFamily: 'monospace',
                             color: AppTheme.textMuted(context),
@@ -2328,14 +2328,14 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                               backgroundColor: accent.withValues(alpha: 0.15),
                               child: Text(
                                 supp.name.isNotEmpty ? supp.name[0].toUpperCase() : 'S',
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: accent),
+                                style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: accent),
                               ),
                             ),
                             const SizedBox(width: 8),
                             Flexible(
                               child: Text(
                                 supp.name.toUpperCase(),
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
@@ -2351,13 +2351,13 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                             Text(
                               supp.phone.isEmpty ? '—' : supp.phone,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppTheme.fontMd,
                                 fontWeight: supp.phone.isNotEmpty ? FontWeight.w600 : FontWeight.normal,
                                 color: supp.phone.isNotEmpty ? AppTheme.primaryBlue : AppTheme.textMuted(context),
                               ),
                             ),
                             if (supp.city.isNotEmpty)
-                              Text(supp.city, style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
+                              Text(supp.city, style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context))),
                           ],
                         ),
                       ),
@@ -2369,11 +2369,11 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                           children: [
                             Text(
                               '₹ ${NumberFormat("#,##,##0.00##").format(totalSpend)}',
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppTheme.successGreenDark),
+                              style: const TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.w800, color: AppTheme.successGreenDark),
                             ),
                             Text(
                               '$challanCount Challans • ${supplierItems.length} Items • ${provider.getCatalogForSupplier(supp.name).length} Catalog',
-                              style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                              style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                             ),
                           ],
                         ),
@@ -2392,7 +2392,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                             child: Text(
                               supp.isActive ? 'Active' : 'Inactive',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: AppTheme.fontSm,
                                 fontWeight: FontWeight.bold,
                                 color: supp.isActive ? AppTheme.successGreenDark : AppTheme.dangerRedDark,
                               ),
@@ -2413,7 +2413,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                                 _tabController.animateTo(0);
                               },
                               icon: const Icon(Icons.receipt_long_rounded, size: 12),
-                              label: const Text('Orders', style: TextStyle(fontSize: 11)),
+                              label: const Text('Orders', style: TextStyle(fontSize: AppTheme.fontSm)),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: accent.withValues(alpha: 0.15),
                                 foregroundColor: accent,
@@ -2425,14 +2425,14 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                             const SizedBox(width: 4),
                             // Quick PDF Statement
                             IconButton(
-                              icon: const Icon(Icons.picture_as_pdf_rounded, size: 16, color: Color(0xFFDC2626)),
+                              icon: const Icon(Icons.picture_as_pdf_rounded, size: 16, color: AppTheme.dangerRedDark),
                               tooltip: 'PDF Statement',
                               visualDensity: VisualDensity.compact,
                               onPressed: () => _exportSupplierPdf(context, supp.name),
                             ),
                             // Quick Excel Report
                             IconButton(
-                              icon: const Icon(Icons.table_chart_rounded, size: 16, color: Color(0xFF059669)),
+                              icon: const Icon(Icons.table_chart_rounded, size: 16, color: AppTheme.successGreenDark),
                               tooltip: 'Excel Report',
                               visualDensity: VisualDensity.compact,
                               onPressed: () => _exportSupplierExcel(context, supp.name),
@@ -2485,9 +2485,9 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           children: [
             Icon(icon, size: 48, color: AppTheme.textMuted(context)),
             const SizedBox(height: 14),
-            Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+            Text(title, style: TextStyle(fontSize: AppTheme.fontTitle, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
             const SizedBox(height: 6),
-            Text(subtitle, style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted(context)), textAlign: TextAlign.center),
+            Text(subtitle, style: TextStyle(fontSize: AppTheme.fontMdPlus, color: AppTheme.textMuted(context)), textAlign: TextAlign.center),
             const SizedBox(height: 18),
             ElevatedButton.icon(
               onPressed: onAction,

@@ -85,7 +85,7 @@ class _SearchableProductPickerState extends State<SearchableProductPicker> {
                         Text(
                           sel.name,
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: AppTheme.fontBodyLg,
                             fontWeight: FontWeight.bold,
                             color: AppTheme.textPrimary(context),
                           ),
@@ -94,7 +94,7 @@ class _SearchableProductPickerState extends State<SearchableProductPicker> {
                         Text(
                           'Default Rate: ₹ ${DecimalUtils.format(sel.defaultRate, minDecimals: 2)} / ${sel.unit}',
                           style: const TextStyle(
-                            fontSize: 11,
+                            fontSize: AppTheme.fontSm,
                             fontWeight: FontWeight.w600,
                             color: AppTheme.successGreenDark,
                           ),
@@ -104,7 +104,7 @@ class _SearchableProductPickerState extends State<SearchableProductPicker> {
                   : Text(
                       'Search & Select Product (${widget.category})...',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppTheme.fontBody,
                         color: AppTheme.hintColor(context),
                       ),
                     ),
@@ -136,7 +136,7 @@ class _SearchableProductPickerState extends State<SearchableProductPicker> {
               ),
               child: const Row(
                 children: [
-                  Text('Change', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                  Text('Change', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600)),
                   Icon(Icons.keyboard_arrow_down_rounded, size: 16),
                 ],
               ),
@@ -296,7 +296,7 @@ class _ProductSearchDialogState extends State<_ProductSearchDialog> {
                         ),
                         Text(
                           'Use ↑ / ↓ keys and press Enter to select instantly',
-                          style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                          style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                         ),
                       ],
                     ),
@@ -416,13 +416,13 @@ class _ProductSearchDialogState extends State<_ProductSearchDialog> {
                 children: [
                   Text(
                     '${filtered.length} products available',
-                    style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                    style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                   ),
                   if (widget.onAddNew != null)
                     TextButton.icon(
                       onPressed: widget.onAddNew,
                       icon: const Icon(Icons.add_rounded, size: 16),
-                      label: const Text('New Product Master', style: TextStyle(fontSize: 12)),
+                      label: const Text('New Product Master', style: TextStyle(fontSize: AppTheme.fontMd)),
                     ),
                 ],
               ),
@@ -441,7 +441,7 @@ class _ProductSearchDialogState extends State<_ProductSearchDialog> {
                             const SizedBox(height: 10),
                             Text(
                               'No matching products found',
-                              style: TextStyle(fontSize: 13, color: AppTheme.textMuted(context)),
+                              style: TextStyle(fontSize: AppTheme.fontBody, color: AppTheme.textMuted(context)),
                             ),
                             if (widget.onAddNew != null) ...[
                               const SizedBox(height: 12),
@@ -527,7 +527,7 @@ class _ProductSearchDialogState extends State<_ProductSearchDialog> {
                                                 child: Text(
                                                   prod.name,
                                                   style: TextStyle(
-                                                    fontSize: 13.5,
+                                                    fontSize: AppTheme.fontBodyLg,
                                                     fontWeight: FontWeight.bold,
                                                     color: isHighlighted ? Colors.white : AppTheme.textPrimary(context),
                                                   ),
@@ -544,7 +544,7 @@ class _ProductSearchDialogState extends State<_ProductSearchDialog> {
                                                   child: const Text(
                                                     '↵ Enter',
                                                     style: TextStyle(
-                                                      fontSize: 10,
+                                                      fontSize: AppTheme.fontXs,
                                                       fontWeight: FontWeight.bold,
                                                       color: Colors.white,
                                                     ),
@@ -556,7 +556,7 @@ class _ProductSearchDialogState extends State<_ProductSearchDialog> {
                                           Text(
                                             'Unit: ${prod.unit}${prod.defaultMtr > 0 ? " | ${prod.defaultMtr}m" : ""}',
                                             style: TextStyle(
-                                              fontSize: 11,
+                                              fontSize: AppTheme.fontSm,
                                               color: isHighlighted
                                                   ? Colors.white.withValues(alpha: 0.9)
                                                   : AppTheme.textMuted(context),
@@ -585,7 +585,7 @@ class _ProductSearchDialogState extends State<_ProductSearchDialog> {
                                           child: Text(
                                             '₹ ${DecimalUtils.format(prod.defaultRate, minDecimals: 2)}',
                                             style: const TextStyle(
-                                              fontSize: 13,
+                                              fontSize: AppTheme.fontBody,
                                               fontWeight: FontWeight.bold,
                                               color: AppTheme.successGreenDark,
                                             ),

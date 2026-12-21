@@ -100,14 +100,14 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
     final isDark = settings.isDarkMode;
     final accent = AppTheme.parseColor(settings.themeColorHex);
 
-    final inputFill = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
-    final borderColor = isDark ? const Color(0xFF334155) : AppTheme.slateBorder;
-    final primaryTextColor = isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy;
-    final labelTextColor = isDark ? const Color(0xFFE2E8F0) : AppTheme.textSecondary(context);
+    final inputFill = isDark ? AppTheme.darkNavy : AppTheme.slateBackground;
+    final borderColor = isDark ? AppTheme.slateMuted : AppTheme.slateBorder;
+    final primaryTextColor = isDark ? AppTheme.slateBackground : AppTheme.darkNavy;
+    final labelTextColor = isDark ? AppTheme.slateBorder : AppTheme.textSecondary(context);
 
     InputDecoration inputDecor(String hint, String? error) => InputDecoration(
           hintText: hint,
-          hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: 13),
+          hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: AppTheme.fontBody),
           errorText: error,
           filled: true,
           fillColor: inputFill,
@@ -139,7 +139,7 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
                     children: [
                       Text(
                         'Rate Options',
-                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: primaryTextColor),
+                        style: TextStyle(fontSize: AppTheme.fontBodyLg, fontWeight: FontWeight.bold, color: primaryTextColor),
                       ),
                       const SizedBox(height: 10),
 
@@ -157,7 +157,7 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
                             style: TextStyle(
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                               color: isSelected ? accent : primaryTextColor,
-                              fontSize: 12.5,
+                              fontSize: AppTheme.fontMdPlus,
                             ),
                           ),
                           trailing: isSelected
@@ -179,7 +179,7 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
                       // Custom Rate (₹)
                       Text(
                         'Custom Rate ($currency)',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: labelTextColor),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd, color: labelTextColor),
                       ),
                       const SizedBox(height: 6),
                       Row(
@@ -189,7 +189,7 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
                             child: TextField(
                               controller: _rateInputCtrl,
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                              style: TextStyle(color: primaryTextColor, fontSize: 12.5),
+                              style: TextStyle(color: primaryTextColor, fontSize: AppTheme.fontMdPlus),
                               decoration: inputDecor('Enter rate', _rateError),
                               onSubmitted: (_) => _addRate(),
                             ),
@@ -198,7 +198,7 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
                           ElevatedButton.icon(
                             onPressed: _addRate,
                             icon: const Icon(Icons.add, size: 15),
-                            label: const Text('Add', style: TextStyle(fontSize: 12)),
+                            label: const Text('Add', style: TextStyle(fontSize: AppTheme.fontMd)),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: accent,
                               foregroundColor: Colors.white,
@@ -228,7 +228,7 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
                     children: [
                       Text(
                         'Head Options',
-                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: primaryTextColor),
+                        style: TextStyle(fontSize: AppTheme.fontBodyLg, fontWeight: FontWeight.bold, color: primaryTextColor),
                       ),
                       const SizedBox(height: 10),
 
@@ -246,7 +246,7 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
                             style: TextStyle(
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                               color: isSelected ? accent : primaryTextColor,
-                              fontSize: 12.5,
+                              fontSize: AppTheme.fontMdPlus,
                             ),
                           ),
                           trailing: isSelected
@@ -268,7 +268,7 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
                       // Custom Head
                       Text(
                         'Custom Head',
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: labelTextColor),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody, color: labelTextColor),
                       ),
                       const SizedBox(height: 8),
                       Row(
@@ -278,7 +278,7 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
                             child: TextField(
                               controller: _headsInputCtrl,
                               keyboardType: TextInputType.number,
-                              style: TextStyle(color: primaryTextColor, fontSize: 13),
+                              style: TextStyle(color: primaryTextColor, fontSize: AppTheme.fontBody),
                               decoration: inputDecor('Enter heads', _headsError),
                               onSubmitted: (_) => _addHeads(),
                             ),
@@ -312,7 +312,7 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
               const SizedBox(width: 8),
               Text(
                 'You can manage default rates and head counts. Custom values can be added during entry.',
-                style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
               ),
             ],
           ),

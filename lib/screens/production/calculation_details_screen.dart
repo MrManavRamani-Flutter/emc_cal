@@ -40,9 +40,9 @@ class CalculationDetailsScreen extends StatelessWidget {
                   children: [
                     const Icon(Icons.calculate_outlined, size: 48, color: AppTheme.slateMedium),
                     const SizedBox(height: 14),
-                    const Text('No Production Record Selected', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    const Text('No Production Record Selected', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontTitle)),
                     const SizedBox(height: 6),
-                    const Text('Select any row in Production Entry or Dashboard to inspect its step-by-step math.', style: TextStyle(color: AppTheme.slateLight, fontSize: 13)),
+                    const Text('Select any row in Production Entry or Dashboard to inspect its step-by-step math.', style: TextStyle(color: AppTheme.slateLight, fontSize: AppTheme.fontBody)),
                     const SizedBox(height: 20),
                     ElevatedButton(
                       onPressed: () => provider.setActiveNavIndex(1), // Go to Production Entry
@@ -60,7 +60,7 @@ class CalculationDetailsScreen extends StatelessWidget {
                       children: [
                         const Text(
                           'Calculation Details',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.darkNavy),
+                          style: TextStyle(fontSize: AppTheme.fontHeading, fontWeight: FontWeight.bold, color: AppTheme.darkNavy),
                         ),
                         IconButton(
                           icon: const Icon(Icons.close_rounded, size: 20, color: AppTheme.slateMedium),
@@ -74,7 +74,7 @@ class CalculationDetailsScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: AppTheme.slateBackground,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: AppTheme.slateBorder),
                       ),
@@ -111,14 +111,14 @@ class CalculationDetailsScreen extends StatelessWidget {
                       children: [
                         const Text(
                           'Step by Step Calculation',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: AppTheme.darkNavy),
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontSubheading, color: AppTheme.darkNavy),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
                             color: (record.isRateMeterMethod
-                                    ? const Color(0xFF0D9488)
-                                    : (record.isRatePiecesMethod ? const Color(0xFF7C3AED) : const Color(0xFF3B82F6)))
+                                    ? AppTheme.tealAccent
+                                    : (record.isRatePiecesMethod ? const Color(0xFF7C3AED) : AppTheme.infoBlue))
                                 .withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -127,7 +127,7 @@ class CalculationDetailsScreen extends StatelessWidget {
                                 ? 'Method: Rate × Meter'
                                 : (record.isRatePiecesMethod ? 'Method: Rate × Pieces' : 'Method: Stitch Calculation'),
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: AppTheme.fontSmPlus,
                               fontWeight: FontWeight.bold,
                               color: record.isRateMeterMethod
                                   ? const Color(0xFF0F766E)
@@ -172,13 +172,13 @@ class CalculationDetailsScreen extends StatelessWidget {
                         children: [
                           const Text(
                             'Final Amount',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF166534)),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontSubheading, color: Color(0xFF166534)),
                           ),
                           Text(
                             '$currency${NumberFormat('#,##,##0.00##').format(record.finalAmount)}',
                             style: const TextStyle(
                               fontWeight: FontWeight.w900,
-                              fontSize: 24,
+                              fontSize: AppTheme.fontGiant,
                               color: Color(0xFF16A34A),
                             ),
                           ),
@@ -195,9 +195,9 @@ class CalculationDetailsScreen extends StatelessWidget {
   Widget _infoItem(String label, String value) {
     return Column(
       children: [
-        Text(label, style: const TextStyle(fontSize: 11, color: AppTheme.slateLight)),
+        Text(label, style: const TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.slateLight)),
         const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.darkNavy)),
+        Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontLg, color: AppTheme.darkNavy)),
       ],
     );
   }
@@ -208,16 +208,16 @@ class CalculationDetailsScreen extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$stepNo. ', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppTheme.darkNavy)),
+          Text('$stepNo. ', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: AppTheme.darkNavy)),
           SizedBox(
             width: 100,
-            child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppTheme.darkNavy)),
+            child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: AppTheme.darkNavy)),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               derivation,
-              style: const TextStyle(fontSize: 13, color: AppTheme.slateDark),
+              style: const TextStyle(fontSize: AppTheme.fontBody, color: AppTheme.slateDark),
             ),
           ),
         ],

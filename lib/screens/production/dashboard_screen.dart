@@ -211,7 +211,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark ? AppTheme.slateDark : const Color(0xFFF1F5F9),
+        color: isDark ? AppTheme.slateDark : AppTheme.slateSurface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: AppTheme.border(context)),
       ),
@@ -252,7 +252,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   Text(
                     m['label'] as String,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: AppTheme.fontMd,
                       fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                       color: isSelected
                           ? (isDark ? AppTheme.contrastText(accent) : AppTheme.textPrimary(context))
@@ -340,7 +340,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     final dayAmount = summary.dayAmount;
     final nightAmount = summary.nightAmount;
 
-    final borderColor = isDark ? const Color(0xFF334155) : AppTheme.slateBorder;
+    final borderColor = isDark ? AppTheme.slateMuted : AppTheme.slateBorder;
     final textPrimary = isDark ? Colors.white : AppTheme.darkNavy;
     final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateMedium;
 
@@ -392,7 +392,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                                 ? 'Today: All ${activeMachs.length} Machines Entered'
                                 : 'Today Pending: $pendingCount / ${activeMachs.length} Machines (Click to Enter)',
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: AppTheme.fontSmPlus,
                               fontWeight: FontWeight.bold,
                               color: pendingCount == 0 ? AppTheme.successGreenDark : AppTheme.amberAccent,
                             ),
@@ -415,7 +415,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                             const SizedBox(width: 6),
                             Text(
                               'Unpaid Supplier Challans: $pendingChallansCount',
-                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.dangerRed),
+                              style: const TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.dangerRed),
                             ),
                           ],
                         ),
@@ -517,7 +517,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                           Text(
                             'At-a-Glance Factory Conclusion (Last 7 Days)',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppTheme.fontBody,
                               fontWeight: FontWeight.w800,
                               color: AppTheme.textPrimary(context),
                             ),
@@ -535,7 +535,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                               ? '${isTrendUp ? '+' : ''}${pctDiff.toStringAsFixed(1)}% vs Prev 7d'
                               : '7d Total: $currency${NumberFormat('#,##,##0', 'en_IN').format(last7Amt)}',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: AppTheme.fontSm,
                             fontWeight: FontWeight.bold,
                             color: isTrendUp ? AppTheme.successGreenDark : AppTheme.dangerRed,
                           ),
@@ -558,7 +558,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                             topOpSt > 0
                                 ? 'Top Operator: $topOp (${NumberFormat('#,##,##0', 'en_IN').format(topOpSt)} st)'
                                 : 'Top Operator: No data in last 7d',
-                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.successGreenDark),
+                            style: const TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: AppTheme.successGreenDark),
                           ),
                         ),
                       ),
@@ -576,7 +576,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                                 ? 'Operators: All on track'
                                 : 'Low Output Operators (${lowOps.length}): ${lowOps.take(3).join(', ')}${lowOps.length > 3 ? '...' : ''}',
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: AppTheme.fontSmPlus,
                               fontWeight: FontWeight.w700,
                               color: lowOps.isEmpty ? AppTheme.successGreenDark : AppTheme.amberAccent,
                             ),
@@ -597,7 +597,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                                 ? 'Machines: All above threshold'
                                 : 'Low / Idle Machines (${lowMachs.length}): ${lowMachs.take(3).join(', ')}${lowMachs.length > 3 ? '...' : ''}',
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: AppTheme.fontSmPlus,
                               fontWeight: FontWeight.w700,
                               color: lowMachs.isEmpty ? AppTheme.successGreenDark : AppTheme.dangerRed,
                             ),
@@ -659,7 +659,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                           Text(
                             AppStrings.get('factoryOverview', lang),
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: AppTheme.fontBody,
                               fontWeight: FontWeight.bold,
                               color: textPrimary,
                               letterSpacing: 0.3,
@@ -667,7 +667,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                           ),
                           Text(
                             'Across ${provider.accounts.length} Accounts & ${provider.machines.length} Machines',
-                            style: TextStyle(fontSize: 11, color: textMuted),
+                            style: TextStyle(fontSize: AppTheme.fontSm, color: textMuted),
                           ),
                         ],
                       ),
@@ -839,7 +839,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   color: AppTheme.successGreenDark.withValues(alpha: isDark ? 0.25 : 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.account_balance_rounded, color: Color(0xFF059669), size: 18),
+                child: const Icon(Icons.account_balance_rounded, color: AppTheme.successGreenDark, size: 18),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -852,7 +852,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                           gu: 'કારખાના નાણાકીય પરિસ્થિતિ & નફો હિસાબ',
                           hi: 'कारखाना वित्तीय स्थिति एवं लाभ-हानि'),
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: AppTheme.fontLg,
                         fontWeight: FontWeight.bold,
                         color: textPrimary,
                         letterSpacing: -0.2,
@@ -863,7 +863,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                           en: 'Consolidated overview of customer billing, raw material payables, factory expenses and net margin',
                           gu: 'ગ્રાહક બિલિંગ, કાચો માલ, કારખાના ખર્ચ અને ચોખ્ખો નફો સંપૂર્ણ હિસાબ',
                           hi: 'ग्राहक बिलिंग, कच्चा माल देयता, कारखाना खर्च और शुद्ध लाभ'),
-                      style: TextStyle(fontSize: 11, color: textMuted),
+                      style: TextStyle(fontSize: AppTheme.fontSm, color: textMuted),
                     ),
                   ],
                 ),
@@ -872,23 +872,23 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                 spacing: 8,
                 children: [
                   ActionChip(
-                    avatar: const Icon(Icons.calculate_rounded, size: 14, color: Color(0xFF10B981)),
-                    label: const Text('Profit & Loss', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    avatar: const Icon(Icons.calculate_rounded, size: 14, color: AppTheme.successGreen),
+                    label: const Text('Profit & Loss', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
                     onPressed: () => provider.setActiveNavIndex(16),
                   ),
                   ActionChip(
-                    avatar: const Icon(Icons.people_alt_rounded, size: 14, color: Color(0xFF6366F1)),
-                    label: Text(AppStrings.get('customers', lang), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    avatar: const Icon(Icons.people_alt_rounded, size: 14, color: AppTheme.indigoAccent),
+                    label: Text(AppStrings.get('customers', lang), style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
                     onPressed: () => provider.setActiveNavIndex(13),
                   ),
                   ActionChip(
-                    avatar: const Icon(Icons.inventory_2_rounded, size: 14, color: Color(0xFF0284C7)),
-                    label: Text(AppStrings.t(lang, en: 'Materials', gu: 'કાચો માલ', hi: 'कच्चा माल'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    avatar: const Icon(Icons.inventory_2_rounded, size: 14, color: AppTheme.skyBlue),
+                    label: Text(AppStrings.t(lang, en: 'Materials', gu: 'કાચો માલ', hi: 'कच्चा माल'), style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
                     onPressed: () => provider.setActiveNavIndex(10),
                   ),
                   ActionChip(
-                    avatar: const Icon(Icons.receipt_long_rounded, size: 14, color: Color(0xFFEF4444)),
-                    label: Text(AppStrings.t(lang, en: 'Expenses', gu: 'ખર્ચ', hi: 'खर्च'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    avatar: const Icon(Icons.receipt_long_rounded, size: 14, color: AppTheme.dangerRed),
+                    label: Text(AppStrings.t(lang, en: 'Expenses', gu: 'ખર્ચ', hi: 'खर्च'), style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
                     onPressed: () => provider.setActiveNavIndex(14),
                   ),
                 ],
@@ -965,7 +965,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                 primaryText: 'Billed: ₹${NumberFormat('#,##,##0.00##').format(provider.totalCustomerBilled)}',
                 secondaryText: 'Received: ₹${NumberFormat('#,##,##0.00##').format(provider.totalCustomerReceived)} • Due: ₹${NumberFormat('#,##,##0.00##').format(provider.totalCustomerDue)}',
                 icon: Icons.storefront_rounded,
-                accentColor: const Color(0xFF3B82F6),
+                accentColor: AppTheme.infoBlue,
                 isDark: isDark,
               );
               final b2 = _buildBreakdownCard(
@@ -973,7 +973,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                 primaryText: 'Total: ₹${NumberFormat('#,##,##0.00##').format(provider.totalMaterialPurchaseAmount)}',
                 secondaryText: 'Paid: ₹${NumberFormat('#,##,##0.00##').format(provider.totalMaterialPaidAmount)} • Payable: ₹${NumberFormat('#,##,##0.00##').format(provider.totalMaterialPendingAmount)}',
                 icon: Icons.inventory_2_rounded,
-                accentColor: const Color(0xFF0284C7),
+                accentColor: AppTheme.skyBlue,
                 isDark: isDark,
               );
               final b3 = _buildBreakdownCard(
@@ -1052,7 +1052,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                 child: Text(
                   title,
                   style: TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppTheme.fontSmPlus,
                     fontWeight: FontWeight.bold,
                     color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium,
                   ),
@@ -1075,7 +1075,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           Text(
             subtitle,
             style: TextStyle(
-              fontSize: 10.5,
+              fontSize: AppTheme.fontXsPlus,
               color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted,
             ),
             maxLines: 1,
@@ -1097,7 +1097,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+        color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateSurface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
       ),
@@ -1111,7 +1111,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               Expanded(
                 child: Text(
                   category,
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: accentColor),
+                  style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: accentColor),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -1122,7 +1122,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           Text(
             primaryText,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: AppTheme.fontBody,
               fontWeight: FontWeight.bold,
               color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
             ),
@@ -1132,7 +1132,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           const SizedBox(height: 2),
           Text(
             secondaryText,
-            style: TextStyle(fontSize: 10.5, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
+            style: TextStyle(fontSize: AppTheme.fontXsPlus, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -1196,7 +1196,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             Text(
               AppStrings.get('noProductionFound', lang),
               style: TextStyle(
-                fontSize: 15,
+                fontSize: AppTheme.fontSubheading,
                 fontWeight: FontWeight.bold,
                 color: AppTheme.textPrimary(context),
               ),
@@ -1207,7 +1207,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   ? AppStrings.get('noProductionFilterHint', lang)
                   : AppStrings.get('noProductionHint', lang),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: AppTheme.textMuted(context)),
+              style: TextStyle(fontSize: AppTheme.fontMdPlus, color: AppTheme.textMuted(context)),
             ),
             const SizedBox(height: 18),
             Row(
@@ -1279,7 +1279,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           decoration: BoxDecoration(
             color: isDark ? AppTheme.slateDark : Colors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: isDark ? const Color(0xFF334155) : AppTheme.slateBorder),
+            border: Border.all(color: isDark ? AppTheme.slateMuted : AppTheme.slateBorder),
           ),
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -1293,16 +1293,16 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF59E0B).withValues(alpha: 0.15),
+                      color: AppTheme.amberBright.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: const Icon(Icons.bolt_rounded, size: 16, color: Color(0xFFF59E0B)),
+                    child: const Icon(Icons.bolt_rounded, size: 16, color: AppTheme.amberBright),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     AppStrings.t(lang, en: 'Production Sections', gu: 'ઉત્પાદન વિભાગો', hi: 'उत्पादन अनुभाग'),
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: AppTheme.fontBody,
                       fontWeight: FontWeight.bold,
                       color: isDark ? Colors.white : AppTheme.darkNavy,
                     ),
@@ -1311,20 +1311,20 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                      color: AppTheme.amberBright.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.bolt_rounded, size: 12, color: Color(0xFFD97706)),
+                        const Icon(Icons.bolt_rounded, size: 12, color: AppTheme.amberAccent),
                         const SizedBox(width: 4),
                         Text(
                           AppStrings.t(lang, en: 'Highest Production First', gu: 'સૌથી વધુ ઉત્પાદન પ્રથમ', hi: 'सर्वाधिक उत्पादन पहले'),
                           style: const TextStyle(
-                            fontSize: 10,
+                            fontSize: AppTheme.fontXs,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFFD97706),
+                            color: AppTheme.amberAccent,
                           ),
                         ),
                       ],
@@ -1400,10 +1400,10 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
         decoration: BoxDecoration(
           color: isSelected
               ? color.withValues(alpha: isDark ? 0.25 : 0.15)
-              : (isDark ? AppTheme.darkNavy : const Color(0xFFF1F5F9)),
+              : (isDark ? AppTheme.darkNavy : AppTheme.slateSurface),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? color : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
+            color: isSelected ? color : (isDark ? AppTheme.slateMuted : AppTheme.darkTextSecondary),
             width: isSelected ? 1.4 : 1.0,
           ),
         ),
@@ -1419,7 +1419,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
               child: Text(
                 label,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: AppTheme.fontSm,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                   color: isSelected ? color : (isDark ? AppTheme.darkTextMuted : AppTheme.slateMedium),
                 ),
@@ -1510,7 +1510,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
     });
 
     final cardBg = isDark ? AppTheme.slateDark : Colors.white;
-    final borderColor = isDark ? const Color(0xFF334155) : AppTheme.slateBorder;
+    final borderColor = isDark ? AppTheme.slateMuted : AppTheme.slateBorder;
     final textPrimary = isDark ? Colors.white : AppTheme.darkNavy;
     final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateMedium;
 
@@ -1576,7 +1576,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                             Text(
                               'Search Results for ',
                               style: TextStyle(
-                                fontSize: 15,
+                                fontSize: AppTheme.fontSubheading,
                                 fontWeight: FontWeight.bold,
                                 color: textPrimary,
                               ),
@@ -1591,7 +1591,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                               child: Text(
                                 '"$query"',
                                 style: TextStyle(
-                                  fontSize: 14,
+                                  fontSize: AppTheme.fontLg,
                                   fontWeight: FontWeight.bold,
                                   color: accent,
                                 ),
@@ -1602,7 +1602,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                         const SizedBox(height: 2),
                         Text(
                           'Showing only matching production batches across all factory accounts',
-                          style: TextStyle(fontSize: 11, color: textMuted),
+                          style: TextStyle(fontSize: AppTheme.fontSm, color: textMuted),
                         ),
                       ],
                     ),
@@ -1624,7 +1624,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                       child: Text(
                         '$totalFound ${totalFound == 1 ? "Batch" : "Batches"} Found',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: AppTheme.fontSm,
                           fontWeight: FontWeight.bold,
                           color: totalFound > 0 ? AppTheme.successGreenDark : AppTheme.dangerRed,
                         ),
@@ -1645,10 +1645,10 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                   icon: const Icon(Icons.close_rounded, size: 16),
                   label: const Text(
                     'Clear Search (Show Dashboard)',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+                    backgroundColor: isDark ? AppTheme.slateMuted : AppTheme.slateSurface,
                     foregroundColor: isDark ? Colors.white : AppTheme.darkNavy,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -1679,7 +1679,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               decoration: BoxDecoration(
-                color: isDark ? AppTheme.darkNavy.withValues(alpha: 0.5) : const Color(0xFFF1F5F9),
+                color: isDark ? AppTheme.darkNavy.withValues(alpha: 0.5) : AppTheme.slateSurface,
                 border: Border(bottom: BorderSide(color: borderColor)),
               ),
               child: Builder(builder: (context) {
@@ -1755,7 +1755,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                                 ),
                               ),
                               const SizedBox(width: 4),
-                              const Text('Date', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                              const Text('Date', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                             ],
                           ),
                         ),
@@ -1764,36 +1764,28 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                             _searchSortColumnIndex = idx;
                             _searchSortAscending = asc;
                           }),
-                          label: const Text('Khata / Account', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          label: const Text('Khata / Account', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                         ),
                         DataColumn(
                           onSort: (idx, asc) => setState(() {
                             _searchSortColumnIndex = idx;
                             _searchSortAscending = asc;
                           }),
-                          label: const Text('Shift', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          label: const Text('Shift', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                         ),
                         DataColumn(
                           onSort: (idx, asc) => setState(() {
                             _searchSortColumnIndex = idx;
                             _searchSortAscending = asc;
                           }),
-                          label: const Text('Design No', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          label: const Text('Design No', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                         ),
                         DataColumn(
                           onSort: (idx, asc) => setState(() {
                             _searchSortColumnIndex = idx;
                             _searchSortAscending = asc;
                           }),
-                          label: const Text('Machine', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                        ),
-                        DataColumn(
-                          numeric: true,
-                          onSort: (idx, asc) => setState(() {
-                            _searchSortColumnIndex = idx;
-                            _searchSortAscending = asc;
-                          }),
-                          label: const Text('Total Stitch', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          label: const Text('Machine', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                         ),
                         DataColumn(
                           numeric: true,
@@ -1801,14 +1793,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                             _searchSortColumnIndex = idx;
                             _searchSortAscending = asc;
                           }),
-                          label: const Text('Final Stitch', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                        ),
-                        DataColumn(
-                          onSort: (idx, asc) => setState(() {
-                            _searchSortColumnIndex = idx;
-                            _searchSortAscending = asc;
-                          }),
-                          label: const Text('Rate (₹)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          label: const Text('Total Stitch', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                         ),
                         DataColumn(
                           numeric: true,
@@ -1816,14 +1801,14 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                             _searchSortColumnIndex = idx;
                             _searchSortAscending = asc;
                           }),
-                          label: const Text('Amount (₹)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          label: const Text('Final Stitch', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                         ),
                         DataColumn(
                           onSort: (idx, asc) => setState(() {
                             _searchSortColumnIndex = idx;
                             _searchSortAscending = asc;
                           }),
-                          label: const Text('Heads', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          label: const Text('Rate (₹)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                         ),
                         DataColumn(
                           numeric: true,
@@ -1831,13 +1816,28 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                             _searchSortColumnIndex = idx;
                             _searchSortAscending = asc;
                           }),
-                          label: const Text('Final Amount (₹)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          label: const Text('Amount (₹)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                         ),
-                        const DataColumn(label: Text('Operator', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        const DataColumn(label: Text('Frame', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        const DataColumn(numeric: true, label: Text('Thread Break', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        const DataColumn(label: Text('Emb Time', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                        const DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                        DataColumn(
+                          onSort: (idx, asc) => setState(() {
+                            _searchSortColumnIndex = idx;
+                            _searchSortAscending = asc;
+                          }),
+                          label: const Text('Heads', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
+                        ),
+                        DataColumn(
+                          numeric: true,
+                          onSort: (idx, asc) => setState(() {
+                            _searchSortColumnIndex = idx;
+                            _searchSortAscending = asc;
+                          }),
+                          label: const Text('Final Amount (₹)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
+                        ),
+                        const DataColumn(label: Text('Operator', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd))),
+                        const DataColumn(label: Text('Frame', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd))),
+                        const DataColumn(numeric: true, label: Text('Thread Break', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd))),
+                        const DataColumn(label: Text('Emb Time', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd))),
+                        const DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd))),
                       ],
                       rows: pagedResults.map((r) {
                         final isSelected = r.id != null && provider.selectedIds.contains(r.id!);
@@ -1878,7 +1878,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                                   const SizedBox(width: 4),
                                   Text(
                                     DateFormat('dd-MM-yyyy').format(r.date),
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                                    style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w500),
                                   ),
                                 ],
                               ),
@@ -1902,7 +1902,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                             DataCell(
                               Text(
                                 r.designNo,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMdPlus),
                               ),
                             ),
                             // Machine
@@ -1910,12 +1910,12 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: isDark ? const Color(0xFF334155) : AppTheme.slateBorder,
+                                  color: isDark ? AppTheme.slateMuted : AppTheme.slateBorder,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
                                   r.machineNo,
-                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                                  style: const TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600),
                                 ),
                               ),
                             ),
@@ -1923,14 +1923,14 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                             DataCell(
                               Text(
                                 NumberFormat('#,##,###').format(r.totalStitch),
-                                style: const TextStyle(fontSize: 12),
+                                style: const TextStyle(fontSize: AppTheme.fontMd),
                               ),
                             ),
                             // Final Stitch
                             DataCell(
                               Text(
                                 r.finalStitch.toStringAsFixed(r.finalStitch.truncateToDouble() == r.finalStitch ? 0 : 2),
-                                style: const TextStyle(fontSize: 12),
+                                style: const TextStyle(fontSize: AppTheme.fontMd),
                               ),
                             ),
                             // Rate Dropdown Pill
@@ -1946,7 +1946,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                             DataCell(
                               Text(
                                 '₹${NumberFormat('#,##,##0.00##').format(r.amount)}',
-                                style: const TextStyle(fontSize: 12),
+                                style: const TextStyle(fontSize: AppTheme.fontMd),
                               ),
                             ),
                             // Heads Dropdown Pill
@@ -1963,7 +1963,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                               Text(
                                 '₹${NumberFormat('#,##,##0.00##').format(r.finalAmount)}',
                                 style: const TextStyle(
-                                  fontSize: 12.5,
+                                  fontSize: AppTheme.fontMdPlus,
                                   fontWeight: FontWeight.bold,
                                   color: AppTheme.successGreenDark,
                                 ),
@@ -1974,7 +1974,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                               Text(
                                 r.operatorName.isEmpty ? '—' : r.operatorName,
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: AppTheme.fontMd,
                                   fontWeight: r.operatorName.isEmpty ? FontWeight.normal : FontWeight.w600,
                                   color: r.operatorName.isEmpty ? AppTheme.textMuted(context) : null,
                                 ),
@@ -1984,21 +1984,21 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                             DataCell(
                               Text(
                                 r.frame.isEmpty ? '—' : r.frame,
-                                style: const TextStyle(fontSize: 12),
+                                style: const TextStyle(fontSize: AppTheme.fontMd),
                               ),
                             ),
                             // Thread Breaking Count
                             DataCell(
                               Text(
                                 r.threadBreakingCount.toString(),
-                                style: const TextStyle(fontSize: 12),
+                                style: const TextStyle(fontSize: AppTheme.fontMd),
                               ),
                             ),
                             // Emb Design Time (00:00)
                             DataCell(
                               Text(
                                 r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime,
-                                style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                                style: const TextStyle(fontSize: AppTheme.fontMd, fontFamily: 'monospace'),
                               ),
                             ),
                             // Action Buttons (Edit & Delete)
@@ -2069,11 +2069,11 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
       children: [
         Text(
           '$label: ',
-          style: const TextStyle(fontSize: 11.5, color: Color(0xFF94A3B8)),
+          style: const TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.darkTextMuted),
         ),
         Text(
           value,
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: color),
+          style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: color),
         ),
       ],
     );
@@ -2101,7 +2101,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             Text(
               label,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: AppTheme.fontSmPlus,
                 fontWeight: FontWeight.bold,
                 color: color,
               ),
@@ -2361,10 +2361,10 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('From ', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
+              Text('From ', style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context))),
               Text(
                 DateFormat('dd-MM-yyyy').format(_fromDate),
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: AppTheme.textPrimary(context)),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontSmPlus, color: AppTheme.textPrimary(context)),
               ),
               const SizedBox(width: 5),
               Icon(Icons.calendar_today_rounded, size: 13, color: AppTheme.textMuted(context)),
@@ -2390,10 +2390,10 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('To ', style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
+              Text('To ', style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context))),
               Text(
                 DateFormat('dd-MM-yyyy').format(_toDate),
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: AppTheme.textPrimary(context)),
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontSmPlus, color: AppTheme.textPrimary(context)),
               ),
               const SizedBox(width: 5),
               Icon(Icons.calendar_today_rounded, size: 13, color: AppTheme.textMuted(context)),
@@ -2420,7 +2420,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             dropdownColor: AppTheme.cardBg(context),
             borderRadius: BorderRadius.circular(8),
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppTheme.fontMd,
               fontWeight: FontWeight.w600,
               color: currentMachine != 'All Machines' ? accent : AppTheme.textPrimary(context),
             ),
@@ -2478,7 +2478,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                 children: const [
                   Icon(Icons.filter_alt_off_rounded, size: 15, color: AppTheme.dangerRed),
                   SizedBox(width: 4),
-                  Text('Reset', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.dangerRed)),
+                  Text('Reset', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: AppTheme.dangerRed)),
                 ],
               ),
             ),

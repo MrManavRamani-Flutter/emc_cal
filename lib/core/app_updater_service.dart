@@ -173,7 +173,7 @@ class AppUpdaterService {
                 children: [
                   Text(
                     'Current: ${AppVersion.display}  →  Latest: ${info.tagName}',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(ctx)),
+                    style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(ctx)),
                   ),
                   if (info.releaseNotes.isNotEmpty) ...[
                     const SizedBox(height: 10),
@@ -186,7 +186,7 @@ class AppUpdaterService {
                         border: Border.all(color: AppTheme.border(ctx)),
                       ),
                       child: SingleChildScrollView(
-                        child: Text(info.releaseNotes, style: const TextStyle(fontSize: 12)),
+                        child: Text(info.releaseNotes, style: const TextStyle(fontSize: AppTheme.fontMd)),
                       ),
                     ),
                   ],
@@ -196,12 +196,12 @@ class AppUpdaterService {
                     const SizedBox(height: 6),
                     Text(
                       progress > 0 ? 'Downloading ${(progress * 100).toStringAsFixed(0)}%...' : 'Starting download...',
-                      style: const TextStyle(fontSize: 11.5),
+                      style: const TextStyle(fontSize: AppTheme.fontSmPlus),
                     ),
                   ],
                   if (error != null) ...[
                     const SizedBox(height: 10),
-                    Text(error!, style: const TextStyle(fontSize: 11.5, color: AppTheme.dangerRed)),
+                    Text(error!, style: const TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.dangerRed)),
                   ],
                 ],
               ),

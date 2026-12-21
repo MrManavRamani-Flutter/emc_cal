@@ -329,7 +329,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                   padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   child: Text(
                     'Scan Material Challan / Bill',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: AppTheme.fontTitle, fontWeight: FontWeight.bold),
                   ),
                 ),
                 ListTile(
@@ -689,7 +689,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
         return const Color(0xFF8B5CF6); // Purple
       case 'Thread':
       case 'Dhaga':
-        return const Color(0xFF10B981); // Emerald Green
+        return AppTheme.successGreen; // Emerald Green
       default:
         return const Color(0xFF2563EB);
     }
@@ -753,7 +753,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                         gu: 'પહેલા ઉપર સપ્લાયર / પાર્ટી પસંદ કરો — દરેક પ્રોડક્ટ સપ્લાયર પર આધારિત છે.',
                         hi: 'कृपया पहले ऊपर आपूर्तिकर्ता चुनें — हर उत्पाद की खरीद सप्लायर से जुड़ी होती है।',
                       ),
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                     ),
                   ),
                 ],
@@ -841,7 +841,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                 ? AppStrings.t(lang, en: 'Edit Purchase Material Entry', gu: 'ખરીદી મટીરીયલ એડિટ', hi: 'खरीद सामग्री प्रविष्टि संपादित करें')
                                 : AppStrings.t(lang, en: 'Raw Material Purchase Challan Entry', gu: 'નવું કાચો માલ ખરીદી ચલણ બિલ', hi: 'कच्चा माल खरीद चालान बिल'),
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: AppTheme.fontHeading,
                               fontWeight: FontWeight.bold,
                               color: AppTheme.textPrimary(context),
                             ),
@@ -851,7 +851,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                               en: 'Raw materials purchased from supplier • Company will pay this bill to vendor',
                               gu: 'વેપારી પાસેથી ખરીદેલ કાચા માલની એન્ટ્રી • કંપની દ્વારા સપ્લાયરને ચૂકવવાપાત્ર બિલ',
                               hi: 'सप्लायर से खरीदे गए कच्चे माल की प्रविष्टि • कंपनी द्वारा सप्लायर को देय बिल'),
-                            style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                            style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                           ),
                         ],
                       ),
@@ -941,7 +941,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                     ? AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Edit Purchase Material Entry', gu: 'ખરીદી મટીરીયલ એડિટ', hi: 'खरीद सामग्री प्रविष्टि संपादित करें')
                     : AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'New Material Purchase Challan & Inward Bill', gu: 'નવું કાચો માલ ખરીદી ચલણ બિલ', hi: 'नया कच्चा माल खरीद चालान बिल'),
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: AppTheme.fontDisplay,
                   fontWeight: FontWeight.w800,
                   color: AppTheme.textPrimary(context),
                   letterSpacing: -0.2,
@@ -954,7 +954,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                   en: 'Raw materials purchased from supplier (Dhaga, Sequence, Beads) • Multi-product purchase bill payable to vendor',
                   gu: 'સપ્લાયર પાસેથી કાચા માલની ખરીદી (દોરા, સીક્વન્સ, મોતી) • વેપારીને ચૂકવવાપાત્ર ખરીદી બિલ',
                   hi: 'सप्लायर से कच्चा माल खरीद (धागा, सीक्वेंस, मोती) • सप्लायर को देय खरीद बिल'),
-                style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
               ),
             ],
           ),
@@ -976,11 +976,11 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                   en: 'Purchase Bill: ',
                   gu: 'કુલ ખરીદી બિલ: ',
                   hi: 'कुल खरीद बिल: '),
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
+                style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
               ),
               Text(
                 '₹ ${currencyFormatter.format(grandTotalBill)}',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: AppTheme.successGreenDark),
+                style: const TextStyle(fontSize: AppTheme.fontLg, fontWeight: FontWeight.w900, color: AppTheme.successGreenDark),
               ),
             ],
           ),
@@ -1066,7 +1066,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                 Expanded(
                   child: Text(
                     'Analyzing Challan Image${_lastScanImageName != null ? " ($_lastScanImageName)" : ""}...',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: textPrimary),
+                    style: TextStyle(fontSize: AppTheme.fontBodyLg, fontWeight: FontWeight.bold, color: textPrimary),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -1078,7 +1078,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                   ),
                   child: Text(
                     '$pct%',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
+                    style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: accent),
                   ),
                 ),
               ],
@@ -1096,7 +1096,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
             const SizedBox(height: 8),
             Text(
               _scanStageLabel,
-              style: TextStyle(fontSize: 12, color: textMuted),
+              style: TextStyle(fontSize: AppTheme.fontMd, color: textMuted),
             ),
           ],
         ),
@@ -1215,12 +1215,12 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                   children: [
                     Text(
                       'Challan Scan Analysis${_lastScanImageName != null ? " • $_lastScanImageName" : ""}',
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: textPrimary),
+                      style: TextStyle(fontSize: AppTheme.fontBodyLg, fontWeight: FontWeight.bold, color: textPrimary),
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       '$completedChecks of $totalChecks fields verified ($completionPct% complete)',
-                      style: TextStyle(fontSize: 11.5, color: textMuted),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, color: textMuted),
                     ),
                   ],
                 ),
@@ -1234,7 +1234,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                 ),
                 child: Text(
                   isComplete ? '100% Complete' : '$completionPct% • ${missingFields.length} Missing',
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: statusColor),
+                  style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: statusColor),
                 ),
               ),
               const SizedBox(width: 6),
@@ -1247,7 +1247,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                 ),
                 child: Text(
                   _showRawOcrPreview ? 'Hide OCR' : 'Raw OCR',
-                  style: TextStyle(fontSize: 11.5, color: accent, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: AppTheme.fontSmPlus, color: accent, fontWeight: FontWeight.w600),
                 ),
               ),
               IconButton(
@@ -1346,14 +1346,14 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                       Expanded(
                         child: Text(
                           'Missing / Needs Attention (${missingFields.length}):',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.amber.shade800),
+                          style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: Colors.amber.shade800),
                         ),
                       ),
                       if (_items.length > 1 && _items.any(_isItemCompletelyBlank) && _items.any((it) => !_isItemCompletelyBlank(it)))
                         TextButton.icon(
                           onPressed: _pruneCompletelyBlankExtraItems,
                           icon: const Icon(Icons.cleaning_services_rounded, size: 13),
-                          label: const Text('Remove Empty Rows', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                          label: const Text('Remove Empty Rows', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
                           style: TextButton.styleFrom(
                             foregroundColor: Colors.amber.shade800,
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -1367,7 +1367,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                   ...missingFields.map(
                     (msg) => Padding(
                       padding: const EdgeInsets.only(left: 21, top: 2),
-                      child: Text('• $msg', style: TextStyle(fontSize: 11.5, color: textPrimary)),
+                      child: Text('• $msg', style: TextStyle(fontSize: AppTheme.fontSmPlus, color: textPrimary)),
                     ),
                   ),
                 ],
@@ -1389,7 +1389,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                   Expanded(
                     child: Text(
                       'All shop, challan & item fields are complete — ready to save!',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textPrimary),
+                      style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: textPrimary),
                     ),
                   ),
                 ],
@@ -1410,7 +1410,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
               child: SingleChildScrollView(
                 child: SelectableText(
                   parsed.rawText.trim().isEmpty ? '(No raw text extracted)' : parsed.rawText.trim(),
-                  style: TextStyle(fontSize: 11, fontFamily: 'monospace', color: textMuted),
+                  style: TextStyle(fontSize: AppTheme.fontSm, fontFamily: 'monospace', color: textMuted),
                 ),
               ),
             ),
@@ -1440,20 +1440,20 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
         children: [
           Text(
             label,
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
+            style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 3),
           Text(
             value,
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+            style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 2),
           Text(
             subtitle,
-            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w500, color: color),
+            style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.w500, color: color),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -1497,7 +1497,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
               Text(
                 AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: '1. Challan & Supplier Details', gu: '૧. ચલાન અને સપ્લાયર વિગત', hi: '1. चालान एवं सप्लायर विवरण'),
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: AppTheme.fontBodyLg,
                   fontWeight: FontWeight.bold,
                   color: AppTheme.textPrimary(context),
                   letterSpacing: -0.1,
@@ -1518,7 +1518,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                     const SizedBox(width: 4),
                     Text(
                       'Common Supplier for all items below',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: accent),
+                      style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: accent),
                     ),
                   ],
                 ),
@@ -1539,7 +1539,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                   children: [
                     Text(
                       '${AppStrings.get('challanDate', context.read<ProductionProvider>().settings.appLanguage)} *',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                     ),
                     const SizedBox(height: 6),
                     InkWell(
@@ -1560,7 +1560,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                             Text(
                               DateFormat('dd-MM-yyyy').format(_selectedDate),
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: AppTheme.fontBody,
                                 fontWeight: FontWeight.w700,
                                 color: AppTheme.textPrimary(context),
                               ),
@@ -1582,17 +1582,17 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                   children: [
                     Text(
                       '${AppStrings.get('challanNo', context.read<ProductionProvider>().settings.appLanguage)} *',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                     ),
                     const SizedBox(height: 6),
                     TextFormField(
                       controller: _challanNoCtrl,
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                       validator: (v) => v == null || v.trim().isEmpty ? 'Challan # is required' : null,
                       decoration: InputDecoration(
                         hintText: AppStrings.t(context.read<ProductionProvider>().settings.appLanguage,
                             en: 'e.g. 1086, CH-4091', gu: 'દા.ત. 1086, CH-4091', hi: 'उदा. 1086, CH-4091'),
-                        hintStyle: TextStyle(color: hintColor, fontSize: 12),
+                        hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontMd),
                         prefixIcon: const Icon(Icons.receipt_rounded, size: 17),
                         isDense: true,
                       ),
@@ -1616,7 +1616,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                       children: [
                         Text(
                           '${AppStrings.get('supplierParty', context.read<ProductionProvider>().settings.appLanguage)} *',
-                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                          style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                         ),
                         InkWell(
                           onTap: _openAddNewSupplierDialog,
@@ -1629,7 +1629,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                 const SizedBox(width: 3),
                                 Text(
                                   AppStrings.get('newPartyMaster', context.read<ProductionProvider>().settings.appLanguage),
-                                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: accent),
+                                  style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: accent),
                                 ),
                               ],
                             ),
@@ -1677,7 +1677,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                           Expanded(
                             child: Text(
                               '${_supplierNameCtrl.text.trim()} — Products (${catalog.length}) • Tap to auto-fill:',
-                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                              style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                             ),
                           ),
                         ],
@@ -1693,7 +1693,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                               '${sp.productName} (${sp.category}) • ₹${DecimalUtils.format(sp.rate, minDecimals: 2)}/${sp.unit}'
                               '${sp.mm > 0 ? " • ${DecimalUtils.format(sp.mm)}mm" : ""}'
                               '${sp.mtr > 0 ? " • ${DecimalUtils.format(sp.mtr)}m" : ""}',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                              style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                             ),
                             backgroundColor: AppTheme.cardBg(context),
                             side: BorderSide(color: accent.withValues(alpha: 0.35)),
@@ -1728,7 +1728,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
         Text(
           AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: '2. Challan Items & Products', gu: '૨. ચલાનની પ્રોડક્ટ્સ', hi: '2. चालान उत्पाद एवं सामग्री'),
           style: TextStyle(
-            fontSize: 13.5,
+            fontSize: AppTheme.fontBodyLg,
             fontWeight: FontWeight.bold,
             color: AppTheme.textPrimary(context),
             letterSpacing: -0.1,
@@ -1743,14 +1743,14 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
           ),
           child: Text(
             '${_items.length} ${_items.length == 1 ? "Product" : "Products"} Added',
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: accent),
+            style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: accent),
           ),
         ),
         const Spacer(),
         ElevatedButton.icon(
           onPressed: () => _addItem(),
           icon: const Icon(Icons.add_rounded, size: 16),
-          label: const Text('Add Item', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
+          label: const Text('Add Item', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMdPlus)),
           style: ElevatedButton.styleFrom(
             backgroundColor: accent,
             foregroundColor: Colors.white,
@@ -1854,7 +1854,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                   child: Text(
                     'Item #${index + 1}',
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppTheme.fontSmPlus,
                       fontWeight: FontWeight.w900,
                       color: Colors.white,
                     ),
@@ -1900,7 +1900,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                             Text(
                               AppStrings.categoryName(cat, lang),
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: AppTheme.fontSm,
                                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
                                 color: isSelected ? Colors.white : AppTheme.textPrimary(context),
                               ),
@@ -1927,12 +1927,12 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                     children: [
                       Text(
                         'Item Subtotal: ',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
+                        style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: AppTheme.textMuted(context)),
                       ),
                       Text(
                         '₹ ${currencyFormatter.format(item.amount)}',
                         style: TextStyle(
-                          fontSize: 13.5,
+                          fontSize: AppTheme.fontBodyLg,
                           fontWeight: FontWeight.w900,
                           color: catColor,
                         ),
@@ -1984,7 +1984,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                             children: [
                               Text(
                                 AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Select from Master', gu: 'પ્રોડક્ટ પસંદ કરો', hi: 'मास्टर से चुनें'),
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                                style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                               ),
                             ],
                           ),
@@ -2040,12 +2040,12 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                     en: 'Product Name / Description *',
                                     gu: 'પ્રોડક્ટનું નામ *',
                                     hi: 'उत्पाद का नाम *'),
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                                style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                               ),
                               if (item.selectedProduct != null)
                                 Text(
                                   'Fixed (Master)',
-                                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: catColor),
+                                  style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w600, color: catColor),
                                 ),
                             ],
                           ),
@@ -2055,7 +2055,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                             readOnly: item.selectedProduct != null,
                             textCapitalization: TextCapitalization.characters,
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: AppTheme.fontMdPlus,
                               fontWeight: FontWeight.w600,
                               color: item.selectedProduct != null
                                   ? AppTheme.textMuted(context)
@@ -2067,7 +2067,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                   en: 'e.g. Sonavale 1500, Open Cut, Zari Gold',
                                   gu: 'દા.ત. સોનાવાલે 1500, ઓપન કટ, ઝરી ગોલ્ડ',
                                   hi: 'उदा. Sonavale 1500, Open Cut, Zari Gold'),
-                              hintStyle: TextStyle(color: hintColor, fontSize: 11.5),
+                              hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontSmPlus),
                               prefixIcon: Icon(
                                 item.selectedProduct != null ? Icons.lock_rounded : Icons.style_rounded,
                                 size: 16,
@@ -2100,7 +2100,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                         children: [
                           Text(
                             AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Unit / Form', gu: 'એકમ', hi: 'इकाई'),
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                            style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                           ),
                           const SizedBox(height: 5),
                           Container(
@@ -2117,7 +2117,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                     ? item.itemTypeCtrl.text.toLowerCase()
                                     : 'piece',
                                 isExpanded: true,
-                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                 items: _units.map((u) => DropdownMenuItem(value: u, child: Text(u))).toList(),
                                 onChanged: (val) {
                                   if (val != null) {
@@ -2144,11 +2144,11 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Qty *', gu: 'જથ્થો *', hi: 'मात्रा *'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                          Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Qty *', gu: 'જથ્થો *', hi: 'मात्रा *'), style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                           const SizedBox(height: 5),
                           TextFormField(
                             controller: item.qtyCtrl,
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                            style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             validator: (v) {
                               final val = double.tryParse(v ?? '');
@@ -2158,7 +2158,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                             decoration: InputDecoration(
                               hintText: AppStrings.t(context.read<ProductionProvider>().settings.appLanguage,
                                   en: 'e.g. 100', gu: 'દા.ત. 100', hi: 'उदा. 100'),
-                              hintStyle: TextStyle(color: hintColor, fontSize: 11.5),
+                              hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontSmPlus),
                               prefixIcon: const Icon(Icons.numbers_rounded, size: 16),
                               isDense: true,
                             ),
@@ -2183,7 +2183,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                       ? 'Bhav/Mtr (₹) *'
                                       : AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Rate (₹) *', gu: 'દર (₹) *', hi: 'દર (₹) *'),
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                                  style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                                 ),
                               ),
                               if (item.category == 'Sequence') ...[
@@ -2201,7 +2201,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                     child: Text(
                                       item.isPerMeterRate ? 'Per Mtr (×Mtr)' : 'Flat / Unit',
                                       style: TextStyle(
-                                        fontSize: 9.5,
+                                        fontSize: AppTheme.fontXxs,
                                         fontWeight: FontWeight.bold,
                                         color: item.isPerMeterRate ? catColor : AppTheme.textMuted(context),
                                       ),
@@ -2214,7 +2214,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                           const SizedBox(height: 5),
                           TextFormField(
                             controller: item.rateCtrl,
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                            style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                             validator: (v) {
                               final val = double.tryParse(v ?? '');
@@ -2224,7 +2224,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                             decoration: InputDecoration(
                               hintText: AppStrings.t(context.read<ProductionProvider>().settings.appLanguage,
                                   en: 'e.g. 25.00', gu: 'દા.ત. 25.00', hi: 'उदा. 25.00'),
-                              hintStyle: TextStyle(color: hintColor, fontSize: 11.5),
+                              hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontSmPlus),
                               prefixIcon: const Icon(Icons.currency_rupee_rounded, size: 16),
                               isDense: true,
                             ),
@@ -2241,15 +2241,15 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Mtr', gu: 'મીટર', hi: 'मीटर'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                            Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Mtr', gu: 'મીટર', hi: 'मीटर'), style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                             const SizedBox(height: 5),
                             TextFormField(
                               controller: item.mtrCtrl,
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                              style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               decoration: InputDecoration(
                                 hintText: 'Mtr',
-                                hintStyle: TextStyle(color: hintColor, fontSize: 11),
+                                hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontSm),
                                 prefixIcon: const Icon(Icons.straighten_rounded, size: 15),
                                 isDense: true,
                               ),
@@ -2270,7 +2270,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Size (MM)', gu: 'સાઈઝ (MM)', hi: 'साइज (MM)'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                                Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Size (MM)', gu: 'સાઈઝ (MM)', hi: 'साइज (MM)'), style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                                 if (item.selectedProduct != null)
                                   Icon(Icons.lock_rounded, size: 11, color: catColor),
                               ],
@@ -2280,7 +2280,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                               controller: item.mmCtrl,
                               readOnly: item.selectedProduct != null,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppTheme.fontMd,
                                 fontWeight: FontWeight.w600,
                                 color: item.selectedProduct != null
                                     ? AppTheme.textMuted(context)
@@ -2289,7 +2289,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               decoration: InputDecoration(
                                 hintText: 'MM',
-                                hintStyle: TextStyle(color: hintColor, fontSize: 11),
+                                hintStyle: TextStyle(color: hintColor, fontSize: AppTheme.fontSm),
                                 prefixIcon: Icon(
                                   item.selectedProduct != null ? Icons.lock_rounded : Icons.fit_screen_rounded,
                                   size: 15,
@@ -2312,7 +2312,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Calculation', gu: 'ગણતરી', hi: 'गणना'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                          Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Calculation', gu: 'ગણતરી', hi: 'गणना'), style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                           const SizedBox(height: 5),
                           Container(
                             height: 40,
@@ -2332,7 +2332,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                         ? '${item.rate > 0 ? currencyFormatter.format(item.rate) : "0"}×${qtyFormatter.format(item.mtr)}m = ₹${currencyFormatter.format(item.effectiveUnitRate)} | ${item.qty > 0 ? qtyFormatter.format(item.qty) : "0"}×₹${currencyFormatter.format(item.effectiveUnitRate)} = ₹${currencyFormatter.format(item.amount)}'
                                         : '${item.qty > 0 ? qtyFormatter.format(item.qty) : "0"} × ₹${item.rate > 0 ? currencyFormatter.format(item.rate) : "0.00"} = ₹ ${currencyFormatter.format(item.amount)}',
                                     style: TextStyle(
-                                      fontSize: 11.0,
+                                      fontSize: AppTheme.fontSm,
                                       fontWeight: FontWeight.w700,
                                       color: catColor,
                                       fontFamily: 'monospace',
@@ -2366,7 +2366,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                           children: [
                             Text(
                               'Suppliers for this product:',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)),
+                              style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)),
                             ),
                             ...matchingSuppliers.map((sp) {
                               final isCurrent = _supplierNameCtrl.text.trim().toLowerCase() ==
@@ -2375,7 +2375,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                                 label: Text(
                                   '${sp.supplierName} • ₹${DecimalUtils.format(sp.rate, minDecimals: 2)}/${sp.unit}',
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: AppTheme.fontSm,
                                     fontWeight: FontWeight.w600,
                                     color: isCurrent ? Colors.white : AppTheme.textPrimary(context),
                                   ),
@@ -2438,7 +2438,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
             Text(
               AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Add Another Product to this Challan', gu: 'આ ચલાનમાં બીજી પ્રોડક્ટ ઉમેરો', hi: 'इस चालान में अन्य उत्पाद जोड़ें'),
               style: TextStyle(
-                fontSize: 13.5,
+                fontSize: AppTheme.fontBodyLg,
                 fontWeight: FontWeight.bold,
                 color: accent,
               ),
@@ -2456,7 +2456,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
-              ? [const Color(0xFF0F291E), const Color(0xFF0A1F16), const Color(0xFF0F172A)]
+              ? [const Color(0xFF0F291E), const Color(0xFF0A1F16), AppTheme.darkNavy]
               : [const Color(0xFFF0FDF4), const Color(0xFFDCFCE7)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -2499,7 +2499,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                         gu: 'સપ્લાયરને ચૂકવવાપાત્ર કુલ ખરીદી બિલ',
                         hi: 'सप्लायर को देय कुल खरीद बिल'),
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTheme.fontMd,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.5,
                         color: isDark ? Colors.white70 : const Color(0xFF166534),
@@ -2513,7 +2513,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                       ),
                       child: Text(
                         '${_items.length} ${_items.length == 1 ? "Product" : "Products"} | ${qtyFormatter.format(grandTotalQty)} Units',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark),
+                        style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark),
                       ),
                     ),
                   ],
@@ -2535,7 +2535,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
                     gu: 'કંપની દ્વારા વેપારીને ચૂકવવાપાત્ર કાચા માલનું ખરીદી બિલ',
                     hi: 'कच्चे माल का खरीद बिल जो कंपनी द्वारा सप्लायर को देय है'),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppTheme.fontSm,
                     color: isDark ? Colors.white60 : const Color(0xFF15803D),
                     fontWeight: FontWeight.w600,
                   ),
@@ -2552,7 +2552,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
               side: BorderSide(color: AppTheme.border(context)),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            child: Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें'), style: const TextStyle(fontSize: 13)),
+            child: Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें'), style: const TextStyle(fontSize: AppTheme.fontBody)),
           ),
           const SizedBox(width: 12),
           ElevatedButton.icon(
@@ -2562,7 +2562,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
               isEditing
                   ? AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Update Purchase Challan', gu: 'ખરીદી ચલણ અપડેટ', hi: 'खरीद चालान अपडेट करें')
                   : AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Save Purchase Challan', gu: 'ખરીદી ચલણ સાચવો', hi: 'खरीद चालान सहेजें'),
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13.5),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBodyLg),
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.successGreenDark,

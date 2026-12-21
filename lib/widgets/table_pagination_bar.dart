@@ -30,8 +30,8 @@ class TablePaginationBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveAccent = accentColor ?? AppTheme.primaryBlue;
-    final textMuted = isDark ? const Color(0xFF94A3B8) : AppTheme.slateMedium;
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateMedium;
+    final borderColor = isDark ? AppTheme.slateMuted : AppTheme.slateBorder;
 
     final isShowAll = rowsPerPage <= 0;
     final startItem = totalItems == 0 ? 0 : (isShowAll ? 1 : (currentPage - 1) * rowsPerPage + 1);
@@ -54,7 +54,7 @@ class TablePaginationBar extends StatelessWidget {
             totalItems == 0
                 ? 'No records found'
                 : 'Showing $startItem-$endItem of $totalItems entries',
-            style: TextStyle(fontSize: 12, color: textMuted),
+            style: TextStyle(fontSize: AppTheme.fontMd, color: textMuted),
           ),
           const SizedBox(width: 24),
 
@@ -64,7 +64,7 @@ class TablePaginationBar extends StatelessWidget {
             children: [
               // Rows per page dropdown
               if (onRowsPerPageChanged != null) ...[
-                Text('Rows per page: ', style: TextStyle(fontSize: 12, color: textMuted)),
+                Text('Rows per page: ', style: TextStyle(fontSize: AppTheme.fontMd, color: textMuted)),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
@@ -81,7 +81,7 @@ class TablePaginationBar extends StatelessWidget {
                         child: Text(
                           n <= 0 ? 'Show All' : '$n',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppTheme.fontMd,
                             fontWeight: n <= 0 ? FontWeight.bold : FontWeight.normal,
                             color: isDark ? Colors.white : AppTheme.darkNavy,
                           ),
@@ -105,7 +105,7 @@ class TablePaginationBar extends StatelessWidget {
                 ),
                 child: Text(
                   'Page $effectiveCurrentPage of $effectiveTotalPages',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: effectiveAccent),
+                  style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: effectiveAccent),
                 ),
               ),
               const SizedBox(width: 12),

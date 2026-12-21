@@ -13,6 +13,9 @@ import '../../widgets/keyboard_dialog_shortcuts.dart';
 import 'customer_detail_screen.dart';
 
 import '../../widgets/app_snack_bar.dart';
+
+part 'customers_tabs_part.dart';
+
 class CustomersScreen extends StatefulWidget {
   const CustomersScreen({super.key});
 
@@ -121,12 +124,12 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF6366F1).withValues(alpha: 0.15),
+                      color: AppTheme.indigoAccent.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Icon(
                       isEdit ? Icons.edit_rounded : Icons.person_add_rounded,
-                      color: const Color(0xFF6366F1),
+                      color: AppTheme.indigoAccent,
                       size: 20,
                     ),
                   ),
@@ -136,7 +139,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         ? AppStrings.t(lang, en: 'Edit Customer / Party', gu: 'ગ્રાહક વિગત સુધારો', hi: 'ग्राहक विवरण संपादित करें')
                         : AppStrings.t(lang, en: 'Add New Customer / Party', gu: 'નવો ગ્રાહક / પાર્ટી ઉમેરો', hi: 'नया ग्राहक / पार्टी जोड़ें'),
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: AppTheme.fontTitle,
                       fontWeight: FontWeight.bold,
                       color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                     ),
@@ -164,7 +167,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   TextFormField(
                     controller: nameController,
                     autofocus: !isEdit,
-                    style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
+                    style: TextStyle(fontSize: AppTheme.fontLg, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                     decoration: InputDecoration(
                       labelText: '${AppStrings.t(lang, en: 'Party / Customer Name', gu: 'પાર્ટી / ગ્રાહકનું નામ', hi: 'पार्टी / ग्राहक का नाम')} *',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -182,7 +185,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         child: TextFormField(
                           controller: phoneController,
                           keyboardType: TextInputType.phone,
-                          style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
+                          style: TextStyle(fontSize: AppTheme.fontLg, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                           validator: (v) {
                             final raw = v?.trim() ?? '';
                             if (raw.isEmpty) return null;
@@ -204,7 +207,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         child: TextFormField(
                           controller: gstinController,
                           textCapitalization: TextCapitalization.characters,
-                          style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
+                          style: TextStyle(fontSize: AppTheme.fontLg, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                           validator: (v) {
                             final raw = v?.trim().toUpperCase() ?? '';
                             if (raw.isEmpty) return null;
@@ -226,7 +229,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   TextFormField(
                     controller: addressController,
                     validator: (_) => null,
-                    style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
+                    style: TextStyle(fontSize: AppTheme.fontLg, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                     decoration: InputDecoration(
                       labelText: AppStrings.t(lang, en: 'City / Address', gu: 'સરનામું / શહેર', hi: 'पता / शहर'),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -238,7 +241,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     controller: notesController,
                     maxLines: 2,
                     validator: (_) => null,
-                    style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
+                    style: TextStyle(fontSize: AppTheme.fontBody, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                     decoration: InputDecoration(
                       labelText: AppStrings.t(lang, en: 'Notes / Details', gu: 'ખાસ નોંધ', hi: 'विशेष नोट'),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -263,7 +266,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           ElevatedButton(
                             onPressed: submitCustomer,
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF6366F1),
+                              backgroundColor: AppTheme.indigoAccent,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -341,13 +344,13 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       color: AppTheme.successGreen.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.receipt_rounded, color: Color(0xFF10B981), size: 20),
+                    child: const Icon(Icons.receipt_rounded, color: AppTheme.successGreen, size: 20),
                   ),
                   const SizedBox(width: 10),
                   Text(
                     AppStrings.t(lang, en: 'New Customer Bill / Invoice', gu: 'નવું ગ્રાહક બિલ બનાવો', hi: 'नया ग्राहक बिल बनाएं'),
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: AppTheme.fontTitle,
                       fontWeight: FontWeight.bold,
                       color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                     ),
@@ -403,7 +406,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           Expanded(
                             child: TextFormField(
                               controller: billNoController,
-                              style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
+                              style: TextStyle(fontSize: AppTheme.fontLg, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                               decoration: InputDecoration(
                                 labelText: '${AppStrings.t(lang, en: 'Bill / Invoice No', gu: 'બિલ નંબર', hi: 'बिल नंबर')} *',
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -446,7 +449,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         controller: amountController,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: AppTheme.fontTitle,
                           fontWeight: FontWeight.bold,
                           color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                         ),
@@ -476,7 +479,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                                 gu: 'ચૂકવણી વિકલ્પ:',
                                 hi: 'भुगतान विकल्प:'),
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppTheme.fontMd,
                               fontWeight: FontWeight.bold,
                               color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium,
                             ),
@@ -488,9 +491,9 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                                     ? AppStrings.t(lang, en: '🟢 Full Paid', gu: '🟢 પૂરું ચૂકતે', hi: '🟢 पूरा चुकता')
                                     : AppStrings.t(lang, en: '🟡 Partial', gu: '🟡 અંશતઃ જમા', hi: '🟡 आंशिक जमा')),
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: AppTheme.fontSm,
                               fontWeight: FontWeight.bold,
-                              color: paidAmt <= 0 ? AppTheme.dangerRed : (paidAmt >= totalAmt ? AppTheme.successGreen : const Color(0xFFF59E0B)),
+                              color: paidAmt <= 0 ? AppTheme.dangerRed : (paidAmt >= totalAmt ? AppTheme.successGreen : AppTheme.amberBright),
                             ),
                           ),
                         ],
@@ -517,7 +520,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                                 AppStrings.t(lang, en: 'Unpaid (Full Due)', gu: 'પૂરું બાકી (Unpaid)', hi: 'पूरा बकाया (Unpaid)'),
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 12,
+                                  fontSize: AppTheme.fontMd,
                                   color: paidAmt <= 0 ? AppTheme.dangerRed : Colors.grey.shade600,
                                 ),
                               ),
@@ -545,7 +548,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                                 AppStrings.t(lang, en: 'Full Payment', gu: 'પૂરું ચૂકતે (Full Paid)', hi: 'पूर्ण भुगतान (Paid)'),
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 12,
+                                  fontSize: AppTheme.fontMd,
                                   color: paidAmt >= totalAmt && totalAmt > 0 ? AppTheme.successGreen : Colors.grey.shade600,
                                 ),
                               ),
@@ -566,7 +569,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           }
                           return null;
                         },
-                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
+                        style: const TextStyle(fontSize: AppTheme.fontSubheading, fontWeight: FontWeight.bold, color: AppTheme.successGreen),
                         decoration: InputDecoration(
                           labelText: AppStrings.t(lang,
                               en: 'Received Amount (₹)',
@@ -585,7 +588,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+                          color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateSurface,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                         ),
@@ -595,22 +598,22 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(AppStrings.t(lang, en: 'Total Invoiced', gu: 'કુલ બિલ રકમ', hi: 'कुल बिल राशि'), style: const TextStyle(fontSize: 10, color: Colors.grey)),
-                                Text('₹${NumberFormat('#,##,##0.00##').format(totalAmt)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                Text(AppStrings.t(lang, en: 'Total Invoiced', gu: 'કુલ બિલ રકમ', hi: 'कुल बिल राशि'), style: const TextStyle(fontSize: AppTheme.fontXs, color: Colors.grey)),
+                                Text('₹${NumberFormat('#,##,##0.00##').format(totalAmt)}', style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
                               ],
                             ),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                Text(AppStrings.t(lang, en: 'Received Now', gu: 'જમા રકમ', hi: 'प्राप्त राशि'), style: const TextStyle(fontSize: 10, color: Color(0xFF10B981))),
-                                Text('₹${NumberFormat('#,##,##0.00##').format(paidAmt)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
+                                Text(AppStrings.t(lang, en: 'Received Now', gu: 'જમા રકમ', hi: 'प्राप्त राशि'), style: const TextStyle(fontSize: AppTheme.fontXs, color: AppTheme.successGreen)),
+                                Text('₹${NumberFormat('#,##,##0.00##').format(paidAmt)}', style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.successGreen)),
                               ],
                             ),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text(AppStrings.t(lang, en: 'Remaining Due', gu: 'બાકી રકમ', hi: 'बकाया राशि'), style: TextStyle(fontSize: 10, color: dueAmt > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
-                                Text('₹${NumberFormat('#,##,##0.00##').format(dueAmt)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: dueAmt > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
+                                Text(AppStrings.t(lang, en: 'Remaining Due', gu: 'બાકી રકમ', hi: 'बकाया राशि'), style: TextStyle(fontSize: AppTheme.fontXs, color: dueAmt > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
+                                Text('₹${NumberFormat('#,##,##0.00##').format(dueAmt)}', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: dueAmt > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
                               ],
                             ),
                           ],
@@ -623,7 +626,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         controller: descController,
                         maxLines: 2,
                         validator: (_) => null,
-                        style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
+                        style: TextStyle(fontSize: AppTheme.fontBody, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                         decoration: InputDecoration(
                           labelText: AppStrings.t(lang, en: 'Description / Jobwork Details / Notes', gu: 'કામ / ડિઝાઇન વિગત', hi: 'काम / डिज़ाइन विवरण'),
                           hintText: 'e.g. 500 pcs Saree embroidery, D-101 design work...',
@@ -737,10 +740,10 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF6366F1).withValues(alpha: 0.15),
+                      color: AppTheme.indigoAccent.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.edit_note_rounded, color: Color(0xFF6366F1), size: 20),
+                    child: const Icon(Icons.edit_note_rounded, color: AppTheme.indigoAccent, size: 20),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
@@ -750,14 +753,14 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         Text(
                           AppStrings.t(lang, en: 'Edit Bill & Payment Status', gu: 'બિલ અને ચૂકવણી સુધારો', hi: 'बिल और भुगतान संशोधित करें'),
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: AppTheme.fontTitle,
                             fontWeight: FontWeight.bold,
                             color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                           ),
                         ),
                         Text(
                           'Party: ${existingBill.customerName} • Current: ${existingBill.paymentStatus.toUpperCase()}',
-                          style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
+                          style: TextStyle(fontSize: AppTheme.fontMd, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                         ),
                       ],
                     ),
@@ -789,7 +792,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           Expanded(
                             child: TextFormField(
                               controller: billNoController,
-                              style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
+                              style: TextStyle(fontSize: AppTheme.fontLg, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                               decoration: InputDecoration(
                                 labelText: '${AppStrings.t(lang, en: 'Bill No', gu: 'બિલ નંબર', hi: 'बिल नंबर')} *',
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -829,7 +832,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         controller: amountController,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: AppTheme.fontTitle,
                           fontWeight: FontWeight.bold,
                           color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                         ),
@@ -855,7 +858,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         children: [
                           Text(
                             AppStrings.t(lang, en: 'Quick Preset:', gu: 'ઝડપી પસંદગી:', hi: 'त्वरित विकल्प:'),
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium),
+                            style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium),
                           ),
                           Text(
                             currentPaid <= 0
@@ -864,9 +867,9 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                                     ? AppStrings.t(lang, en: '🟢 Full Paid', gu: '🟢 પૂરું ચૂકતે', hi: '🟢 पूरा चुकता')
                                     : AppStrings.t(lang, en: '🟡 Partial', gu: '🟡 અંશતઃ જમા', hi: '🟡 आंशिक जमा')),
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: AppTheme.fontSm,
                               fontWeight: FontWeight.bold,
-                              color: currentPaid <= 0 ? AppTheme.dangerRed : (currentPaid >= totalAmt ? AppTheme.successGreen : const Color(0xFFF59E0B)),
+                              color: currentPaid <= 0 ? AppTheme.dangerRed : (currentPaid >= totalAmt ? AppTheme.successGreen : AppTheme.amberBright),
                             ),
                           ),
                         ],
@@ -892,7 +895,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                                 AppStrings.t(lang, en: 'Unpaid (Full Due)', gu: 'પૂરું બાકી (Unpaid)', hi: 'पूरा बकाया (Unpaid)'),
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 12,
+                                  fontSize: AppTheme.fontMd,
                                   color: currentPaid <= 0 ? AppTheme.dangerRed : Colors.grey.shade600,
                                 ),
                               ),
@@ -917,7 +920,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                                 AppStrings.t(lang, en: 'Full Payment', gu: 'પૂરું ચૂકતે (Full Paid)', hi: 'पूर्ण भुगतान (Paid)'),
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 12,
+                                  fontSize: AppTheme.fontMd,
                                   color: currentPaid >= totalAmt && totalAmt > 0 ? AppTheme.successGreen : Colors.grey.shade600,
                                 ),
                               ),
@@ -939,9 +942,9 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           return null;
                         },
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: AppTheme.fontSubheading,
                           fontWeight: FontWeight.bold,
-                          color: Color(0xFF10B981),
+                          color: AppTheme.successGreen,
                         ),
                         decoration: InputDecoration(
                           labelText: AppStrings.t(lang,
@@ -960,7 +963,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+                          color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateSurface,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                         ),
@@ -970,22 +973,22 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(AppStrings.t(lang, en: 'Total Invoiced', gu: 'કુલ બિલ રકમ', hi: 'कुल बिल राशि'), style: const TextStyle(fontSize: 10, color: Colors.grey)),
-                                Text('₹${NumberFormat('#,##,##0.00##').format(totalAmt)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                Text(AppStrings.t(lang, en: 'Total Invoiced', gu: 'કુલ બિલ રકમ', hi: 'कुल बिल राशि'), style: const TextStyle(fontSize: AppTheme.fontXs, color: Colors.grey)),
+                                Text('₹${NumberFormat('#,##,##0.00##').format(totalAmt)}', style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
                               ],
                             ),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                Text(AppStrings.t(lang, en: 'Received', gu: 'જમા રકમ', hi: 'प्राप्त राशि'), style: const TextStyle(fontSize: 10, color: Color(0xFF10B981))),
-                                Text('₹${NumberFormat('#,##,##0.00##').format(currentPaid)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
+                                Text(AppStrings.t(lang, en: 'Received', gu: 'જમા રકમ', hi: 'प्राप्त राशि'), style: const TextStyle(fontSize: AppTheme.fontXs, color: AppTheme.successGreen)),
+                                Text('₹${NumberFormat('#,##,##0.00##').format(currentPaid)}', style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.successGreen)),
                               ],
                             ),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text(AppStrings.t(lang, en: 'Pending Due', gu: 'બાકી રકમ', hi: 'बकाया राशि'), style: TextStyle(fontSize: 10, color: currentDue > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
-                                Text('₹${NumberFormat('#,##,##0.00##').format(currentDue)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: currentDue > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
+                                Text(AppStrings.t(lang, en: 'Pending Due', gu: 'બાકી રકમ', hi: 'बकाया राशि'), style: TextStyle(fontSize: AppTheme.fontXs, color: currentDue > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
+                                Text('₹${NumberFormat('#,##,##0.00##').format(currentDue)}', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: currentDue > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
                               ],
                             ),
                           ],
@@ -998,7 +1001,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         controller: descController,
                         maxLines: 2,
                         validator: (_) => null,
-                        style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
+                        style: TextStyle(fontSize: AppTheme.fontBody, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                         decoration: InputDecoration(
                           labelText: AppStrings.t(lang, en: 'Notes / Description', gu: 'નોંધ / કામ વિગત', hi: 'नोट्स / विवरण'),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -1048,7 +1051,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                               }
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF6366F1),
+                              backgroundColor: AppTheme.indigoAccent,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1104,7 +1107,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     color: AppTheme.successGreen.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.payments_rounded, color: Color(0xFF10B981), size: 22),
+                  child: const Icon(Icons.payments_rounded, color: AppTheme.successGreen, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -1114,14 +1117,14 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       Text(
                         AppStrings.t(lang, en: 'Record Payment from Customer', gu: 'ગ્રાહક પાસેથી રકમ જમા કરો', hi: 'ग्राहक से भुगतान दर्ज करें'),
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: AppTheme.fontTitle,
                           fontWeight: FontWeight.bold,
                           color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                         ),
                       ),
                       Text(
                         'Bill #${bill.billNo} • Party: ${bill.customerName}',
-                        style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
+                        style: TextStyle(fontSize: AppTheme.fontMd, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                       ),
                     ],
                   ),
@@ -1138,7 +1141,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+                      color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateSurface,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                     ),
@@ -1148,22 +1151,22 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(AppStrings.t(lang, en: 'Total Bill', gu: 'કુલ બિલ', hi: 'कुल बिल'), style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
-                            Text('₹${NumberFormat('#,##,##0.00##').format(bill.totalAmount)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                            Text(AppStrings.t(lang, en: 'Total Bill', gu: 'કુલ બિલ', hi: 'कुल बिल'), style: TextStyle(fontSize: AppTheme.fontSm, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
+                            Text('₹${NumberFormat('#,##,##0.00##').format(bill.totalAmount)}', style: const TextStyle(fontSize: AppTheme.fontLg, fontWeight: FontWeight.bold)),
                           ],
                         ),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Text(AppStrings.t(lang, en: 'Received', gu: 'જમા રકમ', hi: 'प्राप्त'), style: const TextStyle(fontSize: 11, color: Color(0xFF10B981))),
-                            Text('₹${NumberFormat('#,##,##0.00##').format(bill.paidAmount)}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
+                            Text(AppStrings.t(lang, en: 'Received', gu: 'જમા રકમ', hi: 'प्राप्त'), style: const TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.successGreen)),
+                            Text('₹${NumberFormat('#,##,##0.00##').format(bill.paidAmount)}', style: const TextStyle(fontSize: AppTheme.fontLg, fontWeight: FontWeight.bold, color: AppTheme.successGreen)),
                           ],
                         ),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text(AppStrings.t(lang, en: 'Remaining Due', gu: 'બાકી રકમ', hi: 'बकाया राशि'), style: TextStyle(fontSize: 11, color: remaining > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
-                            Text('₹${NumberFormat('#,##,##0.00##').format(remaining)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: remaining > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
+                            Text(AppStrings.t(lang, en: 'Remaining Due', gu: 'બાકી રકમ', hi: 'बकाया राशि'), style: TextStyle(fontSize: AppTheme.fontSm, color: remaining > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
+                            Text('₹${NumberFormat('#,##,##0.00##').format(remaining)}', style: TextStyle(fontSize: AppTheme.fontLg, fontWeight: FontWeight.bold, color: remaining > 0 ? AppTheme.dangerRed : AppTheme.successGreen)),
                           ],
                         ),
                       ],
@@ -1178,7 +1181,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       decoration: BoxDecoration(
                         color: const Color(0xFFFEF3C7),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFF59E0B)),
+                        border: Border.all(color: AppTheme.amberBright),
                       ),
                       child: Row(
                         children: [
@@ -1190,20 +1193,20 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                                   en: 'This bill is 100% PAID. If this was a mistake, click to edit back to Unpaid.',
                                   gu: 'આ બિલ સંપૂર્ણ ચૂકતે (Paid) છે. જો ભૂલથી ચૂકતે થયું હોય તો બાકી (Unpaid) કરવા ક્લિક કરો.',
                                   hi: 'यह बिल पूर्ण चुकता है। यदि गलती से हुआ है, तो बकाया (Unpaid) करने के लिए क्लिक करें।'),
-                              style: const TextStyle(fontSize: 11.5, color: Color(0xFF78350F), fontWeight: FontWeight.w600),
+                              style: const TextStyle(fontSize: AppTheme.fontSmPlus, color: Color(0xFF78350F), fontWeight: FontWeight.w600),
                             ),
                           ),
                           const SizedBox(width: 8),
                           ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFF59E0B),
+                              backgroundColor: AppTheme.amberBright,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                             ),
                             icon: const Icon(Icons.edit_note_rounded, size: 16),
                             label: Text(
                               AppStrings.t(lang, en: 'Edit to Unpaid', gu: 'બાકી કરો (Edit)', hi: 'बकाया करें (Edit)'),
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                              style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold),
                             ),
                             onPressed: () {
                               Navigator.of(ctx).pop();
@@ -1220,15 +1223,15 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     children: [
                       if (remaining > 0)
                         ActionChip(
-                          avatar: const Icon(Icons.check_circle_rounded, size: 15, color: Color(0xFF10B981)),
+                          avatar: const Icon(Icons.check_circle_rounded, size: 15, color: AppTheme.successGreen),
                           backgroundColor: AppTheme.successGreen.withValues(alpha: 0.12),
-                          side: const BorderSide(color: Color(0xFF10B981)),
+                          side: const BorderSide(color: AppTheme.successGreen),
                           label: Text(
                             AppStrings.t(lang,
                                 en: 'Full Payment: ₹${remaining.toStringAsFixed(2)}',
                                 gu: '🟢 પૂરું ચૂકતે: ₹${remaining.toStringAsFixed(2)}',
                                 hi: '🟢 पूरा चुकता: ₹${remaining.toStringAsFixed(2)}'),
-                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF047857)),
+                            style: const TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: Color(0xFF047857)),
                           ),
                           onPressed: () {
                             setDialogState(() {
@@ -1237,10 +1240,10 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           },
                         ),
                       ActionChip(
-                        avatar: const Icon(Icons.refresh_rounded, size: 15, color: Color(0xFF64748B)),
+                        avatar: const Icon(Icons.refresh_rounded, size: 15, color: AppTheme.slateLight),
                         label: Text(
                           AppStrings.t(lang, en: 'Clear', gu: 'સાફ કરો', hi: 'साफ़ करें'),
-                          style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                          style: const TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold),
                         ),
                         onPressed: () {
                           setDialogState(() {
@@ -1257,7 +1260,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     controller: payAmountController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: AppTheme.fontTitle,
                       fontWeight: FontWeight.bold,
                       color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                     ),
@@ -1281,10 +1284,10 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       decoration: BoxDecoration(
                         color: enteredVal >= remaining
                             ? AppTheme.successGreen.withValues(alpha: 0.12)
-                            : const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                            : AppTheme.amberBright.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: enteredVal >= remaining ? AppTheme.successGreen : const Color(0xFFF59E0B),
+                          color: enteredVal >= remaining ? AppTheme.successGreen : AppTheme.amberBright,
                         ),
                       ),
                       child: Row(
@@ -1292,7 +1295,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           Icon(
                             enteredVal >= remaining ? Icons.check_circle_rounded : Icons.hourglass_bottom_rounded,
                             size: 16,
-                            color: enteredVal >= remaining ? const Color(0xFF059669) : AppTheme.amberAccent,
+                            color: enteredVal >= remaining ? AppTheme.successGreenDark : AppTheme.amberAccent,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -1312,7 +1315,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                                       gu: '🟡 આ જમા થયા પછી બાકી રહેશે: ₹${(remaining - enteredVal).toStringAsFixed(2)}',
                                       hi: '🟡 इस भुगतान के बाद बकाया रहेगा: ₹${(remaining - enteredVal).toStringAsFixed(2)}'),
                               style: TextStyle(
-                                fontSize: 11.5,
+                                fontSize: AppTheme.fontSmPlus,
                                 fontWeight: FontWeight.bold,
                                 color: enteredVal >= remaining ? const Color(0xFF047857) : const Color(0xFFB45309),
                               ),
@@ -1336,7 +1339,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           ),
                           items: ['Bank / UPI', 'Cash', 'Cheque', 'RTGS / NEFT']
-                              .map((m) => DropdownMenuItem(value: m, child: Text(m, style: const TextStyle(fontSize: 13))))
+                              .map((m) => DropdownMenuItem(value: m, child: Text(m, style: const TextStyle(fontSize: AppTheme.fontBody))))
                               .toList(),
                           onChanged: (val) {
                             if (val != null) setDialogState(() => selectedMode = val);
@@ -1357,7 +1360,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           }
                         },
                         icon: const Icon(Icons.calendar_today_rounded, size: 14),
-                        label: Text(DateFormat('dd-MM-yyyy').format(payDate), style: const TextStyle(fontSize: 12)),
+                        label: Text(DateFormat('dd-MM-yyyy').format(payDate), style: const TextStyle(fontSize: AppTheme.fontMd)),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1382,13 +1385,13 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           ? const [
                               DropdownMenuItem<int?>(
                                 value: null,
-                                child: Text('No Bank/UPI saved — Add from Bank & UPI menu', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5)),
+                                child: Text('No Bank/UPI saved — Add from Bank & UPI menu', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppTheme.fontMdPlus)),
                               ),
                             ]
                           : activeBanks
                               .map((b) => DropdownMenuItem<int?>(
                                     value: b.id,
-                                    child: Text(b.displayLabel, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5)),
+                                    child: Text(b.displayLabel, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: AppTheme.fontMdPlus)),
                                   ))
                               .toList(),
                       onChanged: (val) => setDialogState(() => selectedBankId = val),
@@ -1399,7 +1402,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                   // Reference / Notes
                   TextField(
                     controller: refController,
-                    style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
+                    style: TextStyle(fontSize: AppTheme.fontBody, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
                     decoration: InputDecoration(
                       labelText: AppStrings.t(lang, en: 'Reference / Cheque No / Notes', gu: 'સંદર્ભ / ચેક નંબર / નોંધ', hi: 'संदर्भ / चेक नंबर / नोट'),
                       hintText: 'e.g. UPI Ref #123456 or Cheque #8910',
@@ -1484,7 +1487,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           title: const Row(
             children: [
-              Icon(Icons.check_circle_outline_rounded, color: Color(0xFF10B981)),
+              Icon(Icons.check_circle_outline_rounded, color: AppTheme.successGreen),
               SizedBox(width: 8),
               Text('All Bills are Fully Paid!'),
             ],
@@ -1521,13 +1524,13 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                 color: AppTheme.successGreen.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(Icons.payments_rounded, color: Color(0xFF10B981), size: 22),
+              child: const Icon(Icons.payments_rounded, color: AppTheme.successGreen, size: 22),
             ),
             const SizedBox(width: 12),
             Text(
               AppStrings.t(lang, en: 'Select Pending Bill to Receive Payment', gu: 'જમા લેવા માટે બાકી બિલ પસંદ કરો', hi: 'भुगतान जमा करने के लिए बकाया बिल चुनें'),
               style: TextStyle(
-                fontSize: 16,
+                fontSize: AppTheme.fontTitle,
                 fontWeight: FontWeight.bold,
                 color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
               ),
@@ -1545,23 +1548,23 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                     en: 'Select the customer bill you are collecting payment for:',
                     gu: 'જે બિલની રકમ જમા થઈ રહી છે તે બિલ પસંદ કરો:',
                     hi: 'जिस बिल का भुगतान जमा हो रहा है उसे चुनें:'),
-                style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
+                style: TextStyle(fontSize: AppTheme.fontMd, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
               ),
               const SizedBox(height: 12),
               SizedBox(
                 height: (unpaidBills.length * 76.0).clamp(76.0, 360.0),
                 child: ListView.separated(
                   itemCount: unpaidBills.length,
-                  separatorBuilder: (_, __) => Divider(height: 1, color: isDark ? AppTheme.darkBorder : const Color(0xFFF1F5F9)),
+                  separatorBuilder: (_, __) => Divider(height: 1, color: isDark ? AppTheme.darkBorder : AppTheme.slateSurface),
                   itemBuilder: (c, i) {
                     final b = unpaidBills[i];
                     return ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       title: Row(
                         children: [
-                          Text(b.customerName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                          Text(b.customerName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontLg)),
                           const SizedBox(width: 8),
-                          Text('#${b.billNo}', style: const TextStyle(fontFamily: 'monospace', fontSize: 12, color: Color(0xFF0284C7))),
+                          Text('#${b.billNo}', style: const TextStyle(fontFamily: 'monospace', fontSize: AppTheme.fontMd, color: AppTheme.skyBlue)),
                         ],
                       ),
                       subtitle: Text('Date: ${DateFormat('dd-MM-yyyy').format(b.date)} • Total: ₹${NumberFormat('#,##,##0.00##').format(b.totalAmount)}'),
@@ -1569,10 +1572,10 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          const Text('Remaining Due', style: TextStyle(fontSize: 10, color: Color(0xFFEF4444))),
+                          const Text('Remaining Due', style: TextStyle(fontSize: AppTheme.fontXs, color: AppTheme.dangerRed)),
                           Text(
                             '₹${NumberFormat('#,##,##0.00##').format(b.remainingAmount)}',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFFEF4444)),
+                            style: const TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.bold, color: AppTheme.dangerRed),
                           ),
                         ],
                       ),
@@ -1606,7 +1609,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: Row(
           children: [
-            const Icon(Icons.delete_forever_rounded, color: Color(0xFFDC2626)),
+            const Icon(Icons.delete_forever_rounded, color: AppTheme.dangerRedDark),
             const SizedBox(width: 8),
             Text(AppStrings.t(lang, en: 'Delete Customer?', gu: 'ગ્રાહક કાઢી નાખવો?', hi: 'ग्राहक हटाएं?')),
           ],
@@ -1642,7 +1645,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: const Row(
           children: [
-            Icon(Icons.delete_forever_rounded, color: Color(0xFFDC2626)),
+            Icon(Icons.delete_forever_rounded, color: AppTheme.dangerRedDark),
             SizedBox(width: 8),
             Text('Delete Bill?'),
           ],
@@ -1698,10 +1701,10 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF6366F1).withValues(alpha: isDark ? 0.25 : 0.12),
+                    color: AppTheme.indigoAccent.withValues(alpha: isDark ? 0.25 : 0.12),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.people_alt_rounded, color: Color(0xFF6366F1), size: 20),
+                  child: const Icon(Icons.people_alt_rounded, color: AppTheme.indigoAccent, size: 20),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -1715,7 +1718,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             gu: 'ગ્રાહક અને પાર્ટી ખાતાવહી (જોબવર્ક બિલિંગ)',
                             hi: 'ग्राहक एवं पार्टी बहीखाता (जॉबवर्क बिलिंग)'),
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: AppTheme.fontSubheading,
                           fontWeight: FontWeight.bold,
                           color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                         ),
@@ -1727,7 +1730,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             gu: 'ગ્રાહક વિગત, ચલણ બિલ, અંશતઃ કે પૂરી રકમ જમા અને બાકી ઉઘરાણી હિસાબ',
                             hi: 'ग्राहक सूची, बिल, आंशिक अथवा पूर्ण भुगतान और बकाया वसूली हिसाब'),
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: AppTheme.fontSm,
                           color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                         ),
                       ),
@@ -1748,10 +1751,10 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             _currentPage = 1;
                           });
                         },
-                        icon: const Icon(Icons.filter_alt_off_rounded, size: 14, color: Color(0xFFDC2626)),
+                        icon: const Icon(Icons.filter_alt_off_rounded, size: 14, color: AppTheme.dangerRedDark),
                         label: Text(
                           AppStrings.t(lang, en: 'Clear Filters', gu: 'ફિલ્ટર સાફ કરો', hi: 'फ़िल्टर साफ़ करें'),
-                          style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFFDC2626), fontSize: 12),
+                          style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.dangerRedDark, fontSize: AppTheme.fontMd),
                         ),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -1762,10 +1765,10 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       ),
                     OutlinedButton.icon(
                       onPressed: () => _openAddCustomerDialog(),
-                      icon: const Icon(Icons.person_add_rounded, size: 15, color: Color(0xFF6366F1)),
+                      icon: const Icon(Icons.person_add_rounded, size: 15, color: AppTheme.indigoAccent),
                       label: Text(
                         AppStrings.t(lang, en: 'Add Customer', gu: 'ગ્રાહક ઉમેરો', hi: 'ग्राहक जोड़ें'),
-                        style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF6366F1), fontSize: 12),
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.indigoAccent, fontSize: AppTheme.fontMd),
                       ),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -1777,10 +1780,10 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       icon: const Icon(Icons.receipt_long_rounded, size: 15),
                       label: Text(
                         AppStrings.t(lang, en: 'New Bill / Invoice', gu: 'નવું બિલ', hi: 'नया बिल'),
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF6366F1),
+                        backgroundColor: AppTheme.indigoAccent,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -1791,7 +1794,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       icon: const Icon(Icons.payments_rounded, size: 15),
                       label: Text(
                         AppStrings.t(lang, en: 'Receive Payment', gu: '+ રકમ જમા નોંધો', hi: '+ भुगतान जमा करें'),
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.successGreen,
@@ -1829,7 +1832,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                         title: AppStrings.t(lang, en: 'Total Billed (Revenue)', gu: 'કુલ બિલ રકમ (આવક)', hi: 'कुल बिल राशि (आय)'),
                         value: '₹${NumberFormat('#,##,##0.00##').format(totalBilled)}',
                         icon: Icons.receipt_long_rounded,
-                        color: const Color(0xFF3B82F6),
+                        color: AppTheme.infoBlue,
                         bgColor: isDark ? const Color(0xFF1E3A8A).withValues(alpha: 0.3) : AppTheme.primaryBlueLight,
                         isDark: isDark,
                       );
@@ -1896,12 +1899,12 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       dividerColor: Colors.transparent,
                       indicatorSize: TabBarIndicatorSize.tab,
                       indicator: BoxDecoration(
-                        color: const Color(0xFF6366F1),
+                        color: AppTheme.indigoAccent,
                         borderRadius: BorderRadius.circular(7),
                       ),
                       labelColor: Colors.white,
                       unselectedLabelColor: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
-                      labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+                      labelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd),
                       tabs: [
                         Tab(
                           height: 34,
@@ -1979,844 +1982,5 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
   }
 
   // TAB 1: Customer Directory View (Virtualized Sliver)
-  Widget _buildCustomersTabSliver(List<CustomerModel> customers, List<CustomerBillModel> bills, bool isDark, String lang) {
-    if (customers.isEmpty) {
-      return SliverToBoxAdapter(
-        child: Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: isDark ? AppTheme.darkCardBg : Colors.white,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
-          ),
-          child: Center(
-            child: Column(
-              children: [
-                Icon(Icons.person_outline_rounded, size: 36, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted),
-                const SizedBox(height: 8),
-                const Text('No customers registered yet', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 4),
-                Text(
-                  'Add your customer / party to start managing jobwork orders and invoices.',
-                  style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
-                ),
-                const SizedBox(height: 12),
-                ElevatedButton.icon(
-                  onPressed: () => _openAddCustomerDialog(),
-                  icon: const Icon(Icons.person_add_rounded, size: 15),
-                  label: const Text('Add First Customer', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    final visibleCount = customers.length > _customerDisplayLimit ? _customerDisplayLimit : customers.length;
-    final headerBg = isDark ? AppTheme.slateDark : const Color(0xFFF1F5F9);
-    final borderColor = isDark ? AppTheme.darkBorder : AppTheme.slateBorder;
-    final fmt = NumberFormat('#,##,##0.00');
-    return SliverMainAxisGroup(
-      slivers: [
-        SliverToBoxAdapter(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            decoration: BoxDecoration(
-              color: headerBg,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
-              border: Border.all(color: borderColor),
-            ),
-            child: const Row(
-              children: [
-                SizedBox(width: 36, child: Text('#', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                Expanded(flex: 2, child: Text('Party / Customer', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                SizedBox(width: 108, child: Text('Phone', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                Expanded(flex: 1, child: Text('City', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                SizedBox(width: 120, child: Text('GST', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                SizedBox(width: 96, child: Text('Billed (₹)', textAlign: TextAlign.right, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                SizedBox(width: 96, child: Text('Paid (₹)', textAlign: TextAlign.right, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                SizedBox(width: 96, child: Text('Due (₹)', textAlign: TextAlign.right, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                SizedBox(width: 68, child: Text('Orders', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-                SizedBox(width: 168, child: Text('Actions', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold))),
-              ],
-            ),
-          ),
-        ),
-        SliverList.separated(
-          itemCount: visibleCount,
-          separatorBuilder: (_, __) => Divider(height: 1, color: borderColor.withValues(alpha: 0.6)),
-          itemBuilder: (ctx, idx) {
-            final cust = customers[idx];
-            final custBills = bills.where((b) => b.customerId == cust.id).toList();
-            final totalBilled = custBills.fold<double>(0.0, (s, b) => s + b.totalAmount);
-            final totalPaid = custBills.fold<double>(0.0, (s, b) => s + b.paidAmount);
-            final pendingDue = (totalBilled - totalPaid).clamp(0.0, double.infinity);
-            final custOrders = context.read<ProductionProvider>().getOrdersForCustomer(cust.id, cust.name);
-            final doneOrders = custOrders.where((o) => o.isCompleted).length;
-
-            return InkWell(
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => CustomerDetailScreen(customer: cust)),
-                );
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  color: idx.isOdd
-                      ? (isDark ? Colors.white.withValues(alpha: 0.02) : Colors.black.withValues(alpha: 0.02))
-                      : (isDark ? AppTheme.darkCardBg : Colors.white),
-                  border: Border(
-                    left: BorderSide(color: borderColor),
-                    right: BorderSide(color: borderColor),
-                    bottom: idx == visibleCount - 1 ? BorderSide(color: borderColor) : BorderSide.none,
-                  ),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 36,
-                      child: Text('${idx + 1}', style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context))),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        cust.name,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 108,
-                      child: Text(
-                        cust.phone.isEmpty ? '-' : cust.phone,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 1,
-                      child: Text(
-                        cust.city.isEmpty ? '-' : cust.city,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 120,
-                      child: Text(
-                        cust.gstNo.isEmpty ? '-' : cust.gstNo,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 96,
-                      child: Text(
-                        fmt.format(totalBilled),
-                        textAlign: TextAlign.right,
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 96,
-                      child: Text(
-                        fmt.format(totalPaid),
-                        textAlign: TextAlign.right,
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.successGreen),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 96,
-                      child: Text(
-                        fmt.format(pendingDue),
-                        textAlign: TextAlign.right,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.bold,
-                          color: pendingDue > 0 ? AppTheme.dangerRed : AppTheme.textMuted(context),
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 68,
-                      child: Text(
-                        '$doneOrders/${custOrders.length}',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 168,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                              minimumSize: const Size(40, 26),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            onPressed: () => _openCreateCustomerBillDialog(cust),
-                            child: Text(
-                              AppStrings.t(lang, en: '+Bill', gu: '+બિલ', hi: '+बिल'),
-                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                              minimumSize: const Size(46, 26),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              foregroundColor: AppTheme.successGreen,
-                            ),
-                            onPressed: () {
-                              final pendingCustBills = custBills.where((b) => !b.isPaid).toList();
-                              if (pendingCustBills.isNotEmpty) {
-                                _openRecordCustomerPaymentDialog(pendingCustBills.first);
-                              } else if (custBills.isNotEmpty) {
-                                _openRecordCustomerPaymentDialog(custBills.first);
-                              } else {
-                                AppSnackBar.showWarning(context, message: 'No bills found for this customer. Create a bill first.');
-                              }
-                            },
-                            child: Text(
-                              AppStrings.t(lang, en: 'Receive', gu: 'જમા', hi: 'जमा'),
-                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
-                            ),
-                          ),
-                          IconButton(
-                            padding: EdgeInsets.zero,
-                            visualDensity: VisualDensity.compact,
-                            constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                            icon: const Icon(Icons.edit_rounded, size: 15),
-                            onPressed: () => _openAddCustomerDialog(cust),
-                            tooltip: 'Edit',
-                          ),
-                          IconButton(
-                            padding: EdgeInsets.zero,
-                            visualDensity: VisualDensity.compact,
-                            constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-                            icon: const Icon(Icons.delete_outline_rounded, size: 15, color: Color(0xFFEF4444)),
-                            onPressed: () => _confirmDeleteCustomer(cust),
-                            tooltip: 'Delete',
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-        if (customers.length > visibleCount)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Center(
-                child: OutlinedButton.icon(
-                  onPressed: () => setState(() => _customerDisplayLimit += 50),
-                  icon: const Icon(Icons.expand_more_rounded, size: 18),
-                  label: Text(
-                    'Load +50 More (${customers.length - visibleCount} remaining)',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  // TAB 2: Customer Bills & Invoices Register View (Virtualized Sliver)
-  Widget _buildBillsTabSliver(List<CustomerBillModel> allBills, bool isDark, String lang) {
-    // Filter
-    final query = _searchController.text.trim().toLowerCase();
-    List<CustomerBillModel> filtered = allBills.where((b) {
-      if (_billStatusFilter != 'ALL' && b.paymentStatus != _billStatusFilter) return false;
-      if (query.isNotEmpty) {
-        final matchBill = b.billNo.toLowerCase().contains(query);
-        final matchCust = b.customerName.toLowerCase().contains(query);
-        final matchNotes = b.notes.toLowerCase().contains(query);
-        if (!matchBill && !matchCust && !matchNotes) return false;
-      }
-      return true;
-    }).toList();
-
-    // Sort
-    filtered.sort((a, b) {
-      int cmp = 0;
-      switch (_sortColumn) {
-        case 'billNo':
-          cmp = a.billNo.compareTo(b.billNo);
-          break;
-        case 'customerName':
-          cmp = a.customerName.compareTo(b.customerName);
-          break;
-        case 'totalAmount':
-          cmp = a.totalAmount.compareTo(b.totalAmount);
-          break;
-        case 'remainingAmount':
-          cmp = a.remainingAmount.compareTo(b.remainingAmount);
-          break;
-        case 'date':
-        default:
-          cmp = a.date.compareTo(b.date);
-          break;
-      }
-      return _sortAscending ? cmp : -cmp;
-    });
-
-    final totalFilteredAmt = filtered.fold<double>(0.0, (s, b) => s + b.totalAmount);
-    final totalFilteredDue = filtered.fold<double>(0.0, (s, b) => s + b.remainingAmount);
-
-    // Safe Pagination
-    final totalRecords = filtered.length;
-    final totalPages = _showAll ? 1 : (totalRecords <= 0 ? 1 : ((totalRecords - 1) ~/ _pageSize) + 1);
-    final safeCurrentPage = SafeRangeUtils.safePage(_currentPage, totalPages);
-    final pageItems = _showAll
-        ? filtered
-        : SafeRangeUtils.safePageSlice(filtered, safeCurrentPage, _pageSize);
-
-    return DecoratedSliver(
-      decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkCardBg : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
-      ),
-      sliver: SliverMainAxisGroup(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 3-Step Payment Process Guide Banner
-          Container(
-            margin: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFF6366F1).withValues(alpha: isDark ? 0.15 : 0.08),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFF6366F1).withValues(alpha: 0.25)),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.info_outline_rounded, color: Color(0xFF6366F1), size: 20),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    AppStrings.t(lang,
-                        en: 'Jobwork Payment Flow: 1. Create bills as "Unpaid" -> 2. When cash or UPI is received, click "Collect" to record payment -> 3. If a bill was wrongly marked Paid, click "Edit" to mark it Unpaid.',
-                        gu: '💡 ચૂકવણી પ્રક્રિયા (Payment Flow): ૧. નવું બિલ હંમેશા "Unpaid (બાકી)" બનાવો ➔ ૨. પાર્ટી પાસેથી રકમ આવે ત્યારે ટેબલમાં "Collect (💳)" દબાવીને રકમ જમા કરો ➔ ૩. જો ભૂલથી બિલ Paid થઈ ગયું હોય તો "Edit (✏️)" દબાવીને પાછું Unpaid (બાકી) કરી શકો છો.',
-                        hi: '💡 भुगतान प्रक्रिया: 1. नया बिल "Unpaid (बकाया)" बनाएं ➔ 2. राशि मिलने पर टेबल में "Collect (💳)" से जमा करें ➔ 3. यदि गलती से Paid हुआ हो तो "Edit (✏️)" दबाकर वापस Unpaid करें।'),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: isDark ? const Color(0xFFC7D2FE) : const Color(0xFF312E81),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Filter Toolbar
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    style: TextStyle(fontSize: 13, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
-                    decoration: InputDecoration(
-                      hintText: 'Search by bill number, customer name, notes...',
-                      prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    ),
-                    onChanged: (_) => setState(() => _currentPage = 1),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(value: 'ALL', label: Text('All Bills')),
-                    ButtonSegment(value: 'Unpaid', label: Text('Unpaid')),
-                    ButtonSegment(value: 'Partial', label: Text('Partial')),
-                    ButtonSegment(value: 'Paid', label: Text('Fully Paid')),
-                  ],
-                  selected: {_billStatusFilter},
-                  onSelectionChanged: (val) {
-                    setState(() {
-                      _billStatusFilter = val.first;
-                      _currentPage = 1;
-                    });
-                  },
-                ),
-              ],
-            ),
-          ),
-
-          // Table Header
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground,
-              border: Border(
-                top: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
-                bottom: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
-              ),
-            ),
-            child: Row(
-              children: [
-                _buildSortHeader('#', '', flex: 1),
-                _buildSortHeader('Date', 'date', flex: 2),
-                _buildSortHeader('Bill No', 'billNo', flex: 3),
-                _buildSortHeader('Customer / Party', 'customerName', flex: 4),
-                _buildSortHeader('Total Bill (₹)', 'totalAmount', flex: 2),
-                _buildSortHeader('Paid (₹)', '', flex: 2),
-                _buildSortHeader('Due (₹)', 'remainingAmount', flex: 2),
-                _buildSortHeader('Status', '', flex: 2),
-                const SizedBox(width: 120, child: Text('Actions', textAlign: TextAlign.right, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
-              ],
-            ),
-          ),
-              ],
-            ),
-          ),
-
-          // Table Body
-          if (pageItems.isEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.all(40),
-                child: Center(
-                  child: Text('No bills found matching filters', style: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
-                ),
-              ),
-            )
-          else
-            SliverList.separated(
-              itemCount: pageItems.length,
-              separatorBuilder: (_, __) => Divider(height: 1, color: isDark ? AppTheme.darkBorder.withValues(alpha: 0.5) : const Color(0xFFF1F5F9)),
-              itemBuilder: (ctx, idx) {
-                final bill = pageItems[idx];
-                final rowIdx = _showAll ? idx + 1 : ((safeCurrentPage - 1) * _pageSize) + idx + 1;
-
-                Color badgeBg = AppTheme.dangerRed.withValues(alpha: 0.12);
-                Color badgeColor = AppTheme.dangerRed;
-                if (bill.isPaid) {
-                  badgeBg = AppTheme.successGreen.withValues(alpha: 0.14);
-                  badgeColor = AppTheme.successGreen;
-                } else if (bill.isPartiallyPaid) {
-                  badgeBg = Colors.amber.withValues(alpha: 0.14);
-                  badgeColor = Colors.amber[800]!;
-                }
-
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  child: Row(
-                    children: [
-                      Expanded(flex: 1, child: Text('$rowIdx', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted))),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          DateFormat('dd-MM-yyyy').format(bill.date),
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: isDark ? AppTheme.darkTextPrimary : AppTheme.slateDark),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 3,
-                        child: Text(
-                          bill.billNo,
-                          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, fontFamily: 'monospace', color: Color(0xFF0284C7)),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      Expanded(
-                        flex: 4,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              bill.customerName,
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            if (bill.notes.isNotEmpty)
-                              Text(bill.notes, style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight), maxLines: 1, overflow: TextOverflow.ellipsis),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          '₹${NumberFormat('#,##,##0.00##').format(bill.totalAmount)}',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          '₹${NumberFormat('#,##,##0.00##').format(bill.paidAmount)}',
-                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          '₹${NumberFormat('#,##,##0.00##').format(bill.remainingAmount)}',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            color: bill.remainingAmount > 0 ? AppTheme.dangerRed : AppTheme.successGreen,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(6)),
-                          child: Text(
-                            bill.paymentStatus.toUpperCase(),
-                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: badgeColor),
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        width: 120,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            if (!bill.isPaid)
-                              IconButton(
-                                icon: const Icon(Icons.add_card_rounded, size: 18, color: Color(0xFF10B981)),
-                                onPressed: () => _openRecordCustomerPaymentDialog(bill),
-                                tooltip: AppStrings.t(lang, en: 'Collect Payment', gu: 'રકમ જમા કરો', hi: 'भुगतान जमा करें'),
-                              ),
-                            IconButton(
-                              icon: const Icon(Icons.edit_note_rounded, size: 20, color: Color(0xFF6366F1)),
-                              onPressed: () => _openEditCustomerBillDialog(bill),
-                              tooltip: AppStrings.t(lang, en: 'Edit Bill / Change Status', gu: 'બિલ સુધારો', hi: 'बिल संशोधित करें'),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFEF4444)),
-                              onPressed: () => _confirmDeleteBill(bill),
-                              tooltip: AppStrings.t(lang, en: 'Delete Bill', gu: 'બિલ કાઢી નાખો', hi: 'बिल हटाएं'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-
-          // Footer
-          SliverToBoxAdapter(
-            child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground,
-              borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
-              border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Showing ${pageItems.length} of $totalRecords bills (Total: ₹${NumberFormat('#,##,##0.00##').format(totalFilteredAmt)} • Due: ₹${NumberFormat('#,##,##0.00##').format(totalFilteredDue)})',
-                  style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
-                ),
-                Row(
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Checkbox(
-                          value: _showAll,
-                          onChanged: (val) {
-                            setState(() {
-                              _showAll = val ?? false;
-                              _currentPage = 1;
-                            });
-                          },
-                        ),
-                        const Text('Show All', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                      ],
-                    ),
-                    const SizedBox(width: 14),
-                    if (!_showAll) ...[
-                      IconButton(
-                        icon: const Icon(Icons.chevron_left_rounded, size: 20),
-                        onPressed: safeCurrentPage > 1 ? () => setState(() => _currentPage = safeCurrentPage - 1) : null,
-                      ),
-                      Text('$safeCurrentPage / $totalPages', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                      IconButton(
-                        icon: const Icon(Icons.chevron_right_rounded, size: 20),
-                        onPressed: safeCurrentPage < totalPages ? () => setState(() => _currentPage = safeCurrentPage + 1) : null,
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // TAB 3: Payment Receipts Log View (Virtualized Sliver)
-  Widget _buildPaymentsTabSliver(List<CustomerPaymentModel> payments, List<CustomerBillModel> bills, bool isDark, String lang) {
-    if (payments.isEmpty) {
-      return SliverToBoxAdapter(
-        child: Container(
-        padding: const EdgeInsets.all(40),
-        decoration: BoxDecoration(
-          color: isDark ? AppTheme.darkCardBg : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
-        ),
-        child: Center(
-          child: Column(
-            children: [
-              Icon(Icons.history_rounded, size: 40, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted),
-              const SizedBox(height: 10),
-              Text('No customer payment receipts recorded yet', style: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
-            ],
-          ),
-        ),
-      ),
-      );
-    }
-
-    final totalCollected = payments.fold<double>(0.0, (s, p) => s + p.amount);
-
-    return DecoratedSliver(
-      decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkCardBg : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
-      ),
-      sliver: SliverMainAxisGroup(
-        slivers: [
-          SliverToBoxAdapter(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                border: Border(bottom: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder)),
-              ),
-              child: Row(
-                children: [
-                  _buildSortHeader('#', '', flex: 1),
-                  _buildSortHeader('Receipt Date', '', flex: 2),
-                  _buildSortHeader('Customer / Party', '', flex: 4),
-                  _buildSortHeader('Bill Reference', '', flex: 3),
-                  _buildSortHeader('Amount Received (₹)', '', flex: 3),
-                  _buildSortHeader('Payment Mode', '', flex: 2),
-                  _buildSortHeader('Notes / Ref', '', flex: 3),
-                  const SizedBox(width: 50, child: Text('Action', textAlign: TextAlign.right, style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold))),
-                ],
-              ),
-            ),
-          ),
-          SliverList.separated(
-            itemCount: payments.length,
-            separatorBuilder: (_, __) => Divider(height: 1, color: isDark ? AppTheme.darkBorder.withValues(alpha: 0.5) : const Color(0xFFF1F5F9)),
-            itemBuilder: (ctx, idx) {
-              final p = payments[idx];
-              final bill = bills.where((b) => b.id == p.billId).firstOrNull;
-
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: Row(
-                  children: [
-                    Expanded(flex: 1, child: Text('${idx + 1}', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted))),
-                    Expanded(flex: 2, child: Text(DateFormat('dd-MM-yyyy').format(p.date), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
-                    Expanded(flex: 4, child: Text(bill?.customerName ?? 'Party #${p.customerId}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold))),
-                    Expanded(flex: 3, child: Text(bill != null ? 'Bill #${bill.billNo}' : 'Bill ID #${p.billId}', style: const TextStyle(fontSize: 12, fontFamily: 'monospace', color: Color(0xFF0284C7)))),
-                    Expanded(
-                      flex: 3,
-                      child: Text(
-                        '₹${NumberFormat('#,##,##0.00##').format(p.amount)}',
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF10B981)),
-                      ),
-                    ),
-                    Expanded(flex: 2, child: Text(p.paymentMode, style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium))),
-                    Expanded(flex: 3, child: Text(p.notes.isNotEmpty ? p.notes : '-', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight))),
-                    SizedBox(
-                      width: 50,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: IconButton(
-                          icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFEF4444)),
-                          tooltip: 'Delete Receipt',
-                          onPressed: () async {
-                            final prov = context.read<ProductionProvider>();
-                            final confirm = await showDialog<bool>(
-                              context: context,
-                              builder: (ctx) => AlertDialog(
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                title: const Row(
-                                  children: [
-                                    Icon(Icons.delete_forever_rounded, color: Color(0xFFDC2626)),
-                                    SizedBox(width: 8),
-                                    Text('Delete Payment Receipt?'),
-                                  ],
-                                ),
-                                content: Text('Are you sure you want to delete payment receipt of ₹${NumberFormat('#,##,##0.00##').format(p.amount)} from ${bill?.customerName ?? 'customer'}?\n\nThis payment will be safely reversed from the bill and the pending due amount will increase accordingly.'),
-                                actions: [
-                                  TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-                                  ElevatedButton(
-                                    style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRedDark, foregroundColor: Colors.white),
-                                    onPressed: () => Navigator.of(ctx).pop(true),
-                                    child: const Text('Delete'),
-                                  ),
-                                ],
-                              ),
-                            );
-                            if (confirm == true && p.id != null) {
-                              await prov.deleteCustomerPayment(p.id!);
-                              if (mounted) {
-                                AppSnackBar.showSuccess(context, message: 'Receipt of ₹${p.amount.toStringAsFixed(2)} deleted. Bill status updated.');
-                              }
-                            }
-                          },
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-          SliverToBoxAdapter(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateBackground,
-                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
-                border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder)),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Total Payments Recorded: ${payments.length}', style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight)),
-                  Text('Total Collected: ₹${NumberFormat('#,##,##0.00##').format(totalCollected)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSortHeader(String title, String colKey, {required int flex}) {
-    final isSelected = _sortColumn == colKey && colKey.isNotEmpty;
-    return Expanded(
-      flex: flex,
-      child: InkWell(
-        onTap: colKey.isEmpty
-            ? null
-            : () {
-                setState(() {
-                  if (_sortColumn == colKey) {
-                    _sortAscending = !_sortAscending;
-                  } else {
-                    _sortColumn = colKey;
-                    _sortAscending = true;
-                  }
-                });
-              },
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              title,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isSelected ? const Color(0xFF6366F1) : null),
-            ),
-            if (colKey.isNotEmpty) ...[
-              const SizedBox(width: 4),
-              Icon(
-                isSelected ? (_sortAscending ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded) : Icons.unfold_more_rounded,
-                size: 13,
-                color: isSelected ? const Color(0xFF6366F1) : Colors.grey,
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildKpiCard({
-    required String title,
-    required String value,
-    required IconData icon,
-    required Color color,
-    required Color bgColor,
-    required bool isDark,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkCardBg : Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, color: color, size: 18),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  void _updateState(VoidCallback fn) => setState(fn);
 }

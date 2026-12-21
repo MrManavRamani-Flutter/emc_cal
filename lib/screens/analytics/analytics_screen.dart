@@ -236,7 +236,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       const SizedBox(height: 3),
                       Text(
                         AppStrings.t(lang, en: 'Simple Khata, Machine & Shift summary with charts', gu: 'ખાતા, મશીન અને શિફ્ટ પ્રમાણે સરળ રિપોર્ટ', hi: 'खाता, मशीन और शिफ्ट के अनुसार सरल रिपोर्ट'),
-                        style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                        style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
                       ),
                     ],
                   ),
@@ -255,9 +255,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       }
                     },
                     icon: const Icon(Icons.picture_as_pdf_rounded, size: 15),
-                    label: const Text('Export PDF', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                    label: const Text('Export PDF', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFDC2626),
+                      backgroundColor: AppTheme.dangerRedDark,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -289,7 +289,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       }
                     },
                     icon: const Icon(Icons.table_view_rounded, size: 15, color: AppTheme.successGreenDark),
-                    label: const Text('Export Excel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.successGreenDark)),
+                    label: const Text('Export Excel', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.successGreenDark)),
                     style: OutlinedButton.styleFrom(
                       side: BorderSide(color: AppTheme.successGreenDark.withValues(alpha: 0.5)),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -336,12 +336,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       const SizedBox(width: 8),
                       Text(
                         AppStrings.t(lang, en: 'Filters', gu: 'ફિલ્ટર', hi: 'फ़िल्टर'),
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                        style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                       ),
                       const Spacer(),
                       Text(
                         'Matches: ${records.length} Batches${sampleCount > 0 ? ' (+ $sampleCount Sample: ₹${sampleAmount.toStringAsFixed(0)})' : ''}',
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: accent),
+                        style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: accent),
                       ),
                     ],
                   ),
@@ -459,7 +459,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     children: [
                       Text(
                         'Date Range: ',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textSecondary(context)),
+                        style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.textSecondary(context)),
                       ),
                       _presetChip('All Time', accent),
                       _presetChip('Today', accent),
@@ -473,7 +473,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           _startDate != null && _endDate != null
                               ? '${DateFormat('dd/MM/yy').format(_startDate!)} - ${DateFormat('dd/MM/yy').format(_endDate!)}'
                               : 'Custom Date Range',
-                          style: const TextStyle(fontSize: 11.5),
+                          style: const TextStyle(fontSize: AppTheme.fontSmPlus),
                         ),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -493,7 +493,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           label: Text(
                             sOpt.label,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: AppTheme.fontSm,
                               fontWeight: _sampleFilter == sOpt.id ? FontWeight.w800 : FontWeight.w600,
                               color: _sampleFilter == sOpt.id ? AppTheme.contrastText(accent) : AppTheme.textPrimary(context),
                             ),
@@ -546,7 +546,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     value: NumberFormat('#,##,###').format(avgStitchesPerBatch),
                     subtitle: 'Average machine batch volume',
                     icon: Icons.speed_rounded,
-                    color: const Color(0xFF9333EA),
+                    color: AppTheme.purpleAccent,
                     isDark: isDark,
                   ),
                 ),
@@ -557,7 +557,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     value: '₹${NumberFormat('#,##,##0', 'en_IN').format(dayAmount)} / ₹${NumberFormat('#,##,##0', 'en_IN').format(nightAmount)}',
                     subtitle: 'Day: ${NumberFormat('#,##,###').format(dayStitches)} st • Night: ${NumberFormat('#,##,###').format(nightStitches)} st',
                     icon: Icons.wb_twilight_rounded,
-                    color: const Color(0xFFD97706),
+                    color: AppTheme.amberAccent,
                     isDark: isDark,
                   ),
                 ),
@@ -594,13 +594,13 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                         : _chartMode == 2
                                             ? AppStrings.t(lang, en: 'Shift Breakdown', gu: 'શિફ્ટ વિશ્લેષણ', hi: 'दिन बनाम रात शिफ्ट ब्रेकडाउन')
                                             : AppStrings.t(lang, en: 'Production Progress Chart (Up / Down)', gu: 'પ્રોડક્શન પ્રોગ્રેસ ચાર્ટ (અપ / ડાઉન)', hi: 'उत्पादन प्रगति चार्ट (ऊपर / नीचे)'),
-                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                                style: TextStyle(fontSize: AppTheme.fontSubheading, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                               ),
                             ],
                           ),
                           Text(
                             'Showing filtered data for: $_selectedAccount • $_selectedMachine • $_selectedShift',
-                            style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                            style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                           ),
                         ],
                       ),
@@ -638,7 +638,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                 const SizedBox(height: 8),
                                 Text(
                                   'No production records found matching this combination of filters.',
-                                  style: TextStyle(fontSize: 13, color: AppTheme.textMuted(context)),
+                                  style: TextStyle(fontSize: AppTheme.fontBody, color: AppTheme.textMuted(context)),
                                 ),
                               ],
                             ),
@@ -672,12 +672,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       children: [
                         Text(
                           'Detailed Production Records (${records.length} Entries)',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                          style: TextStyle(fontSize: AppTheme.fontSubheading, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                         ),
                         const Spacer(),
                         Text(
                           'Filtered Total: ₹ ${NumberFormat('#,##,##0.00').format(totalAmount)}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.successGreenDark),
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody, color: AppTheme.successGreenDark),
                         ),
                       ],
                     ),
@@ -751,50 +751,42 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                   headingRowColor: WidgetStateProperty.all(AppTheme.tableHeaderBg(context)),
                                   columns: [
                                     DataColumn(
-                                      label: const Text('#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      label: const Text('#', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                                       onSort: (idx, asc) => setState(() {
                                         _tableSortColumnIndex = idx;
                                         _tableSortAscending = asc;
                                       }),
                                     ),
                                     DataColumn(
-                                      label: const Text('Date', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      label: const Text('Date', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                                       onSort: (idx, asc) => setState(() {
                                         _tableSortColumnIndex = idx;
                                         _tableSortAscending = asc;
                                       }),
                                     ),
                                     DataColumn(
-                                      label: const Text('Shift', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      label: const Text('Shift', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                                       onSort: (idx, asc) => setState(() {
                                         _tableSortColumnIndex = idx;
                                         _tableSortAscending = asc;
                                       }),
                                     ),
                                     DataColumn(
-                                      label: const Text('Khata (Account)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      label: const Text('Khata (Account)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                                       onSort: (idx, asc) => setState(() {
                                         _tableSortColumnIndex = idx;
                                         _tableSortAscending = asc;
                                       }),
                                     ),
                                     DataColumn(
-                                      label: const Text('Machine No.', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      label: const Text('Machine No.', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                                       onSort: (idx, asc) => setState(() {
                                         _tableSortColumnIndex = idx;
                                         _tableSortAscending = asc;
                                       }),
                                     ),
                                     DataColumn(
-                                      label: const Text('Design No.', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                      onSort: (idx, asc) => setState(() {
-                                        _tableSortColumnIndex = idx;
-                                        _tableSortAscending = asc;
-                                      }),
-                                    ),
-                                    DataColumn(
-                                      numeric: true,
-                                      label: const Text('Total Stitch', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      label: const Text('Design No.', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                                       onSort: (idx, asc) => setState(() {
                                         _tableSortColumnIndex = idx;
                                         _tableSortAscending = asc;
@@ -802,7 +794,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                     ),
                                     DataColumn(
                                       numeric: true,
-                                      label: const Text('Heads', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      label: const Text('Total Stitch', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                                       onSort: (idx, asc) => setState(() {
                                         _tableSortColumnIndex = idx;
                                         _tableSortAscending = asc;
@@ -810,7 +802,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                     ),
                                     DataColumn(
                                       numeric: true,
-                                      label: const Text('Rate', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      label: const Text('Heads', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                                       onSort: (idx, asc) => setState(() {
                                         _tableSortColumnIndex = idx;
                                         _tableSortAscending = asc;
@@ -818,7 +810,15 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                     ),
                                     DataColumn(
                                       numeric: true,
-                                      label: const Text('Final Amount', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      label: const Text('Rate', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
+                                      onSort: (idx, asc) => setState(() {
+                                        _tableSortColumnIndex = idx;
+                                        _tableSortAscending = asc;
+                                      }),
+                                    ),
+                                    DataColumn(
+                                      numeric: true,
+                                      label: const Text('Final Amount', style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd)),
                                       onSort: (idx, asc) => setState(() {
                                         _tableSortColumnIndex = idx;
                                         _tableSortAscending = asc;
@@ -843,8 +843,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
                                     return DataRow(
                                       cells: [
-                                        DataCell(Text('$index', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5))),
-                                        DataCell(Text(r.formattedDate, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
+                                        DataCell(Text('$index', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontSmPlus))),
+                                        DataCell(Text(r.formattedDate, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd))),
                                         DataCell(
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
@@ -857,7 +857,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                             child: Text(
                                               r.shift,
                                               style: TextStyle(
-                                                fontSize: 11,
+                                                fontSize: AppTheme.fontSm,
                                                 fontWeight: FontWeight.bold,
                                                 color: r.shift.toLowerCase() == 'night' ? Colors.indigo : Colors.amber.shade800,
                                               ),
@@ -867,7 +867,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                         DataCell(
                                           Text(
                                             r.accountName,
-                                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
+                                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontMd),
                                           ),
                                         ),
                                         DataCell(
@@ -879,18 +879,18 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                             ),
                                             child: Text(
                                               r.machineNo,
-                                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: accent),
+                                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd, color: accent),
                                             ),
                                           ),
                                         ),
-                                        DataCell(Text(r.designNo, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
-                                        DataCell(Text(NumberFormat('#,##,###').format(r.totalStitch), style: const TextStyle(fontSize: 12))),
-                                        DataCell(Text('${r.heads}', style: const TextStyle(fontSize: 12))),
-                                        DataCell(Text('₹ ${r.rate.toStringAsFixed(2)}', style: const TextStyle(fontSize: 12))),
+                                        DataCell(Text(r.designNo, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMd))),
+                                        DataCell(Text(NumberFormat('#,##,###').format(r.totalStitch), style: const TextStyle(fontSize: AppTheme.fontMd))),
+                                        DataCell(Text('${r.heads}', style: const TextStyle(fontSize: AppTheme.fontMd))),
+                                        DataCell(Text('₹ ${r.rate.toStringAsFixed(2)}', style: const TextStyle(fontSize: AppTheme.fontMd))),
                                         DataCell(
                                           Text(
                                             '₹ ${NumberFormat('#,##,##0.00').format(r.finalAmount)}',
-                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: AppTheme.successGreenDark),
+                                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMdPlus, color: AppTheme.successGreenDark),
                                           ),
                                         ),
                                       ],
@@ -961,7 +961,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     children: [
                       Text(
                         '${(stat.totalStitches / 1000).toStringAsFixed(0)}k',
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.textSecondary(context)),
+                        style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.bold, color: AppTheme.textSecondary(context)),
                       ),
                       const SizedBox(height: 4),
                       ConstrainedBox(
@@ -981,7 +981,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       const SizedBox(height: 6),
                       Text(
                         stat.dateLabel,
-                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                        style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
@@ -997,7 +997,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           children: [
             Container(width: 12, height: 12, color: accent),
             const SizedBox(width: 6),
-            Text(AppStrings.t(lang, en: 'Date-wise Stitch Volume', gu: 'તારીખ મુજબ ટાંકા વોલ્યુમ', hi: 'तारीख अनुसार स्टिच वॉल्यूम'), style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context))),
+            Text(AppStrings.t(lang, en: 'Date-wise Stitch Volume', gu: 'તારીખ મુજબ ટાંકા વોલ્યુમ', hi: 'तारीख अनुसार स्टिच वॉल्यूम'), style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context))),
           ],
         ),
       ],
@@ -1070,7 +1070,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   const SizedBox(width: 6),
                   Text(
                     trendLabel,
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: trendColor),
+                    style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: trendColor),
                   ),
                 ],
               ),
@@ -1085,7 +1085,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 ChoiceChip(
                   label: Text(
                     _progressUseAmount ? 'Amount (₹)' : 'Stitches',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                    style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                   ),
                   selected: _progressUseAmount,
                   selectedColor: accent.withValues(alpha: 0.2),
@@ -1141,7 +1141,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: color.withValues(alpha: 0.3)),
       ),
-      child: Text(text, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
+      child: Text(text, style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w700, color: color)),
     );
   }
 
@@ -1151,7 +1151,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       children: [
         Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         const SizedBox(width: 6),
-        Text(label, style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context))),
+        Text(label, style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context))),
       ],
     );
   }
@@ -1177,11 +1177,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   children: [
                     Text(
                       m.machineNo,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody),
                     ),
                     if (isTop) ...[
                       const SizedBox(width: 3),
-                      const Icon(Icons.workspace_premium_rounded, size: 13, color: Color(0xFFD97706)),
+                      const Icon(Icons.workspace_premium_rounded, size: 13, color: AppTheme.amberAccent),
                     ],
                   ],
                 ),
@@ -1209,7 +1209,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         child: Text(
                           NumberFormat('#,##,###').format(m.totalStitches),
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: AppTheme.fontSm,
                             fontWeight: FontWeight.bold,
                             color: isTop ? Colors.black : Colors.white,
                           ),
@@ -1225,7 +1225,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 child: Text(
                   '₹ ${NumberFormat('#,##,##0.00').format(m.totalAmount)}',
                   textAlign: TextAlign.end,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: AppTheme.successGreenDark),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontMdPlus, color: AppTheme.successGreenDark),
                 ),
               ),
             ],
@@ -1255,7 +1255,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           child: Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E293B) : Colors.amber.shade50,
+              color: isDark ? AppTheme.slateDark : Colors.amber.shade50,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Colors.amber.shade400, width: 1.5),
             ),
@@ -1268,20 +1268,20 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     const SizedBox(width: 10),
                     Text(
                       AppStrings.t(lang, en: 'Day Shift', gu: 'દિવસની શિફ્ટ', hi: 'दिन की शिफ्ट'),
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.amber.shade900),
+                      style: TextStyle(fontSize: AppTheme.fontLg, fontWeight: FontWeight.bold, color: Colors.amber.shade900),
                     ),
                     const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(color: Colors.amber.shade400, borderRadius: BorderRadius.circular(6)),
-                      child: Text('$dayRatio%', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black)),
+                      child: Text('$dayRatio%', style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: Colors.black)),
                     ),
                   ],
                 ),
                 const SizedBox(height: 14),
-                Text('Total Stitches: ${NumberFormat('#,##,###').format(dayStitches)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                Text('Total Stitches: ${NumberFormat('#,##,###').format(dayStitches)}', style: const TextStyle(fontSize: AppTheme.fontSubheading, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
-                Text('Revenue: ₹ ${NumberFormat('#,##,##0.00').format(dayAmount)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
+                Text('Revenue: ₹ ${NumberFormat('#,##,##0.00').format(dayAmount)}', style: const TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
               ],
             ),
           ),
@@ -1293,7 +1293,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
           child: Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1E293B) : Colors.indigo.shade50,
+              color: isDark ? AppTheme.slateDark : Colors.indigo.shade50,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Colors.indigo.shade400, width: 1.5),
             ),
@@ -1306,20 +1306,20 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     const SizedBox(width: 10),
                     Text(
                       AppStrings.t(lang, en: 'Night Shift', gu: 'રાતની શિફ્ટ', hi: 'रात की शिफ्ट'),
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.indigo.shade900),
+                      style: TextStyle(fontSize: AppTheme.fontLg, fontWeight: FontWeight.bold, color: Colors.indigo.shade900),
                     ),
                     const Spacer(),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(color: Colors.indigo.shade500, borderRadius: BorderRadius.circular(6)),
-                      child: Text('$nightRatio%', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                      child: Text('$nightRatio%', style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: Colors.white)),
                     ),
                   ],
                 ),
                 const SizedBox(height: 14),
-                Text('Total Stitches: ${NumberFormat('#,##,###').format(nightStitches)}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                Text('Total Stitches: ${NumberFormat('#,##,###').format(nightStitches)}', style: const TextStyle(fontSize: AppTheme.fontSubheading, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
-                Text('Revenue: ₹ ${NumberFormat('#,##,##0.00').format(nightAmount)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
+                Text('Revenue: ₹ ${NumberFormat('#,##,##0.00').format(nightAmount)}', style: const TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark)),
               ],
             ),
           ),
@@ -1335,7 +1335,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: ChoiceChip(
-        label: Text(label, style: const TextStyle(fontSize: 11)),
+        label: Text(label, style: const TextStyle(fontSize: AppTheme.fontSm)),
         selected: isSelected,
         onSelected: (_) => _setDatePreset(label),
         selectedColor: accent.withValues(alpha: 0.2),
@@ -1367,7 +1367,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             Text(
               label,
               style: TextStyle(
-                fontSize: 11.5,
+                fontSize: AppTheme.fontSmPlus,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 color: isSelected ? AppTheme.contrastText(accent) : AppTheme.textSecondary(context),
               ),
@@ -1390,7 +1390,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.textSecondary(context))),
+        Text(label, style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: AppTheme.textSecondary(context))),
         const SizedBox(height: 4),
         Container(
           height: 42,
@@ -1415,7 +1415,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       Expanded(
                         child: Text(
                           itemLabels?[it] ?? it,
-                          style: TextStyle(fontSize: 12, fontWeight: it == value ? FontWeight.bold : FontWeight.normal),
+                          style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: it == value ? FontWeight.bold : FontWeight.normal),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -1461,10 +1461,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)), overflow: TextOverflow.ellipsis),
+                Text(title, style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)), overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 2),
-                Text(value, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppTheme.textPrimary(context), letterSpacing: -0.2), overflow: TextOverflow.ellipsis),
-                Text(subtitle, style: TextStyle(fontSize: 10, color: AppTheme.textMuted(context)), overflow: TextOverflow.ellipsis),
+                Text(value, style: TextStyle(fontSize: AppTheme.fontSubheading, fontWeight: FontWeight.w800, color: AppTheme.textPrimary(context), letterSpacing: -0.2), overflow: TextOverflow.ellipsis),
+                Text(subtitle, style: TextStyle(fontSize: AppTheme.fontXs, color: AppTheme.textMuted(context)), overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
@@ -1609,7 +1609,7 @@ class _ProgressLinePainter extends CustomPainter {
       final valTp = TextPainter(
         text: TextSpan(
           text: _formatShort(values[i]),
-          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: textColor),
+          style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.bold, color: textColor),
         ),
         textDirection: ui.TextDirection.ltr,
       );
@@ -1619,7 +1619,7 @@ class _ProgressLinePainter extends CustomPainter {
       final lblTp = TextPainter(
         text: TextSpan(
           text: labels[i],
-          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: mutedColor),
+          style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w600, color: mutedColor),
         ),
         textDirection: ui.TextDirection.ltr,
       )..layout();

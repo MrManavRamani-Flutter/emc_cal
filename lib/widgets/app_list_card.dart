@@ -58,12 +58,12 @@ class AppListCard extends StatelessWidget {
     final effectiveBgColor = backgroundColor ??
         (isSelected
             ? accent.withValues(alpha: isDark ? 0.20 : 0.08)
-            : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)));
+            : (isDark ? AppTheme.darkNavy : AppTheme.slateBackground));
 
     final effectiveBorderColor = borderColor ??
         (isSelected
             ? accent.withValues(alpha: isDark ? 0.8 : 0.6)
-            : (isDark ? AppTheme.darkBorder : const Color(0xFFE2E8F0)));
+            : (isDark ? AppTheme.darkBorder : AppTheme.slateBorder));
 
     final primaryText = AppTheme.textPrimary(context);
     final secondaryText = AppTheme.textSecondary(context);

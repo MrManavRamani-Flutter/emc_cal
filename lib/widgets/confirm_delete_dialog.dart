@@ -54,7 +54,7 @@ class ConfirmDeleteDialog extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             title,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontTitle),
           ),
         ],
       ),

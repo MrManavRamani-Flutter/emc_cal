@@ -156,7 +156,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                           gu: 'મોકલેલા WhatsApp મેસેજ રેકોર્ડ',
                           hi: 'भेजे गए WhatsApp संदेश रिकॉर्ड'),
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: AppTheme.fontHeading,
                         fontWeight: FontWeight.bold,
                         color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                       ),
@@ -173,7 +173,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                       child: Text(
                         '$totalCount ${AppStrings.t(lang, en: 'Messages', gu: 'મેસેજ', hi: 'संदेश')}',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: AppTheme.fontSm,
                           fontWeight: FontWeight.w600,
                           color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF065F46),
                         ),
@@ -187,7 +187,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                       en: 'Full audit record of sent WhatsApp messages to employees',
                       gu: 'કર્મચારીને ક્યારે, ક્યા નંબરેથી અને શું મેસેજ મોકલ્યો તેનો સંપૂર્ણ ઓડિટ રેકોર્ડ',
                       hi: 'कर्मचारियों को भेजे गए WhatsApp संदेशों का पूर्ण ऑडिट रिकॉर्ड'),
-                  style: TextStyle(fontSize: 12, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
+                  style: TextStyle(fontSize: AppTheme.fontMd, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                 ),
               ],
             ),
@@ -287,7 +287,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppTheme.fontSm,
                     color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                     fontWeight: FontWeight.w500,
                   ),
@@ -297,7 +297,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                 Text(
                   value,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: AppTheme.fontSubheading,
                     fontWeight: FontWeight.bold,
                     color: color,
                   ),
@@ -330,13 +330,13 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
             width: 260,
             child: TextField(
               controller: _searchController,
-              style: TextStyle(fontSize: 13, color: textPrimary),
+              style: TextStyle(fontSize: AppTheme.fontBody, color: textPrimary),
               decoration: InputDecoration(
                 hintText: AppStrings.t(lang,
                     en: 'Search (name, number, message)...',
                     gu: 'શોધો (નામ, નંબર, મેસેજ)...',
                     hi: 'खोजें (नाम, नंबर, संदेश)...'),
-                hintStyle: TextStyle(fontSize: 13, color: textMuted),
+                hintStyle: TextStyle(fontSize: AppTheme.fontBody, color: textMuted),
                 prefixIcon: Icon(Icons.search, size: 20, color: textMuted),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
@@ -373,19 +373,19 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                 value: _selectedEmployeeId,
                 hint: Text(
                   AppStrings.t(lang, en: 'All Employees', gu: 'તમામ કર્મચારીઓ', hi: 'सभी कर्मचारी'),
-                  style: TextStyle(fontSize: 13, color: textMuted),
+                  style: TextStyle(fontSize: AppTheme.fontBody, color: textMuted),
                 ),
                 items: [
                   DropdownMenuItem<int?>(
                     value: null,
                     child: Text(
                       AppStrings.t(lang, en: 'All Employees', gu: 'તમામ કર્મચારીઓ', hi: 'सभी कर्मचारी'),
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: textPrimary),
+                      style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w600, color: textPrimary),
                     ),
                   ),
                   ...provider.employees.map((emp) => DropdownMenuItem<int?>(
                         value: emp.id,
-                        child: Text('${emp.name} (${emp.role.trim().toUpperCase()})', style: TextStyle(fontSize: 13, color: textPrimary)),
+                        child: Text('${emp.name} (${emp.role.trim().toUpperCase()})', style: TextStyle(fontSize: AppTheme.fontBody, color: textPrimary)),
                       )),
                 ],
                 onChanged: (val) {
@@ -414,21 +414,21 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                     value: 'All',
                     child: Text(
                       AppStrings.t(lang, en: 'All Messages', gu: 'બધા મેસેજ', hi: 'सभी संदेश'),
-                      style: TextStyle(fontSize: 13, color: textPrimary),
+                      style: TextStyle(fontSize: AppTheme.fontBody, color: textPrimary),
                     ),
                   ),
                   DropdownMenuItem(
                     value: 'upad_receipt',
                     child: Text(
                       AppStrings.t(lang, en: 'Advance Receipts', gu: 'ઉપાડ રસીદ', hi: 'अग्रिम (उपाड) रसीदें'),
-                      style: TextStyle(fontSize: 13, color: textPrimary),
+                      style: TextStyle(fontSize: AppTheme.fontBody, color: textPrimary),
                     ),
                   ),
                   DropdownMenuItem(
                     value: 'statement',
                     child: Text(
                       AppStrings.t(lang, en: 'Khata Statements', gu: 'ખાતાવહી સ્ટેટમેન્ટ', hi: 'खाताबही विवरण'),
-                      style: TextStyle(fontSize: 13, color: textPrimary),
+                      style: TextStyle(fontSize: AppTheme.fontBody, color: textPrimary),
                     ),
                   ),
                 ],
@@ -469,9 +469,9 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                   gu: 'હજુ સુધી કોઈ WhatsApp મેસેજ મોકલેલા નથી',
                   hi: 'अभी तक कोई WhatsApp संदेश नहीं भेजा गया'),
               style: TextStyle(
-                fontSize: 16,
+                fontSize: AppTheme.fontTitle,
                 fontWeight: FontWeight.bold,
-                color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF334155),
+                color: isDark ? AppTheme.darkTextPrimary : AppTheme.slateMuted,
               ),
             ),
             const SizedBox(height: 6),
@@ -482,7 +482,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                   hi: 'जब आप कर्मचारी को अग्रिम रसीद या खाताबही विवरण भेजेंगे,\nतब उसका पूरा विवरण यहाँ सुरक्षित होगा।'),
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: AppTheme.fontBody,
                 color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                 height: 1.4,
               ),
@@ -508,7 +508,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
     final textSecondary = isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium;
     final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateLight;
     final innerBg = isDark ? AppTheme.slateDark : AppTheme.slateBackground;
-    final innerBorder = isDark ? const Color(0xFF334155) : AppTheme.slateBorder;
+    final innerBorder = isDark ? AppTheme.slateMuted : AppTheme.slateBorder;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -539,7 +539,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                 child: Icon(
                   isUpad ? Icons.receipt_long_rounded : Icons.account_balance_wallet_rounded,
                   size: 20,
-                  color: isUpad ? const Color(0xFF3B82F6) : const Color(0xFF8B5CF6),
+                  color: isUpad ? AppTheme.infoBlue : const Color(0xFF8B5CF6),
                 ),
               ),
               const SizedBox(width: 12),
@@ -552,7 +552,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                         Text(
                           log.employeeName,
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: AppTheme.fontSubheading,
                             fontWeight: FontWeight.bold,
                             color: textPrimary,
                           ),
@@ -571,7 +571,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                                 ? AppStrings.t(lang, en: 'Advance Receipt', gu: 'ઉપાડ રસીદ', hi: 'अग्रिम रसीद')
                                 : AppStrings.t(lang, en: 'Khata Statement', gu: 'ખાતાવહી સ્ટેટમેન્ટ', hi: 'खाताबही विवरण'),
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: AppTheme.fontSm,
                               fontWeight: FontWeight.w600,
                               color: isUpad ? const Color(0xFF60A5FA) : const Color(0xFFA78BFA),
                             ),
@@ -588,7 +588,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                             child: Text(
                               '₹${currencyFmt.format(log.amount)}',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: AppTheme.fontSm,
                                 fontWeight: FontWeight.bold,
                                 color: isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A),
                               ),
@@ -600,7 +600,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                     const SizedBox(height: 3),
                     Text(
                       dateStr,
-                      style: TextStyle(fontSize: 11, color: textMuted),
+                      style: TextStyle(fontSize: AppTheme.fontSm, color: textMuted),
                     ),
                   ],
                 ),
@@ -620,7 +620,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                     icon: Icon(Icons.remove_red_eye_outlined, size: 16, color: textSecondary),
                     label: Text(
                       AppStrings.t(lang, en: 'View Message', gu: 'સંપૂર્ણ મેસેજ', hi: 'पूरा संदेश'),
-                      style: TextStyle(fontSize: 12, color: textSecondary),
+                      style: TextStyle(fontSize: AppTheme.fontMd, color: textSecondary),
                     ),
                     onPressed: () => _viewFullMessage(log, isDark, lang),
                   ),
@@ -658,11 +658,11 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                       const SizedBox(width: 6),
                       Text(
                         AppStrings.t(lang, en: 'Recipient: ', gu: 'મેળવનાર: ', hi: 'प्राप्तकर्ता: '),
-                        style: TextStyle(fontSize: 12, color: textMuted),
+                        style: TextStyle(fontSize: AppTheme.fontMd, color: textMuted),
                       ),
                       Text(
                         log.recipientPhone,
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textPrimary),
+                        style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: textPrimary),
                       ),
                     ],
                   ),
@@ -674,13 +674,13 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                       const SizedBox(width: 6),
                       Text(
                         AppStrings.t(lang, en: 'Sender: ', gu: 'મોકલનાર: ', hi: 'प्रेषक: '),
-                        style: TextStyle(fontSize: 12, color: textMuted),
+                        style: TextStyle(fontSize: AppTheme.fontMd, color: textMuted),
                       ),
                       Text(
                         log.senderPhone.isNotEmpty
                             ? log.senderPhone
                             : AppStrings.t(lang, en: '(Office)', gu: '(ઓફિસ)', hi: '(कार्यालय)'),
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textPrimary),
+                        style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: textPrimary),
                       ),
                     ],
                   ),
@@ -699,9 +699,9 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
               width: double.infinity,
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: isDark ? AppTheme.darkNavy : const Color(0xFFF1F5F9),
+                color: isDark ? AppTheme.darkNavy : AppTheme.slateSurface,
                 borderRadius: BorderRadius.circular(8),
-                border: isDark ? Border.all(color: const Color(0xFF334155)) : null,
+                border: isDark ? Border.all(color: AppTheme.slateMuted) : null,
               ),
               child: Text(
                 log.message.replaceAll('\n\n', '\n'),
@@ -709,8 +709,8 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontFamily: 'monospace',
-                  fontSize: 12,
-                  color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF334155),
+                  fontSize: AppTheme.fontMd,
+                  color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMuted,
                   height: 1.35,
                 ),
               ),
@@ -751,11 +751,11 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                   children: [
                     Text(
                       '${log.employeeName} - ${AppStrings.t(lang, en: 'Sent Message', gu: 'મોકલેલ મેસેજ', hi: 'भेजा गया संदेश')}',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: textPrimary),
+                      style: TextStyle(fontSize: AppTheme.fontTitle, fontWeight: FontWeight.bold, color: textPrimary),
                     ),
                     Text(
                       '${AppStrings.t(lang, en: 'Recipient', gu: 'મેળવનાર', hi: 'प्राप्तकर्ता')}: ${log.recipientPhone} | ${AppStrings.t(lang, en: 'Sender', gu: 'મોકલનાર', hi: 'प्रेषक')}: ${log.senderPhone}',
-                      style: TextStyle(fontSize: 12, color: textMuted),
+                      style: TextStyle(fontSize: AppTheme.fontMd, color: textMuted),
                     ),
                   ],
                 ),
@@ -776,7 +776,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
                 log.message,
                 style: TextStyle(
                   fontFamily: 'monospace',
-                  fontSize: 13,
+                  fontSize: AppTheme.fontBody,
                   color: isDark ? AppTheme.darkTextPrimary : AppTheme.slateDark,
                   height: 1.45,
                 ),
@@ -849,7 +849,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
               en: 'Are you sure you want to delete this message record for "${log.employeeName}"?',
               gu: 'શું તમે ખરેખર "${log.employeeName}" નો આ મેસેજ રેકોર્ડ ડિલીટ કરવા માંગો છો?',
               hi: 'क्या आप वाकई "${log.employeeName}" का यह संदेश रिकॉर्ड हटाना चाहते हैं?'),
-          style: TextStyle(color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF334155)),
+          style: TextStyle(color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMuted),
         ),
         actions: [
           TextButton(
@@ -885,7 +885,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
               icon: const Icon(Icons.delete_sweep_outlined, color: Colors.redAccent, size: 18),
               label: Text(
                 AppStrings.t(lang, en: 'Clear All Records', gu: 'બધા રેકોર્ડ સાફ કરો', hi: 'सभी रिकॉर्ड साफ करें'),
-                style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+                style: const TextStyle(color: Colors.redAccent, fontSize: AppTheme.fontBody),
               ),
               onPressed: () => _confirmClearAll(context, provider, isDark, lang),
             )
@@ -893,7 +893,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
             const SizedBox.shrink(),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: isDark ? const Color(0xFF334155) : AppTheme.darkNavy,
+              backgroundColor: isDark ? AppTheme.slateMuted : AppTheme.darkNavy,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
             ),
@@ -924,7 +924,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
               en: 'This action will permanently delete all sent WhatsApp message history. Do you wish to continue?',
               gu: 'આ ક્રિયાથી તમામ મોકલેલા WhatsApp મેસેજનો હિસ્ટ્રી કાયમ માટે ડિલીટ થઈ જશે. શું તમે આગળ વધવા માંગો છો?',
               hi: 'यह कार्रवाई भेजे गए सभी WhatsApp संदेशों का इतिहास स्थायी रूप से हटा देगी। क्या आप आगे बढ़ना चाहते हैं?'),
-          style: TextStyle(color: isDark ? AppTheme.darkTextSecondary : const Color(0xFF334155)),
+          style: TextStyle(color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMuted),
         ),
         actions: [
           TextButton(

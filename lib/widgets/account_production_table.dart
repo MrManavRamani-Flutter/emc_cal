@@ -99,7 +99,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
             const SizedBox(width: 8),
             Text(
               lang == 'gu' ? '$binName માં મોકલો' : (lang == 'hi' ? '$binName में भेजें' : 'Move to $binName'),
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontTitle),
             ),
           ],
         ),
@@ -346,10 +346,10 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
     final allPagedSelected = pagedRecords.isNotEmpty && pagedRecords.every((r) => r.id != null && provider.selectedIds.contains(r.id!));
     final singleSelectedRecord = selectedInAccount.length == 1 ? selectedInAccount.first : null;
 
-    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0);
+    final cardBg = isDark ? AppTheme.slateDark : Colors.white;
+    final borderColor = isDark ? AppTheme.slateMuted : AppTheme.slateBorder;
     final textPrimary = isDark ? Colors.white : AppTheme.darkNavy;
-    final textMuted = isDark ? const Color(0xFF94A3B8) : AppTheme.slateMedium;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateMedium;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
@@ -372,7 +372,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+              color: isDark ? AppTheme.darkNavy : AppTheme.slateBackground,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(13)),
               border: Border(bottom: BorderSide(color: borderColor)),
             ),
@@ -392,7 +392,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                       Text(
                         '#${widget.position}',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppTheme.fontMd,
                           fontWeight: FontWeight.bold,
                           color: accountColor,
                         ),
@@ -436,7 +436,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                       Text(
                         widget.account.name,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: AppTheme.fontLg,
                           fontWeight: FontWeight.bold,
                           color: textPrimary,
                         ),
@@ -449,7 +449,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                         ),
                         child: Text(
                           widget.account.area.isNotEmpty ? 'Area: ${widget.account.area}' : 'Category',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: accountColor),
+                          style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: accountColor),
                         ),
                       ),
                       if (widget.isTopProducer)
@@ -457,12 +457,12 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+                              colors: [AppTheme.amberBright, AppTheme.amberAccent],
                             ),
                             borderRadius: BorderRadius.circular(8),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
+                                color: AppTheme.amberBright.withValues(alpha: 0.35),
                                 blurRadius: 4,
                                 offset: const Offset(0, 1),
                               ),
@@ -476,7 +476,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                               Text(
                                 AppStrings.get('topProduction', lang),
                                 style: const TextStyle(
-                                  fontSize: 11,
+                                  fontSize: AppTheme.fontSm,
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
                                   letterSpacing: 0.3,
@@ -537,7 +537,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                     Container(
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                        color: isDark ? AppTheme.darkNavy : AppTheme.slateSurface,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: borderColor),
                       ),
@@ -558,10 +558,10 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                       child: TextField(
                         controller: _searchCtrl,
                         onChanged: (_) => setState(() => _currentPage = 1),
-                        style: TextStyle(fontSize: 12.5, color: textPrimary),
+                        style: TextStyle(fontSize: AppTheme.fontMdPlus, color: textPrimary),
                         decoration: InputDecoration(
                           hintText: 'Search design, machine...',
-                          hintStyle: TextStyle(fontSize: 12, color: textMuted),
+                          hintStyle: TextStyle(fontSize: AppTheme.fontMd, color: textMuted),
                           prefixIcon: Icon(Icons.search_rounded, size: 16, color: textMuted),
                           suffixIcon: _searchCtrl.text.isNotEmpty
                               ? IconButton(
@@ -574,7 +574,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                               : null,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
                           filled: true,
-                          fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                          fillColor: isDark ? AppTheme.darkNavy : AppTheme.slateBackground,
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
                           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: borderColor)),
                         ),
@@ -600,7 +600,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                         ),
                         onPressed: () => _openEditRecord(singleSelectedRecord),
                         icon: const Icon(Icons.edit_outlined, size: 15),
-                        label: const Text('Edit', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        label: const Text('Edit', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
                       ),
 
                     // Delete Button
@@ -615,7 +615,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                         ),
                         onPressed: () => _confirmDelete(selectedInAccount),
                         icon: const Icon(Icons.delete_outline_rounded, size: 15),
-                        label: Text('Delete (${selectedInAccount.length})', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        label: Text('Delete (${selectedInAccount.length})', style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
                       ),
 
                     // + Add Record Button for this account
@@ -629,7 +629,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                       ),
                       onPressed: _openAddRecord,
                       icon: const Icon(Icons.add_rounded, size: 16),
-                      label: Text('Add to ${widget.account.area.isNotEmpty ? widget.account.area : 'Account'}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      label: Text('Add to ${widget.account.area.isNotEmpty ? widget.account.area : 'Account'}', style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),
@@ -668,7 +668,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                   dataRowMinHeight: 32,
                   dataRowMaxHeight: 38,
                     headingRowColor: WidgetStateProperty.all(
-                      isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                      isDark ? AppTheme.darkNavy : AppTheme.slateSurface,
                     ),
                     columns: [
                       // Select All Checkbox + Date
@@ -715,7 +715,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                           : Colors.transparent;
 
                       if (r == null) {
-                        final emptyTextStyle = TextStyle(fontSize: 12, color: textMuted.withValues(alpha: 0.7));
+                        final emptyTextStyle = TextStyle(fontSize: AppTheme.fontMd, color: textMuted.withValues(alpha: 0.7));
                         return DataRow(
                           color: WidgetStatePropertyAll(shiftTint),
                           cells: [
@@ -726,7 +726,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                   const SizedBox(width: 40),
                                   Text(
                                     DateFormat('dd-MM-yyyy').format(slot.date),
-                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: textMuted),
+                                    style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: textMuted),
                                   ),
                                 ],
                               ),
@@ -737,12 +737,12 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                                  color: isDark ? AppTheme.slateMuted : AppTheme.slateBorder,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
                                   slot.machineNo,
-                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: textMuted),
+                                  style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: textMuted),
                                 ),
                               ),
                             ),
@@ -797,7 +797,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                       ),
                                       Text(
                                         r.formattedDate,
-                                        style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: textPrimary),
+                                        style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.w600, color: textPrimary),
                                       ),
                                     ],
                                   ),
@@ -815,7 +815,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                 DataCell(
                                   Text(
                                     r.designNo,
-                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: textPrimary),
+                                    style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.bold, color: textPrimary),
                                   ),
                                 ),
 
@@ -824,12 +824,12 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                                      color: isDark ? AppTheme.slateMuted : AppTheme.slateBorder,
                                       borderRadius: BorderRadius.circular(4),
                                     ),
                                     child: Text(
                                       r.machineNo,
-                                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: textPrimary),
+                                      style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: textPrimary),
                                     ),
                                   ),
                                 ),
@@ -838,7 +838,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                 DataCell(
                                   Text(
                                     NumberFormat('#,##,###').format(r.totalStitch),
-                                    style: TextStyle(fontSize: 12.5, color: textPrimary),
+                                    style: TextStyle(fontSize: AppTheme.fontMdPlus, color: textPrimary),
                                   ),
                                 ),
 
@@ -846,7 +846,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                 DataCell(
                                   Text(
                                     NumberFormat('#,##,###').format(r.finalStitch.toInt()),
-                                    style: TextStyle(fontSize: 12.5, color: textMuted),
+                                    style: TextStyle(fontSize: AppTheme.fontMdPlus, color: textMuted),
                                   ),
                                 ),
 
@@ -868,7 +868,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                           children: [
                                             Text(
                                               '$currency${CalculationEngine.formatRate(r.rate)}',
-                                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accountColor),
+                                              style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: accountColor),
                                             ),
                                             const SizedBox(width: 3),
                                             Icon(Icons.arrow_drop_down, size: 14, color: accountColor),
@@ -883,7 +883,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                 DataCell(
                                   Text(
                                     '$currency${NumberFormat('#,##,##0.00##').format(r.amount)}',
-                                    style: TextStyle(fontSize: 12.5, color: textPrimary),
+                                    style: TextStyle(fontSize: AppTheme.fontMdPlus, color: textPrimary),
                                   ),
                                 ),
 
@@ -896,7 +896,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                         decoration: BoxDecoration(
-                                          color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                                          color: isDark ? AppTheme.slateMuted : AppTheme.slateBorder,
                                           borderRadius: BorderRadius.circular(6),
                                         ),
                                         child: Row(
@@ -904,7 +904,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                           children: [
                                             Text(
                                               '${r.heads}',
-                                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: textPrimary),
+                                              style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: textPrimary),
                                             ),
                                             const SizedBox(width: 3),
                                             Icon(Icons.arrow_drop_down, size: 14, color: textMuted),
@@ -920,7 +920,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                                   Text(
                                     '$currency${NumberFormat('#,##,##0.00##').format(r.finalAmount)}',
                                     style: TextStyle(
-                                      fontSize: 13,
+                                      fontSize: AppTheme.fontBody,
                                       fontWeight: FontWeight.bold,
                                       color: isDark ? const Color(0xFF4ADE80) : AppTheme.successGreenDark,
                                     ),
@@ -947,7 +947,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+              color: isDark ? AppTheme.darkNavy : AppTheme.slateBackground,
               borderRadius: const BorderRadius.vertical(bottom: Radius.circular(13)),
               border: Border(top: BorderSide(color: borderColor)),
             ),
@@ -988,7 +988,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: AppTheme.fontSmPlus,
               fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
               color: color,
             ),
@@ -1009,7 +1009,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: isSelected ? (isDark ? const Color(0xFF334155) : Colors.white) : Colors.transparent,
+          color: isSelected ? (isDark ? AppTheme.slateMuted : Colors.white) : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
           boxShadow: isSelected
               ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 3, offset: const Offset(0, 1))]
@@ -1023,7 +1023,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
             Text(
               label,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: AppTheme.fontSm,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 color: isSelected ? AppTheme.textPrimary(context) : AppTheme.textMuted(context),
               ),
@@ -1037,8 +1037,8 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
   TextStyle _headerStyle(bool isDark) {
     return TextStyle(
       fontWeight: FontWeight.bold,
-      fontSize: 11.5,
-      color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy,
+      fontSize: AppTheme.fontSmPlus,
+      color: isDark ? AppTheme.slateBackground : AppTheme.darkNavy,
     );
   }
 }

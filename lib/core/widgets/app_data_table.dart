@@ -90,7 +90,7 @@ class AppDataTable extends StatelessWidget {
                       softWrap: true,
                       textAlign: col.textAlign,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTheme.fontMd,
                         fontWeight: FontWeight.bold,
                         color: textSecondary,
                         letterSpacing: 0.3,

@@ -72,15 +72,15 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
           data: Theme.of(context).copyWith(
             colorScheme: isDark
                 ? const ColorScheme.dark(
-                    primary: Color(0xFF6366F1),
+                    primary: AppTheme.indigoAccent,
                     onPrimary: Colors.white,
-                    surface: Color(0xFF1E293B),
+                    surface: AppTheme.slateDark,
                     onSurface: Colors.white,
                   )
                 : const ColorScheme.light(
-                    primary: Color(0xFF4F46E5),
+                    primary: AppTheme.indigoDark,
                     onPrimary: Colors.white,
-                    onSurface: Color(0xFF0F172A),
+                    onSurface: AppTheme.darkNavy,
                   ),
           ),
           child: child!,
@@ -155,7 +155,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
     final labelColor = AppTheme.textPrimary(context);
     final fieldBg = AppTheme.surfaceSubtle(context);
     final fieldBorder = AppTheme.border(context);
-    final textStyle = TextStyle(color: AppTheme.textPrimary(context), fontSize: 13.5);
+    final textStyle = TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontBodyLg);
 
     return KeyboardDialogShortcuts(
       onCancel: () => Navigator.of(context).pop(),
@@ -172,8 +172,8 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
-                      Color(0xFF4F46E5), // Indigo
-                      Color(0xFF6366F1),
+                      AppTheme.indigoDark, // Indigo
+                      AppTheme.indigoAccent,
                     ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -208,7 +208,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                   : AppStrings.t(lang, en: 'Add Employee', gu: 'નવો કર્મચારી ઉમેરો', hi: 'नया कर्मचारी जोड़ें'),
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 18,
+                                fontSize: AppTheme.fontHeading,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -225,7 +225,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                   '#EMP-${widget.employee!.id}',
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 11.5,
+                                    fontSize: AppTheme.fontSmPlus,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -246,7 +246,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                   hi: 'कर्मचारी विवरण और मासिक वेतन दर्ज करें'),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.85),
-                            fontSize: 12,
+                            fontSize: AppTheme.fontMd,
                           ),
                         ),
                       ],
@@ -272,7 +272,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                       // Employee Name
                       Text(
                         AppStrings.t(lang, en: 'Employee Name *', gu: 'કર્મચારીનું નામ *', hi: 'कर्मचारी का नाम *'),
-                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelColor),
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelColor),
                       ),
                       const SizedBox(height: 6),
                       TextFormField(
@@ -280,7 +280,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                         style: textStyle,
                         decoration: InputDecoration(
                           hintText: AppStrings.t(lang, en: 'e.g. Ramesh Bhai Patel', gu: 'દા.ત. રમેશભાઈ પટેલ', hi: 'उदा. रमेश भाई पटेल'),
-                          hintStyle: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted, fontSize: 13),
+                          hintStyle: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted, fontSize: AppTheme.fontBody),
                           prefixIcon: Icon(Icons.person_outline_rounded, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                           filled: true,
                           fillColor: fieldBg,
@@ -294,7 +294,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(color: Color(0xFF4F46E5), width: 1.5),
+                            borderSide: const BorderSide(color: AppTheme.indigoDark, width: 1.5),
                           ),
                         ),
                         validator: (val) {
@@ -314,7 +314,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                         children: [
                           Text(
                             AppStrings.t(lang, en: 'Gender / Salutation:', gu: 'લિંગ / સંબોધન:', hi: 'लिंग / संबोधन:'),
-                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelColor),
+                            style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelColor),
                           ),
                           const SizedBox(width: 12),
                           ChoiceChip(
@@ -328,19 +328,19 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                             ),
                             selected: _selectedGender == 'Male',
                             selectedColor: isDark
-                                ? const Color(0xFF4F46E5).withValues(alpha: 0.35)
-                                : const Color(0xFF4F46E5).withValues(alpha: 0.15),
-                            backgroundColor: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+                                ? AppTheme.indigoDark.withValues(alpha: 0.35)
+                                : AppTheme.indigoDark.withValues(alpha: 0.15),
+                            backgroundColor: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateSurface,
                             labelStyle: TextStyle(
                               color: _selectedGender == 'Male'
-                                  ? (isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4F46E5))
+                                  ? (isDark ? const Color(0xFFA5B4FC) : AppTheme.indigoDark)
                                   : (isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium),
                               fontWeight: _selectedGender == 'Male' ? FontWeight.bold : FontWeight.normal,
-                              fontSize: 12,
+                              fontSize: AppTheme.fontMd,
                             ),
                             side: BorderSide(
                               color: _selectedGender == 'Male'
-                                  ? const Color(0xFF4F46E5)
+                                  ? AppTheme.indigoDark
                                   : fieldBorder,
                             ),
                             onSelected: (val) {
@@ -361,13 +361,13 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                             selectedColor: isDark
                                 ? const Color(0xFFEC4899).withValues(alpha: 0.35)
                                 : const Color(0xFFEC4899).withValues(alpha: 0.15),
-                            backgroundColor: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+                            backgroundColor: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateSurface,
                             labelStyle: TextStyle(
                               color: _selectedGender == 'Female'
                                   ? (isDark ? const Color(0xFFF472B6) : const Color(0xFFEC4899))
                                   : (isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium),
                               fontWeight: _selectedGender == 'Female' ? FontWeight.bold : FontWeight.normal,
-                              fontSize: 12,
+                              fontSize: AppTheme.fontMd,
                             ),
                             side: BorderSide(
                               color: _selectedGender == 'Female'
@@ -395,7 +395,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                   children: [
                                     Text(
                                       AppStrings.t(lang, en: 'Role / Designation *', gu: 'રોલ / પદવી *', hi: 'भूमिका / पद *'),
-                                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelColor),
+                                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelColor),
                                     ),
                                     InkWell(
                                       onTap: () => showDialog(
@@ -407,11 +407,11 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
                                         child: Row(
                                           children: [
-                                            const Icon(Icons.tune_rounded, size: 13, color: Color(0xFF4F46E5)),
+                                            const Icon(Icons.tune_rounded, size: 13, color: AppTheme.indigoDark),
                                             const SizedBox(width: 3),
                                             Text(
                                               AppStrings.t(lang, en: 'Manage', gu: 'મેનેજ કરો', hi: 'प्रबंधित करें'),
-                                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF4F46E5)),
+                                              style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: AppTheme.indigoDark),
                                             ),
                                           ],
                                         ),
@@ -453,7 +453,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                         ),
                                         focusedBorder: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(10),
-                                          borderSide: const BorderSide(color: Color(0xFF4F46E5), width: 1.5),
+                                          borderSide: const BorderSide(color: AppTheme.indigoDark, width: 1.5),
                                         ),
                                       ),
                                       items: dynamicRoles.map((r) => DropdownMenuItem(
@@ -477,7 +477,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                               children: [
                                 Text(
                                   AppStrings.t(lang, en: 'Mobile No.', gu: 'મોબાઇલ નંબર', hi: 'मोबाइल नंबर'),
-                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelColor),
+                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelColor),
                                 ),
                                 const SizedBox(height: 6),
                                 TextFormField(
@@ -495,7 +495,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                   },
                                   decoration: InputDecoration(
                                     hintText: AppStrings.t(lang, en: 'e.g. 9876543210', gu: 'દા.ત. 9876543210', hi: 'उदा. 9876543210'),
-                                    hintStyle: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted, fontSize: 13),
+                                    hintStyle: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted, fontSize: AppTheme.fontBody),
                                     prefixIcon: Icon(Icons.phone_outlined, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                                     filled: true,
                                     fillColor: fieldBg,
@@ -509,7 +509,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(10),
-                                      borderSide: const BorderSide(color: Color(0xFF4F46E5), width: 1.5),
+                                      borderSide: const BorderSide(color: AppTheme.indigoDark, width: 1.5),
                                     ),
                                   ),
                                 ),
@@ -530,7 +530,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                               children: [
                                 Text(
                                   AppStrings.t(lang, en: 'Monthly Base Salary (₹) *', gu: 'માસિક મૂળ પગાર (₹) *', hi: 'मासिक मूल वेतन (₹) *'),
-                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelColor),
+                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelColor),
                                 ),
                                 const SizedBox(height: 6),
                                 TextFormField(
@@ -539,8 +539,8 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                   style: textStyle,
                                   decoration: InputDecoration(
                                     hintText: AppStrings.t(lang, en: 'e.g. 20000', gu: 'દા.ત. 20000', hi: 'उदा. 20000'),
-                                    hintStyle: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted, fontSize: 13),
-                                    prefixIcon: const Icon(Icons.currency_rupee_rounded, color: Color(0xFF059669)),
+                                    hintStyle: TextStyle(color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted, fontSize: AppTheme.fontBody),
+                                    prefixIcon: const Icon(Icons.currency_rupee_rounded, color: AppTheme.successGreenDark),
                                     filled: true,
                                     fillColor: fieldBg,
                                     border: OutlineInputBorder(
@@ -553,7 +553,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(10),
-                                      borderSide: const BorderSide(color: Color(0xFF059669), width: 1.5),
+                                      borderSide: const BorderSide(color: AppTheme.successGreenDark, width: 1.5),
                                     ),
                                   ),
                                   validator: (val) {
@@ -578,7 +578,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                               children: [
                                 Text(
                                   AppStrings.t(lang, en: 'Joining Date', gu: 'જોડાવાની તારીખ', hi: 'शामिल होने की तारीख'),
-                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: labelColor),
+                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelColor),
                                 ),
                                 const SizedBox(height: 6),
                                 InkWell(
@@ -659,14 +659,14 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                           gu: 'ખાતા પસંદગી * (૧ કે વધુ)',
                                           hi: 'खाता चयन * (1 या अधिक)',
                                         ),
-                                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: labelColor),
+                                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppTheme.fontBody, color: labelColor),
                                       ),
                                       Text(
                                         _allowedAccounts.isEmpty ? 'Select at least 1 Khata *' : '${_allowedAccounts.length} Selected',
                                         style: TextStyle(
-                                          fontSize: 11.5,
+                                          fontSize: AppTheme.fontSmPlus,
                                           fontWeight: FontWeight.w600,
-                                          color: _allowedAccounts.isEmpty ? AppTheme.dangerRed : const Color(0xFF4F46E5),
+                                          color: _allowedAccounts.isEmpty ? AppTheme.dangerRed : AppTheme.indigoDark,
                                         ),
                                       ),
                                     ],
@@ -674,7 +674,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                   const SizedBox(height: 4),
                                   Text(
                                     'Select 1 or more Khatas where this operator can work.',
-                                    style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
+                                    style: TextStyle(fontSize: AppTheme.fontSm, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                                   ),
                                   const SizedBox(height: 10),
                                   Wrap(
@@ -689,11 +689,11 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                           decoration: BoxDecoration(
                                             color: isChecked
-                                                ? const Color(0xFF4F46E5).withValues(alpha: 0.14)
+                                                ? AppTheme.indigoDark.withValues(alpha: 0.14)
                                                 : (isDark ? AppTheme.darkCardBg : Colors.white),
                                             borderRadius: BorderRadius.circular(8),
                                             border: Border.all(
-                                              color: isChecked ? const Color(0xFF4F46E5) : fieldBorder,
+                                              color: isChecked ? AppTheme.indigoDark : fieldBorder,
                                             ),
                                           ),
                                           child: Row(
@@ -704,7 +704,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                                 height: 18,
                                                 child: Checkbox(
                                                   value: isChecked,
-                                                  activeColor: const Color(0xFF4F46E5),
+                                                  activeColor: AppTheme.indigoDark,
                                                   onChanged: (val) => toggleKhata(acc.name, val == true),
                                                 ),
                                               ),
@@ -712,7 +712,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                               Text(
                                                 acc.name,
                                                 style: TextStyle(
-                                                  fontSize: 12.5,
+                                                  fontSize: AppTheme.fontMdPlus,
                                                   fontWeight: isChecked ? FontWeight.w700 : FontWeight.w500,
                                                   color: labelColor,
                                                 ),
@@ -737,7 +737,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                             gu: 'ફાળવેલ મશીનો * (ઓછામાં ઓછું ૧)',
                                             hi: 'मशीन चयन * (न्यूनतम 1 आवश्यक)',
                                           ),
-                                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: labelColor),
+                                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppTheme.fontMdPlus, color: labelColor),
                                         ),
                                         Text(
                                           !_isActive
@@ -746,7 +746,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                                   ? 'Select at least 1 Machine *'
                                                   : '${_assignedMachines.length} Machine(s) Selected'),
                                           style: TextStyle(
-                                            fontSize: 11.5,
+                                            fontSize: AppTheme.fontSmPlus,
                                             fontWeight: FontWeight.w600,
                                             color: !_isActive
                                                 ? AppTheme.textMuted(context)
@@ -758,7 +758,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                     const SizedBox(height: 4),
                                     Text(
                                       'Select at least 1 machine this operator will run. Multiple operators can share the same machine.',
-                                      style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
+                                      style: TextStyle(fontSize: AppTheme.fontSm, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                                     ),
                                     const SizedBox(height: 10),
                                     ...selectedKhatas.map((acc) {
@@ -787,11 +787,11 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                           children: [
                                             Row(
                                               children: [
-                                                const Icon(Icons.precision_manufacturing_outlined, size: 15, color: Color(0xFF4F46E5)),
+                                                const Icon(Icons.precision_manufacturing_outlined, size: 15, color: AppTheme.indigoDark),
                                                 const SizedBox(width: 6),
                                                 Text(
                                                   '${acc.name} Machines (${khataMachines.length})',
-                                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: labelColor),
+                                                  style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w700, color: labelColor),
                                                 ),
                                                 const Spacer(),
                                                 if (khataMachines.isNotEmpty)
@@ -812,7 +812,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                                     ),
                                                     child: Text(
                                                       allSelected ? 'Clear' : 'Select All',
-                                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                                                      style: const TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600),
                                                     ),
                                                   ),
                                               ],
@@ -821,7 +821,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                             if (khataMachines.isEmpty)
                                               Text(
                                                 'No active machines registered under ${acc.name}.',
-                                                style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
+                                                style: TextStyle(fontSize: AppTheme.fontSm, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                                               )
                                             else
                                               Wrap(
@@ -884,7 +884,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                                           Text(
                                                             m.machineNo,
                                                             style: TextStyle(
-                                                              fontSize: 12,
+                                                              fontSize: AppTheme.fontMd,
                                                               fontWeight: isMachChecked ? FontWeight.w700 : FontWeight.w600,
                                                               color: labelColor,
                                                             ),
@@ -894,7 +894,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                                             Text(
                                                               '(${m.headCapacity}H)',
                                                               style: TextStyle(
-                                                                fontSize: 10.5,
+                                                                fontSize: AppTheme.fontXsPlus,
                                                                 color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                                                               ),
                                                             ),
@@ -904,15 +904,15 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                                             Container(
                                                               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                                                               decoration: BoxDecoration(
-                                                                color: const Color(0xFF4F46E5).withValues(alpha: 0.14),
+                                                                color: AppTheme.indigoDark.withValues(alpha: 0.14),
                                                                 borderRadius: BorderRadius.circular(6),
                                                               ),
                                                               child: Text(
                                                                 '+$otherOpsCount',
                                                                 style: const TextStyle(
-                                                                  fontSize: 10,
+                                                                  fontSize: AppTheme.fontXs,
                                                                   fontWeight: FontWeight.w600,
-                                                                  color: Color(0xFF4F46E5),
+                                                                  color: AppTheme.indigoDark,
                                                                 ),
                                                               ),
                                                             ),
@@ -938,7 +938,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         decoration: BoxDecoration(
-                          color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+                          color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateSurface,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: fieldBorder),
                         ),
@@ -961,7 +961,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                           : AppStrings.t(lang, en: 'Inactive Employee', gu: 'નિષ્ક્રિય કર્મચારી', hi: 'निष्क्रिय कर्मचारी'),
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
-                                        fontSize: 13,
+                                        fontSize: AppTheme.fontBody,
                                         color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                                       ),
                                     ),
@@ -970,7 +970,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                           ? AppStrings.t(lang, en: 'Currently active at factory', gu: 'હાલમાં ફેક્ટરીમાં કામ ચાલુ છે', hi: 'वर्तमान में कारखाने में कार्यरत')
                                           : AppStrings.t(lang, en: 'Inactive / Relieved', gu: 'કામ બંધ / છૂટા થયેલ', hi: 'कार्य बंद / कार्यमुक्त'),
                                       style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize: AppTheme.fontSm,
                                         color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                                       ),
                                     ),
@@ -980,8 +980,8 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                             ),
                             Switch.adaptive(
                               value: _isActive,
-                              activeTrackColor: const Color(0xFF4F46E5).withValues(alpha: 0.5),
-                              activeThumbColor: const Color(0xFF4F46E5),
+                              activeTrackColor: AppTheme.indigoDark.withValues(alpha: 0.5),
+                              activeThumbColor: AppTheme.indigoDark,
                               onChanged: (val) => setState(() => _isActive = val),
                             ),
                           ],
@@ -997,7 +997,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
               decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : const Color(0xFFF1F5F9))),
+                border: Border(top: BorderSide(color: isDark ? AppTheme.darkBorder : AppTheme.slateSurface)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.end,
@@ -1023,7 +1023,7 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF4F46E5),
+                      backgroundColor: AppTheme.indigoDark,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

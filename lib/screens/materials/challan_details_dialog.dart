@@ -203,7 +203,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     color: AppTheme.successGreen.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Icon(Icons.payment_rounded, color: Color(0xFF10B981), size: 22),
+                  child: const Icon(Icons.payment_rounded, color: AppTheme.successGreen, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -216,7 +216,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                             gu: 'સપ્લાયરને ચૂકવણી નોંધો',
                             hi: 'सप्लायर को भुगतान दर्ज करें'),
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: AppTheme.fontTitle,
                           fontWeight: FontWeight.bold,
                           color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                         ),
@@ -224,7 +224,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       Text(
                         'Challan #${challan.challanNo} • ${challan.supplierName}',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppTheme.fontMd,
                           color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
                         ),
                       ),
@@ -243,7 +243,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isDark ? AppTheme.darkSurfaceSubtle : const Color(0xFFF1F5F9),
+                      color: isDark ? AppTheme.darkSurfaceSubtle : AppTheme.slateSurface,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.slateBorder),
                     ),
@@ -255,12 +255,12 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                           children: [
                             Text(
                               AppStrings.t(lang, en: 'Total Bill', gu: 'કુલ બિલ', hi: 'कुल बिल'),
-                              style: TextStyle(fontSize: 11, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
+                              style: TextStyle(fontSize: AppTheme.fontSm, color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight),
                             ),
                             Text(
                               '₹${NumberFormat('#,##,##0.00##').format(totalBill)}',
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: AppTheme.fontLg,
                                 fontWeight: FontWeight.bold,
                                 color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                               ),
@@ -272,14 +272,14 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                           children: [
                             Text(
                               AppStrings.t(lang, en: 'Paid So Far', gu: 'ચૂકવેલ રકમ', hi: 'अब तक भुगतान'),
-                              style: const TextStyle(fontSize: 11, color: Color(0xFF10B981)),
+                              style: const TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.successGreen),
                             ),
                             Text(
                               '₹${NumberFormat('#,##,##0.00##').format(paidAmount)}',
                               style: const TextStyle(
-                                fontSize: 14,
+                                fontSize: AppTheme.fontLg,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF10B981),
+                                color: AppTheme.successGreen,
                               ),
                             ),
                           ],
@@ -290,14 +290,14 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                             Text(
                               AppStrings.t(lang, en: 'Remaining Due', gu: 'બાકી રકમ', hi: 'शेष बाकी'),
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: AppTheme.fontSm,
                                 color: remainingDue > 0 ? AppTheme.dangerRed : AppTheme.successGreen,
                               ),
                             ),
                             Text(
                               '₹${NumberFormat('#,##,##0.00##').format(remainingDue)}',
                               style: TextStyle(
-                                fontSize: 14,
+                                fontSize: AppTheme.fontLg,
                                 fontWeight: FontWeight.bold,
                                 color: remainingDue > 0 ? AppTheme.dangerRed : AppTheme.successGreen,
                               ),
@@ -315,10 +315,10 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     children: [
                       if (remainingDue > 0)
                         ActionChip(
-                          avatar: const Icon(Icons.done_all_rounded, size: 14, color: Color(0xFF10B981)),
+                          avatar: const Icon(Icons.done_all_rounded, size: 14, color: AppTheme.successGreen),
                           label: Text(
                             'Full Due: ₹${remainingDue.toStringAsFixed(0)}',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                            style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold),
                           ),
                           onPressed: () {
                             setDialogState(() {
@@ -328,10 +328,10 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                         ),
                       if (remainingDue > 0)
                         ActionChip(
-                          avatar: const Icon(Icons.pie_chart_outline_rounded, size: 14, color: Color(0xFF3B82F6)),
+                          avatar: const Icon(Icons.pie_chart_outline_rounded, size: 14, color: AppTheme.infoBlue),
                           label: Text(
                             '50% Half: ₹${(remainingDue / 2).toStringAsFixed(0)}',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                            style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold),
                           ),
                           onPressed: () {
                             setDialogState(() {
@@ -341,8 +341,8 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                         ),
                       if (paidAmount > 0)
                         ActionChip(
-                          avatar: const Icon(Icons.replay_rounded, size: 14, color: Color(0xFFEF4444)),
-                          label: const Text('Reset to ₹0', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                          avatar: const Icon(Icons.replay_rounded, size: 14, color: AppTheme.dangerRed),
+                          label: const Text('Reset to ₹0', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
                           onPressed: () {
                             setDialogState(() {
                               payAmountController.text = '0.00';
@@ -358,7 +358,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     controller: payAmountController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: AppTheme.fontTitle,
                       fontWeight: FontWeight.bold,
                       color: isDark ? AppTheme.darkTextPrimary : AppTheme.darkNavy,
                     ),
@@ -385,7 +385,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           ),
                           items: ['Bank / UPI', 'Cash', 'Cheque', 'RTGS / NEFT']
-                              .map((m) => DropdownMenuItem(value: m, child: Text(m, style: const TextStyle(fontSize: 13))))
+                              .map((m) => DropdownMenuItem(value: m, child: Text(m, style: const TextStyle(fontSize: AppTheme.fontBody))))
                               .toList(),
                           onChanged: (val) {
                             if (val != null) setDialogState(() => selectedMode = val);
@@ -406,7 +406,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                           }
                         },
                         icon: const Icon(Icons.calendar_today_rounded, size: 14),
-                        label: Text(DateFormat('dd/MM/yyyy').format(paymentDate), style: const TextStyle(fontSize: 12)),
+                        label: Text(DateFormat('dd/MM/yyyy').format(paymentDate), style: const TextStyle(fontSize: AppTheme.fontMd)),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -597,7 +597,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 20,
+                  fontSize: AppTheme.fontDisplay,
                   fontWeight: FontWeight.w800,
                   color: AppTheme.textPrimary(context),
                   letterSpacing: -0.2,
@@ -609,22 +609,22 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0284C7).withValues(alpha: 0.14),
+                      color: AppTheme.skyBlue.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.35)),
+                      border: Border.all(color: AppTheme.skyBlue.withValues(alpha: 0.35)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.receipt_rounded, size: 12, color: Color(0xFF0284C7)),
+                        const Icon(Icons.receipt_rounded, size: 12, color: AppTheme.skyBlue),
                         const SizedBox(width: 4),
                         Text(
                           '#${challan.challanNo}',
                           style: const TextStyle(
-                            fontSize: 11.5,
+                            fontSize: AppTheme.fontSmPlus,
                             fontWeight: FontWeight.w800,
                             fontFamily: 'monospace',
-                            color: Color(0xFF0284C7),
+                            color: AppTheme.skyBlue,
                           ),
                         ),
                       ],
@@ -636,7 +636,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       'Supplier / Vendor: ${challan.supplierName} • Date: ${DateFormat('dd MMMM yyyy').format(challan.date)} • Company Purchase Inward (${liveItems.length} Products)',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                      style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
                     ),
                   ),
                 ],
@@ -736,7 +736,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                             gu: 'વેપારી (કાચો માલ આપનાર)',
                             hi: 'सप्लायर (कच्चा माल आपूर्तिकर्ता)'),
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: AppTheme.fontXsPlus,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
                           color: AppTheme.textMuted(context),
@@ -750,7 +750,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 16,
+                          fontSize: AppTheme.fontTitle,
                           fontWeight: FontWeight.w800,
                           color: AppTheme.textPrimary(context),
                         ),
@@ -758,7 +758,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       if (supplierMatch != null && (supplierMatch.phone.isNotEmpty || supplierMatch.city.isNotEmpty))
                         Text(
                           '${supplierMatch.city}${supplierMatch.city.isNotEmpty && supplierMatch.phone.isNotEmpty ? " • " : ""}${supplierMatch.phone}',
-                          style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                          style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                         ),
                     ],
                   ),
@@ -778,10 +778,10 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0284C7).withValues(alpha: isDark ? 0.25 : 0.1),
+                    color: AppTheme.skyBlue.withValues(alpha: isDark ? 0.25 : 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.receipt_long_rounded, size: 22, color: Color(0xFF0284C7)),
+                  child: const Icon(Icons.receipt_long_rounded, size: 22, color: AppTheme.skyBlue),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -791,7 +791,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       Text(
                         'CHALLAN NO',
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: AppTheme.fontXsPlus,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
                           color: AppTheme.textMuted(context),
@@ -801,10 +801,10 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       Text(
                         '#${challan.challanNo}',
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: AppTheme.fontLg,
                           fontWeight: FontWeight.w800,
                           fontFamily: 'monospace',
-                          color: Color(0xFF0284C7),
+                          color: AppTheme.skyBlue,
                         ),
                       ),
                     ],
@@ -838,7 +838,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       Text(
                         'ENTRY DATE',
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: AppTheme.fontXsPlus,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.5,
                           color: AppTheme.textMuted(context),
@@ -848,7 +848,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       Text(
                         DateFormat('dd MMM yyyy').format(challan.date),
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: AppTheme.fontBody,
                           fontWeight: FontWeight.w700,
                           color: AppTheme.textPrimary(context),
                         ),
@@ -872,7 +872,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                 Text(
                   'CATEGORIES',
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: AppTheme.fontXsPlus,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
                     color: AppTheme.textMuted(context),
@@ -897,7 +897,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       ),
                       child: Text(
                         cat,
-                        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: catColor),
+                        style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: catColor),
                       ),
                     );
                   }).toList(),
@@ -921,7 +921,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       gu: 'સપ્લાયરને ચૂકવણી',
                       hi: 'सप्लायर को भुगतान'),
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: AppTheme.fontXsPlus,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.5,
                     color: AppTheme.textMuted(context),
@@ -973,7 +973,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                   ? AppStrings.t(lang, en: 'Partial Paid', gu: 'અંશતઃ ચૂકતે', hi: 'आंशिक भुगतान')
                                   : AppStrings.t(lang, en: 'Payable to Supplier', gu: 'ચૂકવવાનું બાકી', hi: 'सप्लायर को देय बाकी'),
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: AppTheme.fontSm,
                             fontWeight: FontWeight.w800,
                             color: isPaid
                                 ? AppTheme.successGreen
@@ -1070,7 +1070,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       ),
                       child: Text(
                         '${liveItems.length} Products',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.textMuted(context)),
+                        style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w700, color: AppTheme.textMuted(context)),
                       ),
                     ),
                   ],
@@ -1085,14 +1085,14 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.functions_rounded, size: 13, color: Color(0xFF10B981)),
+                      Icon(Icons.functions_rounded, size: 13, color: AppTheme.successGreen),
                       SizedBox(width: 4),
                       Text(
                         'Qty × Rate = Amount',
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: AppTheme.fontXsPlus,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF10B981),
+                          color: AppTheme.successGreen,
                           fontFamily: 'monospace',
                         ),
                       ),
@@ -1121,7 +1121,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('#ID', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))),
+                        Text('#ID', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context))),
                         const SizedBox(width: 2),
                         Icon(
                           _sortIdAscending ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
@@ -1134,27 +1134,27 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                 ),
                 Expanded(
                   flex: 4,
-                  child: Text(AppStrings.t(lang, en: 'Product Description', gu: 'માલ વિગત', hi: 'उत्पाद विवरण'), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                  child: Text(AppStrings.t(lang, en: 'Product Description', gu: 'માલ વિગત', hi: 'उत्पाद विवरण'), style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                 ),
                 Expanded(
                   flex: 2,
-                  child: Text(AppStrings.t(lang, en: 'Qty & Form', gu: 'જથ્થો અને સ્વરૂપ', hi: 'मात्रा और प्रकार'), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                  child: Text(AppStrings.t(lang, en: 'Qty & Form', gu: 'જથ્થો અને સ્વરૂપ', hi: 'मात्रा और प्रकार'), style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                 ),
                 Expanded(
                   flex: 2,
-                  child: Text(AppStrings.t(lang, en: 'Rate & Formula', gu: 'ભાવ અને ગણતરી', hi: 'दर और सूत्र'), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                  child: Text(AppStrings.t(lang, en: 'Rate & Formula', gu: 'ભાવ અને ગણતરી', hi: 'दर और सूत्र'), style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                 ),
                 Expanded(
                   flex: 2,
-                  child: Text(AppStrings.t(lang, en: 'Purchase Bill (₹)', gu: 'ખરીદી રકમ (₹)', hi: 'खरीद राशि (₹)'), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                  child: Text(AppStrings.t(lang, en: 'Purchase Bill (₹)', gu: 'ખરીદી રકમ (₹)', hi: 'खरीद राशि (₹)'), style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                 ),
                 Expanded(
                   flex: 2,
-                  child: Text(AppStrings.t(lang, en: 'Payment to Supplier', gu: 'સપ્લાયરને ચૂકવણી', hi: 'सप्लायर को भुगतान'), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                  child: Text(AppStrings.t(lang, en: 'Payment to Supplier', gu: 'સપ્લાયરને ચૂકવણી', hi: 'सप्लायर को भुगतान'), style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                 ),
                 Expanded(
                   flex: 2,
-                  child: Text(AppStrings.t(lang, en: 'Actions', gu: 'ક્રિયાઓ', hi: 'क्रियाएं'), textAlign: TextAlign.right, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+                  child: Text(AppStrings.t(lang, en: 'Actions', gu: 'ક્રિયાઓ', hi: 'क्रियाएं'), textAlign: TextAlign.right, style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
                 ),
               ],
             ),
@@ -1195,12 +1195,12 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                 children: [
                                   Text(
                                     '${idx + 1}',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)),
+                                    style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.textMuted(context)),
                                   ),
                                   if (item.id != null)
                                     Text(
                                       '#${item.id}',
-                                      style: TextStyle(fontSize: 10, fontFamily: 'monospace', color: AppTheme.textMuted(context)),
+                                      style: TextStyle(fontSize: AppTheme.fontXs, fontFamily: 'monospace', color: AppTheme.textMuted(context)),
                                     ),
                                 ],
                               ),
@@ -1217,7 +1217,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                       Flexible(
                                         child: Text(
                                           item.productName.toUpperCase(),
-                                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                                          style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
@@ -1230,7 +1230,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                         ),
                                         child: Text(
                                           item.category,
-                                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: catColor),
+                                          style: TextStyle(fontSize: AppTheme.fontXxs, fontWeight: FontWeight.bold, color: catColor),
                                         ),
                                       ),
                                     ],
@@ -1238,7 +1238,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                   if (item.mtr > 0 || item.mm > 0 || item.notes.isNotEmpty)
                                     Text(
                                       '${item.mtr > 0 ? "${item.mtr}m " : ""}${item.mm > 0 ? "${item.mm}mm " : ""}${item.notes.isNotEmpty ? "• ${item.notes}" : ""}',
-                                      style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                                      style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -1254,11 +1254,11 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                 children: [
                                   Text(
                                     NumberFormat('#,##,##0.00##').format(item.qty),
-                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                                    style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                                   ),
                                   Text(
                                     item.itemType,
-                                    style: TextStyle(fontSize: 10.5, color: AppTheme.textSecondary(context)),
+                                    style: TextStyle(fontSize: AppTheme.fontXsPlus, color: AppTheme.textSecondary(context)),
                                   ),
                                 ],
                               ),
@@ -1272,11 +1272,11 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                 children: [
                                   Text(
                                     '₹ ${NumberFormat('#,##,##0.00##').format(item.rate)}',
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
+                                    style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
                                   ),
                                   Text(
                                     '${DecimalUtils.format(item.qty)} × ₹${DecimalUtils.format(item.rate, minDecimals: 2)}',
-                                    style: const TextStyle(fontSize: 10, fontFamily: 'monospace', color: AppTheme.primaryBlue),
+                                    style: const TextStyle(fontSize: AppTheme.fontXs, fontFamily: 'monospace', color: AppTheme.primaryBlue),
                                   ),
                                 ],
                               ),
@@ -1288,7 +1288,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                               child: Text(
                                 '₹ ${NumberFormat('#,##,##0.00##').format(item.amount)}',
                                 style: const TextStyle(
-                                  fontSize: 13,
+                                  fontSize: AppTheme.fontBody,
                                   fontWeight: FontWeight.w900,
                                   color: AppTheme.successGreenDark,
                                 ),
@@ -1346,7 +1346,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
-                                            fontSize: 10,
+                                            fontSize: AppTheme.fontXs,
                                             fontWeight: FontWeight.bold,
                                             color: item.isPaid
                                                 ? AppTheme.successGreen
@@ -1412,11 +1412,11 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                   children: [
                     Text(
                       'TOTALS: ',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context), letterSpacing: 0.5),
+                      style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context), letterSpacing: 0.5),
                     ),
                     Text(
                       '${liveItems.length} Products  •  ${NumberFormat('#,##,##0.00##').format(totalQty)} Units Total',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
                     ),
                   ],
                 ),
@@ -1425,12 +1425,12 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                   children: [
                     Text(
                       'Gross Ledger Amount: ',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
                     ),
                     Text(
                       '₹ ${NumberFormat('#,##,##0.00##').format(totalAmount)}',
                       style: const TextStyle(
-                        fontSize: 15,
+                        fontSize: AppTheme.fontSubheading,
                         fontWeight: FontWeight.w900,
                         color: AppTheme.successGreenDark,
                       ),
@@ -1491,7 +1491,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     Text(
                       'CALCULATION DETAILS',
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: AppTheme.fontMdPlus,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.5,
                         color: AppTheme.textPrimary(context),
@@ -1499,7 +1499,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     ),
                     Text(
                       'Step-by-Step Math Breakdown',
-                      style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted(context)),
+                      style: TextStyle(fontSize: AppTheme.fontXsPlus, color: AppTheme.textMuted(context)),
                     ),
                   ],
                 ),
@@ -1544,7 +1544,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
             formula: 'Amount = Qty × Rate (₹)',
             detail: 'Each product line calculated as Qty multiplied by Unit Rate',
             result: 'Qty × Rate',
-            accentColor: const Color(0xFF0284C7),
+            accentColor: AppTheme.skyBlue,
             isDark: isDark,
           ),
           const SizedBox(height: 10),
@@ -1601,7 +1601,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                           hi: 'सप्लायर को देय कुल खरीद राशि'),
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 12,
+                        fontSize: AppTheme.fontMd,
                         color: Color(0xFF047857),
                       ),
                     ),
@@ -1614,11 +1614,11 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.verified_rounded, size: 13, color: Color(0xFF059669)),
+                          Icon(Icons.verified_rounded, size: 13, color: AppTheme.successGreenDark),
                           SizedBox(width: 3),
                           Text(
                             '100% Verified',
-                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF059669)),
+                            style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark),
                           ),
                         ],
                       ),
@@ -1631,7 +1631,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                   style: const TextStyle(
                     fontWeight: FontWeight.w900,
                     fontSize: 26,
-                    color: Color(0xFF059669),
+                    color: AppTheme.successGreenDark,
                     fontFamily: 'monospace',
                     letterSpacing: -0.5,
                   ),
@@ -1643,7 +1643,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     gu: 'કંપની દ્વારા વેપારી "${challan.supplierName}" ને આ ખરીદી બિલ રકમ ચૂકવવાની રહે છે',
                     hi: 'कंपनी द्वारा सप्लायर "${challan.supplierName}" को यह खरीद बिल राशि देय है'),
                   style: TextStyle(
-                    fontSize: 10.5,
+                    fontSize: AppTheme.fontXsPlus,
                     color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF15803D),
                     fontWeight: FontWeight.w600,
                   ),
@@ -1690,7 +1690,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                 child: Center(
                   child: Text(
                     stepNum,
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: accentColor),
+                    style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: accentColor),
                   ),
                 ),
               ),
@@ -1698,12 +1698,12 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
               Expanded(
                 child: Text(
                   stepTitle,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                  style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                 ),
               ),
               Text(
                 result,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: accentColor),
+                style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w800, color: accentColor),
               ),
             ],
           ),
@@ -1719,14 +1719,14 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
             child: Text(
               formula,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 10.5, fontFamily: 'monospace', color: AppTheme.textSecondary(context)),
+              style: TextStyle(fontSize: AppTheme.fontXsPlus, fontFamily: 'monospace', color: AppTheme.textSecondary(context)),
             ),
           ),
           const SizedBox(height: 4),
           Text(
             detail,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 10.5, color: AppTheme.textMuted(context)),
+            style: TextStyle(fontSize: AppTheme.fontXsPlus, color: AppTheme.textMuted(context)),
           ),
         ],
       ),
@@ -1772,7 +1772,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                             Text(
                               'Challan #${challan.challanNo}',
                               style: TextStyle(
-                                fontSize: 20,
+                                fontSize: AppTheme.fontDisplay,
                                 fontWeight: FontWeight.w900,
                                 color: AppTheme.textPrimary(context),
                                 letterSpacing: -0.2,
@@ -1788,7 +1788,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                               ),
                               child: Text(
                                 DateFormat('dd-MM-yyyy').format(challan.date),
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
+                                style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
                               ),
                             ),
                           ],
@@ -1796,13 +1796,13 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                         if (challan.supplierName.isNotEmpty && challan.supplierName != '-')
                           Text(
                             'Supplier: ${challan.supplierName}',
-                            style: TextStyle(fontSize: 12, color: AppTheme.textMuted(context)),
+                            style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
                           ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.picture_as_pdf_rounded, color: Color(0xFFDC2626)),
+                    icon: const Icon(Icons.picture_as_pdf_rounded, color: AppTheme.dangerRedDark),
                     tooltip: 'Print PDF Challan Bill',
                     onPressed: () => _printChallanPdf(context, challan, liveItems),
                   ),
@@ -1824,12 +1824,12 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                 children: [
                   Text(
                     'Itemized Calculation Sheet (${liveItems.length})',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                    style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                   ),
                   TextButton.icon(
                     onPressed: () => _openAddEditItemDialog(context),
                     icon: const Icon(Icons.add_rounded, size: 16),
-                    label: const Text('Add Item', style: TextStyle(fontSize: 12)),
+                    label: const Text('Add Item', style: TextStyle(fontSize: AppTheme.fontMd)),
                   ),
                 ],
               ),
@@ -1893,23 +1893,23 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(AppStrings.t(lang, en: 'Total Items', gu: 'કુલ માલ', hi: 'कुल वस्तुएं'), style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
+              Text(AppStrings.t(lang, en: 'Total Items', gu: 'કુલ માલ', hi: 'कुल वस्तुएं'), style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context))),
               const SizedBox(height: 2),
               Text(
                 '${liveItems.length} Products (${NumberFormat('#,##,##0.00##').format(totalQty)} units)',
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                style: TextStyle(fontSize: AppTheme.fontBodyLg, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
               ),
             ],
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(AppStrings.t(lang, en: 'Challan Grand Total', gu: 'કુલ રકમ', hi: 'कुल राशि'), style: TextStyle(fontSize: 11, color: AppTheme.textSecondary(context))),
+              Text(AppStrings.t(lang, en: 'Challan Grand Total', gu: 'કુલ રકમ', hi: 'कुल राशि'), style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context))),
               const SizedBox(height: 2),
               Text(
                 '₹ ${NumberFormat('#,##,##0.00##').format(totalAmount)}',
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: AppTheme.fontHero,
                   fontWeight: FontWeight.w900,
                   color: AppTheme.successGreenDark,
                 ),
@@ -1966,7 +1966,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                 child: Center(
                   child: Text(
                     '${i + 1}',
-                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: catColor),
+                    style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.bold, color: catColor),
                   ),
                 ),
               ),
@@ -1984,7 +1984,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                   child: Text(
                     '#ID: ${item.id}',
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppTheme.fontSmPlus,
                       fontWeight: FontWeight.w700,
                       fontFamily: 'monospace',
                       color: AppTheme.textMuted(context),
@@ -2021,7 +2021,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                           ),
                           child: Text(
                             item.category,
-                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: catColor),
+                            style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: catColor),
                           ),
                         ),
                       ],
@@ -2030,7 +2030,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                     Text(
                       '${DecimalUtils.format(item.qty)} ${item.itemType}  ×  ₹${DecimalUtils.format(item.rate, minDecimals: 2)}',
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: AppTheme.fontMdPlus,
                         color: AppTheme.textSecondary(context),
                         fontWeight: FontWeight.w600,
                       ),
@@ -2044,7 +2044,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
               Text(
                 '₹ ${NumberFormat('#,##,##0.00##').format(item.amount)}',
                 style: const TextStyle(
-                  fontSize: 15,
+                  fontSize: AppTheme.fontSubheading,
                   fontWeight: FontWeight.w900,
                   color: AppTheme.successGreenDark,
                 ),
@@ -2070,7 +2070,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
                   child: Text(
                     item.isPaid ? 'Paid' : 'Pending',
                     style: TextStyle(
-                      fontSize: 10.5,
+                      fontSize: AppTheme.fontXsPlus,
                       fontWeight: FontWeight.bold,
                       color: item.isPaid ? AppTheme.successGreen : AppTheme.dangerRed,
                     ),
@@ -2081,7 +2081,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
 
               // Actions
               IconButton(
-                icon: const Icon(Icons.picture_as_pdf_outlined, size: 18, color: Color(0xFFDC2626)),
+                icon: const Icon(Icons.picture_as_pdf_outlined, size: 18, color: AppTheme.dangerRedDark),
                 tooltip: 'Print Item PDF Challan',
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _printSingleItemPdf(context, item),

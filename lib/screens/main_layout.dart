@@ -196,7 +196,7 @@ class _MainLayoutState extends State<MainLayout> {
                   child: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+                      color: isDark ? AppTheme.slateMuted : AppTheme.slateSurface,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: AppTheme.border(context)),
                     ),
@@ -256,7 +256,7 @@ class _MainLayoutState extends State<MainLayout> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppTheme.fontSmPlus,
                           fontWeight: FontWeight.w500,
                           color: AppTheme.textMuted(context),
                         ),
@@ -302,13 +302,13 @@ class _MainLayoutState extends State<MainLayout> {
                     height: 36,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E293B).withValues(alpha: 0.7) : const Color(0xFFF1F5F9),
+                      color: isDark ? AppTheme.slateDark.withValues(alpha: 0.7) : AppTheme.slateSurface,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: AppTheme.border(context)),
                     ),
                     child: isDark
                         ? AppSvgIcon.sun(size: 16, color: Colors.amber)
-                        : AppSvgIcon.moon(size: 16, color: const Color(0xFF475569)),
+                        : AppSvgIcon.moon(size: 16, color: AppTheme.slateMedium),
                   ),
                 ),
               ),
@@ -334,7 +334,7 @@ class _MainLayoutState extends State<MainLayout> {
       height: 36,
       padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B).withValues(alpha: 0.65) : const Color(0xFFF8FAFC),
+        color: isDark ? AppTheme.slateDark.withValues(alpha: 0.65) : AppTheme.slateBackground,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AppTheme.border(context)),
       ),
@@ -352,12 +352,12 @@ class _MainLayoutState extends State<MainLayout> {
           const SizedBox(width: 8),
           Text(
             '$title: ',
-            style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+            style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
           ),
           Text(
             subtitle,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppTheme.fontMd,
               fontWeight: FontWeight.bold,
               color: AppTheme.textPrimary(context),
             ),
@@ -399,9 +399,9 @@ class _MainLayoutState extends State<MainLayout> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: Row(
           children: [
-            const Icon(Icons.today_rounded, color: Color(0xFF3B82F6)),
+            const Icon(Icons.today_rounded, color: AppTheme.infoBlue),
             const SizedBox(width: 8),
-            Text("Today's Snapshot — $todayStr", style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text("Today's Snapshot — $todayStr", style: const TextStyle(fontSize: AppTheme.fontTitle, fontWeight: FontWeight.bold)),
           ],
         ),
         content: SizedBox(
@@ -411,8 +411,8 @@ class _MainLayoutState extends State<MainLayout> {
             children: [
               _snapshotRow('Production Batches', '$batchCount'),
               _snapshotRow('Total Stitches', '${fmtNum.format(totalStitches)} st'),
-              _snapshotRow('Production Value', '$currency${fmtAmt.format(totalAmount)}', valueColor: const Color(0xFF10B981)),
-              _snapshotRow('Today Expenses', '$currency${fmtAmt.format(todayExpenses)}', valueColor: const Color(0xFFF59E0B)),
+              _snapshotRow('Production Value', '$currency${fmtAmt.format(totalAmount)}', valueColor: AppTheme.successGreen),
+              _snapshotRow('Today Expenses', '$currency${fmtAmt.format(todayExpenses)}', valueColor: AppTheme.amberBright),
             ],
           ),
         ),
@@ -445,8 +445,8 @@ class _MainLayoutState extends State<MainLayout> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
-          Text(value, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: valueColor)),
+          Text(label, style: const TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w500)),
+          Text(value, style: TextStyle(fontSize: AppTheme.fontLg, fontWeight: FontWeight.bold, color: valueColor)),
         ],
       ),
     );
@@ -493,7 +493,7 @@ class _MainLayoutState extends State<MainLayout> {
                         child: Text(
                           f,
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: AppTheme.fontXsPlus,
                             fontWeight: _sidebarGroupFilter == f ? FontWeight.bold : FontWeight.w500,
                             color: _sidebarGroupFilter == f ? accent : AppTheme.textMuted(context),
                           ),
@@ -698,7 +698,7 @@ class _MainLayoutState extends State<MainLayout> {
                       Text(
                         '${AppVersion.display} • ${AppStrings.get('offlineMode', provider.settings.appLanguage)}',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: AppTheme.fontXs,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.textSecondary(context),
                         ),
@@ -744,7 +744,7 @@ class _MainLayoutState extends State<MainLayout> {
     final highlight = AppTheme.boldHighlight(context, accentColor);
     final itemColor = isSelected
         ? AppTheme.contrastText(highlight)
-        : (isDark ? const Color(0xFFCBD5E1) : AppTheme.slateDark);
+        : (isDark ? AppTheme.darkTextSecondary : AppTheme.slateDark);
 
     final content = Container(
       margin: const EdgeInsets.only(bottom: 2.5),
@@ -796,7 +796,7 @@ class _MainLayoutState extends State<MainLayout> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: AppTheme.fontMd,
                         fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                         color: itemColor,
                       ),
@@ -810,14 +810,14 @@ class _MainLayoutState extends State<MainLayout> {
                         color: isSelected
                             ? Colors.white.withValues(alpha: 0.25)
                             : (isDark
-                                ? const Color(0xFF334155)
-                                : const Color(0xFFE2E8F0)),
+                                ? AppTheme.slateMuted
+                                : AppTheme.slateBorder),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
                         '$badgeCount',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: AppTheme.fontSm,
                           fontWeight: FontWeight.bold,
                           color: isSelected
                               ? AppTheme.contrastText(accentColor)
@@ -844,7 +844,7 @@ class _MainLayoutState extends State<MainLayout> {
                       child: Text(
                         shortcutHint,
                         style: TextStyle(
-                          fontSize: 9.5,
+                          fontSize: AppTheme.fontXxs,
                           fontWeight: FontWeight.w700,
                           color: isSelected ? AppTheme.contrastText(accentColor) : accentColor,
                         ),
@@ -879,7 +879,7 @@ class _MainLayoutState extends State<MainLayout> {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontSize: 10,
+          fontSize: AppTheme.fontXs,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.8,
           color: AppTheme.textMuted(context),
@@ -912,17 +912,17 @@ class _MainLayoutState extends State<MainLayout> {
           const Icon(Icons.warning_amber_rounded, color: Colors.amber, size: 20),
           Text(
             'Primary Setup Required First: Please configure ${missingMachines ? "Machines" : ""}${missingMachines && missingAccounts ? " & " : ""}${missingAccounts ? "Accounts / Khata" : ""} before daily entries.',
-            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+            style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
           ),
           if (missingMachines)
             OutlinedButton(
               onPressed: () => provider.setActiveNavIndex(2),
-              child: const Text('Setup Machines', style: TextStyle(fontSize: 12)),
+              child: const Text('Setup Machines', style: TextStyle(fontSize: AppTheme.fontMd)),
             ),
           if (missingAccounts)
             OutlinedButton(
               onPressed: () => provider.setActiveNavIndex(8),
-              child: const Text('Setup Accounts', style: TextStyle(fontSize: 12)),
+              child: const Text('Setup Accounts', style: TextStyle(fontSize: AppTheme.fontMd)),
             ),
         ],
       ),

@@ -26,7 +26,7 @@ class KpiMetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textPrimary = isDark ? Colors.white : AppTheme.darkNavy;
-    final textMuted = isDark ? const Color(0xFF94A3B8) : AppTheme.slateMedium;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateMedium;
     final iconBg = color.withValues(alpha: isDark ? 0.18 : 0.10);
 
     final content = Row(
@@ -49,7 +49,7 @@ class KpiMetricCard extends StatelessWidget {
             Text(
               title,
               style: TextStyle(
-                fontSize: 10.5,
+                fontSize: AppTheme.fontXsPlus,
                 fontWeight: FontWeight.w600,
                 color: textMuted,
                 letterSpacing: 0.2,
@@ -59,7 +59,7 @@ class KpiMetricCard extends StatelessWidget {
             Text(
               value,
               style: TextStyle(
-                fontSize: 14,
+                fontSize: AppTheme.fontLg,
                 fontWeight: FontWeight.bold,
                 color: textPrimary,
                 letterSpacing: 0.1,
@@ -70,7 +70,7 @@ class KpiMetricCard extends StatelessWidget {
               Text(
                 subtitle!,
                 style: TextStyle(
-                  fontSize: 10,
+                  fontSize: AppTheme.fontXs,
                   color: textMuted,
                 ),
               ),
@@ -142,14 +142,14 @@ class ShiftSummaryPill extends StatelessWidget {
             padding: const EdgeInsets.only(right: 5),
             child: Text(
               label,
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color),
+              style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: color),
             ),
           ),
           const SizedBox(width: 5),
           Text(
             '$batches b | ${NumberFormat.compact().format(stitches)} st | $currency${NumberFormat('#,##,###').format(amount.round())}',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: AppTheme.fontSm,
               fontWeight: FontWeight.w600,
               color: textDark,
             ),

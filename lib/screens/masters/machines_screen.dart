@@ -104,7 +104,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
                 ),
                 title: Text(
                   machine == null ? 'Add Machine' : 'Edit Machine',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontHeading),
                 ),
               ),
               body: SafeArea(
@@ -364,14 +364,14 @@ class _MachinesScreenState extends State<MachinesScreen> {
               children: [
                 Text(
                   'Machines (${machines.length})',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                  style: TextStyle(fontSize: AppTheme.fontHeading, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                 ),
                 const Spacer(),
                 Container(
                   height: 40,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                    color: isDark ? AppTheme.darkNavy : AppTheme.slateBackground,
                     border: Border.all(color: AppTheme.border(context)),
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -384,7 +384,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
                           ? _selectedAccountFilter
                           : 'All Khatas',
                       dropdownColor: AppTheme.cardBg(context),
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                       items: [
                         const DropdownMenuItem(value: 'All Khatas', child: Text('All Khatas')),
                         ...provider.accounts.map((a) => DropdownMenuItem(value: a.name, child: Text(a.name))),
@@ -421,14 +421,14 @@ class _MachinesScreenState extends State<MachinesScreen> {
                   height: 40,
                   child: TextField(
                     controller: _searchCtrl,
-                    style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 13),
+                    style: TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontBody),
                     onChanged: (val) => setState(() => _searchFilter = val.trim().toLowerCase()),
                     decoration: InputDecoration(
                       hintText: 'Search machine...',
-                      hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: 13),
+                      hintStyle: TextStyle(color: AppTheme.textMuted(context), fontSize: AppTheme.fontBody),
                       prefixIcon: Icon(Icons.search, size: 16, color: AppTheme.textMuted(context)),
                       filled: true,
-                      fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                      fillColor: isDark ? AppTheme.darkNavy : AppTheme.slateBackground,
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
                       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
                       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
@@ -456,11 +456,11 @@ class _MachinesScreenState extends State<MachinesScreen> {
                       });
                     },
                     icon: const Icon(Icons.filter_alt_off_rounded, size: 15, color: AppTheme.dangerRedDark),
-                    label: const Text('Clear Filters', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.dangerRedDark)),
+                    label: const Text('Clear Filters', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.dangerRedDark)),
                     style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                       side: const BorderSide(color: Color(0xFFFCA5A5)),
-                      backgroundColor: isDark ? const Color(0xFF450A0A).withValues(alpha: 0.4) : const Color(0xFFFEF2F2),
+                      backgroundColor: isDark ? const Color(0xFF450A0A).withValues(alpha: 0.4) : AppTheme.dangerRedLight,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                   ),
@@ -519,7 +519,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF111C33) : const Color(0xFFF1F5F9),
+                          color: isDark ? const Color(0xFF111C33) : AppTheme.slateSurface,
                           border: Border(bottom: BorderSide(color: AppTheme.border(context))),
                         ),
                         child: Row(
@@ -533,7 +533,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
                             Text(
                               khataName,
                               style: TextStyle(
-                                fontSize: 15,
+                                fontSize: AppTheme.fontSubheading,
                                 fontWeight: FontWeight.bold,
                                 color: AppTheme.textPrimary(context),
                               ),
@@ -547,7 +547,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
                               ),
                               child: Text(
                                 '${groupMachines.length} ${groupMachines.length == 1 ? 'Machine' : 'Machines'}',
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: accent),
+                                style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: accent),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -559,14 +559,14 @@ class _MachinesScreenState extends State<MachinesScreen> {
                               ),
                               child: Text(
                                 '$activeCount Active',
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.successGreen),
+                                style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: AppTheme.successGreen),
                               ),
                             ),
                             const Spacer(),
                             OutlinedButton.icon(
                               onPressed: () => _openAddEditMachineDialog(null, isShared ? '' : khataName),
                               icon: const Icon(Icons.add, size: 15),
-                              label: Text('Add to $khataName', style: const TextStyle(fontSize: 12)),
+                              label: Text('Add to $khataName', style: const TextStyle(fontSize: AppTheme.fontMd)),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: accent,
                                 side: BorderSide(color: accent.withValues(alpha: 0.4)),
@@ -593,51 +593,51 @@ class _MachinesScreenState extends State<MachinesScreen> {
                                 headingRowHeight: 36,
                                 dataRowMinHeight: 36,
                                 dataRowMaxHeight: 40,
-                                headingRowColor: WidgetStateProperty.all(isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
+                                headingRowColor: WidgetStateProperty.all(isDark ? AppTheme.darkNavy : AppTheme.slateBackground),
                                 columns: [
                                   DataColumn(
-                                    label: Text('No.', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                    label: Text('No.', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? AppTheme.slateBackground : AppTheme.darkNavy)),
                                     onSort: (idx, asc) => setState(() {
                                       _sortColumnIndex = idx;
                                       _sortAscending = asc;
                                     }),
                                   ),
                                   DataColumn(
-                                    label: Text('Machine No.', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                    label: Text('Machine No.', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? AppTheme.slateBackground : AppTheme.darkNavy)),
                                     onSort: (idx, asc) => setState(() {
                                       _sortColumnIndex = idx;
                                       _sortAscending = asc;
                                     }),
                                   ),
                                   DataColumn(
-                                    label: Text('Machine Name', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                    label: Text('Machine Name', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? AppTheme.slateBackground : AppTheme.darkNavy)),
                                     onSort: (idx, asc) => setState(() {
                                       _sortColumnIndex = idx;
                                       _sortAscending = asc;
                                     }),
                                   ),
                                   DataColumn(
-                                    label: Text('Khata / Dept', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                    label: Text('Khata / Dept', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? AppTheme.slateBackground : AppTheme.darkNavy)),
                                   ),
                                   DataColumn(
-                                    label: Text('Assigned Operators', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                    label: Text('Assigned Operators', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? AppTheme.slateBackground : AppTheme.darkNavy)),
                                   ),
                                   DataColumn(
                                     numeric: true,
-                                    label: Text('Total Heads', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                    label: Text('Total Heads', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? AppTheme.slateBackground : AppTheme.darkNavy)),
                                     onSort: (idx, asc) => setState(() {
                                       _sortColumnIndex = idx;
                                       _sortAscending = asc;
                                     }),
                                   ),
                                   DataColumn(
-                                    label: Text('Status', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy)),
+                                    label: Text('Status', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? AppTheme.slateBackground : AppTheme.darkNavy)),
                                     onSort: (idx, asc) => setState(() {
                                       _sortColumnIndex = idx;
                                       _sortAscending = asc;
                                     }),
                                   ),
-                                  DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? const Color(0xFFF8FAFC) : AppTheme.darkNavy))),
+                                  DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? AppTheme.slateBackground : AppTheme.darkNavy))),
                                 ],
                                 rows: List.generate(groupMachines.length, (idx) {
                                   final m = groupMachines[idx];
@@ -648,7 +648,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
                                       DataCell(Text(m.name, style: TextStyle(fontWeight: FontWeight.w500, color: AppTheme.textPrimary(context)))),
                                       DataCell(Text(
                                         m.accountName.isEmpty ? 'All Khatas' : m.accountName,
-                                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: accent),
+                                        style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: accent),
                                       )),
                                       DataCell(Builder(
                                         builder: (_) {
@@ -673,18 +673,18 @@ class _MachinesScreenState extends State<MachinesScreen> {
                                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                           decoration: BoxDecoration(
                                             color: m.isActive
-                                                ? (isDark ? const Color(0xFF064E3B) : const Color(0xFFECFDF5))
-                                                : (isDark ? const Color(0xFF450A0A) : const Color(0xFFFEF2F2)),
+                                                ? (isDark ? const Color(0xFF064E3B) : AppTheme.successGreenLight)
+                                                : (isDark ? const Color(0xFF450A0A) : AppTheme.dangerRedLight),
                                             borderRadius: BorderRadius.circular(6),
                                           ),
                                           child: Text(
                                             m.isActive ? 'Active' : 'Inactive',
                                             style: TextStyle(
-                                              fontSize: 12,
+                                              fontSize: AppTheme.fontMd,
                                               fontWeight: FontWeight.bold,
                                               color: m.isActive
-                                                  ? (isDark ? const Color(0xFF34D399) : const Color(0xFF059669))
-                                                  : (isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626)),
+                                                  ? (isDark ? const Color(0xFF34D399) : AppTheme.successGreenDark)
+                                                  : (isDark ? const Color(0xFFF87171) : AppTheme.dangerRedDark),
                                             ),
                                           ),
                                         ),

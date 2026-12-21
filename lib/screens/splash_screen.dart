@@ -223,7 +223,7 @@ class _SplashScreenState extends State<SplashScreen>
                             center: Alignment.center,
                             radius: 1.1,
                             colors: [
-                              const Color(0xFF0F172A).withValues(alpha: 0.65),
+                              AppTheme.darkNavy.withValues(alpha: 0.65),
                               const Color(0xFF060B18).withValues(alpha: 0.92),
                               const Color(0xFF020617),
                             ],
@@ -347,7 +347,7 @@ class _SplashScreenState extends State<SplashScreen>
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 14, vertical: 5),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFF1E293B)
+                                          color: AppTheme.slateDark
                                               .withValues(alpha: 0.8),
                                           borderRadius:
                                               BorderRadius.circular(20),
@@ -370,7 +370,7 @@ class _SplashScreenState extends State<SplashScreen>
                                               'PREMIUM EMBROIDERY FACTORY SUITE',
                                               style: TextStyle(
                                                 color: Color(0xFFFDE047),
-                                                fontSize: 10.5,
+                                                fontSize: AppTheme.fontXsPlus,
                                                 fontWeight: FontWeight.w800,
                                                 letterSpacing: 1.5,
                                               ),
@@ -386,10 +386,10 @@ class _SplashScreenState extends State<SplashScreen>
                                         shaderCallback: (bounds) {
                                           return const LinearGradient(
                                             colors: [
-                                              Color(0xFFFFFFFF),
+                                              AppTheme.white,
                                               Color(0xFFFEF08A),
                                               Color(0xFFFBBF24),
-                                              Color(0xFFF59E0B),
+                                              AppTheme.amberBright,
                                             ],
                                             stops: [0.0, 0.35, 0.75, 1.0],
                                           ).createShader(bounds);
@@ -414,8 +414,8 @@ class _SplashScreenState extends State<SplashScreen>
                                         'Track  •  Calculate  •  Manage  •  Grow',
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
-                                          color: Color(0xFF94A3B8),
-                                          fontSize: 13,
+                                          color: AppTheme.darkTextMuted,
+                                          fontSize: AppTheme.fontBody,
                                           fontWeight: FontWeight.w600,
                                           letterSpacing: 2.2,
                                         ),
@@ -431,10 +431,10 @@ class _SplashScreenState extends State<SplashScreen>
                                               'Beads', const Color(0xFF8B5CF6)),
                                           const SizedBox(width: 14),
                                           _buildCategoryDot('250 Area',
-                                              const Color(0xFF3B82F6)),
+                                              AppTheme.infoBlue),
                                           const SizedBox(width: 14),
                                           _buildCategoryDot('400 Area',
-                                              const Color(0xFF10B981)),
+                                              AppTheme.successGreen),
                                         ],
                                       ),
                                     ],
@@ -453,7 +453,7 @@ class _SplashScreenState extends State<SplashScreen>
                                       const BoxConstraints(maxWidth: 420),
                                   padding: const EdgeInsets.all(16),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF0F172A)
+                                    color: AppTheme.darkNavy
                                         .withValues(alpha: 0.75),
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
@@ -480,8 +480,8 @@ class _SplashScreenState extends State<SplashScreen>
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: const TextStyle(
-                                                color: Color(0xFFCBD5E1),
-                                                fontSize: 12,
+                                                color: AppTheme.darkTextSecondary,
+                                                fontSize: AppTheme.fontMd,
                                                 fontWeight: FontWeight.w500,
                                               ),
                                             ),
@@ -504,7 +504,7 @@ class _SplashScreenState extends State<SplashScreen>
                                               '$percent%',
                                               style: const TextStyle(
                                                 color: Color(0xFFFDE047),
-                                                fontSize: 11.5,
+                                                fontSize: AppTheme.fontSmPlus,
                                                 fontWeight: FontWeight.w700,
                                               ),
                                             ),
@@ -523,7 +523,7 @@ class _SplashScreenState extends State<SplashScreen>
                                             Container(
                                               height: 6,
                                               width: double.infinity,
-                                              color: const Color(0xFF1E293B),
+                                              color: AppTheme.slateDark,
                                             ),
                                             // Animated progress fill
                                             FractionallySizedBox(
@@ -536,7 +536,7 @@ class _SplashScreenState extends State<SplashScreen>
                                                   gradient: LinearGradient(
                                                     colors: [
                                                       accent,
-                                                      const Color(0xFFF59E0B),
+                                                      AppTheme.amberBright,
                                                       const Color(0xFFFDE047),
                                                     ],
                                                   ),
@@ -580,15 +580,15 @@ class _SplashScreenState extends State<SplashScreen>
                               children: [
                                 Icon(
                                   Icons.check_circle_rounded,
-                                  color: Color(0xFF10B981),
+                                  color: AppTheme.successGreen,
                                   size: 13,
                                 ),
                                 SizedBox(width: 6),
                                 Text(
                                   '100% Offline Database • macOS & Windows Desktop',
                                   style: TextStyle(
-                                    color: Color(0xFF64748B),
-                                    fontSize: 11,
+                                    color: AppTheme.slateLight,
+                                    fontSize: AppTheme.fontSm,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -606,7 +606,7 @@ class _SplashScreenState extends State<SplashScreen>
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 12, vertical: 6),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF1E293B)
+                                    color: AppTheme.slateDark
                                         .withValues(alpha: 0.6),
                                     borderRadius: BorderRadius.circular(8),
                                     border: Border.all(
@@ -620,15 +620,15 @@ class _SplashScreenState extends State<SplashScreen>
                                       Text(
                                         'Press Enter or Click to Continue',
                                         style: TextStyle(
-                                          color: Color(0xFF94A3B8),
-                                          fontSize: 11,
+                                          color: AppTheme.darkTextMuted,
+                                          fontSize: AppTheme.fontSm,
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
                                       SizedBox(width: 6),
                                       Icon(
                                         Icons.arrow_forward_rounded,
-                                        color: Color(0xFFCBD5E1),
+                                        color: AppTheme.darkTextSecondary,
                                         size: 13,
                                       ),
                                     ],
@@ -673,7 +673,7 @@ class _SplashScreenState extends State<SplashScreen>
           label,
           style: TextStyle(
             color: color.withValues(alpha: 0.9),
-            fontSize: 11,
+            fontSize: AppTheme.fontSm,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -701,7 +701,7 @@ class _EmbroideryHoopPainter extends CustomPainter {
 
     // Outer subtle metallic hoop
     final hoopPaint = Paint()
-      ..color = const Color(0xFF334155).withValues(alpha: 0.4)
+      ..color = AppTheme.slateMuted.withValues(alpha: 0.4)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.5;
     canvas.drawCircle(center, radius + 4, hoopPaint);
@@ -760,7 +760,7 @@ class _EmbroideryHoopPainter extends CustomPainter {
       );
 
       final needleGlow = Paint()
-        ..color = const Color(0xFFFFFBEB)
+        ..color = AppTheme.amberLight
         ..style = PaintingStyle.fill
         ..maskFilter = const MaskFilter.blur(BlurStyle.solid, 4.0);
       canvas.drawCircle(needlePos, 3.5, needleGlow);

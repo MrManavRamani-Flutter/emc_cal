@@ -98,17 +98,17 @@ class AppButton extends StatelessWidget {
         fg = AppTheme.contrastText(accent);
         break;
       case AppButtonVariant.secondary:
-        bg = isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9);
-        fg = isDark ? AppTheme.darkTextPrimary : const Color(0xFF1E293B);
+        bg = isDark ? AppTheme.slateMuted : AppTheme.slateSurface;
+        fg = isDark ? AppTheme.darkTextPrimary : AppTheme.slateDark;
         borderSide = BorderSide(
-          color: isDark ? const Color(0xFF475569) : const Color(0xFFE2E8F0),
+          color: isDark ? AppTheme.slateMedium : AppTheme.slateBorder,
         );
         break;
       case AppButtonVariant.outline:
         bg = Colors.transparent;
-        fg = isDark ? AppTheme.darkTextPrimary : const Color(0xFF1E293B);
+        fg = isDark ? AppTheme.darkTextPrimary : AppTheme.slateDark;
         borderSide = BorderSide(
-          color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
+          color: isDark ? AppTheme.slateMedium : AppTheme.darkTextSecondary,
           width: 1.2,
         );
         break;

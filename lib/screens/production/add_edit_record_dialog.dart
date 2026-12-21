@@ -304,7 +304,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                 children: [
                   const Text(
                     'Enter Edit Confirmation Password to update this saved record:',
-                    style: TextStyle(fontSize: 12.5),
+                    style: TextStyle(fontSize: AppTheme.fontMdPlus),
                   ),
                   const SizedBox(height: 12),
                   TextField(
@@ -501,12 +501,12 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         title: Row(
           children: [
-            const Icon(Icons.precision_manufacturing_outlined, color: Color(0xFF4F46E5)),
+            const Icon(Icons.precision_manufacturing_outlined, color: AppTheme.indigoDark),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
                 'Add Machine to $_selectedAccount',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: AppTheme.fontTitle, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -620,8 +620,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
     final isEdit = widget.existingRecord != null;
     final isDark = AppTheme.isDark(context);
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
-    final inputFill = isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC);
-    final borderColor = isDark ? const Color(0xFF334155) : AppTheme.slateBorder;
+    final inputFill = isDark ? AppTheme.darkNavy : AppTheme.slateBackground;
+    final borderColor = isDark ? AppTheme.slateMuted : AppTheme.slateBorder;
 
     final calc = CalculationEngine.calculate(
       totalStitch: _parsedStitch,
@@ -701,7 +701,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                             child: Text(
                               'ID: #PR-${widget.existingRecord!.id}',
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppTheme.fontMd,
                                 fontWeight: FontWeight.bold,
                                 color: accent,
                               ),
@@ -712,7 +712,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                     ),
                     Text(
                       'Select Category/Khata and Machine, then enter stitch & rate data',
-                      style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                     ),
                   ],
                 ),
@@ -754,7 +754,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                     const SizedBox(width: 4),
                                     Text(
                                       AppStrings.t(provider.settings.appLanguage, en: 'Category *', gu: 'ખાતું *', hi: 'श्रेणी *'),
-                                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.textPrimary(context)),
+                                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontMd, color: AppTheme.textPrimary(context)),
                                     ),
                                   ],
                                 ),
@@ -765,7 +765,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       ? _selectedAccount
                                       : (provider.accounts.isNotEmpty ? provider.accounts.first.name : '250 Area'),
                                   dropdownColor: AppTheme.cardBg(context),
-                                  style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12.5, fontWeight: FontWeight.w600),
+                                  style: TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.w600),
                                   decoration: InputDecoration(
                                     isDense: true,
                                     contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -785,7 +785,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                             Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
                                             const SizedBox(width: 6),
                                             Expanded(
-                                              child: Text(a.name, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: AppTheme.textPrimary(context))),
+                                              child: Text(a.name, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontMdPlus, color: AppTheme.textPrimary(context))),
                                             ),
                                           ],
                                         ),
@@ -794,7 +794,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                     if (!provider.accounts.any((a) => a.name == _selectedAccount)) {
                                       list.add(DropdownMenuItem(
                                         value: _selectedAccount,
-                                        child: Text('$_selectedAccount (Archived)', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.dangerRed)),
+                                        child: Text('$_selectedAccount (Archived)', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontMd, color: AppTheme.dangerRed)),
                                       ));
                                     }
                                     return list;
@@ -839,7 +839,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                               children: [
                                 Text(
                                   AppStrings.t(provider.settings.appLanguage, en: 'Date *', gu: 'તારીખ *', hi: 'तारीख *'),
-                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.textPrimary(context)),
+                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontMd, color: AppTheme.textPrimary(context)),
                                 ),
                                 const SizedBox(height: 6),
                                 InkWell(
@@ -858,7 +858,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       children: [
                                         Text(
                                           DateFormat('dd-MM-yyyy').format(_selectedDate),
-                                          style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5, color: AppTheme.textPrimary(context)),
+                                          style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontMdPlus, color: AppTheme.textPrimary(context)),
                                         ),
                                         Icon(Icons.calendar_today_rounded, size: 15, color: accent),
                                       ],
@@ -878,7 +878,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                               children: [
                                 Text(
                                   AppStrings.t(provider.settings.appLanguage, en: 'Shift', gu: 'શિફ્ટ', hi: 'पाली'),
-                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.textPrimary(context)),
+                                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontMd, color: AppTheme.textPrimary(context)),
                                 ),
                                 const SizedBox(height: 6),
                                 Container(
@@ -898,7 +898,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                           child: Container(
                                             alignment: Alignment.center,
                                             decoration: BoxDecoration(
-                                              color: _selectedShift == 'Day' ? (isDark ? const Color(0xFF334155) : Colors.white) : Colors.transparent,
+                                              color: _selectedShift == 'Day' ? (isDark ? AppTheme.slateMuted : Colors.white) : Colors.transparent,
                                               borderRadius: BorderRadius.circular(6),
                                             ),
                                             child: Row(
@@ -906,7 +906,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                               children: [
                                                 Icon(Icons.wb_sunny_rounded, size: 14, color: _selectedShift == 'Day' ? Colors.amber.shade600 : AppTheme.textMuted(context)),
                                                 const SizedBox(width: 4),
-                                                Text('Day', style: TextStyle(fontSize: 12, fontWeight: _selectedShift == 'Day' ? FontWeight.bold : FontWeight.w500, color: _selectedShift == 'Day' ? AppTheme.textPrimary(context) : AppTheme.textMuted(context))),
+                                                Text('Day', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: _selectedShift == 'Day' ? FontWeight.bold : FontWeight.w500, color: _selectedShift == 'Day' ? AppTheme.textPrimary(context) : AppTheme.textMuted(context))),
                                               ],
                                             ),
                                           ),
@@ -919,7 +919,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                           child: Container(
                                             alignment: Alignment.center,
                                             decoration: BoxDecoration(
-                                              color: _selectedShift == 'Night' ? (isDark ? const Color(0xFF334155) : Colors.white) : Colors.transparent,
+                                              color: _selectedShift == 'Night' ? (isDark ? AppTheme.slateMuted : Colors.white) : Colors.transparent,
                                               borderRadius: BorderRadius.circular(6),
                                             ),
                                             child: Row(
@@ -927,7 +927,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                               children: [
                                                 Icon(Icons.nightlight_round, size: 13, color: _selectedShift == 'Night' ? Colors.indigo.shade300 : AppTheme.textMuted(context)),
                                                 const SizedBox(width: 4),
-                                                Text('Night', style: TextStyle(fontSize: 12, fontWeight: _selectedShift == 'Night' ? FontWeight.bold : FontWeight.w500, color: _selectedShift == 'Night' ? AppTheme.textPrimary(context) : AppTheme.textMuted(context))),
+                                                Text('Night', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: _selectedShift == 'Night' ? FontWeight.bold : FontWeight.w500, color: _selectedShift == 'Night' ? AppTheme.textPrimary(context) : AppTheme.textMuted(context))),
                                               ],
                                             ),
                                           ),
@@ -967,12 +967,12 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                   children: [
                                     Text(
                                       'Production Entry (Excel Row Format)',
-                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: accent),
+                                      style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: accent),
                                     ),
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFE2E8F0),
+                                        color: isDark ? AppTheme.darkNavy : AppTheme.slateBorder,
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Row(
@@ -981,7 +981,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                           Text(
                                             'Stitch',
                                             style: TextStyle(
-                                              fontSize: 11.5,
+                                              fontSize: AppTheme.fontSmPlus,
                                               fontWeight: (_calculationMethod == ProductionRecord.methodStitch && !_isBreakdown)
                                                   ? FontWeight.w800
                                                   : FontWeight.w500,
@@ -993,7 +993,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                           const SizedBox(width: 4),
                                           Switch(
                                             value: _calculationMethod == ProductionRecord.methodRateMeter && !_isBreakdown,
-                                            activeThumbColor: const Color(0xFF0D9488),
+                                            activeThumbColor: AppTheme.tealAccent,
                                             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                             onChanged: (isMeter) => setState(() {
                                               _isBreakdown = false;
@@ -1006,12 +1006,12 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                           Text(
                                             'Meter',
                                             style: TextStyle(
-                                              fontSize: 11.5,
+                                              fontSize: AppTheme.fontSmPlus,
                                               fontWeight: (_calculationMethod == ProductionRecord.methodRateMeter && !_isBreakdown)
                                                   ? FontWeight.w800
                                                   : FontWeight.w500,
                                               color: (_calculationMethod == ProductionRecord.methodRateMeter && !_isBreakdown)
-                                                  ? const Color(0xFF0D9488)
+                                                  ? AppTheme.tealAccent
                                                   : AppTheme.textSecondary(context),
                                             ),
                                           ),
@@ -1069,7 +1069,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                             Text(
                                               'Breakdown (Bandh)',
                                               style: TextStyle(
-                                                fontSize: 11,
+                                                fontSize: AppTheme.fontSm,
                                                 fontWeight: FontWeight.w700,
                                                 color: _isBreakdown ? Colors.white : AppTheme.dangerRed,
                                               ),
@@ -1105,7 +1105,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                             Text(
                                               'Sample',
                                               style: TextStyle(
-                                                fontSize: 11,
+                                                fontSize: AppTheme.fontSm,
                                                 fontWeight: FontWeight.w700,
                                                 color: _isSample ? Colors.white : AppTheme.amberAccent,
                                               ),
@@ -1125,10 +1125,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         ? 'Mode: Rate × Pieces ($_parsedPieces pcs × ${CalculationEngine.formatRate(_parsedRate)})'
                                         : 'Final Stitch: ${calc.finalStitch > 0 ? NumberFormat('#,##,##0.####').format(calc.finalStitch) : '0'}'),
                                 style: TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: AppTheme.fontSmPlus,
                                   fontWeight: FontWeight.w600,
                                   color: _calculationMethod == ProductionRecord.methodRateMeter
-                                      ? const Color(0xFF0D9488)
+                                      ? AppTheme.tealAccent
                                       : (_calculationMethod == ProductionRecord.methodRatePieces
                                           ? const Color(0xFF7C3AED)
                                           : AppTheme.textMuted(context)),
@@ -1149,7 +1149,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
-                                        Text('M.No *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                        Text('M.No *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontSmPlus, color: AppTheme.textPrimary(context))),
                                         InkWell(
                                           onTap: () => _openQuickAddMachineToCategory(provider),
                                           borderRadius: BorderRadius.circular(4),
@@ -1159,7 +1159,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
                                               child: Text(
                                                 '+ Add',
-                                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: accent),
+                                                style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: accent),
                                               ),
                                             ),
                                           ),
@@ -1189,7 +1189,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                                 : (khataMachines.isNotEmpty ? khataMachines.first.machineNo : null),
                                             dropdownColor: AppTheme.cardBg(context),
                                             isExpanded: true,
-                                            style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w600),
+                                            style: TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600),
                                             decoration: InputDecoration(
                                               isDense: true,
                                               contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
@@ -1206,14 +1206,14 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                                 if (seen.add(m.machineNo)) {
                                                   list.add(DropdownMenuItem(
                                                     value: m.machineNo,
-                                                    child: Text(m.machineNo, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.textPrimary(context))),
+                                                    child: Text(m.machineNo, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontMd, color: AppTheme.textPrimary(context))),
                                                   ));
                                                 }
                                               }
                                               if (_selectedMachine != null && !seen.contains(_selectedMachine)) {
                                                 list.add(DropdownMenuItem(
                                                   value: _selectedMachine,
-                                                  child: Text(_selectedMachine!, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12, color: AppTheme.dangerRed)),
+                                                  child: Text(_selectedMachine!, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontMd, color: AppTheme.dangerRed)),
                                                 ));
                                               }
                                               return list;
@@ -1256,7 +1256,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Operator', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    Text('Operator', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontSmPlus, color: AppTheme.textPrimary(context))),
                                     const SizedBox(height: 5),
                                     AppAutocompleteField<String>(
                                       controller: _operatorController,
@@ -1281,7 +1281,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       },
                                       onChanged: (val) => _selectedOperator = val.trim(),
                                       onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_frameFocus),
-                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.w600),
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600),
                                       decoration: InputDecoration(
                                         isDense: true,
                                         hintText: 'Search Karigar...',
@@ -1314,7 +1314,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Frame', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    Text('Frame', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontSmPlus, color: AppTheme.textPrimary(context))),
                                     const SizedBox(height: 5),
                                     TextFormField(
                                       controller: _frameController,
@@ -1322,7 +1322,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       textInputAction: TextInputAction.next,
                                       onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_threadBreakFocus),
                                       validator: (_) => null,
-                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold),
                                       decoration: InputDecoration(
                                         isDense: true,
                                         hintText: '2',
@@ -1345,7 +1345,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('T.Break', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    Text('T.Break', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontSmPlus, color: AppTheme.textPrimary(context))),
                                     const SizedBox(height: 5),
                                     TextFormField(
                                       controller: _threadBreakController,
@@ -1359,7 +1359,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         if (t.isNotEmpty && (int.tryParse(t) ?? -1) < 0) return 'Invalid';
                                         return null;
                                       },
-                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold),
                                       decoration: InputDecoration(
                                         isDense: true,
                                         hintText: '0',
@@ -1384,7 +1384,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                   children: [
                                     Text(
                                       _calculationMethod == ProductionRecord.methodStitch ? 'Stitch *' : 'Stitch (Opt)',
-                                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context)),
+                                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontSmPlus, color: AppTheme.textPrimary(context)),
                                     ),
                                     const SizedBox(height: 5),
                                     TextFormField(
@@ -1393,7 +1393,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       textInputAction: TextInputAction.next,
                                       onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_designFocus),
                                       keyboardType: TextInputType.number,
-                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold),
                                       decoration: InputDecoration(
                                         isDense: true,
                                         hintText: _calculationMethod == ProductionRecord.methodStitch ? '3,00,000' : 'Optional',
@@ -1432,7 +1432,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('D.No *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    Text('D.No *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontSmPlus, color: AppTheme.textPrimary(context))),
                                     const SizedBox(height: 5),
                                     AppAutocompleteField<String>(
                                       controller: _designController,
@@ -1496,7 +1496,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       },
                                       onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_timeFocus),
                                       validator: (val) => _parsedStitch == 0 ? null : ProductionProvider.validateDesignNo(val),
-                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold),
                                       decoration: InputDecoration(
                                         isDense: true,
                                         hintText: 'D012',
@@ -1522,7 +1522,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                                 softWrap: false,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: TextStyle(
-                                                  fontSize: 12.5,
+                                                  fontSize: AppTheme.fontMdPlus,
                                                   fontWeight: FontWeight.bold,
                                                   color: isHighlighted ? Colors.white : AppTheme.textPrimary(context),
                                                 ),
@@ -1533,7 +1533,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                               Text(
                                                 '$currency${CalculationEngine.formatRate(rec.rate)}',
                                                 style: TextStyle(
-                                                  fontSize: 11.5,
+                                                  fontSize: AppTheme.fontSmPlus,
                                                   fontWeight: FontWeight.w700,
                                                   color: isHighlighted ? Colors.white : AppTheme.successGreenDark,
                                                 ),
@@ -1554,7 +1554,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Time', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    Text('Time', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontSmPlus, color: AppTheme.textPrimary(context))),
                                     const SizedBox(height: 5),
                                     TextFormField(
                                       controller: _embTimeController,
@@ -1563,7 +1563,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_notesFocus),
                                       keyboardType: TextInputType.number,
                                       inputFormatters: [_EmbTimeInputFormatter()],
-                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold, fontFamily: 'monospace'),
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, fontFamily: 'monospace'),
                                       decoration: InputDecoration(
                                         isDense: true,
                                         hintText: '00:00',
@@ -1594,7 +1594,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Note', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    Text('Note', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontSmPlus, color: AppTheme.textPrimary(context))),
                                     const SizedBox(height: 5),
                                     TextFormField(
                                       controller: _notesController,
@@ -1602,7 +1602,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       textInputAction: TextInputAction.next,
                                       onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_meterFocus),
                                       validator: (_) => null,
-                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12),
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontMd),
                                       decoration: InputDecoration(
                                         isDense: true,
                                         hintText: 'Note...',
@@ -1629,9 +1629,9 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       _calculationMethod == ProductionRecord.methodRateMeter ? 'Meter *' : 'Meter (Opt)',
                                       style: TextStyle(
                                         fontWeight: FontWeight.w600,
-                                        fontSize: 11.5,
+                                        fontSize: AppTheme.fontSmPlus,
                                         color: _calculationMethod == ProductionRecord.methodRateMeter
-                                            ? const Color(0xFF0D9488)
+                                            ? AppTheme.tealAccent
                                             : AppTheme.textPrimary(context),
                                       ),
                                     ),
@@ -1642,7 +1642,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       textInputAction: TextInputAction.next,
                                       onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_headsFocus),
                                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold),
                                       decoration: InputDecoration(
                                         isDense: true,
                                         hintText: '-',
@@ -1653,7 +1653,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         enabledBorder: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(7),
                                           borderSide: BorderSide(
-                                            color: _calculationMethod == ProductionRecord.methodRateMeter ? const Color(0xFF0D9488) : borderColor,
+                                            color: _calculationMethod == ProductionRecord.methodRateMeter ? AppTheme.tealAccent : borderColor,
                                           ),
                                         ),
                                         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),
@@ -1679,7 +1679,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                   children: [
                                     Text(
                                       'Item (Optional)',
-                                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context)),
+                                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontSmPlus, color: AppTheme.textPrimary(context)),
                                     ),
                                     const SizedBox(height: 5),
                                     Builder(builder: (context) {
@@ -1693,7 +1693,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         isExpanded: true,
                                         isDense: true,
                                         dropdownColor: AppTheme.cardBg(context),
-                                        style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                        style: TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold),
                                         decoration: InputDecoration(
                                           isDense: true,
                                           contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
@@ -1706,12 +1706,12 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         items: [
                                           DropdownMenuItem<String>(
                                             value: '',
-                                            child: Text('None', style: TextStyle(color: AppTheme.textMuted(context), fontSize: 12)),
+                                            child: Text('None', style: TextStyle(color: AppTheme.textMuted(context), fontSize: AppTheme.fontMd)),
                                           ),
                                           for (final item in configuredItems)
                                             DropdownMenuItem<String>(
                                               value: item,
-                                              child: Text(item, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                              child: Text(item, style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
                                             ),
                                         ],
                                         onChanged: (val) {
@@ -1762,7 +1762,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('HEAD *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    Text('HEAD *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontSmPlus, color: AppTheme.textPrimary(context))),
                                     const SizedBox(height: 5),
                                     TextFormField(
                                       controller: _headsController,
@@ -1770,7 +1770,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       textInputAction: TextInputAction.next,
                                       onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(_rateFocus),
                                       keyboardType: TextInputType.number,
-                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold),
                                       decoration: InputDecoration(
                                         isDense: true,
                                         hintText: '12',
@@ -1813,7 +1813,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                                     child: Text(
                                                       opt.$2,
                                                       style: TextStyle(
-                                                        fontSize: 10,
+                                                        fontSize: AppTheme.fontXs,
                                                         fontWeight: FontWeight.w700,
                                                         color: _headMultiplier == opt.$1 ? Colors.white : AppTheme.textMuted(context),
                                                       ),
@@ -1838,7 +1838,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                   children: [
                                     Row(
                                       children: [
-                                        Text('Rate ($currency) *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                        Text('Rate ($currency) *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontSmPlus, color: AppTheme.textPrimary(context))),
                                         if (_autoRateHint != null) ...[
                                           const SizedBox(width: 4),
                                           const Icon(Icons.auto_awesome, size: 11, color: AppTheme.successGreenDark),
@@ -1851,7 +1851,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       focusNode: _rateFocus,
                                       textInputAction: TextInputAction.done,
                                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 12, fontWeight: FontWeight.bold),
+                                      style: TextStyle(color: AppTheme.textPrimary(context), fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold),
                                       decoration: InputDecoration(
                                         isDense: true,
                                         hintText: '1.25',
@@ -1876,7 +1876,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('Final Amount', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 11.5, color: AppTheme.textPrimary(context))),
+                                    Text('Final Amount', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontSmPlus, color: AppTheme.textPrimary(context))),
                                     const SizedBox(height: 5),
                                     Tooltip(
                                       message: _calculationMethod == ProductionRecord.methodRateMeter
@@ -1898,7 +1898,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                         child: Text(
                                           '$currency${NumberFormat('#,##,##0.00##').format(calc.finalAmount)}',
                                           style: TextStyle(
-                                            fontSize: 13,
+                                            fontSize: AppTheme.fontBody,
                                             fontWeight: FontWeight.w800,
                                             color: isDark ? const Color(0xFF34D399) : AppTheme.successGreenDark,
                                           ),
@@ -1940,7 +1940,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                     Expanded(
                                       child: Text(
                                         'Unusual stitch (${NumberFormat('#,##,##0').format(_parsedStitch)}) vs $_selectedMachine avg (${NumberFormat('#,##,##0').format(avg.round())}) — please verify for extra/missing zero.',
-                                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: isDark ? Colors.amber.shade300 : Colors.amber.shade900),
+                                        style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w600, color: isDark ? Colors.amber.shade300 : Colors.amber.shade900),
                                       ),
                                     ),
                                   ],

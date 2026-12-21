@@ -38,12 +38,12 @@ class AccountProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final cardBg = isDark ? AppTheme.slateDark : Colors.white;
     final borderColor = isSelected
         ? color
-        : (isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0));
+        : (isDark ? AppTheme.slateMuted : AppTheme.slateBorder);
     final textPrimary = isDark ? Colors.white : AppTheme.darkNavy;
-    final textMuted = isDark ? const Color(0xFF94A3B8) : AppTheme.slateMedium;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateMedium;
 
     Widget card = Container(
       width: width,
@@ -87,7 +87,7 @@ class AccountProgressCard extends StatelessWidget {
                         accountName,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 14,
+                          fontSize: AppTheme.fontLg,
                           fontWeight: FontWeight.bold,
                           color: textPrimary,
                         ),
@@ -103,7 +103,7 @@ class AccountProgressCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [Color(0xFFF59E0B), Color(0xFFD97706)]),
+                        gradient: const LinearGradient(colors: [AppTheme.amberBright, AppTheme.amberAccent]),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: const Row(
@@ -111,7 +111,7 @@ class AccountProgressCard extends StatelessWidget {
                         children: [
                           Icon(Icons.emoji_events_rounded, size: 11, color: Colors.white),
                           SizedBox(width: 3),
-                          Text('Top #1', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white)),
+                          Text('Top #1', style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.bold, color: Colors.white)),
                         ],
                       ),
                     ),
@@ -125,7 +125,7 @@ class AccountProgressCard extends StatelessWidget {
                     ),
                     child: Text(
                       area.isNotEmpty ? area : 'Khata',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: color),
+                      style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold, color: color),
                     ),
                   ),
                 ],
@@ -153,7 +153,7 @@ class AccountProgressCard extends StatelessWidget {
                 ),
                 Text(
                   '${NumberFormat('#,##,###').format(totalStitches)} st',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: textMuted),
+                  style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: textMuted),
                 ),
               ],
             ),
@@ -166,7 +166,7 @@ class AccountProgressCard extends StatelessWidget {
             child: LinearProgressIndicator(
               value: (progressPercent / 100.0).clamp(0.0, 1.0),
               minHeight: 5,
-              backgroundColor: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+              backgroundColor: isDark ? AppTheme.slateMuted : AppTheme.slateSurface,
               valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
           ),
@@ -179,7 +179,7 @@ class AccountProgressCard extends StatelessWidget {
               Flexible(
                 child: Text(
                   '$batchesCount Batches',
-                  style: TextStyle(fontSize: 11, color: textMuted),
+                  style: TextStyle(fontSize: AppTheme.fontSm, color: textMuted),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -187,7 +187,7 @@ class AccountProgressCard extends StatelessWidget {
               Flexible(
                 child: Text(
                   '${progressPercent.toStringAsFixed(1)}% share',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+                  style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: color),
                   textAlign: TextAlign.right,
                   maxLines: 2,
                   softWrap: true,

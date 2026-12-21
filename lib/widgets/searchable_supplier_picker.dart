@@ -92,7 +92,7 @@ class _SearchableSupplierPickerState extends State<SearchableSupplierPicker> {
                   ? Text(
                       widget.selectedSupplierName,
                       style: TextStyle(
-                        fontSize: 13.5,
+                        fontSize: AppTheme.fontBodyLg,
                         fontWeight: FontWeight.bold,
                         color: AppTheme.textPrimary(context),
                       ),
@@ -101,7 +101,7 @@ class _SearchableSupplierPickerState extends State<SearchableSupplierPicker> {
                   : Text(
                       AppStrings.t(lang, en: 'Search & Select Supplier...', gu: 'સપ્લાયર શોધો અને પસંદ કરો...', hi: 'सप्लायर खोजें और चुनें...'),
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: AppTheme.fontBody,
                         color: AppTheme.hintColor(context),
                       ),
                       overflow: TextOverflow.ellipsis,
@@ -116,7 +116,7 @@ class _SearchableSupplierPickerState extends State<SearchableSupplierPicker> {
               ),
               child: const Row(
                 children: [
-                  Text('Search', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                  Text('Search', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600)),
                   SizedBox(width: 2),
                   Icon(Icons.keyboard_arrow_down_rounded, size: 16),
                 ],
@@ -288,14 +288,14 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
                         Text(
                           AppStrings.t(lang, en: 'Select Supplier / Party', gu: 'સપ્લાયર / પાર્ટી પસંદ કરો', hi: 'सप्लायर / पार्टी चुनें'),
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: AppTheme.fontTitle,
                             fontWeight: FontWeight.bold,
                             color: AppTheme.textPrimary(context),
                           ),
                         ),
                         Text(
                           'Use ↑ / ↓ keys and press Enter to select instantly',
-                          style: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
+                          style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textMuted(context)),
                         ),
                       ],
                     ),
@@ -415,13 +415,13 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
                 children: [
                   Text(
                     '${filtered.length} suppliers found',
-                    style: TextStyle(fontSize: 11.5, color: AppTheme.textMuted(context)),
+                    style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
                   ),
                   if (widget.onAddNew != null)
                     TextButton.icon(
                       onPressed: widget.onAddNew,
                       icon: const Icon(Icons.add_business_rounded, size: 16),
-                      label: const Text('New Supplier', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                      label: const Text('New Supplier', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
                     ),
                 ],
               ),
@@ -440,7 +440,7 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
                             const SizedBox(height: 10),
                             Text(
                               AppStrings.t(lang, en: 'No suppliers found', gu: 'કોઈ સપ્લાયર મળ્યા નથી', hi: 'कोई सप्लायर नहीं मिला'),
-                              style: TextStyle(fontSize: 13, color: AppTheme.textMuted(context)),
+                              style: TextStyle(fontSize: AppTheme.fontBody, color: AppTheme.textMuted(context)),
                             ),
                             if (widget.onAddNew != null) ...[
                               const SizedBox(height: 12),
@@ -519,7 +519,7 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
                                       child: Text(
                                         supplier.name.isNotEmpty ? supplier.name[0].toUpperCase() : 'S',
                                         style: TextStyle(
-                                          fontSize: 13,
+                                          fontSize: AppTheme.fontBody,
                                           fontWeight: FontWeight.bold,
                                           color: themeColor,
                                         ),
@@ -536,7 +536,7 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
                                                 child: Text(
                                                   supplier.name,
                                                   style: TextStyle(
-                                                    fontSize: 13.5,
+                                                    fontSize: AppTheme.fontBodyLg,
                                                     fontWeight: FontWeight.bold,
                                                     color: isHighlighted ? Colors.white : AppTheme.textPrimary(context),
                                                   ),
@@ -553,7 +553,7 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
                                                   child: const Text(
                                                     '↵ Enter',
                                                     style: TextStyle(
-                                                      fontSize: 10,
+                                                      fontSize: AppTheme.fontXs,
                                                       fontWeight: FontWeight.bold,
                                                       color: Colors.white,
                                                     ),
@@ -576,7 +576,7 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
                                                 Text(
                                                   supplier.phone,
                                                   style: TextStyle(
-                                                    fontSize: 11,
+                                                    fontSize: AppTheme.fontSm,
                                                     color: isHighlighted
                                                         ? Colors.white.withValues(alpha: 0.9)
                                                         : AppTheme.textMuted(context),
