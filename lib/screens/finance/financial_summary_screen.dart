@@ -1001,11 +1001,11 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
     final custList = custMap.entries
         .where((e) => q.isEmpty || e.key.toLowerCase().contains(q))
         .toList()
-      ..sort((a, b) => b.value['total']!.compareTo(a.value['total']!));
+      ..sort((a, b) => a.key.toLowerCase().compareTo(b.key.toLowerCase()));
     final supList = supMap.entries
         .where((e) => q.isEmpty || e.key.toLowerCase().contains(q))
         .toList()
-      ..sort((a, b) => b.value['total']!.compareTo(a.value['total']!));
+      ..sort((a, b) => a.key.toLowerCase().compareTo(b.key.toLowerCase()));
 
     return Padding(
       padding: AppTheme.pagePadding,

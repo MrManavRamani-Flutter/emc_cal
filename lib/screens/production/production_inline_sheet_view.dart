@@ -2749,14 +2749,16 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     focusNode: d.itemFocus,
                                     style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                     optionsBuilder: (q) {
-                                      final allWithNone = <String>['NONE', ...provider.settings.designItems];
+                                      final sortedItems = List<String>.from(provider.settings.designItems)
+                                        ..sort((a, b) => a.trim().toLowerCase().compareTo(b.trim().toLowerCase()));
+                                      final allWithNone = <String>['NONE', ...sortedItems];
                                       final t = q.trim().toLowerCase();
                                       if (t.isEmpty || allWithNone.any((it) => it.toLowerCase() == t)) {
                                         return allWithNone;
                                       }
                                       return [
                                         'NONE',
-                                        ...provider.settings.designItems.where((it) => it.toLowerCase().contains(t)),
+                                        ...sortedItems.where((it) => it.toLowerCase().contains(t)),
                                       ];
                                     },
                                     displayStringForOption: (it) => it == 'NONE' ? 'None (Optional)' : it,

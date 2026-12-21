@@ -3,9 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:emb_cal/models/bank_account_model.dart';
+import 'package:emb_cal/models/customer_model.dart';
 import 'package:emb_cal/models/employee_model.dart';
 import 'package:emb_cal/models/machine_model.dart';
 import 'package:emb_cal/models/production_record.dart';
+import 'package:emb_cal/models/supplier.dart';
 import 'package:emb_cal/providers/production_provider.dart';
 import 'package:emb_cal/screens/analytics/karigar_performance_screen.dart';
 import 'package:emb_cal/screens/employees/employees_screen.dart';
@@ -272,5 +275,45 @@ void main() {
     expect(beadsOnly.every((r) => r.accountName == 'Beads' && r.machineNo == 'M-01'), isTrue);
     expect(beadsOnly.any((r) => r.operatorName == 'NITIN'), isTrue);
     expect(beadsOnly.any((r) => r.operatorName == 'GOPAL'), isFalse);
+  });
+
+  test('Parties (Suppliers & Customers), Operators, Banks, and Categories stay sorted A-Z', () async {
+    final p = ProductionProvider();
+    await p.init();
+
+    await p.insertSupplier(Supplier(name: 'Zebra Yarn'));
+    await p.insertSupplier(Supplier(name: 'Alpha Thread'));
+    final supNames = p.suppliers.map((s) => s.name).toList();
+    final sortedSupNames = List<String>.from(supNames)
+      ..sort((a, b) => a.trim().toLowerCase().compareTo(b.trim().toLowerCase()));
+    expect(supNames, orderedEquals(sortedSupNames));
+    expect(supNames.indexOf('Alpha Thread'), lessThan(supNames.indexOf('Zebra Yarn')));
+
+    await p.addCustomer(CustomerModel(name: 'Zed Tex'));
+    await p.addCustomer(CustomerModel(name: 'Aman Fab'));
+    expect(
+      p.customers.map((c) => c.name).toList(),
+      orderedEquals(['Aman Fab', 'Zed Tex']),
+    );
+
+    await p.addEmployee(EmployeeModel(name: 'Zubin', monthlySalary: 10000));
+    await p.addEmployee(EmployeeModel(name: 'Arjun', monthlySalary: 10000));
+    final empNames = p.employees.map((e) => e.name).toList();
+    final sortedEmpNames = List<String>.from(empNames)
+      ..sort((a, b) => a.trim().toLowerCase().compareTo(b.trim().toLowerCase()));
+    expect(empNames, orderedEquals(sortedEmpNames));
+    expect(empNames.indexOf('Arjun'), lessThan(empNames.indexOf('Zubin')));
+
+    await p.addBankAccount(BankAccountModel(bankName: 'SBI', holderName: 'X'));
+    await p.addBankAccount(BankAccountModel(bankName: 'Axis', holderName: 'Y'));
+    expect(
+      p.bankAccounts.map((b) => b.bankName).toList(),
+      orderedEquals(['Axis', 'SBI']),
+    );
+
+    final cats = p.expenseCategories;
+    final sortedCats = List<String>.from(cats)
+      ..sort((a, b) => a.trim().toLowerCase().compareTo(b.trim().toLowerCase()));
+    expect(cats, orderedEquals(sortedCats));
   });
 }

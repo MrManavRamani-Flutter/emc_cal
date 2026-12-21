@@ -290,6 +290,7 @@ class ProductionProvider extends ChangeNotifier {
     for (final op in assignedOperatorsForMachine(accountName, machineNo)) {
       addName(op.name);
     }
+    names.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     return names;
   }
 
@@ -331,17 +332,21 @@ class ProductionProvider extends ChangeNotifier {
   List<SupplierProduct> getCatalogForSupplier(String supplierName) {
     final key = supplierName.trim().toLowerCase();
     if (key.isEmpty) return const [];
-    return _supplierProducts
+    final list = _supplierProducts
         .where((sp) => sp.isActive && sp.supplierName.trim().toLowerCase() == key)
         .toList();
+    list.sort((a, b) => a.productName.trim().toLowerCase().compareTo(b.productName.trim().toLowerCase()));
+    return list;
   }
 
   List<SupplierProduct> getSuppliersForProduct(String productName) {
     final key = productName.trim().toLowerCase();
     if (key.isEmpty) return const [];
-    return _supplierProducts
+    final list = _supplierProducts
         .where((sp) => sp.isActive && sp.productName.trim().toLowerCase() == key)
         .toList();
+    list.sort((a, b) => a.supplierName.trim().toLowerCase().compareTo(b.supplierName.trim().toLowerCase()));
+    return list;
   }
   String get selectedMaterialCategory => _selectedMaterialCategory;
   String get materialSearchQuery => _materialSearchQuery;
@@ -643,6 +648,7 @@ class ProductionProvider extends ChangeNotifier {
       _customerPayments = results[15] as List<CustomerPaymentModel>;
       _deletedRecords = results[16] as List<DeletedRecordItem>;
       _settings = results[17] as SettingsModel;
+      _sortMasterLists();
       _archivedRecords = [];
       try {
         _activityLogs = await _db.getActivityLogs();
@@ -2316,9 +2322,20 @@ class ProductionProvider extends ChangeNotifier {
     await loadMaterialProducts();
   }
 
+  /// Keeps all master lists (Parties, Operators, Banks, Products) in A-Z alphabetical order.
+  void _sortMasterLists() {
+    _suppliers.sort((a, b) => a.name.trim().toLowerCase().compareTo(b.name.trim().toLowerCase()));
+    _customers.sort((a, b) => a.name.trim().toLowerCase().compareTo(b.name.trim().toLowerCase()));
+    _employees.sort((a, b) => a.name.trim().toLowerCase().compareTo(b.name.trim().toLowerCase()));
+    _bankAccounts.sort((a, b) => a.displayLabel.trim().toLowerCase().compareTo(b.displayLabel.trim().toLowerCase()));
+    _materialProducts.sort((a, b) => a.name.trim().toLowerCase().compareTo(b.name.trim().toLowerCase()));
+    _supplierProducts.sort((a, b) => a.productName.trim().toLowerCase().compareTo(b.productName.trim().toLowerCase()));
+  }
+
   // --- Supplier Master Actions ---
   Future<void> loadSuppliers() async {
     _suppliers = await _db.getSuppliers();
+    _sortMasterLists();
     notifyListeners();
   }
 
@@ -2353,6 +2370,7 @@ class ProductionProvider extends ChangeNotifier {
   // --- Supplier Product Catalog Actions ---
   Future<void> loadSupplierProducts() async {
     _supplierProducts = await _db.getSupplierProducts();
+    _sortMasterLists();
     notifyListeners();
   }
 
@@ -2560,6 +2578,7 @@ class ProductionProvider extends ChangeNotifier {
   // --- Employee & Upad Actions ---
   Future<void> loadEmployees() async {
     _employees = await _db.getEmployees();
+    _sortMasterLists();
     notifyListeners();
   }
 
@@ -2848,13 +2867,19 @@ class ProductionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<String> get expenseCategories => _settings.expenseCategories;
+  List<String> get expenseCategories {
+    final sorted = List<String>.from(_settings.expenseCategories);
+    sorted.sort((a, b) => a.trim().toLowerCase().compareTo(b.trim().toLowerCase()));
+    return sorted;
+  }
 
   Future<void> addExpenseCategory(String newCategory) async {
     final trimmed = newCategory.trim().toUpperCase();
     if (trimmed.isEmpty) return;
     if (_settings.expenseCategories.any((c) => c.trim().toUpperCase() == trimmed)) return;
-    final updatedList = List<String>.from(_settings.expenseCategories.map((c) => c.trim().toUpperCase()))..add(trimmed);
+    final updatedList = List<String>.from(_settings.expenseCategories.map((c) => c.trim().toUpperCase()))
+      ..add(trimmed)
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     _settings = _settings.copyWith(expenseCategories: updatedList);
     await _db.saveSettings(_settings);
     notifyListeners();
@@ -2867,7 +2892,8 @@ class ProductionProvider extends ChangeNotifier {
     final updatedList = _settings.expenseCategories
         .map((c) => c.trim().toUpperCase() == oldTrimmed ? trimmed : c.trim().toUpperCase())
         .toSet()
-        .toList();
+        .toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     _settings = _settings.copyWith(expenseCategories: updatedList);
     await _db.saveSettings(_settings);
 
@@ -2980,6 +3006,7 @@ class ProductionProvider extends ChangeNotifier {
 
   Future<void> loadCustomers() async {
     _customers = await _db.getCustomers();
+    _sortMasterLists();
     notifyListeners();
   }
 
@@ -3002,6 +3029,7 @@ class ProductionProvider extends ChangeNotifier {
     final index = _customers.indexWhere((c) => c.id == customer.id);
     if (index != -1) {
       _customers[index] = customer;
+      _sortMasterLists();
       notifyListeners();
     }
     await logActivity(
@@ -3085,6 +3113,7 @@ class ProductionProvider extends ChangeNotifier {
   // --- Bank & UPI Account Actions ---
   Future<void> loadBankAccounts() async {
     _bankAccounts = await _db.getBankAccounts();
+    _sortMasterLists();
     notifyListeners();
   }
 

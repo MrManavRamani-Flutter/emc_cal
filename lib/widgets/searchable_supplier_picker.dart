@@ -157,9 +157,10 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
   @override
   void initState() {
     super.initState();
-    // If an existing supplier is selected, find its index and highlight it
+    // If an existing supplier is selected, find its index in A-Z order and highlight it
     if (widget.selectedName.trim().isNotEmpty) {
-      final initialIdx = widget.suppliers.indexWhere((s) =>
+      final sorted = _getFiltered();
+      final initialIdx = sorted.indexWhere((s) =>
           s.name.trim().toLowerCase() == widget.selectedName.trim().toLowerCase());
       if (initialIdx >= 0) {
         _highlightedIndex = initialIdx;
@@ -226,15 +227,16 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
   }
 
   List<Supplier> _getFiltered() {
-    if (_filter.trim().isEmpty) {
-      return widget.suppliers;
-    }
     final q = _filter.trim().toLowerCase();
-    return widget.suppliers.where((s) {
-      return s.name.toLowerCase().contains(q) ||
-          s.phone.toLowerCase().contains(q) ||
-          s.city.toLowerCase().contains(q);
-    }).toList();
+    final list = q.isEmpty
+        ? List<Supplier>.from(widget.suppliers)
+        : widget.suppliers.where((s) {
+            return s.name.toLowerCase().contains(q) ||
+                s.phone.toLowerCase().contains(q) ||
+                s.city.toLowerCase().contains(q);
+          }).toList();
+    list.sort((a, b) => a.name.trim().toLowerCase().compareTo(b.name.trim().toLowerCase()));
+    return list;
   }
 
   void _selectHighlighted(List<Supplier> filtered) {

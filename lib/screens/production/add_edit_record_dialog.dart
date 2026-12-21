@@ -1656,7 +1656,8 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       final configuredItems = <String>{
                                         ...provider.settings.designItems,
                                         if (_selectedItemType.isNotEmpty) _selectedItemType,
-                                      }.toList();
+                                      }.toList()
+                                        ..sort((a, b) => a.trim().toLowerCase().compareTo(b.trim().toLowerCase()));
                                       return DropdownButtonFormField<String>(
                                         initialValue: configuredItems.contains(_selectedItemType) ? _selectedItemType : '',
                                         isExpanded: true,

@@ -178,9 +178,11 @@ class _ProductSearchDialogState extends State<_ProductSearchDialog> {
   @override
   void initState() {
     super.initState();
-    // If an existing product is selected, find its index and highlight it
+    // If an existing product is selected, find its index in A-Z order and highlight it
     if (widget.selectedProduct != null) {
-      final initialIdx = widget.products.indexWhere((p) =>
+      final sorted = List<MaterialProduct>.from(widget.products)
+        ..sort((a, b) => a.name.trim().toLowerCase().compareTo(b.name.trim().toLowerCase()));
+      final initialIdx = sorted.indexWhere((p) =>
           p.id == widget.selectedProduct!.id ||
           p.name.trim().toLowerCase() == widget.selectedProduct!.name.trim().toLowerCase());
       if (initialIdx >= 0) {
@@ -261,7 +263,8 @@ class _ProductSearchDialogState extends State<_ProductSearchDialog> {
       return p.name.toLowerCase().contains(q) ||
           p.unit.toLowerCase().contains(q) ||
           p.defaultRate.toString().contains(q);
-    }).toList();
+    }).toList()
+      ..sort((a, b) => a.name.trim().toLowerCase().compareTo(b.name.trim().toLowerCase()));
     final activeIndex = filtered.isEmpty ? 0 : _highlightedIndex.clamp(0, filtered.length - 1);
 
     return Dialog(
