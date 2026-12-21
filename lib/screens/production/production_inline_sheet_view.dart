@@ -240,6 +240,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   String _machineFilter = 'All Machines';
   String _shiftFilter = 'All Shifts';
   bool _unassignedOpOnly = false;
+  bool _showGrandSummary = false;
   String _dateScopeMode = 'range'; // 'range' (Date Range), 'date' (Single Date), 'month', 'all'
   String? _selectedMonthKey; // null = All Months, or 'yyyy-MM' (e.g. '2026-12')
   DateTime? _selectedDate; // null = controlled by _dateScopeMode
@@ -1532,9 +1533,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 0. Grand Summary (All Khatas) Card — Theme-Aligned Excel Format
+        // 0. Grand Summary (All Khatas) Card — Collapsible to save vertical space
         Container(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             color: AppTheme.cardBg(context),
             borderRadius: BorderRadius.circular(12),
@@ -1543,18 +1544,57 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Icon(Icons.grid_on_rounded, color: accent, size: 17),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Grand Summary (All Khatas$scopeTitleSuffix)',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
-                  ),
-                ],
+              InkWell(
+                onTap: () => setState(() => _showGrandSummary = !_showGrandSummary),
+                borderRadius: BorderRadius.circular(8),
+                child: Row(
+                  children: [
+                    Icon(Icons.grid_on_rounded, color: accent, size: 17),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            'Grand Summary (All Khatas$scopeTitleSuffix)',
+                            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                          ),
+                          if (!_showGrandSummary)
+                            Text(
+                              'Filtered: ${NumberFormat('#,##,##0').format(grandStitch)} st • ₹${DecimalUtils.formatAmount(grandAmt)}   |   All-Over (${allOver.totalBatches}): ₹${DecimalUtils.formatAmount(allOverAmt)}',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.textSecondary(context)),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: AppTheme.pillDecoration(context, color: accent),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _showGrandSummary ? 'Hide Summary' : 'Show Summary',
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: accent),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            _showGrandSummary ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                            size: 16,
+                            color: accent,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 10),
-              Table(
+              if (_showGrandSummary) ...[
+                const SizedBox(height: 10),
+                Table(
                 border: TableBorder.all(color: accent.withValues(alpha: 0.28), width: 1),
                 columnWidths: const {
                   0: FlexColumnWidth(2.0),
@@ -1643,21 +1683,22 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     final fSamples = filteredSummaryRecords.where((r) => r.isSample).toList();
                     final fSampleSt = fSamples.fold<int>(0, (s, r) => s + r.totalStitch);
                     final fSampleAmt = DecimalUtils.round4(fSamples.fold<double>(0.0, (s, r) => s + r.finalAmount));
-                    return Text(
-                      'Sample Costing (Excluded from Real Production): Filtered ${fSamples.length} batch(es) • ${NumberFormat('#,##,##0').format(fSampleSt)} st • ₹${DecimalUtils.formatAmount(fSampleAmt)}   |   All-Over Sample: ${allOver.sampleBatches} batch(es) • ${NumberFormat('#,##,##0').format(allOver.sampleStitches)} st • ₹${DecimalUtils.formatAmount(allOver.sampleAmount)}',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.amberAccent),
-                    );
-                  },
-                ),
+                return Text(
+                  'Sample Costing (Excluded from Real Production): Filtered ${fSamples.length} batch(es) • ${NumberFormat('#,##,##0').format(fSampleSt)} st • ₹${DecimalUtils.formatAmount(fSampleAmt)}   |   All-Over Sample: ${allOver.sampleBatches} batch(es) • ${NumberFormat('#,##,##0').format(allOver.sampleStitches)} st • ₹${DecimalUtils.formatAmount(allOver.sampleAmount)}',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.amberAccent),
+                );
+              },
+            ),
+          ],
               ],
             ],
           ),
         ),
         const SizedBox(height: 12),
 
-        // 1. Unified Khata, Date, Machine, Shift & Search Bar
+        // 1. Grouped Khata, Date, Machine/Shift & Entry Actions Bar
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: AppTheme.surfaceSubtle(context),
             borderRadius: BorderRadius.circular(12),
@@ -1667,11 +1708,26 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Wrap(
-                spacing: 8,
+                spacing: 10,
                 runSpacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  ChoiceChip(
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppTheme.cardBg(context).withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.border(context)),
+                    ),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text('KHATA:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+                  Transform.scale(
+                    scale: _activeKhata == 'All Khatas' ? 1.04 : 1.0,
+                    child: ChoiceChip(
                     label: Text(
                       'All Khatas (${khatas.fold<int>(0, (s, k) => s + _uniqueMachinesForKhata(provider, k).length)} M)',
                       style: TextStyle(
@@ -1694,34 +1750,56 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       _notifyScope();
                     },
                   ),
+                  ),
                   ...khatas.map((k) {
                     final isSel = _activeKhata == k;
                     final mCount = _uniqueMachinesForKhata(provider, k).length;
-                    return ChoiceChip(
-                      label: Text(
-                        '$k ($mCount M)',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
-                          color: isSel ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                    return Transform.scale(
+                      scale: isSel ? 1.04 : 1.0,
+                      child: ChoiceChip(
+                        label: Text(
+                          '$k ($mCount M)',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
+                            color: isSel ? AppTheme.contrastText(highlight) : AppTheme.textPrimary(context),
+                          ),
                         ),
+                        selected: isSel,
+                        backgroundColor: AppTheme.cardBg(context),
+                        selectedColor: highlight,
+                        checkmarkColor: AppTheme.contrastText(highlight),
+                        side: BorderSide(color: isSel ? highlight : AppTheme.border(context)),
+                        onSelected: (_) {
+                          setState(() {
+                            _activeKhata = k;
+                            _machineFilter = 'All Machines';
+                            _lastSyncSignature = '';
+                          });
+                          _notifyScope();
+                        },
                       ),
-                      selected: isSel,
-                      backgroundColor: AppTheme.cardBg(context),
-                      selectedColor: highlight,
-                      checkmarkColor: AppTheme.contrastText(highlight),
-                      side: BorderSide(color: isSel ? highlight : AppTheme.border(context)),
-                      onSelected: (_) {
-                        setState(() {
-                          _activeKhata = k;
-                          _machineFilter = 'All Machines';
-                          _lastSyncSignature = '';
-                        });
-                        _notifyScope();
-                      },
                     );
                   }),
-                  ChoiceChip(
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppTheme.cardBg(context).withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.border(context)),
+                    ),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text('DATE FILTER:', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: AppTheme.textMuted(context))),
+                  Transform.scale(
+                    scale: _dateScopeMode == 'range' ? 1.04 : 1.0,
+                    child: ChoiceChip(
                     label: Text(
                       (_dateScopeMode == 'range' && _rangeStart != null && _rangeEnd != null)
                           ? '${DateFormat('dd-MM').format(_rangeStart!)} → ${DateFormat('dd-MM').format(_rangeEnd!)}'
@@ -1769,7 +1847,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       }
                     },
                   ),
-                  ChoiceChip(
+                  ),
+                  Transform.scale(
+                    scale: _dateScopeMode == 'all' ? 1.04 : 1.0,
+                    child: ChoiceChip(
                     label: Text(
                       'All Dates',
                       style: TextStyle(
@@ -1796,6 +1877,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                       });
                       _notifyScope();
                     },
+                  ),
                   ),
                   // Month Filter (All Records vs Selected Month)
                   Container(
@@ -1904,6 +1986,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                           ),
                         ),
                       ),
+                    ),
+                  ),
+                      ],
                     ),
                   ),
                   OutlinedButton.icon(
@@ -2312,11 +2397,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                             _hdr('Stitch', colW(74)),
                             _hdr('D.No', colW(62)),
                             _hdr('Time', colW(54)),
-                            _hdr('Calc', colW(58)),
-                            _hdr('Item', colW(60)),
-                            _hdr('Meter', colW(50)),
-                            _hdr('Pcs', colW(42)),
-                            _hdr('Heads', colW(44)),
+                            _hdr('Meter?', colW(68)),
+                            _hdr('Item', colW(64)),
+                            _hdr('Meter', colW(54)),
+                            _hdr('Heads', colW(46)),
                             _hdr('₹ Rate', colW(62)),
                             _hdr('Amount', colW(74)),
                             _hdr('Off', colW(36)),
@@ -2762,54 +2846,50 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                 inputFormatters: [_TimeColonFormatter()],
                                 onBeforeNextFocus: () => _normalizeTimeCtrl(d.embTimeCtrl),
                               ),
-                              // Calc Mode selector (Stitch / Meter / Pcs)
+                              // Calc Mode Switch (OFF = Stitch, ON = Meter)
                               SizedBox(
-                                width: colW(58),
-                                child: Center(
-                                  child: InkWell(
-                                    onTap: () => setState(() {
-                                      if (d.calculationMethod == ProductionRecord.methodStitch) {
-                                        d.calculationMethod = ProductionRecord.methodRateMeter;
-                                      } else if (d.calculationMethod == ProductionRecord.methodRateMeter) {
-                                        d.calculationMethod = ProductionRecord.methodRatePieces;
-                                      } else {
-                                        d.calculationMethod = ProductionRecord.methodStitch;
-                                      }
-                                      d.isDirty = true;
-                                    }),
-                                    borderRadius: BorderRadius.circular(5),
-                                    child: Tooltip(
-                                      message: 'Click to switch Calculation Mode (Stitch / Rate×Meter / Rate×Pcs)',
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
-                                        decoration: BoxDecoration(
-                                          color: d.calculationMethod == ProductionRecord.methodStitch
-                                              ? accent.withValues(alpha: 0.16)
-                                              : const Color(0xFF8B5CF6).withValues(alpha: 0.22),
-                                          borderRadius: BorderRadius.circular(5),
-                                          border: Border.all(
-                                            color: d.calculationMethod == ProductionRecord.methodStitch
-                                                ? accent.withValues(alpha: 0.5)
-                                                : const Color(0xFF8B5CF6),
-                                          ),
-                                        ),
-                                        child: Text(
-                                          d.calculationMethod == ProductionRecord.methodRateMeter
-                                              ? 'Meter'
-                                              : (d.calculationMethod == ProductionRecord.methodRatePieces ? 'Pcs' : 'Stitch'),
-                                          textAlign: TextAlign.center,
-                                          maxLines: 1,
-                                          softWrap: false,
-                                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800),
+                                width: colW(68),
+                                child: Tooltip(
+                                  message: 'OFF = Stitch Calc • ON = Rate × Meter',
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Transform.scale(
+                                        scale: 0.72,
+                                        child: Switch(
+                                          value: d.calculationMethod == ProductionRecord.methodRateMeter,
+                                          activeThumbColor: const Color(0xFF0D9488),
+                                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                          onChanged: (isMeter) {
+                                            setState(() {
+                                              d.calculationMethod = isMeter
+                                                  ? ProductionRecord.methodRateMeter
+                                                  : ProductionRecord.methodStitch;
+                                              d.isDirty = true;
+                                            });
+                                            if (isMeter) {
+                                              FocusScope.of(context).requestFocus(d.meterFocus);
+                                            }
+                                          },
                                         ),
                                       ),
-                                    ),
+                                      Text(
+                                        d.calculationMethod == ProductionRecord.methodRateMeter ? 'Mtr' : 'St',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          color: d.calculationMethod == ProductionRecord.methodRateMeter
+                                              ? const Color(0xFF0D9488)
+                                              : AppTheme.textMuted(context),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
                               // Item selector from Settings.designItems (Placed after Calc; Optional, includes NONE)
                               SizedBox(
-                                width: colW(60),
+                                width: colW(64),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 2),
                                   child: AppAutocompleteField<String>(
@@ -2850,9 +2930,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                       FocusScope.of(context).requestFocus(
                                         d.calculationMethod == ProductionRecord.methodRateMeter
                                             ? d.meterFocus
-                                            : (d.calculationMethod == ProductionRecord.methodRatePieces
-                                                ? d.piecesFocus
-                                                : d.headsFocus),
+                                            : d.headsFocus,
                                       );
                                     },
                                     onChanged: (val) => setState(() {
@@ -2867,9 +2945,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                     onFieldSubmitted: (_) => FocusScope.of(context).requestFocus(
                                       d.calculationMethod == ProductionRecord.methodRateMeter
                                           ? d.meterFocus
-                                          : (d.calculationMethod == ProductionRecord.methodRatePieces
-                                              ? d.piecesFocus
-                                              : d.headsFocus),
+                                          : d.headsFocus,
                                     ),
                                     decoration: InputDecoration(
                                       hintText: 'None',
@@ -2884,40 +2960,42 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                   ),
                                 ),
                               ),
-                              // Separate Meter column (enabled only when Item is selected)
+                              // Separate Meter column (enabled when Meter switch is ON or Item is selected)
                               SizedBox(
-                                width: colW(50),
+                                width: colW(54),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 2),
                                   child: TextField(
                                     controller: d.meterCtrl,
                                     focusNode: d.meterFocus,
-                                    enabled: d.hasItemSelected,
+                                    enabled: d.calculationMethod == ProductionRecord.methodRateMeter || d.hasItemSelected,
                                     onChanged: (val) => setState(() {
                                       d.isDirty = true;
                                       d.missingFields.remove('meter');
                                       final mVal = DecimalUtils.parse4(val);
                                       if (mVal > 0) {
                                         d.calculationMethod = ProductionRecord.methodRateMeter;
-                                      } else if (d.pieces <= 0 && d.calculationMethod == ProductionRecord.methodRateMeter) {
+                                      } else if (d.calculationMethod == ProductionRecord.methodRateMeter) {
                                         d.calculationMethod = ProductionRecord.methodStitch;
                                       }
                                     }),
                                     textInputAction: TextInputAction.done,
                                     onEditingComplete: () {},
-                                    onSubmitted: (_) => FocusScope.of(context).requestFocus(d.piecesFocus),
+                                    onSubmitted: (_) => FocusScope.of(context).requestFocus(d.headsFocus),
                                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                     textAlign: TextAlign.right,
                                     style: TextStyle(
                                       fontSize: 11.5,
                                       fontWeight: d.calculationMethod == ProductionRecord.methodRateMeter ? FontWeight.w700 : FontWeight.w500,
-                                      color: d.hasItemSelected ? AppTheme.textPrimary(context) : AppTheme.textMuted(context),
+                                      color: (d.calculationMethod == ProductionRecord.methodRateMeter || d.hasItemSelected)
+                                          ? AppTheme.textPrimary(context)
+                                          : AppTheme.textMuted(context),
                                     ),
                                     decoration: InputDecoration(
-                                      hintText: d.hasItemSelected ? '0.0' : '-',
+                                      hintText: (d.calculationMethod == ProductionRecord.methodRateMeter || d.hasItemSelected) ? '0.0' : '-',
                                       hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
                                       filled: true,
-                                      fillColor: !d.hasItemSelected
+                                      fillColor: !(d.calculationMethod == ProductionRecord.methodRateMeter || d.hasItemSelected)
                                           ? AppTheme.surfaceSubtle(context).withValues(alpha: 0.4)
                                           : (d.missingFields.contains('meter')
                                               ? AppTheme.dangerRed.withValues(alpha: 0.10)
@@ -2935,66 +3013,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                           color: d.missingFields.contains('meter')
                                               ? AppTheme.dangerRed
                                               : (d.calculationMethod == ProductionRecord.methodRateMeter
-                                                  ? const Color(0xFF8B5CF6)
-                                                  : AppTheme.border(context)),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              // Separate Pieces column (enabled only when Item is selected)
-                              SizedBox(
-                                width: colW(42),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                                  child: TextField(
-                                    controller: d.piecesCtrl,
-                                    focusNode: d.piecesFocus,
-                                    enabled: d.hasItemSelected,
-                                    onChanged: (val) => setState(() {
-                                      d.isDirty = true;
-                                      d.missingFields.remove('pieces');
-                                      final pVal = int.tryParse(val.replaceAll(',', '').trim()) ?? 0;
-                                      if (pVal > 0) {
-                                        d.calculationMethod = ProductionRecord.methodRatePieces;
-                                      } else if (d.meter <= 0 && d.calculationMethod == ProductionRecord.methodRatePieces) {
-                                        d.calculationMethod = ProductionRecord.methodStitch;
-                                      }
-                                    }),
-                                    textInputAction: TextInputAction.done,
-                                    onEditingComplete: () {},
-                                    onSubmitted: (_) => FocusScope.of(context).requestFocus(d.headsFocus),
-                                    keyboardType: TextInputType.number,
-                                    textAlign: TextAlign.right,
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: d.calculationMethod == ProductionRecord.methodRatePieces ? FontWeight.w700 : FontWeight.w500,
-                                      color: d.hasItemSelected ? AppTheme.textPrimary(context) : AppTheme.textMuted(context),
-                                    ),
-                                    decoration: InputDecoration(
-                                      hintText: d.hasItemSelected ? '0' : '-',
-                                      hintStyle: TextStyle(fontSize: 11, color: AppTheme.textMuted(context)),
-                                      filled: true,
-                                      fillColor: !d.hasItemSelected
-                                          ? AppTheme.surfaceSubtle(context).withValues(alpha: 0.4)
-                                          : (d.missingFields.contains('pieces')
-                                              ? AppTheme.dangerRed.withValues(alpha: 0.10)
-                                              : AppTheme.surfaceSubtle(context)),
-                                      isDense: true,
-                                      contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
-                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(5)),
-                                      disabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(5),
-                                        borderSide: BorderSide(color: AppTheme.border(context).withValues(alpha: 0.45)),
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(5),
-                                        borderSide: BorderSide(
-                                          color: d.missingFields.contains('pieces')
-                                              ? AppTheme.dangerRed
-                                              : (d.calculationMethod == ProductionRecord.methodRatePieces
-                                                  ? const Color(0xFF8B5CF6)
+                                                  ? const Color(0xFF0D9488)
                                                   : AppTheme.border(context)),
                                         ),
                                       ),
@@ -3004,7 +3023,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                               ),
                               _cellInput(
                                 d.headsCtrl,
-                                colW(44),
+                                colW(46),
                                 d,
                                 hint: '12',
                                 numeric: true,
@@ -3369,59 +3388,80 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     String? fieldKey,
   }) {
     final warnColor = AppTheme.dangerRed;
-    return SizedBox(
-      width: width,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2),
-        child: TextField(
-          controller: ctrl,
-          focusNode: focusNode,
-          inputFormatters: inputFormatters,
-          onChanged: (_) {
-            final needsRebuild = !draft.isDirty ||
-                (fieldKey != null && draft.missingFields.contains(fieldKey));
-            draft.isDirty = true;
-            if (fieldKey != null) draft.missingFields.remove(fieldKey);
-            if (needsRebuild) {
-              setState(() {});
-            }
-          },
-          textInputAction: TextInputAction.done,
-          onEditingComplete: () {},
-          onSubmitted: (_) {
-            onBeforeNextFocus?.call();
-            if (nextFocus != null) {
-              FocusScope.of(context).requestFocus(nextFocus);
-            } else if (onEnterSubmit != null) {
-              onEnterSubmit();
-            }
-          },
-          keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
-          textAlign: numeric ? TextAlign.right : TextAlign.left,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: (bold || isWarning) ? FontWeight.w700 : FontWeight.w500,
-            color: isWarning ? warnColor : AppTheme.textPrimary(context),
-          ),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: TextStyle(fontSize: 10.5, color: AppTheme.textMuted(context)),
-            filled: true,
-            fillColor: isWarning ? warnColor.withValues(alpha: 0.08) : AppTheme.surfaceSubtle(context),
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6.5),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(5),
-              borderSide: BorderSide(color: isWarning ? warnColor.withValues(alpha: 0.7) : AppTheme.border(context)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(5),
-              borderSide: BorderSide(color: isWarning ? warnColor.withValues(alpha: 0.7) : AppTheme.border(context)),
+    final accent = Theme.of(context).colorScheme.primary;
+    Widget buildField(bool hasFocus) {
+      return AnimatedScale(
+        scale: hasFocus ? 1.05 : 1.0,
+        duration: const Duration(milliseconds: 100),
+        child: SizedBox(
+          width: width,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: TextField(
+              controller: ctrl,
+              focusNode: focusNode,
+              inputFormatters: inputFormatters,
+              onChanged: (_) {
+                final needsRebuild = !draft.isDirty ||
+                    (fieldKey != null && draft.missingFields.contains(fieldKey));
+                draft.isDirty = true;
+                if (fieldKey != null) draft.missingFields.remove(fieldKey);
+                if (needsRebuild) {
+                  setState(() {});
+                }
+              },
+              textInputAction: TextInputAction.done,
+              onEditingComplete: () {},
+              onSubmitted: (_) {
+                onBeforeNextFocus?.call();
+                if (nextFocus != null) {
+                  FocusScope.of(context).requestFocus(nextFocus);
+                } else if (onEnterSubmit != null) {
+                  onEnterSubmit();
+                }
+              },
+              keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+              textAlign: numeric ? TextAlign.right : TextAlign.left,
+              style: TextStyle(
+                fontSize: hasFocus ? 12 : 11,
+                fontWeight: (bold || isWarning || hasFocus) ? FontWeight.w700 : FontWeight.w500,
+                color: isWarning ? warnColor : AppTheme.textPrimary(context),
+              ),
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: TextStyle(fontSize: 10.5, color: AppTheme.textMuted(context)),
+                filled: true,
+                fillColor: isWarning
+                    ? warnColor.withValues(alpha: 0.08)
+                    : (hasFocus ? accent.withValues(alpha: 0.10) : AppTheme.surfaceSubtle(context)),
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6.5),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(5),
+                  borderSide: BorderSide(color: isWarning ? warnColor.withValues(alpha: 0.7) : AppTheme.border(context)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(5),
+                  borderSide: BorderSide(color: isWarning ? warnColor.withValues(alpha: 0.7) : AppTheme.border(context)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(5),
+                  borderSide: BorderSide(color: isWarning ? warnColor : accent, width: 1.8),
+                ),
+              ),
             ),
           ),
         ),
-      ),
-    );
+      );
+    }
+
+    if (focusNode != null) {
+      return AnimatedBuilder(
+        animation: focusNode,
+        builder: (_, __) => buildField(focusNode.hasFocus),
+      );
+    }
+    return buildField(false);
   }
 }
 
