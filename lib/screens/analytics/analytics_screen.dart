@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -7,6 +8,8 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
+import '../../data/database_helper.dart';
+import '../../data/excel_exporter.dart';
 import '../../data/pdf_exporter.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
@@ -25,7 +28,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   String _selectedAccount = 'All Accounts';
   String _selectedMachine = 'All Machines';
   String _selectedShift = 'All Shifts';
-  String _datePreset = 'This Month'; // 'All Time', 'Today', 'Last 7 Days', 'This Month', 'Custom'
+  String _selectedOperator = 'All Operators';
+  String _sampleFilter = 'Real'; // 'All', 'Real', 'Sample'
+  String _datePreset = 'This Month'; // 'All Time', 'Today', 'Yesterday', 'Last 7 Days', 'This Month', 'Custom'
   late DateTime? _startDate = DateTime(DateTime.now().year, DateTime.now().month, 1);
   late DateTime? _endDate = DateTime.now();
   final TextEditingController _searchCtrl = TextEditingController();
@@ -70,6 +75,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       if (preset == 'Today') {
         _startDate = DateTime(now.year, now.month, now.day);
         _endDate = DateTime(now.year, now.month, now.day, 23, 59, 59);
+      } else if (preset == 'Yesterday') {
+        final y = now.subtract(const Duration(days: 1));
+        _startDate = DateTime(y.year, y.month, y.day);
+        _endDate = DateTime(y.year, y.month, y.day, 23, 59, 59);
       } else if (preset == 'Last 7 Days') {
         _startDate = now.subtract(const Duration(days: 7));
         _endDate = now;
@@ -89,6 +98,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       _selectedAccount = 'All Accounts';
       _selectedMachine = 'All Machines';
       _selectedShift = 'All Shifts';
+      _selectedOperator = 'All Operators';
+      _sampleFilter = 'Real';
       _datePreset = 'All Time';
       _startDate = null;
       _endDate = null;
@@ -123,8 +134,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
     final lang = provider.settings.appLanguage;
 
-    // Apply multiple filters simultaneously (exclude Sample from real KPIs & charts)
-    final allFilteredRecords = provider.getFilteredAnalyticsRecords(
+    // Apply multiple filters simultaneously
+    final rawFiltered = provider.getFilteredAnalyticsRecords(
       accountName: _selectedAccount,
       machineNo: _selectedMachine,
       startDate: _startDate,
@@ -132,8 +143,17 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       shift: _selectedShift,
       searchQuery: _searchCtrl.text,
     );
-    final records = allFilteredRecords.where((r) => !r.isSample).toList();
-    final sampleCount = allFilteredRecords.length - records.length;
+    final allFilteredRecords = _selectedOperator == 'All Operators'
+        ? rawFiltered
+        : rawFiltered
+            .where((r) => r.operatorName.trim().toLowerCase() == _selectedOperator.trim().toLowerCase())
+            .toList();
+    final records = _sampleFilter == 'Sample'
+        ? allFilteredRecords.where((r) => r.isSample).toList()
+        : (_sampleFilter == 'All'
+            ? allFilteredRecords
+            : allFilteredRecords.where((r) => !r.isSample).toList());
+    final sampleCount = allFilteredRecords.where((r) => r.isSample).length;
     final sampleAmount = allFilteredRecords.where((r) => r.isSample).fold<double>(0.0, (s, r) => s + r.finalAmount);
 
     // KPI Metrics for the filtered subset
@@ -179,6 +199,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final hasActiveFilter = _selectedAccount != 'All Accounts' ||
         _selectedMachine != 'All Machines' ||
         _selectedShift != 'All Shifts' ||
+        _selectedOperator != 'All Operators' ||
+        _sampleFilter != 'Real' ||
         _datePreset != 'All Time' ||
         _searchCtrl.text.isNotEmpty;
 
@@ -237,6 +259,39 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFDC2626),
                       foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final bytes = ExcelExporter.generateProductionExcel(
+                        records: records,
+                        title: '${provider.settings.companyName} - Production Report',
+                        dateRangeInfo: '$_selectedAccount | ${ProductionProvider.formatMachineFilterLabel(_selectedMachine)} | $_selectedShift | $_selectedOperator | $_datePreset',
+                        currencySymbol: provider.settings.currencySymbol,
+                        lowStitchThreshold: provider.settings.lowProductionStitchThreshold,
+                      );
+                      if (bytes == null) return;
+                      final storageDir = await DatabaseHelper.getStorageDirectory();
+                      final exportDir = Directory('${storageDir.path}${Platform.pathSeparator}Exports');
+                      if (!await exportDir.exists()) await exportDir.create(recursive: true);
+                      final filePath = '${exportDir.path}${Platform.pathSeparator}Reports_${DateFormat('yyyyMMdd_HHmmss').format(DateTime.now())}.xlsx';
+                      await File(filePath).writeAsBytes(bytes);
+                      if (Platform.isMacOS) {
+                        await Process.run('open', [filePath]);
+                      } else if (Platform.isWindows) {
+                        await Process.run('cmd', ['/c', 'start', '', filePath]);
+                      }
+                      if (context.mounted) {
+                        AppSnackBar.showSuccess(context, message: 'Excel exported: $filePath');
+                      }
+                    },
+                    icon: const Icon(Icons.table_view_rounded, size: 15, color: AppTheme.successGreenDark),
+                    label: const Text('Export Excel', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.successGreenDark)),
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: AppTheme.successGreenDark.withValues(alpha: 0.5)),
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
@@ -346,6 +401,33 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                       ),
                       const SizedBox(width: 12),
 
+                      // 3b. Operator Filter
+                      Expanded(
+                        flex: 2,
+                        child: Builder(
+                          builder: (context) {
+                            final opNames = <String>{
+                              ...provider.employees.map((e) => e.name.trim()).where((n) => n.isNotEmpty),
+                              ...provider.allRecords.map((r) => r.operatorName.trim()).where((n) => n.isNotEmpty),
+                            }.toList()
+                              ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+                            final safeOp = opNames.contains(_selectedOperator) ? _selectedOperator : 'All Operators';
+                            return _dropdownField(
+                              label: 'Operator',
+                              icon: Icons.person_outline_rounded,
+                              value: safeOp,
+                              items: ['All Operators', ...opNames],
+                              onChanged: (val) => setState(() {
+                                _selectedOperator = val!;
+                                _recordsPage = 1;
+                              }),
+                              context: context,
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+
                       // 4. Search Filter
                       Expanded(
                         flex: 3,
@@ -369,19 +451,21 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Row 2: Date Range Presets & Custom Picker
-                  Row(
+                  // Row 2: Date Range Presets, Custom Picker & Sample Filter
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
                         'Date Range: ',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textSecondary(context)),
                       ),
-                      const SizedBox(width: 8),
                       _presetChip('All Time', accent),
                       _presetChip('Today', accent),
+                      _presetChip('Yesterday', accent),
                       _presetChip('Last 7 Days', accent),
                       _presetChip('This Month', accent),
-                      const SizedBox(width: 8),
                       OutlinedButton.icon(
                         onPressed: _pickDateRange,
                         icon: const Icon(Icons.date_range_rounded, size: 16),
@@ -399,6 +483,31 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      for (final sOpt in const [
+                        (id: 'Real', label: 'Real Only'),
+                        (id: 'All', label: 'All + Sample'),
+                        (id: 'Sample', label: 'Sample Only'),
+                      ])
+                        ChoiceChip(
+                          label: Text(
+                            sOpt.label,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: _sampleFilter == sOpt.id ? FontWeight.w800 : FontWeight.w600,
+                              color: _sampleFilter == sOpt.id ? AppTheme.contrastText(accent) : AppTheme.textPrimary(context),
+                            ),
+                          ),
+                          selected: _sampleFilter == sOpt.id,
+                          selectedColor: accent,
+                          checkmarkColor: AppTheme.contrastText(accent),
+                          backgroundColor: AppTheme.cardBg(context),
+                          side: BorderSide(color: _sampleFilter == sOpt.id ? accent : AppTheme.border(context)),
+                          onSelected: (_) => setState(() {
+                            _sampleFilter = sOpt.id;
+                            _recordsPage = 1;
+                          }),
+                        ),
                     ],
                   ),
                 ],
@@ -444,10 +553,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 const SizedBox(width: 14),
                 Expanded(
                   child: _kpiCard(
-                    title: 'Active Filter Selection',
-                    value: _selectedAccount == 'All Accounts' ? 'All Accounts' : _selectedAccount,
-                    subtitle: _selectedMachine == 'All Machines' ? 'All Machines' : _selectedMachine,
-                    icon: Icons.filter_alt_rounded,
+                    title: 'Day vs Night Split',
+                    value: '₹${NumberFormat('#,##,##0', 'en_IN').format(dayAmount)} / ₹${NumberFormat('#,##,##0', 'en_IN').format(nightAmount)}',
+                    subtitle: 'Day: ${NumberFormat('#,##,###').format(dayStitches)} st • Night: ${NumberFormat('#,##,###').format(nightStitches)} st',
+                    icon: Icons.wb_twilight_rounded,
                     color: const Color(0xFFD97706),
                     isDark: isDark,
                   ),
