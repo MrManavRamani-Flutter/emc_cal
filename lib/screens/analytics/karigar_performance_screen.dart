@@ -804,25 +804,26 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
         title: Text('${s.name} \u2022 daily stitches'),
         content: SizedBox(
           width: 420,
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              for (final d in shown)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 64,
-                        child: Text(
-                          '${d.substring(6, 8)}-${d.substring(4, 6)}',
-                          style: const TextStyle(fontSize: 12),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final d in shown)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 64,
+                          child: Text(
+                            '${d.substring(6, 8)}-${d.substring(4, 6)}',
+                            style: const TextStyle(fontSize: 12),
+                          ),
                         ),
-                      ),
-                      Expanded(
-                        child: LinearProgressIndicator(
-                          value: s.dailyStitch[d]! / maxV,
-                          minHeight: 10,
+                        Expanded(
+                          child: LinearProgressIndicator(
+                            value: s.dailyStitch[d]! / maxV,
+                            minHeight: 10,
                           color: accent,
                           backgroundColor: accent.withValues(alpha: 0.12),
                         ),
@@ -838,7 +839,8 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                     ],
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],

@@ -1748,11 +1748,21 @@ class DatabaseHelper {
     await _ensureMigration(db);
 
     await db.transaction((txn) async {
-      // Check if system currently has any existing transactional records
+      // Check if system currently has any existing user data records across core tables
       final recCount = await _tableCount(txn, 'production_records');
       final matCount = await _tableCount(txn, 'material_items');
       final upadCount = await _tableCount(txn, 'employee_upads');
-      final bool isSystemEmpty = (recCount == 0 && matCount == 0 && upadCount == 0);
+      final custCount = await _tableCount(txn, 'customers');
+      final expCount = await _tableCount(txn, 'expenses');
+      final empCount = await _tableCount(txn, 'employees');
+      final bankCount = await _tableCount(txn, 'bank_accounts');
+      final bool isSystemEmpty = (recCount == 0 &&
+          matCount == 0 &&
+          upadCount == 0 &&
+          custCount == 0 &&
+          expCount == 0 &&
+          empCount == 0 &&
+          bankCount == 0);
 
       // CRITICAL FIX: If the system has NO data, ALWAYS perform a direct, full restore
       // regardless of whether merge was requested! This sets the full backup data directly into the system.

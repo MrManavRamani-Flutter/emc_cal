@@ -424,6 +424,191 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
             );
           },
         ),
+        // At-a-Glance Factory Conclusion (Last 7 Days vs Previous 7 Days)
+        Builder(
+          builder: (context) {
+            final now = DateTime.now();
+            final todayStart = DateTime(now.year, now.month, now.day);
+            final last7Start = todayStart.subtract(const Duration(days: 6));
+            final prev7Start = last7Start.subtract(const Duration(days: 7));
+            final threshold = provider.settings.lowProductionStitchThreshold;
+            final accent = Theme.of(context).colorScheme.primary;
+
+            double last7Amt = 0.0;
+            double prev7Amt = 0.0;
+            final Map<String, int> opStitches = {};
+            final Map<String, Set<String>> opDays = {};
+            final Map<String, int> machStitches = {};
+            final Map<String, int> machBatches = {};
+
+            for (final r in provider.allRecords) {
+              if (r.isSample) continue;
+              final d = DateTime(r.date.year, r.date.month, r.date.day);
+              if (!d.isBefore(last7Start) && !d.isAfter(todayStart)) {
+                last7Amt += r.finalAmount;
+                if (!r.isCustomCalcMethod && r.totalStitch > 0) {
+                  final mKey = '${r.accountName.trim()}: ${r.machineNo.trim()}';
+                  machStitches[mKey] = (machStitches[mKey] ?? 0) + r.totalStitch;
+                  machBatches[mKey] = (machBatches[mKey] ?? 0) + 1;
+                }
+                final op = r.operatorName.trim();
+                if (op.isNotEmpty && op.toUpperCase() != 'NONE') {
+                  opStitches[op] = (opStitches[op] ?? 0) + r.totalStitch;
+                  opDays.putIfAbsent(op, () => <String>{}).add('${d.year}-${d.month}-${d.day}');
+                }
+              } else if (!d.isBefore(prev7Start) && d.isBefore(last7Start)) {
+                prev7Amt += r.finalAmount;
+              }
+            }
+
+            final pctDiff = prev7Amt > 0 ? ((last7Amt - prev7Amt) / prev7Amt) * 100.0 : 0.0;
+            final isTrendUp = last7Amt >= prev7Amt;
+
+            String topOp = '—';
+            int topOpSt = 0;
+            final Map<String, double> opAvg = {};
+            opStitches.forEach((op, st) {
+              final days = opDays[op]?.length ?? 1;
+              opAvg[op] = st / (days > 0 ? days : 1);
+              if (st > topOpSt) {
+                topOpSt = st;
+                topOp = op;
+              }
+            });
+            final groupAvg = opAvg.isEmpty
+                ? 0.0
+                : opAvg.values.reduce((a, b) => a + b) / opAvg.length;
+            final lowOps = opAvg.entries
+                .where((e) => (opDays[e.key]?.length ?? 0) >= 2 && groupAvg > 0 && e.value < groupAvg * 0.70)
+                .map((e) => e.key)
+                .toList();
+
+            final lowMachs = <String>[];
+            for (final m in provider.machines.where((m) => m.isActive)) {
+              final mKey = '${m.accountName.trim()}: ${m.machineNo.trim()}';
+              final cnt = machBatches[mKey] ?? 0;
+              final st = machStitches[mKey] ?? 0;
+              if (cnt == 0 || (st / cnt) < threshold) {
+                lowMachs.add(mKey);
+              }
+            }
+
+            return Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: AppTheme.cardDecoration(context, radius: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 6,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.insights_rounded, size: 16, color: accent),
+                          const SizedBox(width: 6),
+                          Text(
+                            'At-a-Glance Factory Conclusion (Last 7 Days)',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              color: AppTheme.textPrimary(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: AppTheme.pillDecoration(
+                          context,
+                          color: isTrendUp ? AppTheme.successGreenDark : AppTheme.dangerRed,
+                        ),
+                        child: Text(
+                          prev7Amt > 0
+                              ? '${isTrendUp ? '+' : ''}${pctDiff.toStringAsFixed(1)}% vs Prev 7d'
+                              : '7d Total: $currency${NumberFormat('#,##,##0', 'en_IN').format(last7Amt)}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: isTrendUp ? AppTheme.successGreenDark : AppTheme.dangerRed,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    children: [
+                      InkWell(
+                        onTap: () => provider.setActiveNavIndex(12),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: AppTheme.pillDecoration(context, color: AppTheme.successGreenDark),
+                          child: Text(
+                            topOpSt > 0
+                                ? 'Top Operator: $topOp (${NumberFormat('#,##,##0', 'en_IN').format(topOpSt)} st)'
+                                : 'Top Operator: No data in last 7d',
+                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppTheme.successGreenDark),
+                          ),
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () => provider.setActiveNavIndex(12),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: AppTheme.pillDecoration(
+                            context,
+                            color: lowOps.isEmpty ? AppTheme.successGreenDark : AppTheme.amberAccent,
+                          ),
+                          child: Text(
+                            lowOps.isEmpty
+                                ? 'Operators: All on track'
+                                : 'Low Output Operators (${lowOps.length}): ${lowOps.take(3).join(', ')}${lowOps.length > 3 ? '...' : ''}',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: lowOps.isEmpty ? AppTheme.successGreenDark : AppTheme.amberAccent,
+                            ),
+                          ),
+                        ),
+                      ),
+                      InkWell(
+                        onTap: () => provider.setActiveNavIndex(4),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: AppTheme.pillDecoration(
+                            context,
+                            color: lowMachs.isEmpty ? AppTheme.successGreenDark : AppTheme.dangerRed,
+                          ),
+                          child: Text(
+                            lowMachs.isEmpty
+                                ? 'Machines: All above threshold'
+                                : 'Low / Idle Machines (${lowMachs.length}): ${lowMachs.take(3).join(', ')}${lowMachs.length > 3 ? '...' : ''}',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: lowMachs.isEmpty ? AppTheme.successGreenDark : AppTheme.dangerRed,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
         // A. Grand Total Factory Overview Banner
         Container(
           padding: const EdgeInsets.all(14),
@@ -1495,15 +1680,23 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
                 color: isDark ? const Color(0xFF0F172A).withValues(alpha: 0.5) : const Color(0xFFF1F5F9),
                 border: Border(bottom: BorderSide(color: borderColor)),
               ),
-              child: Wrap(
-                spacing: 24,
-                runSpacing: 6,
-                children: [
-                  _searchStatItem('Total Matches', '$totalFound batches', accent),
-                  _searchStatItem('Total Stitches', NumberFormat('#,##,###').format(searchResults.fold<int>(0, (s, r) => s + r.totalStitch)), accent),
-                  _searchStatItem('Total Amount', '$currency${NumberFormat('#,##,##0.00##').format(searchResults.fold<double>(0.0, (s, r) => s + r.finalAmount))}', AppTheme.successGreenDark),
-                ],
-              ),
+              child: Builder(builder: (context) {
+                final realMatches = searchResults.where((r) => !r.isSample).toList();
+                final sampleCount = searchResults.length - realMatches.length;
+                return Wrap(
+                  spacing: 24,
+                  runSpacing: 6,
+                  children: [
+                    _searchStatItem(
+                      'Total Matches',
+                      sampleCount > 0 ? '${realMatches.length} batches (+$sampleCount Sample)' : '${realMatches.length} batches',
+                      accent,
+                    ),
+                    _searchStatItem('Total Stitches', NumberFormat('#,##,###').format(realMatches.fold<int>(0, (s, r) => s + r.totalStitch)), accent),
+                    _searchStatItem('Total Amount', '$currency${NumberFormat('#,##,##0.00##').format(realMatches.fold<double>(0.0, (s, r) => s + r.finalAmount))}', AppTheme.successGreenDark),
+                  ],
+                );
+              }),
             ),
 
             // DataTable for Search Results (Full-width, zero horizontal scroll)

@@ -523,43 +523,54 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
 
                 // Sticky Scoped Totals Strip
                 if (scopedRecords.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
-                      border: Border(top: BorderSide(color: AppTheme.border(context))),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Scoped Total: ${scopedRecords.length} Batch(es)',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.textSecondary(context),
+                  Builder(builder: (context) {
+                    final realScoped = scopedRecords.where((r) => !r.isSample).toList();
+                    final sampleScopedCount = scopedRecords.length - realScoped.length;
+                    return Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+                        border: Border(top: BorderSide(color: AppTheme.border(context))),
+                      ),
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 16,
+                        runSpacing: 6,
+                        children: [
+                          Text(
+                            sampleScopedCount > 0
+                                ? 'Scoped Total: ${realScoped.length} Batch(es) (+$sampleScopedCount Sample)'
+                                : 'Scoped Total: ${realScoped.length} Batch(es)',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textSecondary(context),
+                            ),
                           ),
-                        ),
-                        Row(
-                          children: [
-                            Text(
-                              'Total Stitch: ${NumberFormat('#,##,##0', 'en_IN').format(scopedRecords.fold<int>(0, (s, r) => s + r.totalStitch))} st',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accent),
-                            ),
-                            const SizedBox(width: 16),
-                            Text(
-                              'Total Amount: $currency${DecimalUtils.formatAmount(scopedRecords.fold<double>(0.0, (s, r) => s + r.finalAmount))}',
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                                color: AppTheme.successGreenDark,
+                          Wrap(
+                            spacing: 16,
+                            runSpacing: 4,
+                            children: [
+                              Text(
+                                'Total Stitch: ${NumberFormat('#,##,##0', 'en_IN').format(realScoped.fold<int>(0, (s, r) => s + r.totalStitch))} st',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: accent),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
+                              Text(
+                                'Total Amount: $currency${DecimalUtils.formatAmount(realScoped.fold<double>(0.0, (s, r) => s + r.finalAmount))}',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.successGreenDark,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
               ],
             ),
           ),

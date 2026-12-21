@@ -116,12 +116,14 @@ class ExcelExporter {
 
       for (final r in deptList) {
         serialNo++;
-        grandTotalStitch += r.totalStitch;
-        grandThreadBreak += r.threadBreakingCount;
-        grandTotalAmount += r.amount;
-        grandFinalAmount += r.finalAmount;
-        deptStitch += r.totalStitch;
-        deptFinalAmt += r.finalAmount;
+        if (!r.isSample) {
+          grandTotalStitch += r.totalStitch;
+          grandThreadBreak += r.threadBreakingCount;
+          grandTotalAmount += r.amount;
+          grandFinalAmount += r.finalAmount;
+          deptStitch += r.totalStitch;
+          deptFinalAmt += r.finalAmount;
+        }
 
         final List<CellValue> rowCells = [];
         if (incNo) rowCells.add(IntCellValue(serialNo));
@@ -135,7 +137,7 @@ class ExcelExporter {
         if (incTotalStitch) rowCells.add(IntCellValue(r.totalStitch));
         if (incDesign) rowCells.add(TextCellValue(r.designNo));
         if (incEmbTime) rowCells.add(TextCellValue(r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime));
-        if (incNote) rowCells.add(TextCellValue(r.notes));
+        if (incNote) rowCells.add(TextCellValue(r.isSample ? (r.notes.isEmpty ? '[SAMPLE]' : '[SAMPLE] ${r.notes}') : r.notes));
         rowCells.add(TextCellValue(r.isRateMeterMethod ? 'Rate x Meter' : (r.isRatePiecesMethod ? 'Rate x Pieces' : 'Stitch')));
         rowCells.add(TextCellValue(r.meter > 0 ? DecimalUtils.format(r.meter) : '-'));
         rowCells.add(TextCellValue(
@@ -522,29 +524,38 @@ class ExcelExporter {
         final dayList = dayByKey[key] ?? const <ProductionRecord>[];
         final nightList = nightByKey[key] ?? const <ProductionRecord>[];
 
-        final dStitch = dayList.fold<int>(0, (s, r) => s + r.totalStitch);
-        final dAmt = dayList.fold<double>(0.0, (s, r) => s + r.finalAmount);
-        final dTb = dayList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+        final dReal = dayList.where((r) => !r.isSample).toList();
+        final nReal = nightList.where((r) => !r.isSample).toList();
+
+        final dStitch = dReal.fold<int>(0, (s, r) => s + r.totalStitch);
+        final dAmt = dReal.fold<double>(0.0, (s, r) => s + r.finalAmount);
+        final dTb = dReal.fold<int>(0, (s, r) => s + r.threadBreakingCount);
         final dOp = dayList.map((r) => r.operatorName).where((e) => e.isNotEmpty).toSet().join(', ');
         final dFrame = dayList.map((r) => r.frame).where((e) => e.isNotEmpty).toSet().join(', ');
         final dDesign = dayList.map((r) => r.designNo).where((e) => e.isNotEmpty).toSet().join(', ');
         final dTime = dayList.map((r) => r.embDesignTime).where((e) => e.isNotEmpty && e != '00:00').join(', ');
-        final dMtr = dayList.fold<double>(0.0, (s, r) => s + r.meter);
-        final dPcs = dayList.fold<int>(0, (s, r) => s + r.pieces);
-        final dNote = dayList.map((r) => r.notes).where((e) => e.isNotEmpty).join('; ');
+        final dMtr = dReal.fold<double>(0.0, (s, r) => s + r.meter);
+        final dPcs = dReal.fold<int>(0, (s, r) => s + r.pieces);
+        final dNoteRaw = dayList.map((r) => r.notes).where((e) => e.isNotEmpty).join('; ');
+        final dNote = dayList.any((r) => r.isSample)
+            ? (dNoteRaw.isEmpty ? '[SAMPLE]' : '[SAMPLE] $dNoteRaw')
+            : dNoteRaw;
         final dHasCustom = dayList.any((r) => r.isCustomCalcMethod);
         final dHasStitch = dayList.any((r) => !r.isCustomCalcMethod);
 
-        final nStitch = nightList.fold<int>(0, (s, r) => s + r.totalStitch);
-        final nAmt = nightList.fold<double>(0.0, (s, r) => s + r.finalAmount);
-        final nTb = nightList.fold<int>(0, (s, r) => s + r.threadBreakingCount);
+        final nStitch = nReal.fold<int>(0, (s, r) => s + r.totalStitch);
+        final nAmt = nReal.fold<double>(0.0, (s, r) => s + r.finalAmount);
+        final nTb = nReal.fold<int>(0, (s, r) => s + r.threadBreakingCount);
         final nOp = nightList.map((r) => r.operatorName).where((e) => e.isNotEmpty).toSet().join(', ');
         final nFrame = nightList.map((r) => r.frame).where((e) => e.isNotEmpty).toSet().join(', ');
         final nDesign = nightList.map((r) => r.designNo).where((e) => e.isNotEmpty).toSet().join(', ');
         final nTime = nightList.map((r) => r.embDesignTime).where((e) => e.isNotEmpty && e != '00:00').join(', ');
-        final nMtr = nightList.fold<double>(0.0, (s, r) => s + r.meter);
-        final nPcs = nightList.fold<int>(0, (s, r) => s + r.pieces);
-        final nNote = nightList.map((r) => r.notes).where((e) => e.isNotEmpty).join('; ');
+        final nMtr = nReal.fold<double>(0.0, (s, r) => s + r.meter);
+        final nPcs = nReal.fold<int>(0, (s, r) => s + r.pieces);
+        final nNoteRaw = nightList.map((r) => r.notes).where((e) => e.isNotEmpty).join('; ');
+        final nNote = nightList.any((r) => r.isSample)
+            ? (nNoteRaw.isEmpty ? '[SAMPLE]' : '[SAMPLE] $nNoteRaw')
+            : nNoteRaw;
         final nHasCustom = nightList.any((r) => r.isCustomCalcMethod);
         final nHasStitch = nightList.any((r) => !r.isCustomCalcMethod);
 

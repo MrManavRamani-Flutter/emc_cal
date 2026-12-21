@@ -631,7 +631,21 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     }
 
     if (!draft.isBreakdown) {
-      // Design No., Total Stitch, and Time are optional; only active Meter/Pcs or Rate > 0 are validated.
+      // Design No., Total Stitch, and Time are optional; when provided they must be valid.
+      if (draft.heads <= 0 || draft.heads > 100) {
+        missing.add('heads');
+      }
+      final timeRaw = draft.embTimeCtrl.text.trim();
+      if (timeRaw.isNotEmpty) {
+        final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(timeRaw);
+        final mins = match != null ? int.tryParse(match.group(2)!) : null;
+        if (match == null || mins == null || mins < 0 || mins > 59) {
+          missing.add('embTime');
+        }
+      }
+      if (draft.totalStitch < 0 || draft.totalStitch > 50000000) {
+        missing.add('totalStitch');
+      }
       if (draft.calculationMethod == ProductionRecord.methodRateMeter) {
         if (draft.meter <= 0) missing.add('meter');
       } else if (draft.calculationMethod == ProductionRecord.methodRatePieces) {

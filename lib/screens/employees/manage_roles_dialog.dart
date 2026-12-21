@@ -141,7 +141,7 @@ class _ManageRolesDialogState extends State<ManageRolesDialog> {
                 }
                 await provider.updateEmployeeRole(currentRole, newName);
                 if (ctx.mounted) Navigator.of(ctx).pop();
-                if (!mounted) return;
+                if (!context.mounted) return;
                 AppSnackBar.showSuccess(
                   context,
                   message: AppStrings.t(lang,

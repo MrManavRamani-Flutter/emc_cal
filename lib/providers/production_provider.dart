@@ -1100,8 +1100,8 @@ class ProductionProvider extends ChangeNotifier {
     return _cachedAllOverSummary!;
   }
 
-  // Summary Metrics
-  int get totalEntriesCount => _records.length;
+  // Summary Metrics (Sample entries excluded from real production totals)
+  int get totalEntriesCount => _records.where((r) => !r.isSample).length;
 
   int get grandTotalStitch => allOverSummary.totalStitches;
 
@@ -1109,20 +1109,20 @@ class ProductionProvider extends ChangeNotifier {
 
   double get grandFinalAmount => allOverSummary.totalAmount;
 
-  // Filtered Summary Metrics
+  // Filtered Summary Metrics (Sample entries excluded)
   int get filteredTotalStitch {
-    return filteredRecords.fold(0, (sum, r) => sum + r.totalStitch);
+    return filteredRecords.where((r) => !r.isSample).fold(0, (sum, r) => sum + r.totalStitch);
   }
 
   double get filteredTotalAmount {
-    return filteredRecords.fold(0.0, (sum, r) => sum + r.amount);
+    return filteredRecords.where((r) => !r.isSample).fold(0.0, (sum, r) => sum + r.amount);
   }
 
   double get filteredFinalAmount {
-    return filteredRecords.fold(0.0, (sum, r) => sum + r.finalAmount);
+    return filteredRecords.where((r) => !r.isSample).fold(0.0, (sum, r) => sum + r.finalAmount);
   }
 
-  // Machine-wise Totals Breakdown
+  // Machine-wise Totals Breakdown (Sample entries excluded)
   List<MachineSummary> get machineSummaries {
     final Map<String, List<ProductionRecord>> grouped = {};
 
@@ -1131,6 +1131,7 @@ class ProductionProvider extends ChangeNotifier {
     }
 
     for (final record in filteredRecords) {
+      if (record.isSample) continue;
       grouped.putIfAbsent(record.machineNo, () => []).add(record);
     }
 
@@ -1161,6 +1162,7 @@ class ProductionProvider extends ChangeNotifier {
 
     final Map<String, List<ProductionRecord>> byDate = {};
     for (final r in _records) {
+      if (r.isSample) continue;
       final key = DateFormat('yyyy-MM-dd').format(r.date);
       byDate.putIfAbsent(key, () => []).add(r);
     }
@@ -1188,8 +1190,8 @@ class ProductionProvider extends ChangeNotifier {
   // Trend Analysis Engine (+ / - Day to Day, Weekly, Monthly, Yearly, with Account Filter)
   TrendSummary getTrendSummary(TrendPeriod period, [String? accountName]) {
     final effectiveRecords = (accountName != null && accountName != 'All' && accountName.isNotEmpty)
-        ? _records.where((r) => r.accountName == accountName).toList()
-        : _records;
+        ? _records.where((r) => !r.isSample && r.accountName == accountName).toList()
+        : _records.where((r) => !r.isSample).toList();
 
     if (effectiveRecords.isEmpty) {
       return TrendSummary(

@@ -406,5 +406,41 @@ void main() {
     await p.restoreFromJson(exportedJson, merge: false);
     final restoredSample = p.allRecords.firstWhere((r) => r.designNo == '302');
     expect(restoredSample.isSample, isTrue);
+
+    // Filtered totals, machineSummaries, chartStats, and trend exclude isSample
+    final expectedRealCount = p.allRecords.where((r) => !r.isSample).length;
+    final expectedRealStitch = p.filteredRecords
+        .where((r) => !r.isSample)
+        .fold<int>(0, (s, r) => s + r.totalStitch);
+    expect(p.totalEntriesCount, expectedRealCount);
+    expect(p.totalEntriesCount, lessThan(p.allRecords.length));
+    expect(p.filteredTotalStitch, expectedRealStitch);
+    final m02ExpectedStitch = p.filteredRecords
+        .where((r) => r.machineNo == 'M-02' && !r.isSample)
+        .fold<int>(0, (s, r) => s + r.totalStitch);
+    final m02Summary = p.machineSummaries.firstWhere((m) => m.machineNo == 'M-02');
+    expect(m02Summary.totalStitch, m02ExpectedStitch);
+    final trend = p.getTrendSummary(TrendPeriod.day);
+    expect(trend.totalStitch, p.allRecords.where((r) => !r.isSample).fold<int>(0, (s, r) => s + r.totalStitch));
+    expect(trend.entryCount, expectedRealCount);
+  });
+
+  test('Restore merge mode preserves existing customers when production_records is empty', () async {
+    final p = ProductionProvider();
+    await p.init();
+
+    // Clear all production records, keep only a customer
+    for (final r in List<ProductionRecord>.from(p.allRecords)) {
+      if (r.id != null) await p.deleteRecord(r.id!);
+    }
+    await p.addCustomer(CustomerModel(name: 'Existing Party'));
+    expect(p.allRecords, isEmpty);
+    expect(p.customers.any((c) => c.name == 'Existing Party'), isTrue);
+
+    final backupWithAnotherCust = await p.exportBackupJson();
+    // Add a second customer only in memory/DB, then merge-restore a minimal JSON
+    await p.addCustomer(CustomerModel(name: 'Second Party'));
+    await p.restoreFromJson(backupWithAnotherCust, merge: true);
+    expect(p.customers.any((c) => c.name == 'Second Party'), isTrue);
   });
 }

@@ -18,9 +18,10 @@ Its purpose is to replace error-prone paper registers and slow spreadsheets with
 | Fast Daily Machine Entry | **Done** | Excel-style Inline Production Sheet, `Load Yesterday (Alt+Y)`, auto-colon `Time` (`0448` → `04:48`), `Ctrl/Cmd+S` Save & Jump to Next Machine |
 | 4-Decimal Rate & Amount Accuracy | **Done** | `DecimalUtils` + `CalculationEngine` across Stitch, Meter, Pieces, Materials & Exports |
 | Zero Unauthorized Edits/Deletes | **Done** | Password confirmation required on Update & Delete; Recycle Bin for safe recovery |
-| Tailored PDF & Excel Reporting | **Done** | Interactive PDF Filter Form (Khata, Today/Yesterday/Week/Date/Range/1-Month/Multi-Month/Year, Shift, Operator, Khata-wise Machines + Presets) |
-| Complete Employee, Material & Billing Control | **Done** | `Bulk Upad` entry, 1-click Material–Supplier sync, Expense 1-click `Repeat Today`, Customer Invoices & P&L |
-| Safe Zero-Loss Offline Backups | **Done** | Unchanged-skip + smart record-level weekly merge (`OM_MAVTAR_Backups/`) |
+| Tailored PDF & Excel Reporting | **Done** | Interactive PDF Filter Form (Khata, Today/Yesterday/Week/Date/Range/1-Month/Multi-Month/Year, Shift, Operator, Khata-wise Machines + Presets) + Sample separation |
+| At-a-Glance Factory Conclusion | **Done** | Dashboard 7-day trend, Top Operator, Low-Output Operators (`<70%` avg), and Low/Idle Machines summary with 1-click drilldown |
+| Complete Employee, Material & Billing Control | **Done** | `Bulk Upad` entry, 1-click Material–Supplier sync, Expense 1-click `Repeat Today`, Customer Invoices, P&L & strict duplicate/overpayment validation |
+| Safe Zero-Loss Offline Backups | **Done** | Unchanged-skip + smart record-level weekly merge (`OM_MAVTAR_Backups/`) + full-table empty check on Merge Restore |
 
 ### B. Developer Goals
 | Goal | Status | How It Is Achieved |

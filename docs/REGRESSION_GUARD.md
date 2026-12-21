@@ -50,3 +50,9 @@ This document tracks critical solved issues and their automated test guards so n
 
 12. **Smart Viewport-Aware Dropdown Positioning (`AppAutocompleteField`)**
     - *Rule:* `AppAutocompleteField` MUST measure available space above/below and left/right via `RenderBox.localToGlobal` + `MediaQuery.size` and flip/clamp the overlay onto whichever side has space so options are never clipped off-screen.
+
+13. **`isSample` Exclusion Across All Production Totals, Charts, Trends & Exports**
+    - *Rule:* Any record with `isSample == true` MUST be excluded from `ProductionProvider` (`allOverSummary`, `totalEntriesCount`, `filteredTotalStitch`, `filteredTotalAmount`, `filteredFinalAmount`, `machineSummaries`, `chartStats`, `getTrendSummary`), `DashboardScreen` search totals & 7-day conclusion, `ProductionEntryScreen` scoped strip, `AnalyticsScreen`, `FinancialSummaryScreen`, `PdfExporter`, and `ExcelExporter` real totals, while being tracked/tagged separately as Sample.
+
+14. **Restore Merge Mode Non-Production Table Check (`DatabaseHelper.restoreFromJson`)**
+    - *Rule:* `isSystemEmpty` in `restoreFromJson` MUST check `customers`, `expenses`, `employees`, and `bank_accounts` in addition to `production_records`, `material_items`, and `employee_upads` so `merge: true` never wipes non-production-only databases.

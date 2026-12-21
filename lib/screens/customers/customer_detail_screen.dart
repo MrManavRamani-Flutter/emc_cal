@@ -269,6 +269,8 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                                 validator: (v) {
                                   final n = double.tryParse(v?.trim() ?? '0');
                                   if (n == null || n < 0) return 'Invalid qty';
+                                  final maxQty = double.tryParse(totalQtyCtrl.text.trim()) ?? 0;
+                                  if (maxQty > 0 && n > maxQty) return 'Max $maxQty';
                                   return null;
                                 },
                               ),
@@ -609,6 +611,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                         validator: (v) {
                           final n = double.tryParse(v?.trim() ?? '');
                           if (n == null || n <= 0) return 'Enter amount > 0';
+                          if (n > bill.remainingAmount + 0.001) {
+                            return 'Exceeds due ₹${bill.remainingAmount.toStringAsFixed(2)}';
+                          }
                           return null;
                         },
                       ),

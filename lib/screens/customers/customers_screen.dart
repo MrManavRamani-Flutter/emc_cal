@@ -70,6 +70,13 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
         Future<void> submitCustomer() async {
           if (formKey.currentState?.validate() != true) return;
           final name = nameController.text.trim();
+          final duplicateCust = provider.customers.any(
+            (c) => c.id != existing?.id && c.name.trim().toLowerCase() == name.toLowerCase(),
+          );
+          if (duplicateCust) {
+            AppSnackBar.showError(ctx, message: 'Customer "$name" already exists!');
+            return;
+          }
           final phone = phoneController.text.trim();
           final address = addressController.text.trim();
           final gstin = gstinController.text.trim();
@@ -176,6 +183,15 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           controller: phoneController,
                           keyboardType: TextInputType.phone,
                           style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                          validator: (v) {
+                            final raw = v?.trim() ?? '';
+                            if (raw.isEmpty) return null;
+                            final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+                            if (digits.length < 7 || digits.length > 15) {
+                              return 'Valid 7-15 digit phone';
+                            }
+                            return null;
+                          },
                           decoration: InputDecoration(
                             labelText: AppStrings.t(lang, en: 'Phone Number', gu: 'ફોન નંબર', hi: 'फ़ोन नंबर'),
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -187,7 +203,16 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                       Expanded(
                         child: TextFormField(
                           controller: gstinController,
+                          textCapitalization: TextCapitalization.characters,
                           style: TextStyle(fontSize: 14, color: isDark ? AppTheme.darkTextPrimary : const Color(0xFF0F172A)),
+                          validator: (v) {
+                            final raw = v?.trim().toUpperCase() ?? '';
+                            if (raw.isEmpty) return null;
+                            if (!RegExp(r'^[0-9A-Z]{15}$').hasMatch(raw)) {
+                              return 'GSTIN must be 15 chars';
+                            }
+                            return null;
+                          },
                           decoration: InputDecoration(
                             labelText: 'GSTIN (Optional)',
                             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),

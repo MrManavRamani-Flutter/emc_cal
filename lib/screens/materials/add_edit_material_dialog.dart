@@ -762,14 +762,13 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
           ],
           const SizedBox(height: 12),
 
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _items.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 14),
-            itemBuilder: (ctx, index) {
-              return _buildItemCard(ctx, provider, index, _items[index], accent, isDark);
-            },
+          Column(
+            children: [
+              for (int index = 0; index < _items.length; index++) ...[
+                if (index > 0) const SizedBox(height: 14),
+                _buildItemCard(context, provider, index, _items[index], accent, isDark),
+              ],
+            ],
           ),
           const SizedBox(height: 14),
 

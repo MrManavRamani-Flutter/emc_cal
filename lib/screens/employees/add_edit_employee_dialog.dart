@@ -95,12 +95,24 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
   void _save() {
     if (!AppSnackBar.validateFormOrShowError(context, _formKey)) return;
 
+    final prodProvider = context.read<ProductionProvider>();
+    final trimmedName = _nameController.text.trim();
+    final duplicateEmp = prodProvider.employees.any(
+      (e) => e.id != widget.employee?.id && e.name.trim().toLowerCase() == trimmedName.toLowerCase(),
+    );
+    if (duplicateEmp) {
+      AppSnackBar.showError(
+        context,
+        message: 'Employee "$trimmedName" already exists!',
+      );
+      return;
+    }
+
     final roleUpper = _selectedRole.trim().toUpperCase();
     final isOperator = roleUpper.contains('OPERATOR') ||
         roleUpper.contains('KARIGAR') ||
         roleUpper.contains('MASTER');
     if (isOperator && _isActive) {
-      final prodProvider = context.read<ProductionProvider>();
       if (prodProvider.accounts.isNotEmpty && _allowedAccounts.isEmpty) {
         AppSnackBar.showError(
           context,
@@ -472,6 +484,15 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
                                   controller: _phoneController,
                                   keyboardType: TextInputType.phone,
                                   style: textStyle,
+                                  validator: (v) {
+                                    final raw = v?.trim() ?? '';
+                                    if (raw.isEmpty) return null;
+                                    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+                                    if (digits.length < 7 || digits.length > 15) {
+                                      return 'Enter valid 7-15 digit phone';
+                                    }
+                                    return null;
+                                  },
                                   decoration: InputDecoration(
                                     hintText: AppStrings.t(lang, en: 'e.g. 9876543210', gu: 'દા.ત. 9876543210', hi: 'उदा. 9876543210'),
                                     hintStyle: TextStyle(color: isDark ? AppTheme.darkTextMuted : const Color(0xFF94A3B8), fontSize: 13),

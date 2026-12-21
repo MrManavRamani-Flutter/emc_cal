@@ -111,6 +111,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _saveSettings() {
+    final parsedThreshold = int.tryParse(_lowStitchThresholdCtrl.text.replaceAll(',', '').trim());
+    if (parsedThreshold == null || parsedThreshold <= 0) {
+      AppSnackBar.showError(context, message: 'Low Production Stitch Threshold must be greater than 0.');
+      return;
+    }
+    for (final entry in {
+      'Sender WhatsApp Phone': _senderPhoneCtrl.text.trim(),
+      'Company Phone': _companyPhoneCtrl.text.trim(),
+    }.entries) {
+      if (entry.value.isNotEmpty) {
+        final digits = entry.value.replaceAll(RegExp(r'[^0-9]'), '');
+        if (digits.length < 7 || digits.length > 15) {
+          AppSnackBar.showError(context, message: '${entry.key} must be a valid 7-15 digit number.');
+          return;
+        }
+      }
+    }
+
     final provider = context.read<ProductionProvider>();
     final updated = provider.settings.copyWith(
       defaultRate: _defaultRate,
@@ -129,7 +147,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       companyPhone: _companyPhoneCtrl.text.trim(),
       companyGst: _companyGstCtrl.text.trim(),
       pdfFooterNote: _pdfFooterCtrl.text.trim(),
-      lowProductionStitchThreshold: int.tryParse(_lowStitchThresholdCtrl.text.replaceAll(',', '').trim()) ?? 300000,
+      lowProductionStitchThreshold: parsedThreshold,
       editPassword: _editPasswordCtrl.text.trim().isEmpty ? '1234' : _editPasswordCtrl.text.trim(),
     );
     provider.saveSettings(updated);
