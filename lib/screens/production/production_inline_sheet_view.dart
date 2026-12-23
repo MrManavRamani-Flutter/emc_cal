@@ -942,6 +942,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           draft.dispose();
         } else {
           draft.isDirty = false;
+          draft.isEditingSaved = false;
         }
         // Always ensure an empty draft row exists for the next machine in the same Khata & Shift
         if (nextMachineNo != null) {
@@ -1960,8 +1961,21 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                             ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase())),
                         );
 
+                        final isReadOnlySaved = d.existingId != null && !d.isEditingSaved;
                         final isModifiedExisting = d.existingId != null && d.isDirty;
                         final isIncompleteHighlight = d.hasValidationError && d.missingFields.isNotEmpty;
+                        if (isReadOnlySaved) {
+                          return _buildReadOnlySavedRow(
+                            context: context,
+                            d: d,
+                            rowIdx: rowIdx,
+                            isLowStitch: isLowStitch,
+                            colW: colW,
+                            accent: accent,
+                            isDark: isDark,
+                            provider: provider,
+                          );
+                        }
                         return CallbackShortcuts(
                           bindings: {
                             const SingleActivator(LogicalKeyboardKey.keyS, control: true): () => _saveRow(d, provider),
@@ -2700,7 +2714,21 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                         ),
                                       ),
                                     ),
-                                    if (d.shift.toLowerCase() == 'day')
+                                    if (d.existingId != null && d.isEditingSaved)
+                                      ExcludeFocus(
+                                        child: IconButton(
+                                          tooltip: 'Cancel Edit',
+                                          icon: Icon(Icons.close_rounded, size: 14, color: AppTheme.textMuted(context)),
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(minWidth: 22, minHeight: 28),
+                                          onPressed: () => setState(() {
+                                            d.isEditingSaved = false;
+                                            d.isDirty = false;
+                                            _lastSyncSignature = '';
+                                          }),
+                                        ),
+                                      )
+                                    else if (d.shift.toLowerCase() == 'day')
                                       ExcludeFocus(
                                         child: IconButton(
                                           tooltip: 'Copy D.No, Item, Time, Heads & Rate to Night row',

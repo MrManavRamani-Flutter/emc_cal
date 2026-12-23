@@ -11,6 +11,7 @@ class _InlineRowDraft {
   bool isSample;
   bool isDirty;
   bool isUserDraft;
+  bool isEditingSaved = false;
   bool hasValidationError = false;
   Set<String> missingFields = {};
 
@@ -865,6 +866,334 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
       );
     }
     return buildField(false);
+  }
+
+  /// Crisp read-only display row for already-saved production records.
+  /// Prevents accidental edits; clicking "Edit" in Action unlocks the row inline.
+  Widget _buildReadOnlySavedRow({
+    required BuildContext context,
+    required _InlineRowDraft d,
+    required int rowIdx,
+    required bool isLowStitch,
+    required double Function(int) colW,
+    required Color accent,
+    required bool isDark,
+    required ProductionProvider provider,
+  }) {
+    final isMeterMode = d.calculationMethod == ProductionRecord.methodRateMeter;
+    final opText = d.operatorCtrl.text.trim();
+    final frameText = d.frameCtrl.text.trim();
+    final tBreakText = d.tBreakCtrl.text.trim();
+    final stitchText = d.stitchCtrl.text.trim();
+    final designText = d.designCtrl.text.trim();
+    final timeText = d.embTimeCtrl.text.trim();
+    final itemText = d.itemCtrl.text.trim();
+    final meterText = d.meterCtrl.text.trim();
+    final headsText = d.headsCtrl.text.trim();
+    final rateText = d.rateCtrl.text.trim();
+    final notesText = d.notesCtrl.text.trim();
+    final liveAmt = d.compute(provider).finalAmount;
+
+    return Container(
+      key: ObjectKey(d),
+      decoration: BoxDecoration(
+        color: rowIdx.isOdd ? AppTheme.surfaceSubtle(context).withValues(alpha: 0.45) : Colors.transparent,
+        border: Border(top: BorderSide(color: AppTheme.border(context).withValues(alpha: 0.55))),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+      child: Row(
+        children: [
+          if (_activeKhata == 'All Khatas')
+            SizedBox(
+              width: colW(76),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  decoration: AppTheme.pillDecoration(context, color: accent),
+                  child: Text(
+                    d.khata,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.w700, color: accent),
+                  ),
+                ),
+              ),
+            ),
+          SizedBox(
+            width: colW(96),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                d.dateCtrl.text,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(56),
+            child: Center(
+              child: Text(
+                d.machineNo,
+                style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(50),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: d.shift == 'Night'
+                      ? AppTheme.indigoAccent.withValues(alpha: 0.16)
+                      : AppTheme.amberBright.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Text(
+                  d.shift,
+                  style: TextStyle(
+                    fontSize: AppTheme.fontXsPlus,
+                    fontWeight: FontWeight.bold,
+                    color: d.shift == 'Night' ? AppTheme.indigoAccent : AppTheme.amberAccent,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(100),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                opText.isEmpty ? 'NONE' : opText,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: AppTheme.fontSmPlus,
+                  fontWeight: FontWeight.w600,
+                  color: opText.isEmpty ? AppTheme.textMuted(context) : AppTheme.textPrimary(context),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(46),
+            child: Text(
+              frameText.isEmpty ? '-' : frameText,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context)),
+            ),
+          ),
+          SizedBox(
+            width: colW(44),
+            child: Text(
+              tBreakText.isEmpty ? '0' : tBreakText,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context)),
+            ),
+          ),
+          SizedBox(
+            width: colW(74),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                d.isBreakdown ? 'OFF' : (stitchText.isEmpty ? '0' : stitchText),
+                textAlign: TextAlign.right,
+                style: TextStyle(
+                  fontSize: AppTheme.fontSm,
+                  fontWeight: FontWeight.w700,
+                  color: d.isBreakdown
+                      ? AppTheme.dangerRed
+                      : (isLowStitch ? AppTheme.dangerRed : AppTheme.textPrimary(context)),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(60),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                designText.isEmpty ? '-' : designText,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(52),
+            child: Text(
+              timeText.isEmpty ? '00:00' : timeText,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: AppTheme.fontSm, fontFamily: 'monospace', color: AppTheme.textSecondary(context)),
+            ),
+          ),
+          SizedBox(
+            width: colW(54),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: isMeterMode
+                      ? AppTheme.tealAccent.withValues(alpha: 0.16)
+                      : AppTheme.surfaceSubtle(context),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Text(
+                  isMeterMode ? 'M' : 'S',
+                  style: TextStyle(
+                    fontSize: AppTheme.fontXs,
+                    fontWeight: FontWeight.bold,
+                    color: isMeterMode ? AppTheme.tealAccent : AppTheme.textMuted(context),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(62),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                itemText.isEmpty ? 'None' : itemText,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textSecondary(context)),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(54),
+            child: Text(
+              meterText.isEmpty ? '-' : meterText,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: AppTheme.fontSm,
+                fontWeight: isMeterMode ? FontWeight.bold : FontWeight.normal,
+                color: isMeterMode ? AppTheme.tealAccent : AppTheme.textMuted(context),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(46),
+            child: Text(
+              headsText.isEmpty ? '-' : headsText,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: AppTheme.fontSm, color: AppTheme.textPrimary(context)),
+            ),
+          ),
+          SizedBox(
+            width: colW(52),
+            child: Text(
+              rateText.isEmpty ? '-' : rateText,
+              textAlign: TextAlign.right,
+              style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+            ),
+          ),
+          SizedBox(
+            width: colW(74),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Text(
+                '₹${DecimalUtils.formatAmount(liveAmt)}',
+                textAlign: TextAlign.right,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: AppTheme.fontSm,
+                  fontWeight: FontWeight.bold,
+                  color: d.isBreakdown
+                      ? AppTheme.dangerRed
+                      : (d.isSample ? AppTheme.amberAccent : AppTheme.successGreen),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(28),
+            child: Center(
+              child: Icon(
+                d.isBreakdown ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                size: 15,
+                color: d.isBreakdown ? AppTheme.dangerRed : AppTheme.textMuted(context),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(28),
+            child: Center(
+              child: Icon(
+                d.isSample ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
+                size: 15,
+                color: d.isSample ? AppTheme.amberAccent : AppTheme.textMuted(context),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(72),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                notesText.isEmpty ? '-' : notesText,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: AppTheme.fontXsPlus, color: notesText.isEmpty ? AppTheme.textMuted(context) : AppTheme.textSecondary(context)),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(112),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      _updateState(() => d.isEditingSaved = true);
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) FocusScope.of(context).requestFocus(d.operatorFocus);
+                      });
+                    },
+                    icon: Icon(Icons.edit_rounded, size: 12, color: accent),
+                    label: Text(
+                      'Edit',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.bold, color: accent),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                      minimumSize: const Size(42, 26),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      side: BorderSide(color: accent.withValues(alpha: 0.5)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                    ),
+                  ),
+                ),
+                if (d.shift.toLowerCase() == 'day')
+                  ExcludeFocus(
+                    child: IconButton(
+                      tooltip: 'Copy D.No, Item, Time, Heads & Rate to Night row',
+                      icon: Icon(Icons.nightlight_round, size: 13, color: accent),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 22, minHeight: 26),
+                      onPressed: () => _copyDayToNight(d, provider),
+                    ),
+                  )
+                else
+                  const SizedBox(width: 22),
+                const SizedBox(width: 2),
+                IconButton(
+                  tooltip: 'Delete Record',
+                  icon: const Icon(Icons.delete_outline_rounded, size: 15, color: Colors.redAccent),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 24, minHeight: 26),
+                  onPressed: () => _deleteRow(d, provider),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
