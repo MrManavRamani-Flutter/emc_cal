@@ -156,9 +156,9 @@ void main() {
       expect(find.text('Inline Sheet'), findsNothing);
       expect(find.text('Summary'), findsNothing);
 
-      // Inline Sheet is rendered directly with All Khatas filter and Add Row button
-      expect(find.textContaining('All Khatas'), findsWidgets);
-      expect(find.text('Add Row'), findsOneWidget);
+      // Inline Sheet is rendered directly with PDF and Filters buttons
+      expect(find.text('PDF'), findsOneWidget);
+      expect(find.text('Filters'), findsOneWidget);
 
       // Open PDF menu and verify Custom Filtered PDF options are present
       await tester.tap(find.text('PDF'));

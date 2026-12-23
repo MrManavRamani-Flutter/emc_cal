@@ -221,26 +221,22 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
           ) !=
           null;
       if (hasDuplicate) {
-        final proceed = await showDialog<bool>(
+        await showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Duplicate Entry Warning'),
+            title: const Text('Duplicate Entry Blocked'),
             content: Text(
-              'An entry for $_selectedMachine ($_selectedShift) under $_selectedAccount on ${DateFormat('dd-MM-yyyy').format(entryDate)} already exists.\n\nDo you still want to save this entry?',
+              'An entry for $_selectedMachine ($_selectedShift) under $_selectedAccount on ${DateFormat('dd-MM-yyyy').format(entryDate)} already exists.\n\nDuplicate entries are not allowed. Please update the existing entry instead.',
             ),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Cancel'),
-              ),
               ElevatedButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('Save Anyway'),
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('OK'),
               ),
             ],
           ),
         );
-        if (proceed != true || !mounted) return;
+        return;
       }
       final tbNow = int.tryParse(_threadBreakController.text.trim()) ?? 0;
       final sameWork = provider.findSameWorkDuplicate(
@@ -249,25 +245,24 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
         frame: _frameController.text,
       );
       if (sameWork != null) {
-        final proceedWork = await showDialog<bool>(
+        await showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Duplicate Work Slip Warning'),
+            title: const Text('Duplicate Work Slip Blocked'),
             content: Text(
               'Same Thread Break (${sameWork.threadBreakingCount}), Total Stitch (${sameWork.totalStitch}) & Frame (${sameWork.frame}) already exists:\n\n'
               '• Date: ${DateFormat('dd-MM-yyyy').format(sameWork.date)} (${sameWork.shift})\n'
               '• Machine: ${sameWork.accountName} / ${sameWork.machineNo}\n'
               '• Operator: ${sameWork.operatorName.isEmpty ? 'NONE' : sameWork.operatorName}\n'
               '• D.No: ${sameWork.designNo}\n\n'
-              'Do you still want to save this entry?',
+              'Duplicate entries are not allowed.',
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-              ElevatedButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Save Anyway')),
+              ElevatedButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('OK')),
             ],
           ),
         );
-        if (proceedWork != true || !mounted) return;
+        return;
       }
     }
 

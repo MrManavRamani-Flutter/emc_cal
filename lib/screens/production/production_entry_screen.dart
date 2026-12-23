@@ -11,7 +11,6 @@ import '../../data/pdf_exporter.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/app_snack_bar.dart';
-import 'daily_batch_entry_matrix_dialog.dart';
 import 'production_inline_sheet_view.dart';
 import 'production_pdf_export_dialog.dart';
 
@@ -32,12 +31,6 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   String _inlineMachine = 'All Machines';
   String _inlineShift = 'All Shifts';
   String _inlineSearch = '';
-
-  void _openMatrixDialog() {
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const DailyBatchEntryMatrixDialog()),
-    );
-  }
 
   List<ProductionRecord> _resolveInlineScopedRecords(
     ProductionProvider provider, {
@@ -268,20 +261,9 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Khata-wise Excel-style Inline Sheet (with Top Action Buttons in Row 1)
+                // Khata-wise Excel-style Inline Sheet (with PDF Action in Top Row)
                 ProductionInlineSheetView(
                   leadingTopActions: [
-                          ElevatedButton.icon(
-                            onPressed: _openMatrixDialog,
-                            icon: const Icon(Icons.flash_on, size: 16, color: Colors.white),
-                            label: const Text('Batch Matrix (M01-08)'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.successGreen,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                            ),
-                          ),
                           PopupMenuButton<String>(
                             tooltip: 'Share / Export PDF',
                             color: AppTheme.cardBg(context),
@@ -462,19 +444,6 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                                   Icon(Icons.arrow_drop_down, size: 16, color: AppTheme.dangerRedDark),
                                 ],
                               ),
-                            ),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: () => _exportProductionExcel(provider),
-                            icon: const Icon(Icons.table_view_rounded, size: 15, color: AppTheme.successGreenDark),
-                            label: const Text(
-                              'Excel',
-                              style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.successGreenDark),
-                            ),
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                              side: BorderSide(color: AppTheme.successGreenDark.withValues(alpha: 0.45)),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                             ),
                           ),
                           ],

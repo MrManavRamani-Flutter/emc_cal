@@ -315,26 +315,22 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
 
     if (duplicates.isNotEmpty) {
       final dupLabel = duplicates.map((d) => '${d.machineNo} (${d.shift})').join(', ');
-      final proceed = await showDialog<bool>(
+      await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Duplicate Shift Entry Warning'),
+          title: const Text('Duplicate Shift Entry Blocked'),
           content: Text(
-            'Entries already exist on ${DateFormat('dd-MM-yyyy').format(entryDate)} under $_selectedAccount for:\n$dupLabel\n\nSave anyway?',
+            'Entries already exist on ${DateFormat('dd-MM-yyyy').format(entryDate)} under $_selectedAccount for:\n$dupLabel\n\nDuplicate entries are not allowed (max 1 Day + 1 Night per machine).',
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
-            ),
             ElevatedButton(
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Save Anyway'),
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('OK'),
             ),
           ],
         ),
       );
-      if (proceed != true || !mounted) return;
+      return;
     }
 
     await provider.addBatchRecords(recordsToSave);

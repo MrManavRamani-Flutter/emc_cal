@@ -73,15 +73,21 @@ void main() {
     expect(find.text('101'), findsOneWidget);
     expect(find.text('202'), findsOneWidget);
 
-    // 2. Click + Add Row and type '5' in Total Stitch (below 3,00,000 threshold)
-    await tester.tap(find.text('Add Row'));
-    await tester.pump(const Duration(milliseconds: 300));
+    // 2. Switch back to first Khata (where Today's blank row is auto-loaded) and type '5' in Total Stitch
+    final firstKhataChip = find.descendant(
+      of: find.byType(ChoiceChip),
+      matching: find.textContaining(provider.accounts.first.name),
+    );
+    await tester.tap(firstKhataChip);
+    await tester.pump(const Duration(milliseconds: 200));
 
     final stitchTextField = find.byWidgetPredicate((w) {
       return w is TextField && w.decoration?.hintText == '0' && w.style?.fontWeight == FontWeight.w700;
-    }).first;
+    }).last;
     expect(stitchTextField, findsOneWidget);
 
+    await tester.ensureVisible(stitchTextField);
+    await tester.pump();
     await tester.tap(stitchTextField);
     await tester.pump();
     await tester.enterText(stitchTextField, '5');
@@ -97,12 +103,14 @@ void main() {
     await tester.pump();
     final designTextField = find.byWidgetPredicate((w) {
       return w is TextField && w.decoration?.hintText == 'D.No';
-    }).first;
+    }).last;
     final designTfWidget = tester.widget<TextField>(designTextField);
     expect(designTfWidget.focusNode?.hasFocus, isTrue);
 
     // 4. Clicking Delete icon on an unsaved row shows Confirm Row Delete dialog first
-    final deleteIconBtn = find.byIcon(Icons.delete_outline_rounded).first;
+    final deleteIconBtn = find.byIcon(Icons.delete_outline_rounded).last;
+    await tester.ensureVisible(deleteIconBtn);
+    await tester.pump();
     await tester.tap(deleteIconBtn);
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Confirm Row Delete'), findsOneWidget);
@@ -114,7 +122,9 @@ void main() {
     // 5. Notes -> Enter focuses Save button -> Tab focuses Delete button -> Enter opens Confirm Row Delete
     final notesTextField = find.byWidgetPredicate((w) {
       return w is TextField && w.decoration?.hintText == 'Notes';
-    }).first;
+    }).last;
+    await tester.ensureVisible(notesTextField);
+    await tester.pump();
     await tester.tap(notesTextField);
     await tester.pump();
     // Typing letter-by-letter must keep focus (tooltip appearing must not rebuild the field)
@@ -127,12 +137,12 @@ void main() {
     }
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump();
-    final saveBtn = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Save').first);
+    final saveBtn = tester.widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Save').last);
     expect(saveBtn.focusNode?.hasFocus, isTrue);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
-    final delBtn = tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.delete_outline_rounded).first);
+    final delBtn = tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.delete_outline_rounded).last);
     expect(delBtn.focusNode?.hasFocus, isTrue);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);

@@ -54,7 +54,6 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   String _operatorFilter = 'All Operators';
   String _sampleFilter = 'All'; // 'All', 'Real', 'Sample'
   bool _unassignedOpOnly = false;
-  bool _showGrandSummary = false;
   bool _showFilterSidebar = false;
   String _dateScopeMode = 'range'; // 'range' (Date Range), 'date' (Single Date), 'month', 'all'
   String? _selectedMonthKey; // null = All Months, or 'yyyy-MM' (e.g. '2026-12')
@@ -66,13 +65,6 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   int _totalMatchingSavedCount = 0;
   List<_InlineRowDraft> _drafts = [];
   String _lastSyncSignature = '';
-  String _cachedSummaryKey = '';
-  List<ProductionRecord> _cachedSummaryRecords = const [];
-  int _cachedGrandStitch = 0;
-  double _cachedGrandMeter = 0.0;
-  int _cachedGrandPieces = 0;
-  double _cachedGrandAmt = 0.0;
-  double _cachedGrandAvgStitchRate = 0.0;
 
   static bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -172,21 +164,6 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     }
   }
 
-  void _applyDefaultEntryDateInput(String raw) {
-    final parsed = DateParseUtils.parseFlexibleDmy(raw);
-    if (parsed != null) {
-      final fmt = DateParseUtils.formatDmy(parsed);
-      setState(() {
-        _defaultEntryDate = parsed;
-        _defaultEntryDateCtrl.text = fmt;
-      });
-    } else {
-      setState(() {
-        _defaultEntryDateCtrl.text = DateParseUtils.formatDmy(_defaultEntryDate);
-      });
-    }
-  }
-
   void _syncDraftsIfNeeded(ProductionProvider provider) {
     final khatas = provider.accounts.map((a) => a.name).toList();
     if (_activeKhata.isEmpty || (_activeKhata != 'All Khatas' && !khatas.contains(_activeKhata))) {
@@ -241,8 +218,19 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       for (final m in khataMachines) {
         for (final sh in const ['Day', 'Night']) {
           final hasRow = _drafts.any(
-            (d) => d.machineNo.toLowerCase() == m.toLowerCase() && d.shift.toLowerCase() == sh.toLowerCase(),
-          );
+                (d) =>
+                    _isSameDay(d.date, targetDate) &&
+                    d.khata.trim().toLowerCase() == _activeKhata.trim().toLowerCase() &&
+                    d.machineNo.toLowerCase() == m.toLowerCase() &&
+                    d.shift.toLowerCase() == sh.toLowerCase(),
+              ) ||
+              provider.allRecords.any(
+                (r) =>
+                    _isSameDay(r.date, targetDate) &&
+                    r.accountName.trim().toLowerCase() == _activeKhata.trim().toLowerCase() &&
+                    r.machineNo.toLowerCase() == m.toLowerCase() &&
+                    r.shift.toLowerCase() == sh.toLowerCase(),
+              );
           if (!hasRow) {
             final machineObj = provider.getMachinesForAccount(_activeKhata).where((x) => x.machineNo == m).firstOrNull;
             String autoOp = provider.singleAutoOperatorForMachine(_activeKhata, m, fallbackDefault: machineObj?.defaultOperator ?? '') ?? '';
@@ -647,9 +635,22 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     ProductionRecord? dup;
     String reason = '';
 
+    // 0. Enforce max 1 Day + 1 Night per machine per Khata per date (max 16 for 8 machines)
+    final sameSlot = provider.allRecords.where((r) {
+      if (draft.existingId != null && r.id == draft.existingId) return false;
+      return _isSameDay(r.date, draft.date) &&
+          r.accountName.trim().toLowerCase() == draft.khata.trim().toLowerCase() &&
+          r.machineNo.trim().toLowerCase() == draft.machineNo.trim().toLowerCase() &&
+          r.shift.trim().toLowerCase() == draft.shift.trim().toLowerCase();
+    }).firstOrNull;
+    if (sameSlot != null) {
+      dup = sameSlot;
+      reason = 'Max 1 ${draft.shift} entry per machine per date (already saved for ${draft.khata} / ${draft.machineNo}). Update the existing row instead.';
+    }
+
     // 1. Check Date + Shift + Operator + Design No.
-    bool checkDateOpDesign = true;
-    if (draft.existingId != null) {
+    bool checkDateOpDesign = dup == null;
+    if (checkDateOpDesign && draft.existingId != null) {
       final stored = provider.allRecords.where((r) => r.id == draft.existingId).firstOrNull;
       if (stored != null) {
         final sameKey = stored.date.year == draft.date.year &&
@@ -691,10 +692,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
 
     if (dup == null) return true;
     final matched = dup;
-    final proceed = await showDialog<bool>(
+    await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Duplicate Entry Warning'),
+        title: const Text('Duplicate Entry Blocked'),
         content: Text(
           '$reason\n\n'
           'Matched Existing Record:\n'
@@ -702,17 +703,17 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           '• Machine: ${matched.accountName} / ${matched.machineNo}\n'
           '• Operator: ${matched.operatorName.isEmpty ? 'NONE' : matched.operatorName}\n'
           '• D.No: ${matched.designNo.isEmpty ? '-' : matched.designNo} | Frame: ${matched.frame.isEmpty ? '-' : matched.frame} | T.Break: ${matched.threadBreakingCount} | Stitch: ${matched.totalStitch}\n\n'
-          'Do you still want to save this entry?',
+          'Duplicate entries are not allowed. Please update the existing entry instead.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-          ElevatedButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Save Anyway')),
+          ElevatedButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('OK')),
         ],
       ),
     );
-    return proceed == true && mounted;
+    return false;
   }
 
+  // ignore: unused_element
   Future<void> _saveAllNewRows(ProductionProvider provider) async {
     final isAllKhatas = _activeKhata == 'All Khatas';
     final candidates = _drafts
@@ -1031,6 +1032,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     }
   }
 
+  // ignore: unused_element
   Future<void> _openDesignItemsManager(ProductionProvider provider) async {
     final addCtrl = TextEditingController();
     final rateCtrl = TextEditingController();
@@ -1413,76 +1415,16 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
     final q = _searchCtrl.text.trim().toLowerCase();
-    final summaryKey =
-        '${provider.recordsVersion}|$_dateScopeMode|${_selectedDate?.millisecondsSinceEpoch}|${_rangeStart?.millisecondsSinceEpoch}|${_rangeEnd?.millisecondsSinceEpoch}|$_selectedMonthKey|$_machineFilter|$_shiftFilter|$_unassignedOpOnly|$q|${today.year}-${today.month}-${today.day}';
-    if (_cachedSummaryKey != summaryKey) {
-      final filtered = provider.allRecords.where((r) {
-        if (!_matchesDateScope(r.date, today, yesterday)) return false;
-        if (!ProductionProvider.matchesMachineFilter(r, _machineFilter)) return false;
-        if (_shiftFilter != 'All Shifts' && r.shift != _shiftFilter) return false;
-        if (_unassignedOpOnly) {
-          final op = r.operatorName.trim().toUpperCase();
-          if (op.isNotEmpty && op != 'NONE') return false;
-        }
-        if (q.isNotEmpty) {
-          final match = r.machineNo.toLowerCase().contains(q) ||
-              r.operatorName.toLowerCase().contains(q) ||
-              r.designNo.toLowerCase().contains(q) ||
-              r.itemType.toLowerCase().contains(q) ||
-              r.notes.toLowerCase().contains(q);
-          if (!match) return false;
-        }
-        return true;
-      }).toList();
-      double stitchRateSum = 0;
-      int stitchRateCount = 0;
-      int sumStitch = 0;
-      double sumMeter = 0;
-      int sumPieces = 0;
-      double sumAmt = 0;
-      for (final r in filtered) {
-        if (r.isSample) continue;
-        sumStitch += r.totalStitch;
-        sumMeter += r.meter;
-        sumPieces += r.pieces;
-        sumAmt += r.finalAmount;
-        if (!r.isCustomCalcMethod && r.rate > 0) {
-          stitchRateSum += r.rate;
-          stitchRateCount++;
-        }
-      }
-      _cachedSummaryRecords = filtered;
-      _cachedGrandStitch = sumStitch;
-      _cachedGrandMeter = DecimalUtils.round4(sumMeter);
-      _cachedGrandPieces = sumPieces;
-      _cachedGrandAmt = DecimalUtils.round4(sumAmt);
-      _cachedGrandAvgStitchRate = stitchRateCount > 0 ? DecimalUtils.round4(stitchRateSum / stitchRateCount) : 0.0;
-      _cachedSummaryKey = summaryKey;
-    }
-    final filteredSummaryRecords = _cachedSummaryRecords;
-    final scopeTitleSuffix = (_dateScopeMode == 'range' && _rangeStart != null && _rangeEnd != null)
-        ? ' • ${DateFormat('dd-MM-yyyy').format(_rangeStart!)} to ${DateFormat('dd-MM-yyyy').format(_rangeEnd!)}'
-        : (_selectedDate != null
-            ? ' • ${DateFormat('dd-MM-yyyy').format(_selectedDate!)}'
-            : (_selectedMonthKey != null
-                ? ' • ${DateFormat('MMM yyyy').format(DateTime.parse('$_selectedMonthKey-01'))}'
-                : ' • All Records'));
-    final grandStitch = _cachedGrandStitch;
-    final grandMeter = _cachedGrandMeter;
-    final grandPieces = _cachedGrandPieces;
-    final grandAmt = _cachedGrandAmt;
-    final grandAvgStitchRate = _cachedGrandAvgStitchRate;
-
-    // All-Over Production totals in O(1) from ProductionProvider cache
-    final allOver = provider.allOverSummary;
-    final allOverStitch = allOver.totalStitches;
-    final allOverMeter = DecimalUtils.round4(allOver.totalMeter);
-    final allOverPieces = allOver.totalPieces;
-    final allOverAmt = DecimalUtils.round4(allOver.totalAmount);
-    final allOverAvgStitchRate = allOver.avgStitchRate > 0 ? DecimalUtils.round4(allOver.avgStitchRate) : 0.0;
     final Map<String, List<String>> opCache = {};
 
+    final isAllKhatas = _activeKhata.isEmpty || _activeKhata == 'All Khatas';
     final visibleDrafts = _drafts.where((d) {
+      if (!isAllKhatas && d.khata.trim().toLowerCase() != _activeKhata.trim().toLowerCase()) {
+        return false;
+      }
+      if (!_matchesDateScope(d.date, today, yesterday)) {
+        return false;
+      }
       if (_machineFilter != 'All Machines') {
         final pipeIdx = _machineFilter.indexOf('|');
         if (pipeIdx > 0) {
@@ -1520,431 +1462,27 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 0. Row 1: Top Action Buttons + Inline Collapsible Grand Summary
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        // 0. Top Action Row: PDF + Right Filter Sidebar Toggle
+        Row(
           children: [
             ...widget.leadingTopActions,
-            InkWell(
-              onTap: () => setState(() => _showGrandSummary = !_showGrandSummary),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: AppTheme.cardBg(context),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: accent.withValues(alpha: 0.35)),
-                ),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.grid_on_rounded, color: accent, size: 15),
-                        const SizedBox(width: 5),
-                        Text(
-                          scopeTitleSuffix.isNotEmpty
-                              ? scopeTitleSuffix.replaceFirst(' • ', '')
-                              : 'All Dates',
-                          style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w800, color: AppTheme.textSecondary(context)),
-                        ),
-                      ],
-                    ),
-                    // Visual Stitches Pill (Blue)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      decoration: AppTheme.pillDecoration(context, color: AppTheme.infoBlue),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.linear_scale_rounded, size: 14, color: AppTheme.infoBlue),
-                          const SizedBox(width: 5),
-                          Text(
-                            '${NumberFormat('#,##,##0', 'en_IN').format(grandStitch)} st',
-                            style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w900, color: AppTheme.infoBlue),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Visual Filtered Money Pill (Green)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      decoration: AppTheme.pillDecoration(context, color: AppTheme.successGreenDark),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.currency_rupee_rounded, size: 14, color: AppTheme.successGreenDark),
-                          const SizedBox(width: 3),
-                          Text(
-                            DecimalUtils.formatAmount(grandAmt),
-                            style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w900, color: AppTheme.successGreenDark),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Visual All-Over Money Pill (Amber/Gold)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                      decoration: AppTheme.pillDecoration(context, color: AppTheme.amberAccent),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.account_balance_wallet_rounded, size: 13, color: AppTheme.amberAccent),
-                          const SizedBox(width: 5),
-                          Text(
-                            'All (${allOver.totalBatches}): ₹${DecimalUtils.formatAmount(allOverAmt)}',
-                            style: const TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w800, color: AppTheme.amberAccent),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: AppTheme.pillDecoration(context, color: accent),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            _showGrandSummary ? 'Hide' : 'Details',
-                            style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w800, color: accent),
-                          ),
-                          const SizedBox(width: 2),
-                          Icon(
-                            _showGrandSummary ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                            size: 15,
-                            color: accent,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+            const Spacer(),
+            ElevatedButton.icon(
+              onPressed: () => setState(() => _showFilterSidebar = !_showFilterSidebar),
+              icon: Icon(_showFilterSidebar ? Icons.chevron_right_rounded : Icons.tune_rounded, size: 16),
+              label: Text(
+                _showFilterSidebar ? 'Hide Filters' : 'Filters',
+                style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _showFilterSidebar ? highlight : AppTheme.cardBg(context),
+                foregroundColor: _showFilterSidebar ? AppTheme.contrastText(highlight) : accent,
+                side: BorderSide(color: _showFilterSidebar ? highlight : accent.withValues(alpha: 0.6)),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
             ),
           ],
-        ),
-        if (_showGrandSummary) ...[
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppTheme.cardBg(context),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: accent.withValues(alpha: 0.35)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Table(
-                border: TableBorder.all(color: accent.withValues(alpha: 0.28), width: 1),
-                columnWidths: const {
-                  0: FlexColumnWidth(2.0),
-                  1: FlexColumnWidth(1.9),
-                  2: FlexColumnWidth(1.3),
-                  3: FlexColumnWidth(1.2),
-                  4: FlexColumnWidth(1.5),
-                  5: FlexColumnWidth(2.1),
-                  6: FlexColumnWidth(1.1),
-                },
-                children: [
-                  TableRow(
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isDark ? 0.18 : 0.10),
-                    ),
-                    children: [
-                      _sumCell(context, 'Khata', bold: true, align: TextAlign.left),
-                      _sumCell(context, 'Stitches', bold: true),
-                      _sumCell(context, 'Meter', bold: true),
-                      _sumCell(context, 'Pieces', bold: true),
-                      _sumCell(context, 'Avg Stitch Rate', bold: true),
-                      _sumCell(context, 'Total Amt', bold: true),
-                      _sumCell(context, '%', bold: true),
-                    ],
-                  ),
-                  ...khatas.map((k) {
-                    final kRecs = filteredSummaryRecords.where((r) => !r.isSample && r.accountName.trim().toLowerCase() == k.trim().toLowerCase()).toList();
-                    final kStitch = kRecs.fold<int>(0, (s, r) => s + r.totalStitch);
-                    final kMeter = DecimalUtils.round4(kRecs.fold<double>(0.0, (s, r) => s + r.meter));
-                    final kPieces = kRecs.fold<int>(0, (s, r) => s + r.pieces);
-                    final kAmt = DecimalUtils.round4(kRecs.fold<double>(0.0, (s, r) => s + r.finalAmount));
-                    final kStitchRates = kRecs
-                        .where((r) => !r.isCustomCalcMethod && r.rate > 0)
-                        .map((r) => r.rate)
-                        .toList();
-                    final kAvgStitch = kStitchRates.isNotEmpty
-                        ? DecimalUtils.round4(kStitchRates.reduce((a, b) => a + b) / kStitchRates.length)
-                        : 0.0;
-                    final pct = grandAmt > 0 ? (kAmt / grandAmt * 100) : 0.0;
-                    return TableRow(
-                      children: [
-                        _sumCell(context, k, align: TextAlign.left, bold: true),
-                        _sumCell(context, NumberFormat('#,##,##0').format(kStitch)),
-                        _sumCell(context, kMeter > 0 ? '${DecimalUtils.format(kMeter)} m' : '-'),
-                        _sumCell(context, kPieces > 0 ? '${NumberFormat('#,##,##0').format(kPieces)} p' : '-'),
-                        _sumCell(context, kAvgStitch > 0 ? '₹${DecimalUtils.format(kAvgStitch, minDecimals: 2)}' : '-'),
-                        _sumCell(context, '₹${DecimalUtils.formatAmount(kAmt)}'),
-                        _sumCell(context, '${pct.toStringAsFixed(2)}%'),
-                      ],
-                    );
-                  }),
-                  TableRow(
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isDark ? 0.24 : 0.14),
-                    ),
-                    children: [
-                      _sumCell(context, 'FILTERED TOTAL', bold: true, align: TextAlign.left),
-                      _sumCell(context, NumberFormat('#,##,##0').format(grandStitch), bold: true),
-                      _sumCell(context, grandMeter > 0 ? '${DecimalUtils.format(grandMeter)} m' : '-', bold: true),
-                      _sumCell(context, grandPieces > 0 ? '${NumberFormat('#,##,##0').format(grandPieces)} p' : '-', bold: true),
-                      _sumCell(context, grandAvgStitchRate > 0 ? '₹${DecimalUtils.format(grandAvgStitchRate, minDecimals: 2)}' : '-', bold: true),
-                      _sumCell(context, '₹${DecimalUtils.formatAmount(grandAmt)}', bold: true),
-                      _sumCell(context, grandAmt > 0 ? '100.00%' : '0.00%', bold: true),
-                    ],
-                  ),
-                  TableRow(
-                    decoration: BoxDecoration(
-                      color: isDark ? Colors.white.withValues(alpha: 0.04) : AppTheme.slateSurface,
-                    ),
-                    children: [
-                      _sumCell(context, 'ALL-OVER (${allOver.totalBatches})', bold: true, align: TextAlign.left),
-                      _sumCell(context, NumberFormat('#,##,##0').format(allOverStitch), bold: true),
-                      _sumCell(context, allOverMeter > 0 ? '${DecimalUtils.format(allOverMeter)} m' : '-', bold: true),
-                      _sumCell(context, allOverPieces > 0 ? '${NumberFormat('#,##,##0').format(allOverPieces)} p' : '-', bold: true),
-                      _sumCell(context, allOverAvgStitchRate > 0 ? '₹${DecimalUtils.format(allOverAvgStitchRate, minDecimals: 2)}' : '-', bold: true),
-                      _sumCell(context, '₹${DecimalUtils.formatAmount(allOverAmt)}', bold: true),
-                      _sumCell(context, '100%', bold: true),
-                    ],
-                  ),
-                ],
-              ),
-              if (allOver.sampleBatches > 0 || filteredSummaryRecords.any((r) => r.isSample)) ...[
-                const SizedBox(height: 8),
-                Builder(
-                  builder: (context) {
-                    final fSamples = filteredSummaryRecords.where((r) => r.isSample).toList();
-                    final fSampleSt = fSamples.fold<int>(0, (s, r) => s + r.totalStitch);
-                    final fSampleAmt = DecimalUtils.round4(fSamples.fold<double>(0.0, (s, r) => s + r.finalAmount));
-                return Text(
-                  'Sample Costing (Excluded from Real Production): Filtered ${fSamples.length} batch(es) • ${NumberFormat('#,##,##0').format(fSampleSt)} st • ₹${DecimalUtils.formatAmount(fSampleAmt)}   |   All-Over Sample: ${allOver.sampleBatches} batch(es) • ${NumberFormat('#,##,##0').format(allOver.sampleStitches)} st • ₹${DecimalUtils.formatAmount(allOver.sampleAmount)}',
-                  style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: AppTheme.amberAccent),
-                );
-              },
-            ),
-          ],
-              ],
-            ),
-          ),
-        ],
-        const SizedBox(height: 10),
-
-        // 1. Compact Quick Entry Actions & Right Filter Sidebar Toggle Bar
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: AppTheme.surfaceSubtle(context),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppTheme.border(context)),
-          ),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  // Default Entry Date (DD-MM-YYYY) for new rows
-                  SizedBox(
-                    width: 150,
-                    height: 36,
-                    child: Focus(
-                      skipTraversal: true,
-                      onFocusChange: (hasFocus) {
-                        if (!hasFocus) _applyDefaultEntryDateInput(_defaultEntryDateCtrl.text);
-                      },
-                      child: Tooltip(
-                        message: 'Default Entry Date (DD-MM-YYYY) — type e.g. 22/01/2026 or 1-12-26, or click calendar',
-                        child: TextField(
-                          controller: _defaultEntryDateCtrl,
-                          onSubmitted: _applyDefaultEntryDateInput,
-                          style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
-                          decoration: InputDecoration(
-                            labelText: 'Entry Date',
-                            hintText: 'DD-MM-YYYY',
-                            filled: true,
-                            fillColor: AppTheme.cardBg(context),
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
-                            suffixIconConstraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                            suffixIcon: InkWell(
-                              onTap: () async {
-                                final picked = await showDatePicker(
-                                  context: context,
-                                  initialDate: _defaultEntryDate,
-                                  firstDate: DateTime(2015),
-                                  lastDate: DateTime(2050),
-                                );
-                                if (picked != null) {
-                                  setState(() {
-                                    _defaultEntryDate = picked;
-                                    _defaultEntryDateCtrl.text = DateParseUtils.formatDmy(picked);
-                                  });
-                                }
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 6),
-                                child: Icon(Icons.edit_calendar_rounded, size: 15, color: accent),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      final parsedDefault = DateParseUtils.parseFlexibleDmy(_defaultEntryDateCtrl.text);
-                      if (parsedDefault != null) {
-                        _defaultEntryDate = parsedDefault;
-                        _defaultEntryDateCtrl.text = DateParseUtils.formatDmy(parsedDefault);
-                      }
-                      final pipeIdx = _machineFilter.indexOf('|');
-                      final targetKhata = pipeIdx > 0
-                          ? _machineFilter.substring(0, pipeIdx)
-                          : ((_activeKhata.isNotEmpty && _activeKhata != 'All Khatas')
-                              ? _activeKhata
-                              : (khatas.isNotEmpty ? khatas.first : '400 Area'));
-                      final targetM = pipeIdx > 0
-                          ? _machineFilter.substring(pipeIdx + 1)
-                          : (_machineFilter != 'All Machines'
-                              ? _machineFilter
-                              : (machineOpts.length > 1 ? machineOpts[1].value.split('|').last : 'M-01'));
-                      final targetShift = _shiftFilter == 'Night' ? 'Night' : 'Day';
-                      final newDraft = _InlineRowDraft(
-                        khata: targetKhata,
-                        date: _selectedDate ?? _defaultEntryDate,
-                        shift: targetShift,
-                        machineNo: targetM,
-                        isUserDraft: true,
-                        rate: DecimalUtils.formatInput(provider.settings.defaultRate, blankIfZero: false),
-                        heads: '${provider.settings.defaultHeads}',
-                      );
-                      setState(() {
-                        _drafts.insert(0, newDraft);
-                      });
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (!mounted) return;
-                        if (_horizontalCtrl.hasClients) {
-                          _horizontalCtrl.animateTo(
-                            0.0,
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOut,
-                          );
-                        }
-                        FocusScope.of(context).requestFocus(newDraft.dateFocus);
-                      });
-                    },
-                    icon: const Icon(Icons.add_rounded, size: 15),
-                    label: const Text('Add Row', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: highlight,
-                      foregroundColor: AppTheme.contrastText(highlight),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                  ),
-                  Tooltip(
-                    message: 'Copy yesterday\'s Design, Item, Operator, Frame, Heads & Rate into today\'s blank rows (Shortcut: Alt+Y)',
-                    child: OutlinedButton.icon(
-                      onPressed: () => _loadYesterdaySetup(provider, khatas),
-                      icon: const Icon(Icons.history_rounded, size: 15),
-                      label: const Text('Load Yesterday (Alt+Y)', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.skyBlue,
-                        side: BorderSide(color: AppTheme.skyBlue.withValues(alpha: 0.5)),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                    ),
-                  ),
-                  if (_drafts.any((d) => d.existingId == null && (d.isUserDraft || d.hasAnyUserData)))
-                    ElevatedButton.icon(
-                      onPressed: () => _saveAllNewRows(provider),
-                      icon: const Icon(Icons.done_all_rounded, size: 15),
-                      label: Text(
-                        'Save All (${_drafts.where((d) => d.existingId == null && (d.isUserDraft || d.hasAnyUserData)).length})',
-                        style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.successGreen,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                      ),
-                    ),
-                  OutlinedButton.icon(
-                    onPressed: () => _openDesignItemsManager(provider),
-                    icon: Icon(Icons.category_rounded, size: 16, color: isDark ? const Color(0xFFFBBF24) : AppTheme.amberAccent),
-                    label: Text(
-                      'Design Items & Rates (${provider.settings.designItems.length})',
-                      style: TextStyle(
-                        fontSize: AppTheme.fontMd,
-                        fontWeight: FontWeight.w800,
-                        color: isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: AppTheme.amberBright.withValues(alpha: isDark ? 0.20 : 0.14),
-                      side: BorderSide(color: AppTheme.amberBright.withValues(alpha: 0.75), width: 1.5),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                  ),
-                ],
-              ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: AppTheme.pillDecoration(context, color: accent),
-                    child: Text(
-                      '${_activeKhata.isEmpty ? "All Khatas" : _activeKhata} • $_shiftFilter${_machineFilter != "All Machines" ? " • $_machineFilter" : ""}${_unassignedOpOnly ? " • No Operator" : ""}',
-                      style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w700, color: accent),
-                    ),
-                  ),
-                  ElevatedButton.icon(
-                    onPressed: () => setState(() => _showFilterSidebar = !_showFilterSidebar),
-                    icon: Icon(_showFilterSidebar ? Icons.chevron_right_rounded : Icons.tune_rounded, size: 16),
-                    label: Text(
-                      _showFilterSidebar ? 'Hide Filters' : 'Filters',
-                      style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _showFilterSidebar ? highlight : AppTheme.cardBg(context),
-                      foregroundColor: _showFilterSidebar ? AppTheme.contrastText(highlight) : accent,
-                      side: BorderSide(color: _showFilterSidebar ? highlight : accent.withValues(alpha: 0.6)),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
         ),
         const SizedBox(height: 8),
         // Highlighted Keyboard Shortcuts Bar
@@ -2178,7 +1716,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                                       : BorderSide.none,
                             ),
                           ),
-                          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 6),
+                          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
                           child: Row(
                             children: [
                               if (_activeKhata == 'All Khatas')

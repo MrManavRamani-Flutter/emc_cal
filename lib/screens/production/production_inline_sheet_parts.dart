@@ -740,21 +740,6 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
     );
   }
 
-  Widget _sumCell(BuildContext context, String text, {bool bold = false, TextAlign align = TextAlign.right}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      child: Text(
-        text,
-        textAlign: align,
-        style: TextStyle(
-          fontSize: AppTheme.fontMd,
-          fontWeight: bold ? FontWeight.w800 : FontWeight.w500,
-          color: AppTheme.textPrimary(context),
-        ),
-      ),
-    );
-  }
-
   void _loadYesterdaySetup(ProductionProvider provider, List<String> khatas) {
     final parsedDefault = DateParseUtils.parseFlexibleDmy(_defaultEntryDateCtrl.text);
     if (parsedDefault != null) {
