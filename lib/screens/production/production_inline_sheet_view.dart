@@ -218,10 +218,11 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     if (sig == _lastSyncSignature) return;
     _lastSyncSignature = sig;
 
-    // Preserve any unsaved drafts in the active Khata (or all Khatas) that the user added or typed into!
+    // Preserve any user-typed unsaved drafts (NEVER preserve auto-generated placeholders!)
     final preservedUnsaved = <_InlineRowDraft>[];
     for (final d in _drafts) {
       if (d.existingId == null &&
+          !d.isPlaceholder &&
           (isAllKhatas || d.khata.trim().toLowerCase() == _activeKhata.trim().toLowerCase()) &&
           (d.isUserDraft || d.hasAnyUserData)) {
         preservedUnsaved.add(d);
@@ -272,12 +273,13 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           date: targetDate,
           shift: 'D/N',
           machineNo: '$missingCount Pending',
+          isPlaceholder: true,
           notes: '$missingCount pending: ${missingParts.join(', ')}',
         ));
       }
     }
 
-    // Add 1 summary placeholder row for every date in scope that has 0 saved entries
+    // Add clean gap placeholders (1st missing day • dotted connector • last missing day)
     final datesWithSaved = <DateTime>{};
     for (final r in matchingRecords) {
       datesWithSaved.add(DateTime(r.date.year, r.date.month, r.date.day));
@@ -310,7 +312,6 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         }
       }
     } else {
-      // 'all' scope: check from today (on page 1) down to oldest date on current page
       if (boundedRecords.isNotEmpty) {
         final oldest = boundedRecords
             .map((r) => DateTime(r.date.year, r.date.month, r.date.day))
@@ -327,26 +328,64 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     }
 
     if (gapStart != null && gapEnd != null && !gapEnd.isBefore(gapStart)) {
-      int addedGapRows = 0;
-      for (DateTime cursor = gapEnd;
-          !cursor.isBefore(gapStart) && addedGapRows < 31;
-          cursor = cursor.subtract(const Duration(days: 1))) {
-        if (datesWithSaved.contains(cursor) || datesWithPlaceholder.contains(cursor)) {
-          continue;
-        }
-        final khataLabel = isAllKhatas ? 'All Khatas' : _activeKhata;
+      final khataLabel = isAllKhatas ? 'All Khatas' : _activeKhata;
+      void addMissingDayRow(DateTime day) {
+        if (datesWithPlaceholder.contains(day)) return;
         _drafts.add(_InlineRowDraft(
           khata: khataLabel,
-          date: cursor,
+          date: day,
           shift: 'D/N',
           machineNo: '0 Saved',
+          isPlaceholder: true,
           notes: isAllKhatas
-              ? 'No entries on ${DateParseUtils.formatDmy(cursor)} (All Khatas)'
-              : 'No entries on ${DateParseUtils.formatDmy(cursor)} ($_activeKhata)',
+              ? 'No entries on ${DateParseUtils.formatDmy(day)} (All Khatas)'
+              : 'No entries on ${DateParseUtils.formatDmy(day)} ($_activeKhata)',
         ));
-        datesWithPlaceholder.add(cursor);
-        addedGapRows++;
+        datesWithPlaceholder.add(day);
       }
+
+      // Collect contiguous missing-date spans between gapEnd down to gapStart
+      DateTime? spanTop;
+      DateTime? spanBottom;
+      void flushSpan() {
+        if (spanTop == null || spanBottom == null) return;
+        final daysInSpan = spanTop!.difference(spanBottom!).inDays + 1;
+        if (daysInSpan == 1) {
+          addMissingDayRow(spanTop!);
+        } else if (daysInSpan == 2) {
+          addMissingDayRow(spanTop!);
+          addMissingDayRow(spanBottom!);
+        } else {
+          addMissingDayRow(spanTop!);
+          final midTop = spanTop!.subtract(const Duration(days: 1));
+          final midBot = spanBottom!.add(const Duration(days: 1));
+          final midCount = midTop.difference(midBot).inDays + 1;
+          _drafts.add(_InlineRowDraft(
+            khata: khataLabel,
+            date: midTop,
+            shift: 'D/N',
+            machineNo: 'Gap',
+            isPlaceholder: true,
+            isDottedGap: true,
+            notes: '$midCount ${midCount == 1 ? 'day' : 'days'} without entry (${DateParseUtils.formatDmy(midTop)} → ${DateParseUtils.formatDmy(midBot)})',
+          ));
+          addMissingDayRow(spanBottom!);
+        }
+        spanTop = null;
+        spanBottom = null;
+      }
+
+      for (DateTime cursor = gapEnd;
+          !cursor.isBefore(gapStart);
+          cursor = cursor.subtract(const Duration(days: 1))) {
+        if (datesWithSaved.contains(cursor)) {
+          flushSpan();
+        } else {
+          spanTop ??= cursor;
+          spanBottom = cursor;
+        }
+      }
+      flushSpan();
     }
 
     _sortDrafts();

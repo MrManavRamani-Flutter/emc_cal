@@ -11,6 +11,8 @@ class _InlineRowDraft {
   bool isSample;
   bool isDirty;
   bool isUserDraft;
+  final bool isPlaceholder;
+  final bool isDottedGap;
   bool isEditingSaved = false;
   bool hasValidationError = false;
   Set<String> missingFields = {};
@@ -57,6 +59,8 @@ class _InlineRowDraft {
     this.isBreakdown = false,
     this.isSample = false,
     this.isUserDraft = false,
+    this.isPlaceholder = false,
+    this.isDottedGap = false,
     String operatorName = '',
     String frame = '',
     String tBreak = '',
@@ -1207,6 +1211,68 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
     final isDay = d.shift.toLowerCase() == 'day';
     final shiftColor = isDay ? AppTheme.amberAccent : AppTheme.infoBlue;
     final dateStr = DateParseUtils.formatDmy(d.date);
+
+    if (d.isDottedGap) {
+      return Container(
+        key: ObjectKey(d),
+        height: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF07090D) : AppTheme.surfaceSubtle(context).withValues(alpha: 0.7),
+          border: Border(
+            top: BorderSide(color: AppTheme.border(context).withValues(alpha: 0.35)),
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                '•  •  •  •  •  •  •  •  •  •  •  •',
+                textAlign: TextAlign.right,
+                overflow: TextOverflow.clip,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: AppTheme.fontSm,
+                  letterSpacing: 2,
+                  color: AppTheme.textMuted(context).withValues(alpha: 0.65),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppTheme.border(context).withValues(alpha: 0.28),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  d.notesCtrl.text.trim(),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontXs,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textSecondary(context),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                '•  •  •  •  •  •  •  •  •  •  •  •',
+                textAlign: TextAlign.left,
+                overflow: TextOverflow.clip,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: AppTheme.fontSm,
+                  letterSpacing: 2,
+                  color: AppTheme.textMuted(context).withValues(alpha: 0.65),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Container(
       key: ObjectKey(d),
