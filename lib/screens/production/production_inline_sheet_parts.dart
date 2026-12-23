@@ -1079,7 +1079,7 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
             ),
           ),
           SizedBox(
-            width: colW(46),
+            width: colW(44),
             child: Text(
               headsText.isEmpty ? '-' : headsText,
               textAlign: TextAlign.center,
@@ -1087,17 +1087,20 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
             ),
           ),
           SizedBox(
-            width: colW(52),
-            child: Text(
-              rateText.isEmpty ? '-' : rateText,
-              textAlign: TextAlign.right,
-              style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+            width: colW(58),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                rateText.isEmpty ? '-' : rateText,
+                textAlign: TextAlign.right,
+                style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+              ),
             ),
           ),
           SizedBox(
-            width: colW(74),
+            width: colW(94),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
+              padding: const EdgeInsets.only(left: 4, right: 8),
               child: Text(
                 '₹${DecimalUtils.formatAmount(liveAmt)}',
                 textAlign: TextAlign.right,
@@ -1113,27 +1116,27 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
             ),
           ),
           SizedBox(
-            width: colW(28),
+            width: colW(32),
             child: Center(
               child: Icon(
                 d.isBreakdown ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
-                size: 15,
+                size: 16,
                 color: d.isBreakdown ? AppTheme.dangerRed : AppTheme.textMuted(context),
               ),
             ),
           ),
           SizedBox(
-            width: colW(28),
+            width: colW(32),
             child: Center(
               child: Icon(
                 d.isSample ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
-                size: 15,
+                size: 16,
                 color: d.isSample ? AppTheme.amberAccent : AppTheme.textMuted(context),
               ),
             ),
           ),
           SizedBox(
-            width: colW(72),
+            width: colW(88),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
@@ -1144,7 +1147,7 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
             ),
           ),
           SizedBox(
-            width: colW(112),
+            width: colW(118),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
