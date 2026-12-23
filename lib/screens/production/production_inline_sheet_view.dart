@@ -1901,6 +1901,16 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         final isReadOnlySaved = d.existingId != null && !d.isEditingSaved;
                         final isModifiedExisting = d.existingId != null && d.isDirty;
                         final isIncompleteHighlight = d.hasValidationError && d.missingFields.isNotEmpty;
+                        if (d.existingId == null) {
+                          return _buildEmptySlotPlaceholderRow(
+                            context: context,
+                            d: d,
+                            colW: colW,
+                            accent: accent,
+                            isDark: isDark,
+                            provider: provider,
+                          );
+                        }
                         if (isReadOnlySaved) {
                           return _buildReadOnlySavedRow(
                             context: context,

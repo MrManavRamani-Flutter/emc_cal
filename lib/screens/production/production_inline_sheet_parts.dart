@@ -1195,6 +1195,168 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
       ),
     );
   }
+
+  Widget _buildEmptySlotPlaceholderRow({
+    required BuildContext context,
+    required _InlineRowDraft d,
+    required double Function(int) colW,
+    required Color accent,
+    required bool isDark,
+    required ProductionProvider provider,
+  }) {
+    final isDay = d.shift.toLowerCase() == 'day';
+    final shiftColor = isDay ? AppTheme.amberAccent : AppTheme.infoBlue;
+    final dateStr = DateParseUtils.formatDmy(d.date);
+
+    return Container(
+      key: ObjectKey(d),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF0A0D12) : AppTheme.surfaceSubtle(context),
+        border: Border(
+          top: BorderSide(color: AppTheme.border(context).withValues(alpha: 0.45)),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 4),
+      child: Row(
+        children: [
+          if (_activeKhata == 'All Khatas')
+            SizedBox(
+              width: colW(76),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: Text(
+                  d.khata,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: AppTheme.fontXsPlus,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textMuted(context),
+                  ),
+                ),
+              ),
+            ),
+          SizedBox(
+            width: colW(82),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Text(
+                dateStr,
+                style: TextStyle(
+                  fontSize: AppTheme.fontSm,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textSecondary(context),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(58),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Text(
+                d.machineNo,
+                style: TextStyle(
+                  fontSize: AppTheme.fontSm,
+                  fontWeight: FontWeight.w800,
+                  color: AppTheme.textSecondary(context),
+                ),
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: shiftColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Text(
+                  d.shift,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: AppTheme.fontXs,
+                    fontWeight: FontWeight.w700,
+                    color: shiftColor,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: Container(
+              height: 24,
+              margin: const EdgeInsets.symmetric(horizontal: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF05070A) : Colors.black.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(
+                  color: AppTheme.border(context).withValues(alpha: 0.35),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.remove_circle_outline_rounded,
+                    size: 13,
+                    color: AppTheme.textMuted(context),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'No data of production  •  $dateStr  •  ${d.khata}  •  ${d.machineNo} (${d.shift})',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: AppTheme.fontXsPlus,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textMuted(context),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(
+            width: colW(96),
+            child: Center(
+              child: SizedBox(
+                height: 24,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    final nav = Navigator.of(context);
+                    final providerRef = context.read<ProductionProvider>();
+                    await nav.push(
+                      MaterialPageRoute(
+                        builder: (_) => ProductionBatchMatrixScreen(
+                          initialKhata: d.khata,
+                          initialDate: d.date,
+                        ),
+                      ),
+                    );
+                    if (!mounted) return;
+                    _syncDraftsIfNeeded(providerRef);
+                  },
+                  icon: const Icon(Icons.add_rounded, size: 13),
+                  label: const Text('Add', style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w700)),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: accent,
+                    side: BorderSide(color: accent.withValues(alpha: 0.45)),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: const Size(54, 24),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _TimeColonFormatter extends TextInputFormatter {
