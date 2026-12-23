@@ -1306,13 +1306,20 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
                   ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: Text(
-                      'No data of production  •  $dateStr  •  ${d.khata}  •  ${d.machineNo} (${d.shift})',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: AppTheme.fontXsPlus,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.textMuted(context),
+                    child: Tooltip(
+                      message: d.notesCtrl.text.trim().isNotEmpty
+                          ? 'No data of production • $dateStr • ${d.khata} • ${d.notesCtrl.text.trim()}'
+                          : 'No data of production • $dateStr • ${d.khata} • ${d.machineNo} (${d.shift})',
+                      child: Text(
+                        d.notesCtrl.text.trim().isNotEmpty
+                            ? 'No data of production  •  $dateStr  •  ${d.khata}  •  ${d.notesCtrl.text.trim()}'
+                            : 'No data of production  •  $dateStr  •  ${d.khata}  •  ${d.machineNo} (${d.shift})',
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: AppTheme.fontXsPlus,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textMuted(context),
+                        ),
                       ),
                     ),
                   ),

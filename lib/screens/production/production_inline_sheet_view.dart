@@ -234,11 +234,14 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       ...boundedRecords.map(_InlineRowDraft.fromRecord),
     ];
 
-    // Ensure every unique machine in a single active Khata has Day & Night quick blank rows if none exist
+    // Add a single summary placeholder row for missing Day/Night slots on targetDate
     if (_activeKhata.isNotEmpty && !isAllKhatas) {
       final khataMachines = _uniqueMachinesForKhata(provider, _activeKhata);
       final targetDate = _selectedDate ?? _defaultEntryDate;
+      final missingParts = <String>[];
+      int missingCount = 0;
       for (final m in khataMachines) {
+        final missingShifts = <String>[];
         for (final sh in const ['Day', 'Night']) {
           final hasRow = _drafts.any(
                 (d) =>
@@ -255,37 +258,22 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     r.shift.toLowerCase() == sh.toLowerCase(),
               );
           if (!hasRow) {
-            final machineObj = provider.getMachinesForAccount(_activeKhata).where((x) => x.machineNo == m).firstOrNull;
-            String autoOp = provider.singleAutoOperatorForMachine(_activeKhata, m, fallbackDefault: machineObj?.defaultOperator ?? '') ?? '';
-            if (autoOp.isEmpty) {
-              // If multiple operators share the machine, suggest the latest active operator for this specific shift
-              final allowedNames = provider
-                  .operatorsForMachine(_activeKhata, m)
-                  .map((e) => e.name.trim())
-                  .toSet();
-              final latestForShift = provider.allRecords
-                  .where((r) =>
-                      r.accountName.trim().toLowerCase() == _activeKhata.trim().toLowerCase() &&
-                      r.machineNo.trim().toUpperCase() == m.trim().toUpperCase() &&
-                      r.shift.trim().toLowerCase() == sh.toLowerCase() &&
-                      r.operatorName.trim().isNotEmpty &&
-                      allowedNames.contains(r.operatorName.trim()))
-                  .firstOrNull;
-              if (latestForShift != null) {
-                autoOp = latestForShift.operatorName.trim();
-              }
-            }
-            _drafts.add(_InlineRowDraft(
-              khata: _activeKhata,
-              date: targetDate,
-              shift: sh,
-              machineNo: m,
-              operatorName: autoOp,
-              heads: '${machineObj?.headCapacity ?? provider.settings.defaultHeads}',
-              rate: DecimalUtils.formatInput(provider.settings.defaultRate, blankIfZero: false),
-            ));
+            missingShifts.add(sh == 'Day' ? 'D' : 'N');
+            missingCount++;
           }
         }
+        if (missingShifts.isNotEmpty) {
+          missingParts.add('$m (${missingShifts.join('+')})');
+        }
+      }
+      if (missingCount > 0) {
+        _drafts.add(_InlineRowDraft(
+          khata: _activeKhata,
+          date: targetDate,
+          shift: 'D/N',
+          machineNo: '$missingCount Pending',
+          notes: '$missingCount pending: ${missingParts.join(', ')}',
+        ));
       }
     }
 
