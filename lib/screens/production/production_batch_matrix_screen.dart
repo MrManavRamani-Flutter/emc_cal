@@ -254,7 +254,7 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
       _wSmp +
       _wNotes +
       _wAction +
-      20;
+      24;
 
   @override
   void initState() {
@@ -508,24 +508,31 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     return pair.length >= 2 && pair.every((s) => s.isLockedSaved);
   }
 
-  /// Swaps entered data between [source] and [target], while keeping both rows'
-  /// fixed identity fields (Date, Khata, Machine No, Shift) untouched.
-  /// If [target] was empty, [source] is cleared.
+  /// Swaps or replaces entered data between [source] and [target], while keeping both
+  /// rows' fixed identity fields (Date, Khata, Machine No, Shift) untouched.
   void _swapSlotData(_MatrixSlotRow source, _MatrixSlotRow target) {
     if (source.isLockedSaved || target.isLockedSaved || source.keyId == target.keyId) {
       return;
     }
     final provider = context.read<ProductionProvider>();
 
+    final sourceHadData = source.hasAnyEnteredData;
     final targetHadData = target.hasAnyEnteredData;
     final srcSnap = _SlotPayload.fromSlot(source);
     final tgtSnap = _SlotPayload.fromSlot(target);
 
-    srcSnap.applyTo(target);
-    if (targetHadData) {
+    if (sourceHadData && targetHadData) {
+      srcSnap.applyTo(target);
       tgtSnap.applyTo(source);
-    } else {
+    } else if (sourceHadData && !targetHadData) {
+      srcSnap.applyTo(target);
       source.clearEnteredData();
+    } else if (!sourceHadData && targetHadData) {
+      tgtSnap.applyTo(source);
+      target.clearEnteredData();
+    } else {
+      srcSnap.applyTo(target);
+      tgtSnap.applyTo(source);
     }
 
     source.computeLiveAmount(provider);
@@ -536,9 +543,11 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
 
     AppSnackBar.showSuccess(
       context,
-      message: targetHadData
+      message: (sourceHadData && targetHadData)
           ? 'Swapped ${source.khata} / ${source.machineNo} (${source.shift}) ↔ ${target.khata} / ${target.machineNo} (${target.shift}).'
-          : 'Moved entry to ${target.khata} / ${target.machineNo} (${target.shift}) and cleared ${source.machineNo} (${source.shift}).',
+          : (sourceHadData
+              ? 'Replaced ${target.khata} / ${target.machineNo} (${target.shift}) with ${source.machineNo} (${source.shift}) and cleared source.'
+              : 'Replaced ${source.khata} / ${source.machineNo} (${source.shift}) with ${target.machineNo} (${target.shift}).'),
     );
   }
 
@@ -616,7 +625,7 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
                             ),
                             subtitle: Text(
                               hasData
-                                  ? 'Has unsaved data (will SWAP both)'
+                                  ? 'Op: ${c.operatorCtrl.text.trim().isEmpty ? 'NONE' : c.operatorCtrl.text.trim()} | St: ${c.stitchVal} | D.No: ${c.designCtrl.text.trim().isEmpty ? '-' : c.designCtrl.text.trim()} (will SWAP / REPLACE)'
                                   : 'Empty slot (will MOVE & CLEAR source)',
                               style: TextStyle(
                                 fontSize: AppTheme.fontXs,
@@ -1012,51 +1021,32 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
             _buildControlsBar(context, khatas, highlight),
             _buildTotalsSummaryBar(context, provider, highlight),
             Expanded(
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(12, 6, 12, 12),
-                decoration: BoxDecoration(
-                  color: AppTheme.cardBg(context),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppTheme.border(context)),
-                ),
-                child: Scrollbar(
-                  controller: _horizontalCtrl,
-                  thumbVisibility: true,
-                  child: SingleChildScrollView(
-                    controller: _horizontalCtrl,
-                    scrollDirection: Axis.horizontal,
-                    child: SizedBox(
-                      width: _totalTableWidth,
-                      child: Column(
-                        children: [
-                          _buildTableHeader(context),
-                          Expanded(
-                            child: visible.isEmpty
-                                ? Center(
-                                    child: Text(
-                                      'No machines match current filters.',
-                                      style: TextStyle(color: AppTheme.textSecondary(context)),
-                                    ),
-                                  )
-                                : ListView.builder(
-                                    controller: _verticalCtrl,
-                                    itemCount: visible.length,
-                                    itemBuilder: (ctx, idx) => _buildMatrixRow(
-                                      ctx,
-                                      visible,
-                                      idx,
-                                      provider,
-                                      operatorOptions,
-                                      itemOptions,
-                                    ),
-                                  ),
+              child: visible.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No machines match current filters.',
+                        style: TextStyle(color: AppTheme.textSecondary(context)),
+                      ),
+                    )
+                  : Scrollbar(
+                      controller: _horizontalCtrl,
+                      thumbVisibility: true,
+                      child: SingleChildScrollView(
+                        controller: _horizontalCtrl,
+                        scrollDirection: Axis.horizontal,
+                        child: SizedBox(
+                          width: _totalTableWidth + 24,
+                          child: _buildKhataTablesList(
+                            context,
+                            visible,
+                            provider,
+                            operatorOptions,
+                            itemOptions,
+                            highlight,
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              ),
             ),
           ],
         ),
@@ -1327,7 +1317,126 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     );
   }
 
-  Widget _buildTableHeader(BuildContext context) {
+  Widget _buildKhataTablesList(
+    BuildContext context,
+    List<_MatrixSlotRow> visible,
+    ProductionProvider provider,
+    List<String> operatorOptions,
+    List<String> itemOptions,
+    Color highlight,
+  ) {
+    final grouped = <String, List<int>>{};
+    for (int i = 0; i < visible.length; i++) {
+      grouped.putIfAbsent(visible[i].khata, () => []).add(i);
+    }
+    final khataKeys = grouped.keys.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+
+    return ListView.separated(
+      controller: _verticalCtrl,
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 16),
+      itemCount: khataKeys.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 14),
+      itemBuilder: (ctx, kIdx) {
+        final khata = khataKeys[kIdx];
+        final rowIndices = grouped[khata]!;
+        return Container(
+          width: _totalTableWidth,
+          decoration: BoxDecoration(
+            color: AppTheme.cardBg(ctx),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppTheme.border(ctx)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Per-Khata Banner Header
+              ValueListenableBuilder<int>(
+                valueListenable: _totalsTick,
+                builder: (_, __, ___) {
+                  double kAmt = 0;
+                  double kDay = 0;
+                  double kNight = 0;
+                  int kDone = 0;
+                  for (final rIdx in rowIndices) {
+                    final s = visible[rIdx];
+                    final a = s.effectiveAmount;
+                    kAmt += a;
+                    if (s.shift == 'Day') {
+                      kDay += a;
+                    } else {
+                      kNight += a;
+                    }
+                    if (s.isLockedSaved) kDone++;
+                  }
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: highlight.withValues(alpha: 0.10),
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+                      border: Border(bottom: BorderSide(color: AppTheme.border(ctx))),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.account_balance_wallet_rounded, size: 16, color: highlight),
+                        const SizedBox(width: 8),
+                        Text(
+                          khata,
+                          style: TextStyle(
+                            fontSize: AppTheme.fontMd,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.textPrimary(ctx),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppTheme.successGreen.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Text(
+                            '$kDone / ${rowIndices.length} Saved',
+                            style: const TextStyle(
+                              fontSize: AppTheme.fontXs,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.successGreen,
+                            ),
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          'Day: ₹${DecimalUtils.formatAmount(kDay)}   •   Night: ₹${DecimalUtils.formatAmount(kNight)}   •   Khata Total: ₹${DecimalUtils.formatAmount(kAmt)}',
+                          style: TextStyle(
+                            fontSize: AppTheme.fontSm,
+                            fontWeight: FontWeight.w800,
+                            color: AppTheme.textPrimary(ctx),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              _buildTableHeader(ctx, roundedTop: false),
+              ...rowIndices.map(
+                (rIdx) => _buildMatrixRow(
+                  ctx,
+                  visible,
+                  rIdx,
+                  provider,
+                  operatorOptions,
+                  itemOptions,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTableHeader(BuildContext context, {bool roundedTop = true}) {
     Widget h(String label, double width, {Alignment align = Alignment.centerLeft}) {
       return SizedBox(
         width: width,
@@ -1352,7 +1461,7 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
       decoration: BoxDecoration(
         color: AppTheme.tableHeaderBg(context),
         border: Border(bottom: BorderSide(color: AppTheme.border(context))),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
+        borderRadius: roundedTop ? const BorderRadius.vertical(top: Radius.circular(10)) : null,
       ),
       child: Row(
         children: [
@@ -1773,9 +1882,9 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
                     ),
                     const SizedBox(width: 4),
                     Tooltip(
-                      message: 'Swap / Move entry to any Khata + Machine + Shift',
+                      message: 'Swap / Replace entry with any Khata + Machine + Shift',
                       child: InkWell(
-                        onTap: slot.hasAnyEnteredData ? () => _openSwapDialog(slot) : null,
+                        onTap: () => _openSwapDialog(slot),
                         borderRadius: BorderRadius.circular(6),
                         child: Padding(
                           padding: const EdgeInsets.all(4),
@@ -1784,7 +1893,7 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
                             size: 18,
                             color: slot.hasAnyEnteredData
                                 ? AppTheme.primaryBlue
-                                : AppTheme.textSecondary(ctx).withValues(alpha: 0.35),
+                                : AppTheme.textSecondary(ctx),
                           ),
                         ),
                       ),
@@ -1793,7 +1902,7 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
                       Tooltip(
                         message: 'Quick swap Day ↔ Night on ${slot.machineNo}',
                         child: InkWell(
-                          onTap: slot.hasAnyEnteredData ? () => _swapSlotData(slot, oppSlot) : null,
+                          onTap: () => _swapSlotData(slot, oppSlot),
                           borderRadius: BorderRadius.circular(6),
                           child: Padding(
                             padding: const EdgeInsets.all(3),
@@ -1802,7 +1911,7 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
                               size: 16,
                               color: slot.hasAnyEnteredData
                                   ? AppTheme.amberAccent
-                                  : AppTheme.textSecondary(ctx).withValues(alpha: 0.35),
+                                  : AppTheme.textSecondary(ctx),
                             ),
                           ),
                         ),
