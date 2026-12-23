@@ -126,32 +126,38 @@ class _AddUpadDialogState extends State<AddUpadDialog> {
       senderPhone: senderPhone,
     );
 
-    // 4. Launch WhatsApp URL
-    final launched = await WhatsAppService.launchWhatsAppUrl(
-      recipientPhone: empPhone,
-      message: message,
+    // 4. Open Editable Share Dialog (WhatsApp / Telegram / SMS + Sender/Receiver + Editable Text)
+    final shareResult = await WhatsAppService.showEditableShareDialog(
+      context: context,
+      initialSenderPhone: senderPhone,
+      initialRecipientPhone: empPhone,
+      initialMessage: message,
+      recipientName: _selectedEmployee?.name,
+      title: 'Send Upad Receipt',
     );
+    if (shareResult == null || !mounted) return false;
 
+    final launched = shareResult.launched;
     if (launched) {
       await provider.logWhatsAppMessage(
         employeeId: _selectedEmployee?.id,
         employeeName: _selectedEmployee?.name ?? 'Employee',
-        recipientPhone: empPhone,
-        senderPhone: senderPhone,
-        message: message,
-        messageType: 'upad_receipt',
+        recipientPhone: shareResult.recipientPhone,
+        senderPhone: shareResult.senderPhone,
+        message: shareResult.message,
+        messageType: 'upad_receipt_${shareResult.channel.name}',
         amount: amount,
       );
     }
 
     if (mounted && !launched) {
-      AppSnackBar.showWarning(
+      AppSnackBar.showInfo(
         context,
-        title: AppStrings.t(lang, en: 'WhatsApp Offline', gu: 'WhatsApp ઑફલાઇન', hi: 'व्हाट्सएप ऑफ़लाइन'),
+        title: AppStrings.t(lang, en: 'Message Copied', gu: 'મેસેજ કોપી થયો', hi: 'संदेश कॉपी हो गया'),
         message: AppStrings.t(lang,
-            en: 'Could not open WhatsApp. Receipt copied to Clipboard!',
-            gu: 'WhatsApp ખોલી શકાયું નથી. રસીદ મેસેજ Clipboard પર કોપી થઈ ગયો છે!',
-            hi: 'व्हाट्सएप नहीं खोला जा सका। रसीद संदेश क्लिपबोर्ड पर कॉपी हो गया है!'),
+            en: 'Receipt message copied to Clipboard!',
+            gu: 'રસીદ મેસેજ Clipboard પર કોપી થઈ ગયો છે!',
+            hi: 'रसीद संदेश क्लिपबोर्ड पर कॉपी हो गया है!'),
       );
     }
     return launched;

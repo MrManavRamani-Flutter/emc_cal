@@ -114,27 +114,37 @@ class _EmployeeKhataStatementDialogState extends State<EmployeeKhataStatementDia
       senderPhone: senderPhone,
     );
 
-    final launched = await WhatsAppService.launchWhatsAppUrl(recipientPhone: empPhone, message: message);
+    final shareResult = await WhatsAppService.showEditableShareDialog(
+      context: context,
+      initialSenderPhone: senderPhone,
+      initialRecipientPhone: empPhone,
+      initialMessage: message,
+      recipientName: emp.name,
+      title: 'Send Upad Receipt',
+    );
+    if (shareResult == null || !mounted) return;
+
+    final launched = shareResult.launched;
     if (launched) {
       await provider.logWhatsAppMessage(
         employeeId: emp.id,
         employeeName: emp.name,
-        recipientPhone: empPhone,
-        senderPhone: senderPhone,
-        message: message,
-        messageType: 'upad_receipt',
+        recipientPhone: shareResult.recipientPhone,
+        senderPhone: shareResult.senderPhone,
+        message: shareResult.message,
+        messageType: 'upad_receipt_${shareResult.channel.name}',
         amount: upad.amount,
       );
     }
     if (mounted && !launched) {
       final lang = provider.settings.appLanguage;
-      AppSnackBar.showWarning(
+      AppSnackBar.showInfo(
         context,
-        title: AppStrings.t(lang, en: 'WhatsApp Offline', gu: 'WhatsApp ઑફલાઇન', hi: 'WhatsApp ऑफलाइन'),
+        title: AppStrings.t(lang, en: 'Message Copied', gu: 'મેસેજ કોપી થયો', hi: 'संदेश कॉपी हो गया'),
         message: AppStrings.t(lang,
-            en: 'Could not open WhatsApp. Receipt copied to clipboard!',
-            gu: 'WhatsApp ખોલી શકાયું નથી. રસીદ મેસેજ Clipboard પર કોપી થઈ ગયો છે!',
-            hi: 'WhatsApp नहीं खोला जा सका। रसीद संदेश क्लिपबोर्ड पर कॉपी हो गया है!'),
+            en: 'Receipt message copied to clipboard!',
+            gu: 'રસીદ મેસેજ Clipboard પર કોપી થઈ ગયો છે!',
+            hi: 'रसीद संदेश क्लिपबोर्ड पर कॉपी हो गया है!'),
       );
     }
   }
@@ -229,26 +239,36 @@ Please find below the complete up-to-date statement of your salary and advance a
 '''.trim();
     }
 
-    final launched = await WhatsAppService.launchWhatsAppUrl(recipientPhone: empPhone, message: message);
+    final shareResult = await WhatsAppService.showEditableShareDialog(
+      context: context,
+      initialSenderPhone: senderPhone,
+      initialRecipientPhone: empPhone,
+      initialMessage: message,
+      recipientName: emp.name,
+      title: 'Send Khata Statement',
+    );
+    if (shareResult == null || !mounted) return;
+
+    final launched = shareResult.launched;
     if (launched) {
       await provider.logWhatsAppMessage(
         employeeId: emp.id,
         employeeName: emp.name,
-        recipientPhone: empPhone,
-        senderPhone: senderPhone,
-        message: message,
-        messageType: 'statement',
+        recipientPhone: shareResult.recipientPhone,
+        senderPhone: shareResult.senderPhone,
+        message: shareResult.message,
+        messageType: 'statement_${shareResult.channel.name}',
         amount: pendingUpad,
       );
     }
     if (mounted && !launched) {
-      AppSnackBar.showWarning(
+      AppSnackBar.showInfo(
         context,
-        title: AppStrings.t(lang, en: 'WhatsApp Offline', gu: 'WhatsApp ઑફલાઇન', hi: 'WhatsApp ऑफलाइन'),
+        title: AppStrings.t(lang, en: 'Message Copied', gu: 'મેસેજ કોપી થયો', hi: 'संदेश कॉपी हो गया'),
         message: AppStrings.t(lang,
-            en: 'Could not open WhatsApp. Statement message copied to clipboard!',
-            gu: 'WhatsApp ખોલી શકાયું નથી. ખાતાવહી મેસેજ Clipboard પર કોપી થઈ ગયો છે!',
-            hi: 'WhatsApp नहीं खोला जा सका। विवरण संदेश क्लिपबोर्ड पर कॉपी हो गया है!'),
+            en: 'Statement message copied to clipboard!',
+            gu: 'ખાતાવહી મેસેજ Clipboard પર કોપી થઈ ગયો છે!',
+            hi: 'विवरण संदेश क्लिपबोर्ड पर कॉपी हो गया है!'),
       );
     }
   }

@@ -818,15 +818,20 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
   }
 
   void _resendWhatsApp(WhatsAppLogModel log, String lang) async {
-    final launched = await WhatsAppService.launchWhatsAppUrl(
-      recipientPhone: log.recipientPhone,
-      message: log.message,
+    final shareResult = await WhatsAppService.showEditableShareDialog(
+      context: context,
+      initialSenderPhone: log.senderPhone,
+      initialRecipientPhone: log.recipientPhone,
+      initialMessage: log.message,
+      recipientName: log.employeeName,
+      title: 'Resend Message',
     );
-    if (mounted && !launched) {
-      AppSnackBar.showError(context, message: AppStrings.t(lang,
-              en: 'Could not open WhatsApp',
-              gu: 'WhatsApp ખોલી શકાયું નથી',
-              hi: 'WhatsApp नहीं खोला जा सका'));
+    if (shareResult == null || !mounted) return;
+    if (!shareResult.launched) {
+      AppSnackBar.showInfo(context, message: AppStrings.t(lang,
+              en: 'Message copied to clipboard',
+              gu: 'મેસેજ Clipboard પર કોપી થયો',
+              hi: 'संदेश क्लिपबोर्ड पर कॉपी हो गया'));
     }
   }
 

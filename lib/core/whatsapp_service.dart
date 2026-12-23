@@ -7,7 +7,10 @@ import '../models/employee_model.dart';
 import '../providers/production_provider.dart';
 import 'localization/app_strings.dart';
 
-/// WhatsApp Notification Service for Om Mavtar Group.
+/// Supported messaging channels for sharing receipts & statements.
+enum ShareChannel { whatsapp, telegram, sms }
+
+/// WhatsApp, Telegram & SMS Notification Service for Om Mavtar Group.
 ///
 /// Handles WhatsApp message generation, salutations based on gender (Dear Sir/Madam, आदरणीय श्री/आदरणीया मैडम),
 /// multi-language support (Hindi, English, Both), phone number formatting, and URL launching.
@@ -359,6 +362,281 @@ $englishPart
     } catch (_) {
       return false;
     }
+  }
+
+  /// Launches Telegram link to send [message] to [recipientPhone] (copies to clipboard as fallback).
+  static Future<bool> launchTelegramUrl({
+    required String recipientPhone,
+    required String message,
+  }) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: message));
+    } catch (e) {
+      debugPrint('WhatsAppService.launchTelegramUrl clipboard fallback failed: $e');
+    }
+
+    final cleanPhone = cleanPhoneNumber(recipientPhone);
+    final encodedMessage = Uri.encodeComponent(message);
+    final uri = cleanPhone.isNotEmpty
+        ? Uri.parse('https://t.me/+$cleanPhone?text=$encodedMessage')
+        : Uri.parse('https://t.me/share/url?url=&text=$encodedMessage');
+
+    try {
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Launches system SMS composer for [recipientPhone] with [message] (copies to clipboard as fallback).
+  static Future<bool> launchSmsUrl({
+    required String recipientPhone,
+    required String message,
+  }) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: message));
+    } catch (e) {
+      debugPrint('WhatsAppService.launchSmsUrl clipboard fallback failed: $e');
+    }
+
+    final cleanPhone = cleanPhoneNumber(recipientPhone);
+    if (cleanPhone.isEmpty) return false;
+
+    final uri = Uri(
+      scheme: 'sms',
+      path: '+$cleanPhone',
+      queryParameters: {'body': message},
+    );
+
+    try {
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Launches the selected [channel] with [recipientPhone] and [message].
+  static Future<bool> launchChannel({
+    required ShareChannel channel,
+    required String recipientPhone,
+    required String message,
+  }) {
+    switch (channel) {
+      case ShareChannel.whatsapp:
+        return launchWhatsAppUrl(recipientPhone: recipientPhone, message: message);
+      case ShareChannel.telegram:
+        return launchTelegramUrl(recipientPhone: recipientPhone, message: message);
+      case ShareChannel.sms:
+        return launchSmsUrl(recipientPhone: recipientPhone, message: message);
+    }
+  }
+
+  /// Opens an editable preview dialog where the user can inspect/edit Sender Number,
+  /// Receiver Number, and full Message text, and choose WhatsApp, Telegram, or SMS.
+  static Future<({ShareChannel channel, String senderPhone, String recipientPhone, String message, bool launched})?>
+      showEditableShareDialog({
+    required BuildContext context,
+    required String initialSenderPhone,
+    required String initialRecipientPhone,
+    required String initialMessage,
+    String title = 'Share Message (WhatsApp / Telegram / SMS)',
+    String? recipientName,
+    ShareChannel initialChannel = ShareChannel.whatsapp,
+  }) async {
+    final senderCtrl = TextEditingController(text: initialSenderPhone);
+    final receiverCtrl = TextEditingController(text: initialRecipientPhone);
+    final msgCtrl = TextEditingController(text: initialMessage);
+    var selectedChannel = initialChannel;
+
+    final result = await showDialog<({ShareChannel channel, String senderPhone, String recipientPhone, String message, bool launched})>(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (dialogCtx, setDialogState) {
+            Color channelColor(ShareChannel ch) {
+              switch (ch) {
+                case ShareChannel.whatsapp:
+                  return const Color(0xFF25D366);
+                case ShareChannel.telegram:
+                  return const Color(0xFF0284C7);
+                case ShareChannel.sms:
+                  return const Color(0xFF6366F1);
+              }
+            }
+
+            String channelLabel(ShareChannel ch) {
+              switch (ch) {
+                case ShareChannel.whatsapp:
+                  return 'WhatsApp';
+                case ShareChannel.telegram:
+                  return 'Telegram';
+                case ShareChannel.sms:
+                  return 'SMS';
+              }
+            }
+
+            IconData channelIcon(ShareChannel ch) {
+              switch (ch) {
+                case ShareChannel.whatsapp:
+                  return Icons.chat_bubble_rounded;
+                case ShareChannel.telegram:
+                  return Icons.send_rounded;
+                case ShareChannel.sms:
+                  return Icons.sms_rounded;
+              }
+            }
+
+            final activeColor = channelColor(selectedChannel);
+
+            return AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              title: Row(
+                children: [
+                  Icon(channelIcon(selectedChannel), color: activeColor, size: 22),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      recipientName != null && recipientName.trim().isNotEmpty
+                          ? '$title • $recipientName'
+                          : title,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+              content: SizedBox(
+                width: 560,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Select Platform:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        children: ShareChannel.values.map((ch) {
+                          final isSelected = selectedChannel == ch;
+                          final c = channelColor(ch);
+                          return ChoiceChip(
+                            avatar: Icon(channelIcon(ch), size: 15, color: isSelected ? Colors.white : c),
+                            label: Text(
+                              channelLabel(ch),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: isSelected ? Colors.white : null,
+                              ),
+                            ),
+                            selected: isSelected,
+                            selectedColor: c,
+                            onSelected: (_) => setDialogState(() => selectedChannel = ch),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: senderCtrl,
+                              keyboardType: TextInputType.phone,
+                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                              decoration: InputDecoration(
+                                labelText: 'Sender Number (From)',
+                                hintText: 'e.g. 9876543210',
+                                prefixIcon: const Icon(Icons.phone_forwarded_rounded, size: 16),
+                                isDense: true,
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextField(
+                              controller: receiverCtrl,
+                              keyboardType: TextInputType.phone,
+                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                              decoration: InputDecoration(
+                                labelText: 'Receiver Number (To)',
+                                hintText: 'e.g. 9876543210',
+                                prefixIcon: const Icon(Icons.person_pin_circle_rounded, size: 16),
+                                isDense: true,
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: msgCtrl,
+                        maxLines: 10,
+                        minLines: 6,
+                        style: const TextStyle(fontSize: 12.5, height: 1.35),
+                        decoration: InputDecoration(
+                          labelText: 'Editable Message',
+                          alignLabelWithHint: true,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(null),
+                  child: const Text('Cancel'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: msgCtrl.text));
+                    if (ctx.mounted) {
+                      Navigator.of(ctx).pop((
+                        channel: selectedChannel,
+                        senderPhone: senderCtrl.text.trim(),
+                        recipientPhone: receiverCtrl.text.trim(),
+                        message: msgCtrl.text,
+                        launched: false,
+                      ));
+                    }
+                  },
+                  icon: const Icon(Icons.copy_rounded, size: 15),
+                  label: const Text('Copy Text'),
+                ),
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(backgroundColor: activeColor, foregroundColor: Colors.white),
+                  onPressed: () async {
+                    final launched = await launchChannel(
+                      channel: selectedChannel,
+                      recipientPhone: receiverCtrl.text.trim(),
+                      message: msgCtrl.text,
+                    );
+                    if (ctx.mounted) {
+                      Navigator.of(ctx).pop((
+                        channel: selectedChannel,
+                        senderPhone: senderCtrl.text.trim(),
+                        recipientPhone: receiverCtrl.text.trim(),
+                        message: msgCtrl.text,
+                        launched: launched,
+                      ));
+                    }
+                  },
+                  icon: Icon(channelIcon(selectedChannel), size: 16),
+                  label: Text('Send via ${channelLabel(selectedChannel)}'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    senderCtrl.dispose();
+    receiverCtrl.dispose();
+    msgCtrl.dispose();
+    return result;
   }
 
   /// Dialog to prompt user for manager/sender phone if it's missing in Settings.
