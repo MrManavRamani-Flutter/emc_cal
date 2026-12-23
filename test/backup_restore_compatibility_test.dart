@@ -288,6 +288,8 @@ void main() {
         frame: '18x12',
         threadBreakingCount: 3,
         embDesignTime: '01:25',
+        itemType: 'BORDER',
+        isSample: true,
       ));
 
       await dbHelper.insertSupplierProduct(SupplierProduct(
@@ -333,6 +335,8 @@ void main() {
       expect(rec.frame, '18x12');
       expect(rec.threadBreakingCount, 3);
       expect(rec.embDesignTime, '01:25');
+      expect(rec.itemType, 'BORDER');
+      expect(rec.isSample, isTrue);
 
       final spList = await dbHelper.getSupplierProducts();
       expect(spList.any((s) => s.supplierName == 'Shree Sequence' && s.productName == '3mm Golden Sequence'), isTrue);
