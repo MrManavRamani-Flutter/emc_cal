@@ -14,6 +14,7 @@ import '../../providers/production_provider.dart';
 import '../../widgets/app_autocomplete_field.dart';
 import '../../widgets/app_snack_bar.dart';
 import '../../widgets/table_pagination_bar.dart';
+import 'production_batch_matrix_screen.dart';
 
 part 'production_inline_sheet_parts.dart';
 
@@ -1507,83 +1508,19 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
             ...widget.leadingTopActions,
             const SizedBox(width: 8),
             ElevatedButton.icon(
-              onPressed: () {
-                final targetDate = _selectedDate ?? _defaultEntryDate;
-                final pipeIdx = _machineFilter.indexOf('|');
-                final targetKhata = pipeIdx > 0
-                    ? _machineFilter.substring(0, pipeIdx)
-                    : ((_activeKhata.isNotEmpty && _activeKhata != 'All Khatas')
-                        ? _activeKhata
-                        : (khatas.isNotEmpty ? khatas.first : '400 Area'));
-                final preferredM = pipeIdx > 0
-                    ? _machineFilter.substring(pipeIdx + 1)
-                    : (_machineFilter != 'All Machines' ? _machineFilter : null);
-                final preferredShift = _shiftFilter == 'Night' ? 'Night' : 'Day';
-                final khataMachines = _uniqueMachinesForKhata(provider, targetKhata);
-
-                bool slotUsed(String m, String sh) {
-                  return _drafts.any((d) =>
-                          _isSameDay(d.date, targetDate) &&
-                          d.khata.trim().toLowerCase() == targetKhata.trim().toLowerCase() &&
-                          d.machineNo.toLowerCase() == m.toLowerCase() &&
-                          d.shift.toLowerCase() == sh.toLowerCase()) ||
-                      provider.allRecords.any((r) =>
-                          _isSameDay(r.date, targetDate) &&
-                          r.accountName.trim().toLowerCase() == targetKhata.trim().toLowerCase() &&
-                          r.machineNo.toLowerCase() == m.toLowerCase() &&
-                          r.shift.toLowerCase() == sh.toLowerCase());
-                }
-
-                String? chosenM;
-                String chosenSh = preferredShift;
-                if (preferredM != null && !slotUsed(preferredM, preferredShift)) {
-                  chosenM = preferredM;
-                } else {
-                  final shifts = preferredShift == 'Night' ? const ['Night', 'Day'] : const ['Day', 'Night'];
-                  for (final m in khataMachines) {
-                    for (final sh in shifts) {
-                      if (!slotUsed(m, sh)) {
-                        chosenM = m;
-                        chosenSh = sh;
-                        break;
-                      }
-                    }
-                    if (chosenM != null) break;
-                  }
-                }
-
-                if (chosenM == null) {
-                  AppSnackBar.showWarning(
-                    context,
-                    title: 'Date Full',
-                    message: 'All Day/Night machine slots for $targetKhata on ${DateParseUtils.formatDmy(targetDate)} are already present.',
-                  );
-                  return;
-                }
-
-                final newDraft = _InlineRowDraft(
-                  khata: targetKhata,
-                  date: targetDate,
-                  shift: chosenSh,
-                  machineNo: chosenM,
-                  isUserDraft: true,
-                  rate: DecimalUtils.formatInput(provider.settings.defaultRate, blankIfZero: false),
-                  heads: '${provider.settings.defaultHeads}',
+              onPressed: () async {
+                final nav = Navigator.of(context);
+                final providerRef = context.read<ProductionProvider>();
+                await nav.push(
+                  MaterialPageRoute(
+                    builder: (_) => ProductionBatchMatrixScreen(
+                      initialKhata: _activeKhata,
+                      initialDate: _selectedDate ?? _defaultEntryDate,
+                    ),
+                  ),
                 );
-                setState(() {
-                  _drafts.insert(0, newDraft);
-                });
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (!mounted) return;
-                  if (_horizontalCtrl.hasClients) {
-                    _horizontalCtrl.animateTo(
-                      0.0,
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOut,
-                    );
-                  }
-                  FocusScope.of(context).requestFocus(newDraft.dateFocus);
-                });
+                if (!mounted) return;
+                _syncDraftsIfNeeded(providerRef);
               },
               icon: const Icon(Icons.add_rounded, size: 15),
               label: const Text('Add Production', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
