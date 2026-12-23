@@ -277,6 +277,78 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       }
     }
 
+    // Add 1 summary placeholder row for every date in scope that has 0 saved entries
+    final datesWithSaved = <DateTime>{};
+    for (final r in matchingRecords) {
+      datesWithSaved.add(DateTime(r.date.year, r.date.month, r.date.day));
+    }
+    final datesWithPlaceholder = <DateTime>{};
+    for (final d in _drafts) {
+      if (d.existingId == null) {
+        datesWithPlaceholder.add(DateTime(d.date.year, d.date.month, d.date.day));
+      }
+    }
+
+    DateTime? gapStart;
+    DateTime? gapEnd;
+    if (_dateScopeMode == 'single' && _selectedDate != null) {
+      gapStart = DateTime(_selectedDate!.year, _selectedDate!.month, _selectedDate!.day);
+      gapEnd = gapStart;
+    } else if (_dateScopeMode == 'range' && _rangeStart != null && _rangeEnd != null) {
+      gapStart = DateTime(_rangeStart!.year, _rangeStart!.month, _rangeStart!.day);
+      final endDay = DateTime(_rangeEnd!.year, _rangeEnd!.month, _rangeEnd!.day);
+      gapEnd = endDay.isAfter(today) ? today : endDay;
+    } else if (_dateScopeMode == 'month' && _selectedMonthKey != null) {
+      final parts = _selectedMonthKey!.split('-');
+      if (parts.length == 2) {
+        final y = int.tryParse(parts[0]);
+        final m = int.tryParse(parts[1]);
+        if (y != null && m != null) {
+          gapStart = DateTime(y, m, 1);
+          final monthEnd = DateTime(y, m + 1, 0);
+          gapEnd = monthEnd.isAfter(today) ? today : monthEnd;
+        }
+      }
+    } else {
+      // 'all' scope: check from today (on page 1) down to oldest date on current page
+      if (boundedRecords.isNotEmpty) {
+        final oldest = boundedRecords
+            .map((r) => DateTime(r.date.year, r.date.month, r.date.day))
+            .reduce((a, b) => a.isBefore(b) ? a : b);
+        final newest = boundedRecords
+            .map((r) => DateTime(r.date.year, r.date.month, r.date.day))
+            .reduce((a, b) => a.isAfter(b) ? a : b);
+        gapEnd = (_currentPage == 1 && today.isAfter(newest)) ? today : newest;
+        gapStart = oldest;
+      } else {
+        gapStart = today;
+        gapEnd = today;
+      }
+    }
+
+    if (gapStart != null && gapEnd != null && !gapEnd.isBefore(gapStart)) {
+      int addedGapRows = 0;
+      for (DateTime cursor = gapEnd;
+          !cursor.isBefore(gapStart) && addedGapRows < 31;
+          cursor = cursor.subtract(const Duration(days: 1))) {
+        if (datesWithSaved.contains(cursor) || datesWithPlaceholder.contains(cursor)) {
+          continue;
+        }
+        final khataLabel = isAllKhatas ? 'All Khatas' : _activeKhata;
+        _drafts.add(_InlineRowDraft(
+          khata: khataLabel,
+          date: cursor,
+          shift: 'D/N',
+          machineNo: '0 Saved',
+          notes: isAllKhatas
+              ? 'No entries on ${DateParseUtils.formatDmy(cursor)} (All Khatas)'
+              : 'No entries on ${DateParseUtils.formatDmy(cursor)} ($_activeKhata)',
+        ));
+        datesWithPlaceholder.add(cursor);
+        addedGapRows++;
+      }
+    }
+
     _sortDrafts();
   }
 

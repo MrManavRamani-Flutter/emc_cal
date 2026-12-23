@@ -232,7 +232,7 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
   static const double _wOff = 32;
   static const double _wSmp = 32;
   static const double _wNotes = 96;
-  static const double _wAction = 128;
+  static const double _wAction = 144;
 
   static const double _totalTableWidth = _wKhata +
       _wDate +
@@ -1325,21 +1325,44 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     List<String> itemOptions,
     Color highlight,
   ) {
+    final isShiftWise = _viewMode == _MatrixViewMode.shiftWise;
     final grouped = <String, List<int>>{};
     for (int i = 0; i < visible.length; i++) {
-      grouped.putIfAbsent(visible[i].khata, () => []).add(i);
+      final key = isShiftWise
+          ? '${visible[i].shift} • ${visible[i].khata}'
+          : visible[i].khata;
+      grouped.putIfAbsent(key, () => []).add(i);
     }
-    final khataKeys = grouped.keys.toList()
-      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    final groupKeys = grouped.keys.toList();
+    if (!isShiftWise) {
+      groupKeys.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    } else {
+      groupKeys.sort((a, b) {
+        final aIsDay = a.startsWith('Day');
+        final bIsDay = b.startsWith('Day');
+        if (aIsDay != bIsDay) return aIsDay ? -1 : 1;
+        return a.toLowerCase().compareTo(b.toLowerCase());
+      });
+    }
 
     return ListView.separated(
       controller: _verticalCtrl,
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 16),
-      itemCount: khataKeys.length,
+      itemCount: groupKeys.length,
       separatorBuilder: (_, __) => const SizedBox(height: 14),
       itemBuilder: (ctx, kIdx) {
-        final khata = khataKeys[kIdx];
-        final rowIndices = grouped[khata]!;
+        final groupTitle = groupKeys[kIdx];
+        final rowIndices = grouped[groupTitle]!;
+        final firstSlot = visible[rowIndices.first];
+        final isDayGroup = isShiftWise && firstSlot.shift == 'Day';
+        final isNightGroup = isShiftWise && firstSlot.shift == 'Night';
+        final bannerColor = isDayGroup
+            ? AppTheme.amberAccent
+            : (isNightGroup ? AppTheme.infoBlue : highlight);
+        final bannerIcon = isDayGroup
+            ? Icons.wb_sunny_rounded
+            : (isNightGroup ? Icons.nightlight_round : Icons.account_balance_wallet_rounded);
+
         return Container(
           width: _totalTableWidth,
           decoration: BoxDecoration(
@@ -1350,7 +1373,7 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Per-Khata Banner Header
+              // Per-Khata / Per-Shift Banner Header
               ValueListenableBuilder<int>(
                 valueListenable: _totalsTick,
                 builder: (_, __, ___) {
@@ -1372,16 +1395,16 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                     decoration: BoxDecoration(
-                      color: highlight.withValues(alpha: 0.10),
+                      color: bannerColor.withValues(alpha: 0.10),
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
                       border: Border(bottom: BorderSide(color: AppTheme.border(ctx))),
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.account_balance_wallet_rounded, size: 16, color: highlight),
+                        Icon(bannerIcon, size: 16, color: bannerColor),
                         const SizedBox(width: 8),
                         Text(
-                          khata,
+                          isShiftWise ? '${firstSlot.khata}  —  ${firstSlot.shift} Shift' : groupTitle,
                           style: TextStyle(
                             fontSize: AppTheme.fontMd,
                             fontWeight: FontWeight.w800,
@@ -1406,7 +1429,9 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
                         ),
                         const Spacer(),
                         Text(
-                          'Day: ₹${DecimalUtils.formatAmount(kDay)}   •   Night: ₹${DecimalUtils.formatAmount(kNight)}   •   Khata Total: ₹${DecimalUtils.formatAmount(kAmt)}',
+                          isShiftWise
+                              ? '${firstSlot.shift} Total: ₹${DecimalUtils.formatAmount(kAmt)}'
+                              : 'Day: ₹${DecimalUtils.formatAmount(kDay)}   •   Night: ₹${DecimalUtils.formatAmount(kNight)}   •   Khata Total: ₹${DecimalUtils.formatAmount(kAmt)}',
                           style: TextStyle(
                             fontSize: AppTheme.fontSm,
                             fontWeight: FontWeight.w800,
@@ -1632,13 +1657,6 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
             ),
           );
         }
-
-        final oppShift = slot.shift == 'Day' ? 'Night' : 'Day';
-        final oppSlot = _slots.where((s) =>
-            s.khata == slot.khata &&
-            s.machineNo == slot.machineNo &&
-            s.shift == oppShift).firstOrNull;
-        final canQuickSwapOpp = oppSlot != null && !oppSlot.isLockedSaved;
 
         return Container(
           height: 44,
@@ -1871,7 +1889,7 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
                           backgroundColor: AppTheme.successGreen,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 8),
-                          minimumSize: const Size(46, 28),
+                          minimumSize: const Size(44, 28),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                         ),
                         child: Text(
@@ -1880,42 +1898,29 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
                         ),
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    Tooltip(
-                      message: 'Swap / Replace entry with any Khata + Machine + Shift',
-                      child: InkWell(
-                        onTap: () => _openSwapDialog(slot),
-                        borderRadius: BorderRadius.circular(6),
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Icon(
-                            Icons.swap_horiz_rounded,
-                            size: 18,
+                    const SizedBox(width: 6),
+                    SizedBox(
+                      height: 28,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _openSwapDialog(slot),
+                        icon: const Icon(Icons.swap_horiz_rounded, size: 13),
+                        label: const Text(
+                          'Swap',
+                          style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w700),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: slot.hasAnyEnteredData ? AppTheme.primaryBlue : AppTheme.textSecondary(ctx),
+                          side: BorderSide(
                             color: slot.hasAnyEnteredData
-                                ? AppTheme.primaryBlue
-                                : AppTheme.textSecondary(ctx),
+                                ? AppTheme.primaryBlue.withValues(alpha: 0.55)
+                                : AppTheme.border(ctx),
                           ),
+                          padding: const EdgeInsets.symmetric(horizontal: 7),
+                          minimumSize: const Size(56, 28),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                         ),
                       ),
                     ),
-                    if (canQuickSwapOpp)
-                      Tooltip(
-                        message: 'Quick swap Day ↔ Night on ${slot.machineNo}',
-                        child: InkWell(
-                          onTap: () => _swapSlotData(slot, oppSlot),
-                          borderRadius: BorderRadius.circular(6),
-                          child: Padding(
-                            padding: const EdgeInsets.all(3),
-                            child: Icon(
-                              Icons.swap_vert_rounded,
-                              size: 16,
-                              color: slot.hasAnyEnteredData
-                                  ? AppTheme.amberAccent
-                                  : AppTheme.textSecondary(ctx),
-                            ),
-                          ),
-                        ),
-                      ),
                   ],
                 ),
               ),
