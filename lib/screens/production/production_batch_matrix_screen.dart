@@ -454,15 +454,297 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
   }
 
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final provider = context.read<ProductionProvider>();
+    final expectedTotal = _slots
+        .where((s) => _selectedKhata == 'All Khatas' || s.khata == _selectedKhata)
+        .length;
+
+    // Precompute saved unique slot count per calendar day
+    final daySlotSets = <DateTime, Set<String>>{};
+    for (final r in provider.allRecords) {
+      if (_selectedKhata != 'All Khatas' &&
+          r.accountName.trim().toLowerCase() != _selectedKhata.toLowerCase()) {
+        continue;
+      }
+      final day = DateTime(r.date.year, r.date.month, r.date.day);
+      final slotKey =
+          '${r.accountName.trim().toLowerCase()}|${r.machineNo.trim().toLowerCase()}|${r.shift.trim().toLowerCase()}';
+      daySlotSets.putIfAbsent(day, () => <String>{}).add(slotKey);
+    }
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    DateTime tempSelected = _selectedDate;
+    DateTime viewMonth = DateTime(_selectedDate.year, _selectedDate.month, 1);
+
+    const monthNames = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+
+    final picked = await showDialog<DateTime>(
       context: context,
-      initialDate: _selectedDate,
-      firstDate: DateTime(2015),
-      lastDate: DateTime(2050),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final daysInMonth = DateTime(viewMonth.year, viewMonth.month + 1, 0).day;
+          final firstWeekdayOffset = DateTime(viewMonth.year, viewMonth.month, 1).weekday % 7; // Sunday = 0
+          final selCount = daySlotSets[tempSelected]?.length ?? 0;
+
+          return AlertDialog(
+            backgroundColor: AppTheme.cardBg(ctx),
+            contentPadding: const EdgeInsets.all(16),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            content: SizedBox(
+              width: 356,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Selected Date + Entry Status Banner
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryBlue.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.primaryBlue.withValues(alpha: 0.3)),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                DateParseUtils.formatDmy(tempSelected),
+                                style: TextStyle(
+                                  fontSize: AppTheme.fontLg,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppTheme.textPrimary(ctx),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                selCount == 0
+                                    ? 'No Entry (0 / $expectedTotal Saved)'
+                                    : (expectedTotal > 0 && selCount >= expectedTotal
+                                        ? 'Complete ($selCount / $expectedTotal Saved)'
+                                        : 'Partial ($selCount / $expectedTotal Saved)'),
+                                style: TextStyle(
+                                  fontSize: AppTheme.fontXs,
+                                  fontWeight: FontWeight.w700,
+                                  color: selCount == 0
+                                      ? AppTheme.dangerRed
+                                      : (expectedTotal > 0 && selCount >= expectedTotal
+                                          ? AppTheme.successGreen
+                                          : AppTheme.amberAccent),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppTheme.cardBg(ctx),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            _selectedKhata,
+                            style: TextStyle(
+                              fontSize: AppTheme.fontXs,
+                              fontWeight: FontWeight.w700,
+                              color: AppTheme.textSecondary(ctx),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Month Navigation
+                  Row(
+                    children: [
+                      Text(
+                        '${monthNames[viewMonth.month - 1]} ${viewMonth.year}',
+                        style: TextStyle(
+                          fontSize: AppTheme.fontMd,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.textPrimary(ctx),
+                        ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(Icons.chevron_left_rounded, size: 20),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => setDialogState(() {
+                          viewMonth = DateTime(viewMonth.year, viewMonth.month - 1, 1);
+                        }),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.chevron_right_rounded, size: 20),
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => setDialogState(() {
+                          viewMonth = DateTime(viewMonth.year, viewMonth.month + 1, 1);
+                        }),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+
+                  // Weekday Headers
+                  Row(
+                    children: const ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+                        .map((w) => Expanded(
+                              child: Center(
+                                child: Text(
+                                  w,
+                                  style: TextStyle(
+                                    fontSize: AppTheme.fontXs,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ),
+                            ))
+                        .toList(),
+                  ),
+                  const SizedBox(height: 6),
+
+                  // Calendar Grid
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 7,
+                      mainAxisSpacing: 4,
+                      crossAxisSpacing: 4,
+                      childAspectRatio: 1.05,
+                    ),
+                    itemCount: firstWeekdayOffset + daysInMonth,
+                    itemBuilder: (ctx, idx) {
+                      if (idx < firstWeekdayOffset) {
+                        return const SizedBox.shrink();
+                      }
+                      final dayNum = idx - firstWeekdayOffset + 1;
+                      final cellDate = DateTime(viewMonth.year, viewMonth.month, dayNum);
+                      final isSelected = _isSameDay(cellDate, tempSelected);
+                      final isToday = _isSameDay(cellDate, today);
+                      final savedCount = daySlotSets[cellDate]?.length ?? 0;
+
+                      Color? dotColor;
+                      if (savedCount > 0) {
+                        dotColor = (expectedTotal > 0 && savedCount >= expectedTotal)
+                            ? AppTheme.successGreen
+                            : AppTheme.amberAccent;
+                      } else if (!cellDate.isAfter(today)) {
+                        dotColor = AppTheme.dangerRed;
+                      }
+
+                      return InkWell(
+                        onTap: () => setDialogState(() => tempSelected = cellDate),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppTheme.primaryBlue
+                                : (isToday
+                                    ? AppTheme.primaryBlue.withValues(alpha: 0.14)
+                                    : Colors.transparent),
+                            borderRadius: BorderRadius.circular(8),
+                            border: isToday && !isSelected
+                                ? Border.all(color: AppTheme.primaryBlue.withValues(alpha: 0.5))
+                                : null,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                '$dayNum',
+                                style: TextStyle(
+                                  fontSize: AppTheme.fontSm,
+                                  fontWeight: isSelected || isToday ? FontWeight.w800 : FontWeight.w600,
+                                  color: isSelected ? Colors.white : AppTheme.textPrimary(ctx),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              if (dotColor != null)
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: isSelected ? Colors.white : dotColor,
+                                    shape: BoxShape.circle,
+                                  ),
+                                )
+                              else
+                                const SizedBox(height: 6),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 10),
+
+                  // Legend
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      _calendarLegendDot(ctx, AppTheme.successGreen, 'Complete'),
+                      _calendarLegendDot(ctx, AppTheme.amberAccent, 'Partial'),
+                      _calendarLegendDot(ctx, AppTheme.dangerRed, 'No Entry'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+              ElevatedButton(
+                onPressed: () => Navigator.of(ctx).pop(tempSelected),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryBlue,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('OK'),
+              ),
+            ],
+          );
+        },
+      ),
     );
     if (picked != null) {
       await _changeDate(picked);
     }
+  }
+
+  Widget _calendarLegendDot(BuildContext ctx, Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(fontSize: AppTheme.fontXs, color: AppTheme.textSecondary(ctx)),
+        ),
+      ],
+    );
   }
 
   List<_MatrixSlotRow> get _visibleSlots {
