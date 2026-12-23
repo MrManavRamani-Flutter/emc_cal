@@ -382,117 +382,132 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
             ],
           ),
         ),
-        // Scrollable Main Content + Right-Side Collapsible Filter Sidebar
+        // Scrollable Main Content + Overlay Right-Side Filter Sidebar
         Expanded(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Stack(
             children: [
-              Expanded(
-                child: CustomScrollView(
-                  slivers: [
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (ranking.isNotEmpty)
-                              Container(
-                                width: double.infinity,
-                                margin: const EdgeInsets.only(bottom: 8),
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.cardBg(context),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: AppTheme.border(context)),
-                                ),
-                                child: Wrap(
-                                  spacing: 18,
-                                  runSpacing: 6,
-                                  children: [
-                                    Text(
-                                      'Top ${_byMachine ? _Txt.machine : _Txt.karigar}: ${ranking.first.name}',
-                                      style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w700, color: AppTheme.successGreen),
-                                    ),
-                                    Text(
-                                      'Ranked: $stitchWorkers',
-                                      style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                                    ),
-                                    if (!_byMachine)
-                                      Text(
-                                        'Present Today: $presentTodayCount / ${provider.employees.where((e) => e.isActive).length}',
-                                        style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: accent),
-                                      ),
-                                    if (!_byMachine)
-                                      Text(
-                                        'Needs Attention: ${low.length}',
-                                        style: TextStyle(
-                                          fontSize: AppTheme.fontMd,
-                                          fontWeight: FontWeight.w700,
-                                          color: low.isEmpty ? AppTheme.textMuted(context) : AppTheme.dangerRed,
-                                        ),
-                                      ),
-                                    if (totalSampleCount > 0)
-                                      Text(
-                                        'Samples (Separate): $totalSampleCount • ${NumberFormat.decimalPattern('en_IN').format(totalSampleStitches)} st • ₹${totalSampleAmount.toStringAsFixed(0)}',
-                                        style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w700, color: AppTheme.amberAccent),
-                                      ),
-                                  ],
-                                ),
+              CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (ranking.isNotEmpty)
+                            Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: AppTheme.cardBg(context),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: AppTheme.border(context)),
                               ),
-                            Text(
-                              _byMachine ? _Txt.hintMachine : _Txt.hintKarigar,
-                              style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textSecondary(context)),
+                              child: Wrap(
+                                spacing: 18,
+                                runSpacing: 6,
+                                children: [
+                                  Text(
+                                    'Top ${_byMachine ? _Txt.machine : _Txt.karigar}: ${ranking.first.name}',
+                                    style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w700, color: AppTheme.successGreen),
+                                  ),
+                                  Text(
+                                    'Ranked: $stitchWorkers',
+                                    style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                                  ),
+                                  if (!_byMachine)
+                                    Text(
+                                      'Present Today: $presentTodayCount / ${provider.employees.where((e) => e.isActive).length}',
+                                      style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: accent),
+                                    ),
+                                  if (!_byMachine)
+                                    Text(
+                                      'Needs Attention: ${low.length}',
+                                      style: TextStyle(
+                                        fontSize: AppTheme.fontMd,
+                                        fontWeight: FontWeight.w700,
+                                        color: low.isEmpty ? AppTheme.textMuted(context) : AppTheme.dangerRed,
+                                      ),
+                                    ),
+                                  if (totalSampleCount > 0)
+                                    Text(
+                                      'Samples (Separate): $totalSampleCount • ${NumberFormat.decimalPattern('en_IN').format(totalSampleStitches)} st • ₹${totalSampleAmount.toStringAsFixed(0)}',
+                                      style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w700, color: AppTheme.amberAccent),
+                                    ),
+                                ],
+                              ),
                             ),
-                          ],
+                          Text(
+                            _byMachine ? _Txt.hintMachine : _Txt.hintKarigar,
+                            style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textSecondary(context)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (visibleRanking.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Center(
+                        child: Text(_Txt.noData, style: TextStyle(color: AppTheme.textSecondary(context))),
+                      ),
+                    )
+                  else if (_compactTable) ...[
+                    SliverPersistentHeader(
+                      pinned: true,
+                      delegate: _StickyRankingHeaderDelegate(
+                        height: 34,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _buildCompactHeaderRow(context),
                         ),
                       ),
                     ),
-                    if (visibleRanking.isEmpty)
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Center(
-                          child: Text(_Txt.noData, style: TextStyle(color: AppTheme.textSecondary(context))),
-                        ),
-                      )
-                    else if (_compactTable) ...[
-                      SliverPersistentHeader(
-                        pinned: true,
-                        delegate: _StickyRankingHeaderDelegate(
-                          height: 34,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: _buildCompactHeaderRow(context),
-                          ),
-                        ),
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      sliver: _buildCompactSliverList(context, visibleRanking, rankIndex, stitchWorkers, maxVal, accent, low),
+                    ),
+                  ] else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                      sliver: SliverList.builder(
+                        itemCount: visibleRanking.length,
+                        itemBuilder: (context, idx) {
+                          final s = visibleRanking[idx];
+                          final origIdx = rankIndex[s.name] ?? idx;
+                          return _row(context, origIdx, s, stitchWorkers, maxVal, accent, low.contains(s.name));
+                        },
                       ),
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        sliver: _buildCompactSliverList(context, visibleRanking, rankIndex, stitchWorkers, maxVal, accent, low),
-                      ),
-                    ] else
-                      SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                        sliver: SliverList.builder(
-                          itemCount: visibleRanking.length,
-                          itemBuilder: (context, idx) {
-                            final s = visibleRanking[idx];
-                            final origIdx = rankIndex[s.name] ?? idx;
-                            return _row(context, origIdx, s, stitchWorkers, maxVal, accent, low.contains(s.name));
-                          },
-                        ),
-                      ),
-                  ],
-                ),
+                    ),
+                ],
               ),
               if (_showFilterSidebar)
-                _buildRightFilterSidebar(
-                  context: context,
-                  accent: accent,
-                  accounts: accounts,
-                  machineOpts: machineOpts,
-                  safeMachine: safeMachine,
-                  lowCount: low.length,
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onTap: () => setState(() => _showFilterSidebar = false),
+                    child: Container(color: Colors.black.withValues(alpha: 0.16)),
+                  ),
+                ),
+              if (_showFilterSidebar)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  bottom: 0,
+                  width: 285,
+                  child: Material(
+                    elevation: 16,
+                    color: Colors.transparent,
+                    child: _buildRightFilterSidebar(
+                      context: context,
+                      accent: accent,
+                      accounts: accounts,
+                      machineOpts: machineOpts,
+                      safeMachine: safeMachine,
+                      lowCount: low.length,
+                    ),
+                  ),
                 ),
             ],
           ),

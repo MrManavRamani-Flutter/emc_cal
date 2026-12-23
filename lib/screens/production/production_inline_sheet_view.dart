@@ -1555,6 +1555,94 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
             ),
+            const SizedBox(width: 8),
+            // Khata Dropdown (All Khatas or specific Khata)
+            Container(
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: AppTheme.cardBg(context),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppTheme.border(context)),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: (_activeKhata == 'All Khatas' || khatas.contains(_activeKhata))
+                      ? _activeKhata
+                      : 'All Khatas',
+                  isDense: true,
+                  dropdownColor: AppTheme.cardBg(context),
+                  icon: Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: accent),
+                  style: TextStyle(
+                    fontSize: AppTheme.fontMd,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textPrimary(context),
+                  ),
+                  items: [
+                    DropdownMenuItem<String>(
+                      value: 'All Khatas',
+                      child: Text(
+                        'All Khatas (${khatas.fold<int>(0, (s, k) => s + _uniqueMachinesForKhata(provider, k).length)} M)',
+                      ),
+                    ),
+                    ...khatas.map((k) {
+                      final mCount = _uniqueMachinesForKhata(provider, k).length;
+                      return DropdownMenuItem<String>(
+                        value: k,
+                        child: Text('$k ($mCount M)'),
+                      );
+                    }),
+                  ],
+                  onChanged: (val) {
+                    if (val == null) return;
+                    setState(() {
+                      _activeKhata = val;
+                      _machineFilter = 'All Machines';
+                      _lastSyncSignature = '';
+                    });
+                    _notifyScope();
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            // Quick Search Box (same search behavior moved from Filter sidebar)
+            SizedBox(
+              width: 220,
+              height: 36,
+              child: TextField(
+                controller: _searchCtrl,
+                onChanged: (_) {
+                  setState(() {});
+                  _notifyScope();
+                },
+                style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textPrimary(context)),
+                decoration: InputDecoration(
+                  hintText: 'Search M.No, Operator, D.No...',
+                  hintStyle: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)),
+                  prefixIcon: Icon(Icons.search_rounded, size: 16, color: AppTheme.textMuted(context)),
+                  suffixIcon: _searchCtrl.text.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.close_rounded, size: 15),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
+                          onPressed: () {
+                            _searchCtrl.clear();
+                            setState(() {});
+                            _notifyScope();
+                          },
+                        )
+                      : null,
+                  filled: true,
+                  fillColor: AppTheme.cardBg(context),
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: AppTheme.border(context))),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 1.5)),
+                ),
+              ),
+            ),
             const Spacer(),
             ElevatedButton.icon(
               onPressed: () => setState(() => _showFilterSidebar = !_showFilterSidebar),
@@ -1654,12 +1742,10 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         ),
         const SizedBox(height: 8),
 
-        // 2. Theme-Aligned Excel Inline Spreadsheet Table + Collapsible Right Filter Sidebar
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        // 2. Theme-Aligned Excel Inline Spreadsheet Table + Overlay Right Filter Sidebar
+        Stack(
           children: [
-            Expanded(
-              child: CallbackShortcuts(
+            CallbackShortcuts(
           bindings: {
             const SingleActivator(LogicalKeyboardKey.keyY, alt: true): () => _loadYesterdaySetup(provider, khatas),
           },
@@ -2599,22 +2685,37 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         ),
         ),
         ),
-            ),
-            if (_showFilterSidebar) ...[
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 280,
-                child: _buildRightFilterSidebar(
-                  context,
-                  provider,
-                  khatas,
-                  availableMonths,
-                  machineOpts,
-                  accent,
-                  highlight,
+            if (_showFilterSidebar)
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () => setState(() => _showFilterSidebar = false),
+                  child: Container(color: Colors.black.withValues(alpha: 0.16)),
                 ),
               ),
-            ],
+            if (_showFilterSidebar)
+              Positioned(
+                top: 0,
+                right: 0,
+                bottom: 0,
+                width: 292,
+                child: Material(
+                  elevation: 16,
+                  borderRadius: BorderRadius.circular(12),
+                  color: Colors.transparent,
+                  child: SingleChildScrollView(
+                    child: _buildRightFilterSidebar(
+                      context,
+                      provider,
+                      khatas,
+                      availableMonths,
+                      machineOpts,
+                      accent,
+                      highlight,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ],

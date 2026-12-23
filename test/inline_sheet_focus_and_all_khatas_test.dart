@@ -60,25 +60,20 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
 
-    // 1. Open Right Filter Sidebar and verify All Khatas filter chip works
-    await tester.tap(find.text('Filters'));
-    await tester.pump(const Duration(milliseconds: 200));
-    final allKhatasChip = find.descendant(
-      of: find.byType(ChoiceChip),
-      matching: find.textContaining('All Khatas'),
-    );
-    expect(allKhatasChip, findsOneWidget);
-    await tester.tap(allKhatasChip);
+    // 1. Select All Khatas from the top Khata dropdown and verify all saved records appear
+    final khataDropdown = find.byType(DropdownButton<String>).first;
+    expect(khataDropdown, findsOneWidget);
+    await tester.tap(khataDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('All Khatas').last);
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('101'), findsOneWidget);
     expect(find.text('202'), findsOneWidget);
 
     // 2. Switch back to first Khata (where Today's blank row is auto-loaded) and type '5' in Total Stitch
-    final firstKhataChip = find.descendant(
-      of: find.byType(ChoiceChip),
-      matching: find.textContaining(provider.accounts.first.name),
-    );
-    await tester.tap(firstKhataChip);
+    await tester.tap(khataDropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining(provider.accounts.first.name).last);
     await tester.pump(const Duration(milliseconds: 200));
 
     final stitchTextField = find.byWidgetPredicate((w) {
