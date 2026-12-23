@@ -234,14 +234,14 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
                     _operatorFilter = 'All Operators';
                     _sampleFilter = 'All';
                     _unassignedOpOnly = false;
-                    _dateScopeMode = 'range';
-                    _rangeStart = DateTime.now().subtract(const Duration(days: 1));
-                    _rangeEnd = DateTime.now();
+                    _dateScopeMode = 'all';
+                    _rangeStart = null;
+                    _rangeEnd = null;
                     _selectedDate = null;
                     _selectedMonthKey = null;
                     _filterDateCtrl.clear();
                     _searchCtrl.clear();
-                    _renderLimit = 60;
+                    _currentPage = 1;
                     _lastSyncSignature = '';
                   });
                   _notifyScope();
@@ -306,7 +306,7 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
                         _rangeEnd = picked.end;
                         _selectedDate = null;
                         _selectedMonthKey = null;
-                        _renderLimit = 60;
+                        _currentPage = 1;
                         _filterDateCtrl.clear();
                         _lastSyncSignature = '';
                       });
@@ -338,7 +338,7 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
                       _rangeStart = null;
                       _rangeEnd = null;
                       _selectedMonthKey = null;
-                      _renderLimit = 60;
+                      _currentPage = 1;
                       _filterDateCtrl.clear();
                       _lastSyncSignature = '';
                     });
@@ -382,7 +382,7 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
                     _selectedMonthKey = ym;
                     _selectedDate = null;
                     _dateScopeMode = ym == null ? 'all' : 'month';
-                    _renderLimit = 60;
+                    _currentPage = 1;
                     _filterDateCtrl.clear();
                     _lastSyncSignature = '';
                   });
@@ -438,7 +438,7 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
                               _selectedDate = picked;
                               _selectedMonthKey = null;
                               _dateScopeMode = 'date';
-                              _renderLimit = 60;
+                              _currentPage = 1;
                               _defaultEntryDate = picked;
                               _filterDateCtrl.text = fmt;
                               _defaultEntryDateCtrl.text = fmt;

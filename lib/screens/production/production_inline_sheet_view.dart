@@ -13,6 +13,7 @@ import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/app_autocomplete_field.dart';
 import '../../widgets/app_snack_bar.dart';
+import '../../widgets/table_pagination_bar.dart';
 
 part 'production_inline_sheet_parts.dart';
 
@@ -55,13 +56,14 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   String _sampleFilter = 'All'; // 'All', 'Real', 'Sample'
   bool _unassignedOpOnly = false;
   bool _showFilterSidebar = false;
-  String _dateScopeMode = 'range'; // 'range' (Date Range), 'date' (Single Date), 'month', 'all'
+  String _dateScopeMode = 'all'; // 'all' (Current & Previous), 'range' (Date Range), 'date' (Single Date), 'month'
   String? _selectedMonthKey; // null = All Months, or 'yyyy-MM' (e.g. '2026-12')
   DateTime? _selectedDate; // null = controlled by _dateScopeMode
-  DateTime? _rangeStart = DateTime.now().subtract(const Duration(days: 1));
-  DateTime? _rangeEnd = DateTime.now();
+  DateTime? _rangeStart;
+  DateTime? _rangeEnd;
   DateTime _defaultEntryDate = DateTime.now();
-  int _renderLimit = 60;
+  int _currentPage = 1;
+  int _rowsPerPage = 25;
   int _totalMatchingSavedCount = 0;
   List<_InlineRowDraft> _drafts = [];
   String _lastSyncSignature = '';
@@ -140,7 +142,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         _rangeStart = null;
         _rangeEnd = null;
         _dateScopeMode = 'all';
-        _renderLimit = 60;
+        _currentPage = 1;
         _filterDateCtrl.clear();
         _lastSyncSignature = '';
       });
@@ -154,7 +156,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         _selectedDate = parsed;
         _selectedMonthKey = null;
         _dateScopeMode = 'date';
-        _renderLimit = 60;
+        _currentPage = 1;
         _defaultEntryDate = parsed;
         _filterDateCtrl.text = fmt;
         _defaultEntryDateCtrl.text = fmt;
@@ -185,13 +187,33 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
           (_activeKhata.isNotEmpty &&
               r.accountName.trim().toLowerCase() == _activeKhata.trim().toLowerCase());
       return khataOk && _matchesDateScope(r.date, today, yesterday);
-    }).toList();
+    }).toList()
+      ..sort((a, b) {
+        final dA = DateTime(a.date.year, a.date.month, a.date.day);
+        final dB = DateTime(b.date.year, b.date.month, b.date.day);
+        final cmpDate = dB.compareTo(dA); // Newest date first (Current date + previous entries)
+        if (cmpDate != 0) return cmpDate;
+        final cmpMach = a.machineNo.compareTo(b.machineNo);
+        if (cmpMach != 0) return cmpMach;
+        if (a.shift != b.shift) return a.shift.toLowerCase() == 'day' ? -1 : 1;
+        return (b.id ?? 0).compareTo(a.id ?? 0);
+      });
     _totalMatchingSavedCount = matchingRecords.length;
-    final boundedRecords = matchingRecords.length > _renderLimit
-        ? matchingRecords.sublist(0, _renderLimit)
-        : matchingRecords;
+    final totalPages = _rowsPerPage <= 0
+        ? 1
+        : (_totalMatchingSavedCount <= 0 ? 1 : ((_totalMatchingSavedCount - 1) ~/ _rowsPerPage) + 1);
+    if (_currentPage > totalPages) _currentPage = totalPages;
+    if (_currentPage < 1) _currentPage = 1;
+    final List<ProductionRecord> boundedRecords;
+    if (_rowsPerPage <= 0 || _totalMatchingSavedCount == 0) {
+      boundedRecords = matchingRecords;
+    } else {
+      final start = (_currentPage - 1) * _rowsPerPage;
+      final end = (start + _rowsPerPage).clamp(0, _totalMatchingSavedCount);
+      boundedRecords = start < _totalMatchingSavedCount ? matchingRecords.sublist(start, end) : const [];
+    }
 
-    final sig = '${_activeKhata}_${dateKey}_${_renderLimit}_${matchingRecords.length}_${boundedRecords.map((e) => '${e.id}:${e.finalAmount}:${e.operatorName}').join(',')}';
+    final sig = '${_activeKhata}_${dateKey}_${_rowsPerPage}_${_currentPage}_${matchingRecords.length}_${boundedRecords.map((e) => '${e.id}:${e.finalAmount}:${e.operatorName}').join(',')}';
     if (sig == _lastSyncSignature) return;
     _lastSyncSignature = sig;
 
@@ -2723,30 +2745,37 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         ),
                         );
                       }),
-                      if (_totalMatchingSavedCount > _renderLimit)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                'Showing $_renderLimit of $_totalMatchingSavedCount records (fast paged mode)',
-                                style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textSecondary(context)),
-                              ),
-                              const SizedBox(width: 12),
-                              OutlinedButton.icon(
-                                onPressed: () => setState(() {
-                                  _renderLimit += 60;
-                                  _lastSyncSignature = '';
-                                }),
-                                icon: const Icon(Icons.expand_more_rounded, size: 16),
-                                label: const Text('Load +60 More', style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.bold)),
-                              ),
-                            ],
-                          ),
-                        ),
                               ],
                             ),
+                          ),
+                        ),
+                      if (_totalMatchingSavedCount > 0)
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: AppTheme.tableHeaderBg(context),
+                            border: Border(top: BorderSide(color: AppTheme.border(context))),
+                            borderRadius: const BorderRadius.vertical(bottom: Radius.circular(11)),
+                          ),
+                          child: TablePaginationBar(
+                            currentPage: _currentPage,
+                            totalPages: _rowsPerPage <= 0
+                                ? 1
+                                : ((_totalMatchingSavedCount - 1) ~/ _rowsPerPage) + 1,
+                            totalItems: _totalMatchingSavedCount,
+                            rowsPerPage: _rowsPerPage,
+                            rowsPerPageOptions: const [25, 50, 100, -1],
+                            isDark: isDark,
+                            accentColor: accent,
+                            onPageChanged: (page) => setState(() {
+                              _currentPage = page;
+                              _lastSyncSignature = '';
+                            }),
+                            onRowsPerPageChanged: (rows) => setState(() {
+                              _rowsPerPage = rows;
+                              _currentPage = 1;
+                              _lastSyncSignature = '';
+                            }),
                           ),
                         ),
                     ],

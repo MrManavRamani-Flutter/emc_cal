@@ -25,9 +25,9 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   String _inlineKhata = '';
   String? _inlineMonthKey;
   DateTime? _inlineDate;
-  String _inlineDateScopeMode = 'range';
-  DateTime? _inlineRangeStart = DateTime.now().subtract(const Duration(days: 1));
-  DateTime? _inlineRangeEnd = DateTime.now();
+  String _inlineDateScopeMode = 'all';
+  DateTime? _inlineRangeStart;
+  DateTime? _inlineRangeEnd;
   String _inlineMachine = 'All Machines';
   String _inlineShift = 'All Shifts';
   String _inlineSearch = '';
