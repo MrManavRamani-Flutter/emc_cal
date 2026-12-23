@@ -246,13 +246,13 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     );
 
     return SingleChildScrollView(
-      padding: AppTheme.pagePadding,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppTheme.cardBg(context),
               borderRadius: BorderRadius.circular(12),

@@ -1459,6 +1459,22 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       return true;
     }).toList();
 
+    final activeDateLabel = (_dateScopeMode == 'range' && _rangeStart != null && _rangeEnd != null)
+        ? '${DateFormat('dd-MM-yyyy').format(_rangeStart!)} → ${DateFormat('dd-MM-yyyy').format(_rangeEnd!)}'
+        : (_dateScopeMode == 'date' && _selectedDate != null)
+            ? DateFormat('dd-MM-yyyy').format(_selectedDate!)
+            : (_dateScopeMode == 'month' && _selectedMonthKey != null)
+                ? DateFormat('MMM yyyy').format(DateTime.parse('$_selectedMonthKey-01'))
+                : 'All Dates';
+    final activeExtraFilters = <String>[
+      if (_machineFilter != 'All Machines') _machineFilter,
+      if (_shiftFilter != 'All Shifts') _shiftFilter,
+      if (_operatorFilter != 'All Operators') _operatorFilter,
+      if (_sampleFilter != 'All') _sampleFilter,
+      if (_unassignedOpOnly) 'No Operator',
+    ];
+    final activeFilterSummary = [activeDateLabel, ...activeExtraFilters].join(' • ');
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1644,6 +1660,31 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
               ),
             ),
             const Spacer(),
+            // Active Date & Filter Indicator Pill (always shows which date/filter is applied)
+            InkWell(
+              onTap: () => setState(() => _showFilterSidebar = !_showFilterSidebar),
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: accent.withValues(alpha: 0.4)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.date_range_rounded, size: 14, color: accent),
+                    const SizedBox(width: 5),
+                    Text(
+                      activeFilterSummary,
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: accent),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
             ElevatedButton.icon(
               onPressed: () => setState(() => _showFilterSidebar = !_showFilterSidebar),
               icon: Icon(_showFilterSidebar ? Icons.chevron_right_rounded : Icons.tune_rounded, size: 16),
@@ -1834,16 +1875,50 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                         ),
                       ),
                       if (visibleDrafts.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 28),
-                          child: Text(
-                            'No rows match the current filter. Click "+ Add Row" above to add an entry.',
-                            style: TextStyle(fontSize: AppTheme.fontBody, color: AppTheme.textMuted(context)),
+                        Container(
+                          height: math.max(320.0, MediaQuery.sizeOf(context).height - 280.0),
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.filter_alt_off_rounded, size: 38, color: AppTheme.textMuted(context)),
+                              const SizedBox(height: 10),
+                              Text(
+                                'No entries found for: $activeFilterSummary (${_activeKhata.isEmpty ? "All Khatas" : _activeKhata})',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Change the date filter or click "Show All Dates" to view all saved production records.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton.icon(
+                                onPressed: () {
+                                  setState(() {
+                                    _dateScopeMode = 'all';
+                                    _selectedDate = null;
+                                    _selectedMonthKey = null;
+                                    _filterDateCtrl.clear();
+                                    _lastSyncSignature = '';
+                                  });
+                                  _notifyScope();
+                                },
+                                icon: const Icon(Icons.calendar_month_rounded, size: 15),
+                                label: const Text('Show All Dates'),
+                              ),
+                            ],
                           ),
                         )
                       else
                         ConstrainedBox(
-                          constraints: const BoxConstraints(maxHeight: 540),
+                          constraints: BoxConstraints(
+                            minHeight: 300,
+                            maxHeight: math.max(420.0, MediaQuery.sizeOf(context).height - 265.0),
+                          ),
                           child: SingleChildScrollView(
                             child: Column(
                               children: [
