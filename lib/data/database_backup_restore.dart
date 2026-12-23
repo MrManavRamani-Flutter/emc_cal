@@ -685,6 +685,7 @@ extension DatabaseBackupRestore on DatabaseHelper {
           data['ProductionRecords'] ??
           data['productionRecords'];
       if (recordsList is List) {
+        final seenSlots = <String>{};
         for (final r in recordsList) {
           if (r is Map) {
             final row = _filterTableColumns('production_records', r);
@@ -740,12 +741,20 @@ extension DatabaseBackupRestore on DatabaseHelper {
             row.putIfAbsent('thread_breaking_count', () => 0);
             row.putIfAbsent('emb_design_time', () => '00:00');
 
+            // Enforce max 1 Day + 1 Night per machine per Khata per date (prevent restoring/merging duplicates)
+            final dateOnly = (row['date'] as String? ?? '').split('T').first.trim();
+            final slotKey = '$dateOnly|${acc.toLowerCase()}|${(row['machine_no'] as String).toLowerCase()}|${shift.toLowerCase()}';
+            if (seenSlots.contains(slotKey)) {
+              continue;
+            }
+            seenSlots.add(slotKey);
+
             if (effectiveMerge) {
-              // Smart merge: check if a matching batch already exists
+              // Smart merge: match by Date + Khata + Machine + Shift (max 1 entry per slot)
               final existing = await txn.query(
                 'production_records',
-                where: 'date = ? AND machine_no = ? AND design_no = ? AND shift = ? AND total_stitch = ?',
-                whereArgs: [row['date'], row['machine_no'], row['design_no'], row['shift'], row['total_stitch']],
+                where: 'date = ? AND LOWER(account_name) = ? AND LOWER(machine_no) = ? AND LOWER(shift) = ?',
+                whereArgs: [dateOnly, acc.toLowerCase(), (row['machine_no'] as String).toLowerCase(), shift.toLowerCase()],
               );
               if (existing.isNotEmpty) {
                 final existingId = existing.first['id'];
