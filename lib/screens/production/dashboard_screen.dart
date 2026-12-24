@@ -13,6 +13,7 @@ import '../../models/account_model.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
 import 'add_edit_record_dialog.dart';
+import 'production_batch_matrix_screen.dart';
 import '../../widgets/app_snack_bar.dart';
 import '../../widgets/widgets.dart';
 part 'dashboard_sections_part.dart';
@@ -93,7 +94,7 @@ class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProv
 
   void _openAddDialog() {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const AddEditRecordDialog()),
+      MaterialPageRoute(builder: (_) => const ProductionBatchMatrixScreen()),
     );
   }
 

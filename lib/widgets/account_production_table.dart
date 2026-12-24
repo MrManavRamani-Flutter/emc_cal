@@ -10,6 +10,7 @@ import '../models/account_model.dart';
 import '../models/production_record.dart';
 import '../providers/production_provider.dart';
 import '../screens/production/add_edit_record_dialog.dart';
+import '../screens/production/production_batch_matrix_screen.dart';
 import '../core/widgets/app_empty_state.dart';
 import 'app_snack_bar.dart';
 import 'shift_badge.dart';
@@ -55,7 +56,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
   void _openAddRecord() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => AddEditRecordDialog(initialAccountName: widget.account.name),
+        builder: (_) => ProductionBatchMatrixScreen(initialKhata: widget.account.name),
       ),
     ).then((_) => widget.onRecordChanged?.call());
   }

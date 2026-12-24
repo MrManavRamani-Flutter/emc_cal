@@ -210,6 +210,7 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
             r.shift.trim().toLowerCase() == slot.shift.toLowerCase();
       }).firstOrNull;
       slot.savedRecord = existing;
+      slot.isEditingSaved = false;
       slot.computeLiveAmount(provider);
       slot.rowTick.value++;
     }
@@ -636,7 +637,7 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     final pair = _slots.where((s) =>
         s.khata.toLowerCase() == khata.toLowerCase() &&
         s.machineNo.toLowerCase() == machineNo.toLowerCase());
-    return pair.length >= 2 && pair.every((s) => s.isLockedSaved);
+    return pair.length >= 2 && pair.every((s) => s.hasSavedRecord);
   }
 
   /// Swaps or replaces entered data between [source] and [target], while keeping both

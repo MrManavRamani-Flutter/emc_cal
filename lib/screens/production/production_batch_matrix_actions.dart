@@ -3,6 +3,7 @@ part of 'production_batch_matrix_screen.dart';
 extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
   Future<bool> _checkDuplicates(_MatrixSlotRow slot, ProductionProvider provider) async {
     final sameSlot = provider.allRecords.where((r) {
+      if (slot.savedRecord?.id != null && r.id == slot.savedRecord!.id) return false;
       return _isSameDay(r.date, _selectedDate) &&
           r.accountName.trim().toLowerCase() == slot.khata.toLowerCase() &&
           r.machineNo.trim().toLowerCase() == slot.machineNo.toLowerCase() &&
@@ -17,6 +18,7 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
     }
 
     final dupOpDesign = provider.findDuplicateEntry(
+      excludeId: slot.savedRecord?.id,
       date: _selectedDate,
       shift: slot.shift,
       operatorName: slot.operatorCtrl.text,
@@ -28,6 +30,7 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
     }
 
     final sameWork = provider.findSameWorkDuplicate(
+      excludeId: slot.savedRecord?.id,
       threadBreakingCount: slot.tBreakVal,
       totalStitch: slot.stitchVal,
       frame: slot.frameCtrl.text,
@@ -166,6 +169,33 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
     final notes = slot.isBreakdown && slot.notesCtrl.text.trim().isEmpty
         ? 'MACHINE OFF'
         : slot.notesCtrl.text.trim();
+
+    if (slot.savedRecord != null && slot.savedRecord!.id != null) {
+      await provider.updateRecord(
+        id: slot.savedRecord!.id!,
+        date: _selectedDate,
+        createdAt: slot.savedRecord!.createdAt,
+        designNo: slot.isBreakdown ? '' : slot.designCtrl.text.trim(),
+        machineNo: slot.machineNo,
+        totalStitch: slot.isBreakdown ? 0 : slot.stitchVal,
+        rate: slot.rateVal,
+        heads: slot.headsVal,
+        notes: notes,
+        accountName: slot.khata,
+        shift: slot.shift,
+        operatorName: op,
+        frame: slot.isBreakdown ? '' : slot.frameCtrl.text.trim(),
+        threadBreakingCount: slot.isBreakdown ? 0 : slot.tBreakVal,
+        embDesignTime: slot.embTimeCtrl.text.trim().isEmpty ? '00:00' : slot.embTimeCtrl.text.trim(),
+        calculationMethod: calcMethod,
+        meter: slot.isMeterMode ? slot.meterVal : 0.0,
+        pieces: 0,
+        itemType: slot.itemCtrl.text.trim() == 'None' ? '' : slot.itemCtrl.text.trim(),
+        isSample: slot.isSample,
+      );
+      slot.isEditingSaved = false;
+      return;
+    }
 
     await provider.addRecord(
       date: _selectedDate,
@@ -551,21 +581,21 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
           final st = s.effectiveStitch;
           grandAmt += amt;
           grandStitch += st;
-          if (s.isLockedSaved) doneCount++;
+          if (s.hasSavedRecord) doneCount++;
 
           if (s.shift == 'Day') {
             dayAmt += amt;
             dayStitch += st;
-            if (s.isLockedSaved) dayDone++;
+            if (s.hasSavedRecord) dayDone++;
           } else {
             nightAmt += amt;
             nightStitch += st;
-            if (s.isLockedSaved) nightDone++;
+            if (s.hasSavedRecord) nightDone++;
           }
 
           final ks = khataStats.putIfAbsent(s.khata, () => _KhataSummaryStat(s.khata));
           ks.totalSlots++;
-          if (s.isLockedSaved) ks.doneSlots++;
+          if (s.hasSavedRecord) ks.doneSlots++;
           ks.totalAmount += amt;
           if (s.shift == 'Day') {
             ks.dayAmount += amt;
@@ -731,7 +761,7 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
                     } else {
                       kNight += a;
                     }
-                    if (s.isLockedSaved) kDone++;
+                    if (s.hasSavedRecord) kDone++;
                   }
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),

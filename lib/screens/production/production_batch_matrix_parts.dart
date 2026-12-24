@@ -14,6 +14,7 @@ class _MatrixSlotRow {
   bool isMeterMode = false;
   bool isBreakdown = false;
   bool isSample = false;
+  bool isEditingSaved = false;
   bool hasValidationError = false;
   Set<String> missingFields = {};
 
@@ -65,7 +66,8 @@ class _MatrixSlotRow {
         rateCtrl = TextEditingController(text: CalculationEngine.formatRate(defaultRate)),
         notesCtrl = TextEditingController();
 
-  bool get isLockedSaved => savedRecord != null;
+  bool get hasSavedRecord => savedRecord != null;
+  bool get isLockedSaved => savedRecord != null && !isEditingSaved;
 
   int get stitchVal => int.tryParse(stitchCtrl.text.trim()) ?? 0;
   double get meterVal => double.tryParse(meterCtrl.text.trim()) ?? 0.0;
@@ -75,6 +77,7 @@ class _MatrixSlotRow {
 
   bool get hasAnyEnteredData {
     if (isLockedSaved) return false;
+    if (isEditingSaved) return true;
     if (isBreakdown || isSample || isMeterMode) return true;
     if (stitchVal > 0 || meterVal > 0) return true;
     if (designCtrl.text.trim().isNotEmpty) return true;
@@ -86,8 +89,28 @@ class _MatrixSlotRow {
     return false;
   }
 
+  void populateFromSaved(ProductionRecord r) {
+    isMeterMode = r.calculationMethod == ProductionRecord.methodRateMeter;
+    isBreakdown = r.totalStitch == 0 && r.meter == 0;
+    isSample = r.isSample;
+    hasValidationError = false;
+    missingFields.clear();
+    operatorCtrl.text = r.operatorName.isEmpty ? 'NONE' : r.operatorName;
+    frameCtrl.text = r.frame;
+    tBreakCtrl.text = '${r.threadBreakingCount}';
+    stitchCtrl.text = r.totalStitch > 0 ? '${r.totalStitch}' : '';
+    designCtrl.text = r.designNo;
+    embTimeCtrl.text = r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime;
+    itemCtrl.text = r.itemType.isEmpty ? 'None' : r.itemType;
+    meterCtrl.text = r.meter > 0 ? DecimalUtils.formatInput(r.meter, blankIfZero: true) : '';
+    headsCtrl.text = '${r.heads}';
+    rateCtrl.text = CalculationEngine.formatRate(r.rate);
+    notesCtrl.text = r.notes;
+    amountNotifier.value = r.finalAmount;
+  }
+
   double computeLiveAmount(ProductionProvider provider) {
-    if (savedRecord != null) return savedRecord!.finalAmount;
+    if (isLockedSaved) return savedRecord!.finalAmount;
     if (isBreakdown) return 0.0;
     final calc = CalculationEngine.calculate(
       totalStitch: stitchVal,
@@ -343,30 +366,62 @@ extension _ProductionBatchMatrixParts on _ProductionBatchMatrixScreenState {
                 _readOnlyText(ctx, r.notes.isEmpty ? '-' : r.notes, _ProductionBatchMatrixScreenState._wNotes),
                 SizedBox(
                   width: _ProductionBatchMatrixScreenState._wAction,
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppTheme.successGreen.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: AppTheme.successGreen.withValues(alpha: 0.4)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.lock_rounded, size: 12, color: AppTheme.successGreen),
-                          const SizedBox(width: 4),
-                          Text(
-                            machineDone ? '2/2 Done' : 'Saved',
-                            style: const TextStyle(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        height: 26,
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            slot.populateFromSaved(r);
+                            slot.isEditingSaved = true;
+                            slot.computeLiveAmount(provider);
+                            slot.rowTick.value++;
+                          },
+                          icon: const Icon(Icons.edit_rounded, size: 12, color: AppTheme.primaryBlue),
+                          label: const Text(
+                            'Edit',
+                            style: TextStyle(
                               fontSize: AppTheme.fontXs,
                               fontWeight: FontWeight.w700,
-                              color: AppTheme.successGreen,
+                              color: AppTheme.primaryBlue,
                             ),
                           ),
-                        ],
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: AppTheme.primaryBlue.withValues(alpha: 0.5)),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(56, 26),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 6),
+                      Tooltip(
+                        message: machineDone ? 'Both Day & Night Saved (2/2)' : 'Saved',
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppTheme.successGreen.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.check_circle_rounded, size: 12, color: AppTheme.successGreen),
+                              const SizedBox(width: 3),
+                              Text(
+                                machineDone ? '2/2' : 'OK',
+                                style: const TextStyle(
+                                  fontSize: AppTheme.fontXs,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppTheme.successGreen,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -602,41 +657,65 @@ extension _ProductionBatchMatrixParts on _ProductionBatchMatrixScreenState {
                       child: ElevatedButton(
                         onPressed: slot.isSaving ? null : () => _saveSingleSlot(slot),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.successGreen,
+                          backgroundColor: slot.hasSavedRecord ? AppTheme.primaryBlue : AppTheme.successGreen,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 8),
-                          minimumSize: const Size(44, 28),
+                          minimumSize: const Size(48, 28),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                         ),
                         child: Text(
-                          slot.isSaving ? '...' : 'Save',
+                          slot.isSaving ? '...' : (slot.hasSavedRecord ? 'Update' : 'Save'),
                           style: const TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
                     const SizedBox(width: 6),
-                    SizedBox(
-                      height: 28,
-                      child: OutlinedButton.icon(
-                        onPressed: () => _openSwapDialog(slot),
-                        icon: const Icon(Icons.swap_horiz_rounded, size: 13),
-                        label: const Text(
-                          'Swap',
-                          style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w700),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: slot.hasAnyEnteredData ? AppTheme.primaryBlue : AppTheme.textSecondary(ctx),
-                          side: BorderSide(
-                            color: slot.hasAnyEnteredData
-                                ? AppTheme.primaryBlue.withValues(alpha: 0.55)
-                                : AppTheme.border(ctx),
+                    if (slot.hasSavedRecord && slot.isEditingSaved)
+                      Tooltip(
+                        message: 'Cancel Edit',
+                        child: SizedBox(
+                          height: 28,
+                          child: OutlinedButton(
+                            onPressed: () {
+                              slot.populateFromSaved(slot.savedRecord!);
+                              slot.isEditingSaved = false;
+                              slot.computeLiveAmount(provider);
+                              slot.rowTick.value++;
+                            },
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.textSecondary(ctx),
+                              side: BorderSide(color: AppTheme.border(ctx)),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              minimumSize: const Size(48, 28),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                            ),
+                            child: const Text('Cancel', style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w700)),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 7),
-                          minimumSize: const Size(56, 28),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                        ),
+                      )
+                    else
+                      SizedBox(
+                        height: 28,
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openSwapDialog(slot),
+                          icon: const Icon(Icons.swap_horiz_rounded, size: 13),
+                          label: const Text(
+                            'Swap',
+                            style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w700),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: slot.hasAnyEnteredData ? AppTheme.primaryBlue : AppTheme.textSecondary(ctx),
+                            side: BorderSide(
+                              color: slot.hasAnyEnteredData
+                                  ? AppTheme.primaryBlue.withValues(alpha: 0.55)
+                                  : AppTheme.border(ctx),
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 7),
+                            minimumSize: const Size(56, 28),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                          ),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
