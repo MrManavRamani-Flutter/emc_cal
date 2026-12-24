@@ -69,7 +69,7 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
   static const double _wOff = 32;
   static const double _wSmp = 32;
   static const double _wNotes = 96;
-  static const double _wAction = 144;
+  static const double _wAction = 158;
 
   static const double _totalTableWidth = _wKhata +
       _wDate +
@@ -152,6 +152,11 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
         khataNames.add(m.accountName.trim());
       }
     }
+    for (final r in provider.allRecords) {
+      if (_isSameDay(r.date, _selectedDate) && r.accountName.trim().isNotEmpty) {
+        khataNames.add(r.accountName.trim());
+      }
+    }
     final sortedKhatas = khataNames.toList()..sort(_compareKhata);
 
     for (final khata in sortedKhatas) {
@@ -161,8 +166,36 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
               m.isActive &&
               m.accountName.trim().toLowerCase() == khata.toLowerCase() &&
               seenMachines.add(m.machineNo.trim().toUpperCase()))
-          .toList()
-        ..sort((a, b) => _naturalCompare(a.machineNo, b.machineNo));
+          .toList();
+
+      // Include inactive/legacy machines that have saved records on _selectedDate
+      for (final r in provider.allRecords) {
+        if (!_isSameDay(r.date, _selectedDate)) continue;
+        if (r.accountName.trim().toLowerCase() != khata.toLowerCase()) continue;
+        final mKey = r.machineNo.trim().toUpperCase();
+        if (mKey.isEmpty || !seenMachines.add(mKey)) continue;
+        final existingMachine = provider.machines
+            .where((m) =>
+                m.accountName.trim().toLowerCase() == khata.toLowerCase() &&
+                m.machineNo.trim().toUpperCase() == mKey)
+            .firstOrNull;
+        if (existingMachine != null) {
+          machines.add(existingMachine);
+        } else if (provider.machines.isNotEmpty) {
+          machines.add(
+            // Fallback machine descriptor for archived/historical machine records
+            provider.machines.first.copyWith(
+              id: null,
+              machineNo: r.machineNo.trim(),
+              accountName: khata,
+              headCapacity: r.heads,
+              defaultOperator: r.operatorName,
+              isActive: false,
+            ),
+          );
+        }
+      }
+      machines.sort((a, b) => _naturalCompare(a.machineNo, b.machineNo));
 
       for (final m in machines) {
         for (final shift in const ['Day', 'Night']) {
@@ -199,7 +232,7 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     _totalsTick.value++;
   }
 
-  void _syncSavedRecordsFromProvider() {
+  void _syncSavedRecordsFromProvider({Set<String>? persistedKeyIds}) {
     final provider = context.read<ProductionProvider>();
     for (final slot in _slots) {
       final existing = provider.allRecords.where((r) {
@@ -209,7 +242,9 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
             r.shift.trim().toLowerCase() == slot.shift.toLowerCase();
       }).firstOrNull;
       slot.savedRecord = existing;
-      slot.isEditingSaved = false;
+      if (persistedKeyIds == null || persistedKeyIds.contains(slot.keyId)) {
+        slot.isEditingSaved = false;
+      }
       slot.computeLiveAmount(provider);
       slot.rowTick.value++;
     }
@@ -655,14 +690,110 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     return pair.length >= 2 && pair.every((s) => s.hasSavedRecord);
   }
 
-  /// Swaps or replaces entered data between [source] and [target], while keeping both
-  /// rows' fixed identity fields (Date, Khata, Machine No, Shift) untouched.
-  void _swapSlotData(_MatrixSlotRow source, _MatrixSlotRow target) {
-    if (source.isLockedSaved || target.isLockedSaved || source.keyId == target.keyId) {
+  /// Swaps or replaces entered/saved data between [source] and [target], while keeping
+  /// both rows' fixed identity fields (Date, Khata, Machine No, Shift) untouched.
+  Future<void> _swapSlotData(_MatrixSlotRow source, _MatrixSlotRow target) async {
+    if (source.isEditingSaved || target.isEditingSaved || source.keyId == target.keyId) {
       return;
     }
     final provider = context.read<ProductionProvider>();
 
+    // Ensure operators remain valid for their target Khata + Machine after cross-Khata swap
+    String sanitizeOp(_MatrixSlotRow slot, String opName) {
+      final op = opName.trim();
+      if (op.isEmpty || op.toUpperCase() == 'NONE') return op;
+      final allowed = provider
+          .operatorsForMachine(slot.khata, slot.machineNo)
+          .any((e) => e.name.trim().toLowerCase() == op.toLowerCase());
+      return allowed ? op : slot.defaultOperator;
+    }
+
+    Future<void> updateDbRecord(ProductionRecord base, _MatrixSlotRow dest, ProductionRecord dataFrom) async {
+      if (base.id == null) return;
+      await provider.updateRecord(
+        id: base.id!,
+        date: _selectedDate,
+        createdAt: base.createdAt,
+        designNo: dataFrom.designNo,
+        machineNo: dest.machineNo,
+        totalStitch: dataFrom.totalStitch,
+        rate: dataFrom.rate,
+        heads: dataFrom.heads,
+        notes: dataFrom.notes,
+        accountName: dest.khata,
+        shift: dest.shift,
+        operatorName: sanitizeOp(dest, dataFrom.operatorName),
+        frame: dataFrom.frame,
+        threadBreakingCount: dataFrom.threadBreakingCount,
+        embDesignTime: dataFrom.embDesignTime,
+        calculationMethod: dataFrom.calculationMethod,
+        meter: dataFrom.meter,
+        pieces: dataFrom.pieces,
+        itemType: dataFrom.itemType,
+        isSample: dataFrom.isSample,
+      );
+    }
+
+    final srcSaved = source.savedRecord;
+    final tgtSaved = target.savedRecord;
+
+    if (srcSaved != null && tgtSaved != null) {
+      // Both saved in DB: swap their production payloads while keeping their own DB row IDs & fixed identity
+      await updateDbRecord(srcSaved, source, tgtSaved);
+      await updateDbRecord(tgtSaved, target, srcSaved);
+      if (!mounted) return;
+      _syncSavedRecordsFromProvider(persistedKeyIds: {source.keyId, target.keyId});
+      AppSnackBar.showSuccess(
+        context,
+        message: 'Swapped ${source.khata} / ${source.machineNo} (${source.shift}) ↔ ${target.khata} / ${target.machineNo} (${target.shift}).',
+      );
+      return;
+    }
+
+    if (srcSaved != null && tgtSaved == null) {
+      final targetSnap = _SlotPayload.fromSlot(target);
+      final targetHadData = target.hasAnyEnteredData;
+      // Move source's saved record to target's fixed Khata/Machine/Shift
+      await updateDbRecord(srcSaved, target, srcSaved);
+      if (!mounted) return;
+      if (targetHadData) {
+        targetSnap.applyTo(source);
+        source.operatorCtrl.text = sanitizeOp(source, source.operatorCtrl.text);
+      } else {
+        source.clearEnteredData();
+      }
+      _syncSavedRecordsFromProvider(persistedKeyIds: {source.keyId, target.keyId});
+      AppSnackBar.showSuccess(
+        context,
+        message: targetHadData
+            ? 'Swapped ${source.khata} / ${source.machineNo} (${source.shift}) ↔ ${target.khata} / ${target.machineNo} (${target.shift}).'
+            : 'Moved ${source.khata} / ${source.machineNo} (${source.shift}) to ${target.khata} / ${target.machineNo} (${target.shift}).',
+      );
+      return;
+    }
+
+    if (srcSaved == null && tgtSaved != null) {
+      final sourceSnap = _SlotPayload.fromSlot(source);
+      final sourceHadData = source.hasAnyEnteredData;
+      await updateDbRecord(tgtSaved, source, tgtSaved);
+      if (!mounted) return;
+      if (sourceHadData) {
+        sourceSnap.applyTo(target);
+        target.operatorCtrl.text = sanitizeOp(target, target.operatorCtrl.text);
+      } else {
+        target.clearEnteredData();
+      }
+      _syncSavedRecordsFromProvider(persistedKeyIds: {source.keyId, target.keyId});
+      AppSnackBar.showSuccess(
+        context,
+        message: sourceHadData
+            ? 'Swapped ${source.khata} / ${source.machineNo} (${source.shift}) ↔ ${target.khata} / ${target.machineNo} (${target.shift}).'
+            : 'Moved ${target.khata} / ${target.machineNo} (${target.shift}) to ${source.khata} / ${source.machineNo} (${source.shift}).',
+      );
+      return;
+    }
+
+    // Neither saved in DB: pure in-memory controller swap
     final sourceHadData = source.hasAnyEnteredData;
     final targetHadData = target.hasAnyEnteredData;
     final srcSnap = _SlotPayload.fromSlot(source);
@@ -682,20 +813,8 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
       tgtSnap.applyTo(source);
     }
 
-    // Ensure operators remain valid for their target Khata + Machine after cross-Khata swap
-    void sanitizeOp(_MatrixSlotRow slot) {
-      final op = slot.operatorCtrl.text.trim();
-      if (op.isEmpty || op.toUpperCase() == 'NONE') return;
-      final allowed = provider
-          .operatorsForMachine(slot.khata, slot.machineNo)
-          .any((e) => e.name.trim().toLowerCase() == op.toLowerCase());
-      if (!allowed) {
-        slot.operatorCtrl.text = slot.defaultOperator;
-      }
-    }
-
-    sanitizeOp(source);
-    sanitizeOp(target);
+    source.operatorCtrl.text = sanitizeOp(source, source.operatorCtrl.text);
+    target.operatorCtrl.text = sanitizeOp(target, target.operatorCtrl.text);
 
     source.computeLiveAmount(provider);
     target.computeLiveAmount(provider);
@@ -715,12 +834,12 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
 
   Future<void> _openSwapDialog(_MatrixSlotRow source) async {
     final candidates = _slots
-        .where((s) => !s.isLockedSaved && s.keyId != source.keyId)
+        .where((s) => !s.isEditingSaved && s.keyId != source.keyId)
         .toList();
     if (candidates.isEmpty) {
       AppSnackBar.showWarning(
         context,
-        message: 'No other unlocked (unsaved) slots available on ${DateParseUtils.formatDmy(_selectedDate)}.',
+        message: 'No other slots available on ${DateParseUtils.formatDmy(_selectedDate)}.',
       );
       return;
     }
@@ -774,7 +893,15 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
                         separatorBuilder: (_, __) => const Divider(height: 1),
                         itemBuilder: (_, idx) {
                           final c = filtered[idx];
-                          final hasData = c.hasAnyEnteredData;
+                          final isSaved = c.hasSavedRecord;
+                          final hasData = isSaved || c.hasAnyEnteredData;
+                          final opText = isSaved
+                              ? (c.savedRecord!.operatorName.isEmpty ? 'NONE' : c.savedRecord!.operatorName)
+                              : (c.operatorCtrl.text.trim().isEmpty ? 'NONE' : c.operatorCtrl.text.trim());
+                          final stText = isSaved ? c.savedRecord!.totalStitch : c.stitchVal;
+                          final dnoText = isSaved
+                              ? (c.savedRecord!.designNo.isEmpty ? '-' : c.savedRecord!.designNo)
+                              : (c.designCtrl.text.trim().isEmpty ? '-' : c.designCtrl.text.trim());
                           return ListTile(
                             dense: true,
                             leading: Icon(
@@ -783,12 +910,12 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
                               color: c.shift == 'Day' ? AppTheme.amberAccent : AppTheme.infoBlue,
                             ),
                             title: Text(
-                              '${c.khata}  •  ${c.machineNo}  •  ${c.shift}',
+                              '${c.khata}  •  ${c.machineNo}  •  ${c.shift}${isSaved ? ' (Saved)' : ''}',
                               style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.textPrimary(ctx)),
                             ),
                             subtitle: Text(
                               hasData
-                                  ? 'Op: ${c.operatorCtrl.text.trim().isEmpty ? 'NONE' : c.operatorCtrl.text.trim()} | St: ${c.stitchVal} | D.No: ${c.designCtrl.text.trim().isEmpty ? '-' : c.designCtrl.text.trim()} (will SWAP / REPLACE)'
+                                  ? 'Op: $opText | St: $stText | D.No: $dnoText (will SWAP / REPLACE)'
                                   : 'Empty slot (will MOVE & CLEAR source)',
                               style: TextStyle(
                                 fontSize: AppTheme.fontXs,
@@ -814,7 +941,7 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     );
 
     if (target != null) {
-      _swapSlotData(source, target);
+      await _swapSlotData(source, target);
     }
   }
 

@@ -126,8 +126,8 @@ class _MatrixSlotRow {
     return calc.finalAmount;
   }
 
-  int get effectiveStitch => savedRecord != null ? savedRecord!.totalStitch : (isBreakdown ? 0 : stitchVal);
-  double get effectiveAmount => savedRecord != null ? savedRecord!.finalAmount : amountNotifier.value;
+  int get effectiveStitch => isLockedSaved ? savedRecord!.totalStitch : (isBreakdown ? 0 : stitchVal);
+  double get effectiveAmount => isLockedSaved ? savedRecord!.finalAmount : amountNotifier.value;
 
   void clearEnteredData() {
     isMeterMode = false;
@@ -389,17 +389,35 @@ extension _ProductionBatchMatrixParts on _ProductionBatchMatrixScreenState {
                           ),
                           style: OutlinedButton.styleFrom(
                             side: BorderSide(color: AppTheme.primaryBlue.withValues(alpha: 0.5)),
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            minimumSize: const Size(56, 26),
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            minimumSize: const Size(50, 26),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 6),
+                      const SizedBox(width: 4),
+                      Tooltip(
+                        message: 'Swap / Move Saved Entry',
+                        child: SizedBox(
+                          height: 26,
+                          width: 28,
+                          child: OutlinedButton(
+                            onPressed: () => _openSwapDialog(slot),
+                            style: OutlinedButton.styleFrom(
+                              side: BorderSide(color: AppTheme.border(ctx)),
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(28, 26),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                            ),
+                            child: Icon(Icons.swap_horiz_rounded, size: 14, color: AppTheme.textSecondary(ctx)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
                       Tooltip(
                         message: machineDone ? 'Both Day & Night Saved (2/2)' : 'Saved',
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
                           decoration: BoxDecoration(
                             color: AppTheme.successGreen.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(5),
@@ -407,8 +425,8 @@ extension _ProductionBatchMatrixParts on _ProductionBatchMatrixScreenState {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.check_circle_rounded, size: 12, color: AppTheme.successGreen),
-                              const SizedBox(width: 3),
+                              const Icon(Icons.check_circle_rounded, size: 11, color: AppTheme.successGreen),
+                              const SizedBox(width: 2),
                               Text(
                                 machineDone ? '2/2' : 'OK',
                                 style: const TextStyle(

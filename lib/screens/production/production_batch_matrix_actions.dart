@@ -91,7 +91,7 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
     try {
       await _persistSlot(slot, provider);
       if (!mounted) return;
-      _syncSavedRecordsFromProvider();
+      _syncSavedRecordsFromProvider(persistedKeyIds: {slot.keyId});
       AppSnackBar.showSuccess(
         context,
         message: 'Saved ${slot.khata} / ${slot.machineNo} (${slot.shift}) for ${DateParseUtils.formatDmy(_selectedDate)}.',
@@ -117,6 +117,7 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
     _updateState(() => _isSavingAll = true);
     int savedCount = 0;
     int invalidCount = 0;
+    final savedKeys = <String>{};
 
     try {
       for (final slot in candidates) {
@@ -133,11 +134,19 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
           invalidCount++;
           continue;
         }
-        await _persistSlot(slot, provider);
-        savedCount++;
+        slot.isSaving = true;
+        slot.rowTick.value++;
+        try {
+          await _persistSlot(slot, provider);
+          savedKeys.add(slot.keyId);
+          savedCount++;
+        } finally {
+          slot.isSaving = false;
+          slot.rowTick.value++;
+        }
       }
       if (!mounted) return;
-      _syncSavedRecordsFromProvider();
+      _syncSavedRecordsFromProvider(persistedKeyIds: savedKeys);
       if (savedCount > 0 && invalidCount == 0) {
         AppSnackBar.showSuccess(
           context,
