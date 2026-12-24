@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/localization/app_strings.dart';
+import '../../core/widgets/app_empty_state.dart';
 import '../../models/deleted_record_item.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/app_svg_icon.dart';
@@ -573,38 +574,11 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
       emptySubtitle = AppStrings.t(lang, en: 'Try adjusting your search query or filter selection.', gu: 'તમારી શોધ અથવા ફિલ્ટર બદલીને ફરી પ્રયાસ કરો.', hi: 'अपनी खोज या फ़िल्टर बदलकर पुनः प्रयास करें।');
     }
 
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: isDark ? AppTheme.slateDark : AppTheme.slateSurface,
-              shape: BoxShape.circle,
-            ),
-            child: AppSvgIcon.recycleBin(size: 48, color: AppTheme.textMuted(context)),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            emptyTitle,
-            style: TextStyle(
-              fontSize: AppTheme.fontTitle,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.textPrimary(context),
-            ),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            emptySubtitle,
-            style: TextStyle(
-              fontSize: AppTheme.fontMdPlus,
-              color: AppTheme.textMuted(context),
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
+    return AppEmptyState(
+      icon: Icons.delete_sweep_rounded,
+      title: emptyTitle,
+      message: emptySubtitle,
+      isDark: isDark,
     );
   }
 

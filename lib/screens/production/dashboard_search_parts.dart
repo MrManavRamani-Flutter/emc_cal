@@ -648,4 +648,227 @@ extension _DashboardSearchParts on _DashboardScreenState {
     );
   }
 
+  Widget _buildFactoryFinancialHealthCard(
+    ProductionProvider provider,
+    String currency,
+    bool isDark,
+    String lang,
+  ) {
+    final borderColor = isDark ? AppTheme.darkBorder : AppTheme.slateBorder;
+    final cardBg = isDark ? AppTheme.darkCardBg : Colors.white;
+    final textPrimary = isDark ? Colors.white : AppTheme.darkNavy;
+    final textMuted = isDark ? AppTheme.darkTextMuted : AppTheme.slateMedium;
+
+    final netProfit = provider.netFactoryProfit;
+    final netCashFlow = provider.netCashFlowBalance;
+    final customerDue = provider.totalCustomerDue;
+
+    return Container(
+      padding: AppTheme.cardPadding,
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: borderColor, width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header with Title & Quick Navigation
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: AppTheme.successGreenDark.withValues(alpha: isDark ? 0.25 : 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.account_balance_rounded, color: AppTheme.successGreenDark, size: 18),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppStrings.t(lang,
+                          en: 'Factory Financial Health & Cash Flow',
+                          gu: 'કારખાના નાણાકીય પરિસ્થિતિ & નફો હિસાબ',
+                          hi: 'कारखाना वित्तीय स्थिति एवं लाभ-हानि'),
+                      style: TextStyle(
+                        fontSize: AppTheme.fontLg,
+                        fontWeight: FontWeight.bold,
+                        color: textPrimary,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    Text(
+                      AppStrings.t(lang,
+                          en: 'Consolidated overview of customer billing, raw material payables, factory expenses and net margin',
+                          gu: 'ગ્રાહક બિલિંગ, કાચો માલ, કારખાના ખર્ચ અને ચોખ્ખો નફો સંપૂર્ણ હિસાબ',
+                          hi: 'ग्राहक बिलिंग, कच्चा माल देयता, कारखाना खर्च और शुद्ध लाभ'),
+                      style: TextStyle(fontSize: AppTheme.fontSm, color: textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  ActionChip(
+                    avatar: const Icon(Icons.calculate_rounded, size: 14, color: AppTheme.successGreen),
+                    label: const Text('Profit & Loss', style: TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
+                    onPressed: () => provider.setActiveNavIndex(16),
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.people_alt_rounded, size: 14, color: AppTheme.indigoAccent),
+                    label: Text(AppStrings.get('customers', lang), style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
+                    onPressed: () => provider.setActiveNavIndex(13),
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.inventory_2_rounded, size: 14, color: AppTheme.skyBlue),
+                    label: Text(AppStrings.t(lang, en: 'Materials', gu: 'કાચો માલ', hi: 'कच्चा माल'), style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
+                    onPressed: () => provider.setActiveNavIndex(10),
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.receipt_long_rounded, size: 14, color: AppTheme.dangerRed),
+                    label: Text(AppStrings.t(lang, en: 'Expenses', gu: 'ખર્ચ', hi: 'खर्च'), style: const TextStyle(fontSize: AppTheme.fontSm, fontWeight: FontWeight.bold)),
+                    onPressed: () => provider.setActiveNavIndex(14),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          // 3 Big Highlight Tiles (Profit, Cash In-Hand, Receivables)
+          LayoutBuilder(
+            builder: (ctx, constraints) {
+              final isWide = constraints.maxWidth > 850;
+              final tile1 = _buildFinancialTile(
+                title: AppStrings.t(lang, en: 'Net Factory Profit / Margin', gu: 'ચોખ્ખો નફો / માર્જિન', hi: 'शुद्ध कारखाना लाभ'),
+                amount: netProfit,
+                currency: currency,
+                icon: Icons.trending_up_rounded,
+                isPositive: netProfit >= 0,
+                isDark: isDark,
+                subtitle: 'Revenue minus (Materials + Payroll + Expenses)',
+              );
+              final tile2 = _buildFinancialTile(
+                title: AppStrings.t(lang, en: 'Net Cash In-Hand Flow', gu: 'હાથ પર ચોખ્ખી રોકડ આવક', hi: 'शुद्ध रोकड़ प्रवाह'),
+                amount: netCashFlow,
+                currency: currency,
+                icon: Icons.payments_rounded,
+                isPositive: netCashFlow >= 0,
+                isDark: isDark,
+                subtitle: 'Cash Collected minus (Supplier Paid + Expenses)',
+              );
+              final tile3 = _buildFinancialTile(
+                title: AppStrings.t(lang, en: 'Total Customer Due (To Collect)', gu: 'ગ્રાહકો પાસેથી બાકી ઉઘરાણી', hi: 'कुल ग्राहक बकाया (वसूली)'),
+                amount: customerDue,
+                currency: currency,
+                icon: Icons.pending_actions_rounded,
+                isPositive: customerDue == 0,
+                isDark: isDark,
+                subtitle: 'Pending receivables across all customer bills',
+              );
+
+              if (isWide) {
+                return Row(
+                  children: [
+                    Expanded(child: tile1),
+                    const SizedBox(width: 14),
+                    Expanded(child: tile2),
+                    const SizedBox(width: 14),
+                    Expanded(child: tile3),
+                  ],
+                );
+              } else {
+                return Column(
+                  children: [
+                    tile1,
+                    const SizedBox(height: 12),
+                    tile2,
+                    const SizedBox(height: 12),
+                    tile3,
+                  ],
+                );
+              }
+            },
+          ),
+          const SizedBox(height: 16),
+          Divider(height: 1, color: borderColor),
+          const SizedBox(height: 16),
+
+          // 4 Detailed Category Breakdown Cards
+          LayoutBuilder(
+            builder: (ctx, constraints) {
+              final isWide = constraints.maxWidth > 900;
+              final b1 = _buildBreakdownCard(
+                category: AppStrings.t(lang, en: 'Customer Jobwork Revenue', gu: 'ગ્રાહક જોબવર્ક આવક', hi: 'ग्राहक बिलिंग आय'),
+                primaryText: 'Billed: ₹${NumberFormat('#,##,##0.00##').format(provider.totalCustomerBilled)}',
+                secondaryText: 'Received: ₹${NumberFormat('#,##,##0.00##').format(provider.totalCustomerReceived)} • Due: ₹${NumberFormat('#,##,##0.00##').format(provider.totalCustomerDue)}',
+                icon: Icons.storefront_rounded,
+                accentColor: AppTheme.infoBlue,
+                isDark: isDark,
+              );
+              final b2 = _buildBreakdownCard(
+                category: AppStrings.t(lang, en: 'Raw Material Purchases', gu: 'કાચો માલ ખરીદી', hi: 'कच्चा माल खरीद'),
+                primaryText: 'Total: ₹${NumberFormat('#,##,##0.00##').format(provider.totalMaterialPurchaseAmount)}',
+                secondaryText: 'Paid: ₹${NumberFormat('#,##,##0.00##').format(provider.totalMaterialPaidAmount)} • Payable: ₹${NumberFormat('#,##,##0.00##').format(provider.totalMaterialPendingAmount)}',
+                icon: Icons.inventory_2_rounded,
+                accentColor: AppTheme.skyBlue,
+                isDark: isDark,
+              );
+              final b3 = _buildBreakdownCard(
+                category: AppStrings.t(lang, en: 'Factory Operating Expenses', gu: 'કારખાના સામાન્ય ખર્ચ', hi: 'कारखाना सामान्य खर्च'),
+                primaryText: 'Total: ₹${NumberFormat('#,##,##0.00##').format(provider.totalExpensesAmount)}',
+                secondaryText: '${provider.expenses.length} Records • Light, Rent, Tea, Spares',
+                icon: Icons.receipt_long_rounded,
+                accentColor: AppTheme.dangerRed,
+                isDark: isDark,
+              );
+              final b4 = _buildBreakdownCard(
+                category: AppStrings.t(lang, en: 'Worker Base Payroll & Advances', gu: 'કારીગર પગાર & ઉપાડ', hi: 'कारीगर वेतन एवं अग्रिम'),
+                primaryText: 'Monthly Payroll: ₹${NumberFormat('#,##,##0.00##').format(provider.totalMonthlyPayroll)}',
+                secondaryText: '${provider.employees.length} Workers • Pending Upad: ₹${NumberFormat('#,##,##0.00##').format(provider.totalPendingUpad)}',
+                icon: Icons.badge_rounded,
+                accentColor: const Color(0xFF8B5CF6),
+                isDark: isDark,
+              );
+
+              if (isWide) {
+                return Row(
+                  children: [
+                    Expanded(child: b1),
+                    const SizedBox(width: 12),
+                    Expanded(child: b2),
+                    const SizedBox(width: 12),
+                    Expanded(child: b3),
+                    const SizedBox(width: 12),
+                    Expanded(child: b4),
+                  ],
+                );
+              } else {
+                return Column(
+                  children: [
+                    Row(children: [Expanded(child: b1), const SizedBox(width: 12), Expanded(child: b2)]),
+                    const SizedBox(height: 12),
+                    Row(children: [Expanded(child: b3), const SizedBox(width: 12), Expanded(child: b4)]),
+                  ],
+                );
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
 }

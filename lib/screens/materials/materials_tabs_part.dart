@@ -584,38 +584,19 @@ extension _MaterialsTabsPart on _MaterialsScreenState {
     );
   }
 
-  // Empty State Widget
+  // Empty State Widget (delegates to global AppEmptyState)
   Widget _buildEmptyState({
     required IconData icon,
     required String title,
     required String subtitle,
     required VoidCallback onAction,
   }) {
-    return Center(
-      child: Container(
-        padding: const EdgeInsets.all(36),
-        decoration: BoxDecoration(
-          color: AppTheme.cardBg(context),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppTheme.border(context)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 48, color: AppTheme.textMuted(context)),
-            const SizedBox(height: 14),
-            Text(title, style: TextStyle(fontSize: AppTheme.fontTitle, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
-            const SizedBox(height: 6),
-            Text(subtitle, style: TextStyle(fontSize: AppTheme.fontMdPlus, color: AppTheme.textMuted(context)), textAlign: TextAlign.center),
-            const SizedBox(height: 18),
-            ElevatedButton.icon(
-              onPressed: onAction,
-              icon: const Icon(Icons.add_rounded, size: 16),
-              label: const Text('Add Entry Now'),
-            ),
-          ],
-        ),
-      ),
+    return AppEmptyState(
+      icon: icon,
+      title: title,
+      message: subtitle,
+      actionLabel: 'Add Entry Now',
+      onAction: onAction,
     );
   }
 }

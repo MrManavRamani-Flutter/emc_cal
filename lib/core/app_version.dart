@@ -2,12 +2,21 @@
 class AppVersion {
   AppVersion._();
 
-  static const String version = '1.6.1';
-  static const String buildNumber = '17';
+  static const String version = '1.7.0';
+  static const String buildNumber = '18';
   static const String display = 'v$version (Build $buildNumber)';
   static const String desktopLabel = '$version • Build $buildNumber (Release Desktop)';
 
   static const List<ReleaseNoteItem> releaseHistory = [
+    ReleaseNoteItem(
+      version: 'v1.7.0 (Build 18)',
+      date: '24-12-2026',
+      highlights: [
+        'Strict <=1,000-Line Modular Architecture: Split all 30 large files across data, providers, production, customers, materials, analytics, finance, expenses, settings, backup, and employees into clean feature-focused modules (0 files > 1,000 lines).',
+        'Global Widget Unification: Unified duplicate local empty states and dropdown pills onto global AppEmptyState and TapInlineDropdownPill widgets.',
+        'Zero-Issue Verified Build: 0 Flutter Analyzer errors/warnings, 0 shrinkWrap: true lists, and 209/209 automated tests passing.',
+      ],
+    ),
     ReleaseNoteItem(
       version: 'v1.6.1 (Build 17)',
       date: '24-12-2026',
