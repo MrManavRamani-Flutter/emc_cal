@@ -220,8 +220,10 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
     final lang = provider.settings.appLanguage;
     final accountColor = AppTheme.parseColor(widget.account.colorHex);
 
-    // Filter records for this account
-    final allAccountRecords = provider.allRecords.where((r) => r.accountName == widget.account.name).toList();
+    // Filter records for this account (respecting Dashboard toolbar Date Range & Machine filter)
+    final allAccountRecords = provider.allRecords
+        .where((r) => r.accountName == widget.account.name && provider.matchesDashboardToolbarFilters(r))
+        .toList();
     final summary = provider.getAccountSummary(widget.account.name);
 
     // Apply local search and shift filter

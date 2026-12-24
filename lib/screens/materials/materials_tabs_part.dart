@@ -103,7 +103,7 @@ extension _MaterialsTabsPart on _MaterialsScreenState {
                 return Material(
                   color: Colors.transparent,
                   child: InkWell(
-                    onTap: () => _openChallanByNo(item.challanNo),
+                    onTap: () => _openChallanByNo(item.challanNo, item.supplierName),
                     hoverColor: catColor.withValues(alpha: 0.05),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),

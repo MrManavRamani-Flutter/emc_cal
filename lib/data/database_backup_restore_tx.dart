@@ -549,10 +549,12 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
       }
 
       // 9. Employees
+      final Map<int, int> empIdMap = {};
       final employeesList = data['employees'] ?? data['Employees'];
       if (employeesList is List) {
         for (final e in employeesList) {
           if (e is Map) {
+            final oldEmpId = (e['id'] as num?)?.toInt();
             final row = _filterTableColumns('employees', e);
             final name = (row['name'] as String? ?? '').trim();
             if (name.isEmpty) continue;
@@ -568,12 +570,14 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
             if (effectiveMerge) {
               final existing = await txn.query('employees', where: 'name = ?', whereArgs: [name]);
               if (existing.isNotEmpty) {
-                final existingId = existing.first['id'];
+                final existingId = (existing.first['id'] as num?)?.toInt();
                 final updateMap = Map<String, dynamic>.from(row)..remove('id');
                 await txn.update('employees', updateMap, where: 'id = ?', whereArgs: [existingId]);
+                if (oldEmpId != null && existingId != null) empIdMap[oldEmpId] = existingId;
               } else {
                 final insertMap = Map<String, dynamic>.from(row)..remove('id');
-                await txn.insert('employees', insertMap);
+                final newId = await txn.insert('employees', insertMap);
+                if (oldEmpId != null) empIdMap[oldEmpId] = newId;
               }
             } else {
               await txn.insert('employees', row, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -595,7 +599,12 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
             final amt = row['amount'] as double? ?? 0.0;
             if (empName.isEmpty && amt <= 0.0) continue;
             row['employee_name'] = empName.isEmpty ? 'Staff' : empName;
-            row.putIfAbsent('employee_id', () => 0);
+            final rawEmpId = (row['employee_id'] as num?)?.toInt();
+            if (effectiveMerge && rawEmpId != null && empIdMap.containsKey(rawEmpId)) {
+              row['employee_id'] = empIdMap[rawEmpId];
+            } else {
+              row.putIfAbsent('employee_id', () => 0);
+            }
             row.putIfAbsent('amount', () => amt);
             row.putIfAbsent('date', () => DateTime.now().toIso8601String().split('T').first);
             row.putIfAbsent('notes', () => '');
@@ -678,11 +687,14 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
         }
       }
 
-      // 13. Customers
+      // 13-15. Customers, Bills & Payments (with old->new ID remapping on merge)
+      final Map<int, int> custIdMap = {};
+      final Map<int, int> billIdMap = {};
       final customersList = data['customers'] ?? data['Customers'];
       if (customersList is List) {
         for (final c in customersList) {
           if (c is Map) {
+            final oldCustId = (c['id'] as num?)?.toInt();
             final row = _filterTableColumns('customers', c);
             final name = (row['name'] as String? ?? '').trim();
             if (name.isEmpty) continue;
@@ -693,27 +705,22 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('is_active', () => 1);
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await _upsertOrInsertBackupRow(
-              txn,
-              'customers',
-              row,
-              effectiveMerge: effectiveMerge,
-              where: 'LOWER(TRIM(name)) = LOWER(?)',
-              whereArgs: [name],
-            );
+            final newCid = await _upsertOrInsertBackupRow(txn, 'customers', row, effectiveMerge: effectiveMerge, where: 'LOWER(TRIM(name)) = LOWER(?)', whereArgs: [name]);
+            if (oldCustId != null && newCid != null) custIdMap[oldCustId] = newCid;
           }
         }
       }
-
-      // 14. Customer Bills
       final billsList = data['customer_bills'] ?? data['customerBills'];
       if (billsList is List) {
         for (final b in billsList) {
           if (b is Map) {
+            final oldBillId = (b['id'] as num?)?.toInt();
             final row = _filterTableColumns('customer_bills', b);
             final billNo = (row['bill_no'] as String? ?? '').trim();
             final cName = (row['customer_name'] as String? ?? '').trim();
             if (billNo.isEmpty && cName.isEmpty) continue;
+            final oldCid = (row['customer_id'] as num?)?.toInt();
+            if (effectiveMerge && oldCid != null && custIdMap.containsKey(oldCid)) row['customer_id'] = custIdMap[oldCid];
             row.putIfAbsent('total_amount', () => 0.0);
             row.putIfAbsent('paid_amount', () => 0.0);
             row.putIfAbsent('payment_status', () => 'Unpaid');
@@ -721,21 +728,16 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
             row.putIfAbsent('design_details', () => '');
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await _upsertOrInsertBackupRow(
-              txn,
-              'customer_bills',
-              row,
+            final newBid = await _upsertOrInsertBackupRow(
+              txn, 'customer_bills', row,
               effectiveMerge: effectiveMerge,
-              where: billNo.isNotEmpty
-                  ? 'bill_no = ?'
-                  : 'LOWER(TRIM(customer_name)) = LOWER(?) AND bill_no = ? AND date = ?',
+              where: billNo.isNotEmpty ? 'bill_no = ?' : 'LOWER(TRIM(customer_name)) = LOWER(?) AND bill_no = ? AND date = ?',
               whereArgs: billNo.isNotEmpty ? [billNo] : [cName, billNo, row['date']],
             );
+            if (oldBillId != null && newBid != null) billIdMap[oldBillId] = newBid;
           }
         }
       }
-
-      // 15. Customer Payments
       final paymentsList = data['customer_payments'] ?? data['customerPayments'];
       if (paymentsList is List) {
         for (final p in paymentsList) {
@@ -743,19 +745,16 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
             final row = _filterTableColumns('customer_payments', p);
             final cName = (row['customer_name'] as String? ?? '').trim();
             if (cName.isEmpty) continue;
+            final oldCid = (row['customer_id'] as num?)?.toInt();
+            final oldBid = (row['bill_id'] as num?)?.toInt();
+            if (effectiveMerge && oldCid != null && custIdMap.containsKey(oldCid)) row['customer_id'] = custIdMap[oldCid];
+            if (effectiveMerge && oldBid != null && billIdMap.containsKey(oldBid)) row['bill_id'] = billIdMap[oldBid];
             row.putIfAbsent('amount', () => 0.0);
             row.putIfAbsent('date', () => DateTime.now().toIso8601String().split('T').first);
             row.putIfAbsent('payment_mode', () => 'Cash');
             row.putIfAbsent('notes', () => '');
             row.putIfAbsent('created_at', () => DateTime.now().toIso8601String());
-            await _upsertOrInsertBackupRow(
-              txn,
-              'customer_payments',
-              row,
-              effectiveMerge: effectiveMerge,
-              where: 'LOWER(TRIM(customer_name)) = LOWER(?) AND date = ? AND amount = ?',
-              whereArgs: [cName, row['date'], row['amount']],
-            );
+            await _upsertOrInsertBackupRow(txn, 'customer_payments', row, effectiveMerge: effectiveMerge, where: 'LOWER(TRIM(customer_name)) = LOWER(?) AND date = ? AND amount = ?', whereArgs: [cName, row['date'], row['amount']]);
           }
         }
       }
@@ -764,7 +763,7 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
     });
   }
 
-  Future<void> _upsertOrInsertBackupRow(
+  Future<int?> _upsertOrInsertBackupRow(
     Transaction txn,
     String table,
     Map<String, dynamic> row, {
@@ -773,17 +772,17 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
     required List<Object?> whereArgs,
   }) async {
     if (!effectiveMerge) {
-      await txn.insert(table, row, conflictAlgorithm: ConflictAlgorithm.replace);
-      return;
+      return await txn.insert(table, row, conflictAlgorithm: ConflictAlgorithm.replace);
     }
     final existing = await txn.query(table, where: where, whereArgs: whereArgs);
     if (existing.isNotEmpty) {
-      final existingId = existing.first['id'];
+      final existingId = (existing.first['id'] as num?)?.toInt();
       final updateMap = Map<String, dynamic>.from(row)..remove('id');
       await txn.update(table, updateMap, where: 'id = ?', whereArgs: [existingId]);
+      return existingId;
     } else {
       final insertMap = Map<String, dynamic>.from(row)..remove('id');
-      await txn.insert(table, insertMap);
+      return await txn.insert(table, insertMap);
     }
   }
 

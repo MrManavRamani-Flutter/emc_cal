@@ -699,11 +699,44 @@ class ProductionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Checks whether [r] matches the Dashboard top-toolbar Date Range and Machine filters.
+  bool matchesDashboardToolbarFilters(ProductionRecord r) {
+    if (_fromDate != null &&
+        r.date.isBefore(DateTime(_fromDate!.year, _fromDate!.month, _fromDate!.day))) {
+      return false;
+    }
+    if (_toDate != null &&
+        r.date.isAfter(DateTime(_toDate!.year, _toDate!.month, _toDate!.day, 23, 59, 59))) {
+      return false;
+    }
+    if (_selectedMachineFilter != 'All Machines') {
+      final pipeIdx = _selectedMachineFilter.indexOf('|');
+      if (pipeIdx > 0) {
+        final fKhata = _selectedMachineFilter.substring(0, pipeIdx).trim().toLowerCase();
+        final fMach = _selectedMachineFilter.substring(pipeIdx + 1).trim().toLowerCase();
+        if (r.accountName.trim().toLowerCase() != fKhata ||
+            r.machineNo.trim().toLowerCase() != fMach) {
+          return false;
+        }
+      } else if (r.machineNo != _selectedMachineFilter) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   void setSelectedAccountFilter(String account) {
     _selectedAccountFilter = account;
     if (account != 'All Accounts' && _selectedMachineFilter != 'All Machines') {
       final validMachines = getMachinesForAccount(account).map((m) => m.machineNo).toSet();
-      if (!validMachines.contains(_selectedMachineFilter)) {
+      final pipeIdx = _selectedMachineFilter.indexOf('|');
+      if (pipeIdx > 0) {
+        final fKhata = _selectedMachineFilter.substring(0, pipeIdx).trim().toLowerCase();
+        final fMach = _selectedMachineFilter.substring(pipeIdx + 1).trim();
+        if (fKhata != account.trim().toLowerCase() || !validMachines.contains(fMach)) {
+          _selectedMachineFilter = 'All Machines';
+        }
+      } else if (!validMachines.contains(_selectedMachineFilter)) {
         _selectedMachineFilter = 'All Machines';
       }
     }

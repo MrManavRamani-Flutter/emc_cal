@@ -195,6 +195,7 @@ extension _ProductionInlineSheetTable on _ProductionInlineSheetViewState {
                           constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
                           onPressed: () {
                             _searchCtrl.clear();
+                            _currentPage = 1;
                             _updateState(() {});
                             _notifyScope();
                           },
@@ -210,28 +211,37 @@ extension _ProductionInlineSheetTable on _ProductionInlineSheetViewState {
                 ),
               ),
             ),
-            const Spacer(),
+            const SizedBox(width: 8),
             // Active Date & Filter Indicator Pill (always shows which date/filter is applied)
-            InkWell(
-              onTap: () => _updateState(() => _showFilterSidebar = !_showFilterSidebar),
-              borderRadius: BorderRadius.circular(8),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: InkWell(
+                  onTap: () => _updateState(() => _showFilterSidebar = !_showFilterSidebar),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: accent.withValues(alpha: 0.4)),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.date_range_rounded, size: 14, color: accent),
-                    const SizedBox(width: 5),
-                    Text(
-                      activeFilterSummary,
-                      style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: accent),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: isDark ? 0.16 : 0.08),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: accent.withValues(alpha: 0.4)),
                     ),
-                  ],
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.date_range_rounded, size: 14, color: accent),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            activeFilterSummary,
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                            style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w700, color: accent),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -52,25 +52,27 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
       date: _selectedDate,
       shift: slot.shift,
       operatorName: slot.operatorCtrl.text,
-      designNo: slot.designCtrl.text,
+      designNo: slot.isBreakdown ? '' : slot.designCtrl.text,
     );
     if (dupOpDesign != null) {
       await _showDuplicateBlockedDialog('Same Date + Shift + Operator + Design No.', dupOpDesign);
       return false;
     }
 
-    final sameWork = provider.findSameWorkDuplicate(
-      excludeId: slot.savedRecord?.id,
-      threadBreakingCount: slot.tBreakVal,
-      totalStitch: slot.stitchVal,
-      frame: slot.frameCtrl.text,
-    );
-    if (sameWork != null) {
-      await _showDuplicateBlockedDialog(
-        'Same Thread Break (${sameWork.threadBreakingCount}), Total Stitch (${sameWork.totalStitch}) & Frame (${sameWork.frame}).',
-        sameWork,
+    if (!slot.isBreakdown) {
+      final sameWork = provider.findSameWorkDuplicate(
+        excludeId: slot.savedRecord?.id,
+        threadBreakingCount: slot.tBreakVal,
+        totalStitch: slot.isMeterMode ? 0 : slot.stitchVal,
+        frame: slot.frameCtrl.text,
       );
-      return false;
+      if (sameWork != null) {
+        await _showDuplicateBlockedDialog(
+          'Same Thread Break (${sameWork.threadBreakingCount}), Total Stitch (${sameWork.totalStitch}) & Frame (${sameWork.frame}).',
+          sameWork,
+        );
+        return false;
+      }
     }
 
     return true;
@@ -113,7 +115,7 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
     }
 
     final ok = await _checkDuplicates(slot, provider);
-    if (!ok) return;
+    if (!ok || !mounted) return;
 
     slot.isSaving = true;
     slot.rowTick.value++;
@@ -127,8 +129,10 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
         message: 'Saved ${slot.khata} / ${slot.machineNo} (${slot.shift}) for ${DateParseUtils.formatDmy(_selectedDate)}.',
       );
     } finally {
-      slot.isSaving = false;
-      slot.rowTick.value++;
+      if (mounted) {
+        slot.isSaving = false;
+        slot.rowTick.value++;
+      }
     }
   }
 
@@ -160,6 +164,7 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
           continue;
         }
         final ok = await _checkDuplicates(slot, provider);
+        if (!mounted) return;
         if (!ok) {
           invalidCount++;
           continue;
@@ -171,8 +176,10 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
           savedKeys.add(slot.keyId);
           savedCount++;
         } finally {
-          slot.isSaving = false;
-          slot.rowTick.value++;
+          if (mounted) {
+            slot.isSaving = false;
+            slot.rowTick.value++;
+          }
         }
       }
       if (!mounted) return;
@@ -216,7 +223,7 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
         createdAt: slot.savedRecord!.createdAt,
         designNo: slot.isBreakdown ? '' : slot.designCtrl.text.trim(),
         machineNo: slot.machineNo,
-        totalStitch: slot.isBreakdown ? 0 : slot.stitchVal,
+        totalStitch: (slot.isBreakdown || slot.isMeterMode) ? 0 : slot.stitchVal,
         rate: slot.rateVal,
         heads: slot.headsVal,
         notes: notes,
@@ -240,7 +247,7 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
       date: _selectedDate,
       designNo: slot.isBreakdown ? '' : slot.designCtrl.text.trim(),
       machineNo: slot.machineNo,
-      totalStitch: slot.isBreakdown ? 0 : slot.stitchVal,
+      totalStitch: (slot.isBreakdown || slot.isMeterMode) ? 0 : slot.stitchVal,
       rate: slot.rateVal,
       heads: slot.headsVal,
       notes: notes,
@@ -419,15 +426,19 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
                 ),
               ),
               const SizedBox(width: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: highlight.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  'Max 2 entries/machine (Day + Night) • Fixed: Date, Khata, M.No, Shift',
-                  style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w600, color: highlight),
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: highlight.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'Max 2 entries/machine (Day + Night) • Fixed: Date, Khata, M.No, Shift',
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                    style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.w600, color: highlight),
+                  ),
                 ),
               ),
             ],

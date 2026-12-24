@@ -126,10 +126,11 @@ extension ProductionProviderRecords on ProductionProvider {
       if (_searchQuery.isNotEmpty) {
         final matchDesign = record.designNo.toLowerCase().contains(_searchQuery);
         final matchMachine = record.machineNo.toLowerCase().contains(_searchQuery);
+        final matchOperator = record.operatorName.toLowerCase().contains(_searchQuery);
         final matchNotes = record.notes.toLowerCase().contains(_searchQuery);
         final matchAccount = record.accountName.toLowerCase().contains(_searchQuery);
         final matchShift = record.shift.toLowerCase().contains(_searchQuery);
-        if (!matchDesign && !matchMachine && !matchNotes && !matchAccount && !matchShift) return false;
+        if (!matchDesign && !matchMachine && !matchOperator && !matchNotes && !matchAccount && !matchShift) return false;
       }
 
       return true;

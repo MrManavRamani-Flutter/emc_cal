@@ -193,21 +193,26 @@ extension _AddEditRecordUiPart on _AddEditRecordDialogState {
                                     if (val != null) {
                                       _updateState(() {
                                         _selectedAccount = val;
-                                        if (!isEdit) {
-                                          final khataMachines = provider.getMachinesForAccount(val);
-                                          if (khataMachines.isNotEmpty) {
-                                            final matched = khataMachines.where((m) => m.machineNo == _selectedMachine).firstOrNull ?? khataMachines.first;
+                                        final khataMachines = provider.getMachinesForAccount(val);
+                                        if (khataMachines.isNotEmpty) {
+                                          final hasCurrent = khataMachines.any((m) => m.machineNo == _selectedMachine);
+                                          if (!isEdit || !hasCurrent) {
+                                            final matched = hasCurrent
+                                                ? khataMachines.firstWhere((m) => m.machineNo == _selectedMachine)
+                                                : khataMachines.first;
                                             _selectedMachine = matched.machineNo;
-                                            _headsController.text = matched.headCapacity.toString();
-                                            final autoOp = provider.singleAutoOperatorForMachine(val, matched.machineNo, fallbackDefault: matched.defaultOperator);
-                                            if (autoOp != null && autoOp.isNotEmpty) {
-                                              _selectedOperator = autoOp;
-                                              _operatorController.text = autoOp;
-                                            } else {
-                                              final allowedOps = provider.operatorsForMachine(val, matched.machineNo);
-                                              if (!allowedOps.any((e) => e.name.trim().toLowerCase() == _selectedOperator.trim().toLowerCase())) {
-                                                _selectedOperator = '';
-                                                _operatorController.clear();
+                                            if (!isEdit) {
+                                              _headsController.text = matched.headCapacity.toString();
+                                              final autoOp = provider.singleAutoOperatorForMachine(val, matched.machineNo, fallbackDefault: matched.defaultOperator);
+                                              if (autoOp != null && autoOp.isNotEmpty) {
+                                                _selectedOperator = autoOp;
+                                                _operatorController.text = autoOp;
+                                              } else {
+                                                final allowedOps = provider.operatorsForMachine(val, matched.machineNo);
+                                                if (!allowedOps.any((e) => e.name.trim().toLowerCase() == _selectedOperator.trim().toLowerCase())) {
+                                                  _selectedOperator = '';
+                                                  _operatorController.clear();
+                                                }
                                               }
                                             }
                                           }

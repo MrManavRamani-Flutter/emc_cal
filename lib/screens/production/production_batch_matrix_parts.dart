@@ -138,7 +138,10 @@ class _MatrixSlotRow {
 
   double computeLiveAmount(ProductionProvider provider) {
     if (isLockedSaved) return savedRecord!.finalAmount;
-    if (isBreakdown) return 0.0;
+    if (isBreakdown) {
+      amountNotifier.value = 0.0;
+      return 0.0;
+    }
     final calc = CalculationEngine.calculate(
       totalStitch: stitchVal,
       rate: rateVal,
@@ -153,7 +156,7 @@ class _MatrixSlotRow {
     return calc.finalAmount;
   }
 
-  int get effectiveStitch => isLockedSaved ? savedRecord!.totalStitch : (isBreakdown ? 0 : stitchVal);
+  int get effectiveStitch => isLockedSaved ? savedRecord!.totalStitch : ((isBreakdown || isMeterMode) ? 0 : stitchVal);
   double get effectiveAmount => isLockedSaved ? savedRecord!.finalAmount : amountNotifier.value;
 
   void clearEnteredData() {

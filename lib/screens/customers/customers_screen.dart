@@ -470,16 +470,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           if (num == null || num <= 0) return 'Invalid amount';
                           return null;
                         },
-                        onChanged: (val) => setDialogState(() {
-                          final entered = double.tryParse(val.trim()) ?? 0.0;
-                          if (entered <= 0) {
-                            paymentOption = 'UNPAID';
-                          } else if (totalAmt > 0 && entered >= totalAmt) {
-                            paymentOption = 'FULL';
-                          } else {
-                            paymentOption = 'PARTIAL';
-                          }
-                        }),
+                        onChanged: (_) => setDialogState(() {}),
                       ),
                       const SizedBox(height: 14),
 
@@ -678,6 +669,16 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                             onPressed: () async {
                               if (formKey.currentState?.validate() != true) return;
                               final billNo = billNoController.text.trim();
+                              final isDupBill = provider.customerBills.any(
+                                (b) => b.billNo.trim().toLowerCase() == billNo.toLowerCase(),
+                              );
+                              if (isDupBill) {
+                                AppSnackBar.showError(
+                                  ctx,
+                                  message: 'Bill No. "$billNo" already exists. Please use a unique Bill No.',
+                                );
+                                return;
+                              }
                               final totalAmtVal = double.tryParse(amountController.text.trim()) ?? 0.0;
                               double initialPaid = 0.0;
                               if (paymentOption == 'FULL') {

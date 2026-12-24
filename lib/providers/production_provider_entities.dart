@@ -15,6 +15,7 @@ extension ProductionProviderEntities on ProductionProvider {
     _accounts = await _db.getAccounts();
     _machines = await _db.getMachines();
     _records = await _db.getRecords();
+    _markRecordsChanged();
     _employees = await _db.getEmployees();
     _notify();
   }

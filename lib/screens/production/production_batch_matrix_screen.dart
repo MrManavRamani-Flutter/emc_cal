@@ -342,19 +342,19 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
           ],
         ),
       );
+      if (!mounted) return;
       if (discard != true) {
         _dateInputCtrl.text = DateParseUtils.formatDmy(_selectedDate);
         return;
       }
     }
-
+    if (!mounted) return;
     setState(() {
       _selectedDate = normalized;
       _dateInputCtrl.text = DateParseUtils.formatDmy(normalized);
       _buildSlotsForDate();
     });
   }
-
   Future<void> _pickDate() async {
     final provider = context.read<ProductionProvider>();
     final activeMachines = provider.machines

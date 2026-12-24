@@ -332,8 +332,8 @@ extension DatabaseEntityOps on DatabaseHelper {
     await _ensureMigration(db);
     final existing = await db.query(
       'material_products',
-      where: 'LOWER(TRIM(name)) = ? AND LOWER(TRIM(category)) = ?',
-      whereArgs: [product.name.trim().toLowerCase(), product.category.trim().toLowerCase()],
+      where: 'LOWER(TRIM(name)) = ?',
+      whereArgs: [product.name.trim().toLowerCase()],
       limit: 1,
     );
     if (existing.isNotEmpty) {

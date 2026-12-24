@@ -247,12 +247,15 @@ extension _AnalyticsChartsPart on _AnalyticsScreenState {
           child: Row(
             children: [
               SizedBox(
-                width: 70,
+                width: 130,
                 child: Row(
                   children: [
-                    Text(
-                      m.machineNo,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody),
+                    Flexible(
+                      child: Text(
+                        m.machineNo,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody),
+                      ),
                     ),
                     if (isTop) ...[
                       const SizedBox(width: 3),

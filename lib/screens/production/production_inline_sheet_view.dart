@@ -217,6 +217,9 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       );
       if (nightIdx >= 0) {
         final n = _drafts[nightIdx];
+        if (n.existingId != null && !n.isEditingSaved) {
+          n.isEditingSaved = true;
+        }
         n.designCtrl.text = dayDraft.designCtrl.text;
         n.itemCtrl.text = dayDraft.itemCtrl.text;
         n.embTimeCtrl.text = dayDraft.embTimeCtrl.text;
@@ -226,6 +229,20 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         n.calculationMethod = dayDraft.calculationMethod;
         n.isDirty = true;
       } else {
+        final alreadySavedInDb = provider.allRecords.any(
+          (r) =>
+              r.accountName.trim().toLowerCase() == dayDraft.khata.trim().toLowerCase() &&
+              r.machineNo.trim().toUpperCase() == dayDraft.machineNo.trim().toUpperCase() &&
+              r.shift.toLowerCase() == 'night' &&
+              _isSameDay(r.date, dayDraft.date),
+        );
+        if (alreadySavedInDb) {
+          AppSnackBar.showWarning(
+            context,
+            message: 'Night entry for ${dayDraft.khata} / ${dayDraft.machineNo} on ${DateParseUtils.formatDmy(dayDraft.date)} is already saved.',
+          );
+          return;
+        }
         final machineObj = provider.getMachinesForAccount(dayDraft.khata).where((x) => x.machineNo == dayDraft.machineNo).firstOrNull;
         final autoOp = provider.singleAutoOperatorForMachine(
               dayDraft.khata,

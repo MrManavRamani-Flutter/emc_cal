@@ -339,7 +339,10 @@ extension _DatabaseBackupHelpers on DatabaseHelper {
         if ((key == 'payment_date' || key == 'delivery_date') && (val == null || val.toString().trim().isEmpty)) {
           filtered[key] = null;
         } else if (key == 'created_at' || key == 'deleted_at') {
-          filtered[key] = val?.toString().trim();
+          final ts = val?.toString().trim() ?? '';
+          if (ts.isNotEmpty) {
+            filtered[key] = ts;
+          }
         } else {
           filtered[key] = _sanitizeDate(val);
         }

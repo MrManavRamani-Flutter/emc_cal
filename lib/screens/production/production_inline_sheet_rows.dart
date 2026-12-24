@@ -610,7 +610,8 @@ extension _ProductionInlineSheetRows on _ProductionInlineSheetViewState {
         if (op.isNotEmpty && op != 'NONE') return false;
       }
       if (q.isNotEmpty) {
-        return r.machineNo.toLowerCase().contains(q) ||
+        return r.accountName.toLowerCase().contains(q) ||
+            r.machineNo.toLowerCase().contains(q) ||
             r.operatorName.toLowerCase().contains(q) ||
             r.designNo.toLowerCase().contains(q) ||
             r.itemType.toLowerCase().contains(q) ||
@@ -727,19 +728,39 @@ extension _ProductionInlineSheetRows on _ProductionInlineSheetViewState {
     if (_dateScopeMode == 'date' && _selectedDate != null) {
       gapStart = DateTime(_selectedDate!.year, _selectedDate!.month, _selectedDate!.day);
       gapEnd = gapStart;
-    } else if (_dateScopeMode == 'range' && _rangeStart != null && _rangeEnd != null) {
-      gapStart = DateTime(_rangeStart!.year, _rangeStart!.month, _rangeStart!.day);
-      final endDay = DateTime(_rangeEnd!.year, _rangeEnd!.month, _rangeEnd!.day);
-      gapEnd = endDay.isAfter(today) ? today : endDay;
-    } else if (_dateScopeMode == 'month' && _selectedMonthKey != null) {
-      final parts = _selectedMonthKey!.split('-');
-      if (parts.length == 2) {
-        final y = int.tryParse(parts[0]);
-        final m = int.tryParse(parts[1]);
-        if (y != null && m != null) {
-          gapStart = DateTime(y, m, 1);
-          final monthEnd = DateTime(y, m + 1, 0);
-          gapEnd = monthEnd.isAfter(today) ? today : monthEnd;
+    } else if ((_dateScopeMode == 'range' && _rangeStart != null && _rangeEnd != null) ||
+        (_dateScopeMode == 'month' && _selectedMonthKey != null)) {
+      DateTime? scopeStart;
+      DateTime? scopeEnd;
+      if (_dateScopeMode == 'range') {
+        scopeStart = DateTime(_rangeStart!.year, _rangeStart!.month, _rangeStart!.day);
+        final endDay = DateTime(_rangeEnd!.year, _rangeEnd!.month, _rangeEnd!.day);
+        scopeEnd = endDay.isAfter(today) ? today : endDay;
+      } else {
+        final parts = _selectedMonthKey!.split('-');
+        if (parts.length == 2) {
+          final y = int.tryParse(parts[0]);
+          final m = int.tryParse(parts[1]);
+          if (y != null && m != null) {
+            scopeStart = DateTime(y, m, 1);
+            final monthEnd = DateTime(y, m + 1, 0);
+            scopeEnd = monthEnd.isAfter(today) ? today : monthEnd;
+          }
+        }
+      }
+      if (scopeStart != null && scopeEnd != null) {
+        if (boundedRecords.isNotEmpty) {
+          final oldest = boundedRecords
+              .map((r) => DateTime(r.date.year, r.date.month, r.date.day))
+              .reduce((a, b) => a.isBefore(b) ? a : b);
+          final newest = boundedRecords
+              .map((r) => DateTime(r.date.year, r.date.month, r.date.day))
+              .reduce((a, b) => a.isAfter(b) ? a : b);
+          gapStart = oldest;
+          gapEnd = (_currentPage == 1 && !scopeEnd.isBefore(newest)) ? scopeEnd : newest;
+        } else {
+          gapStart = scopeStart;
+          gapEnd = scopeEnd;
         }
       }
     } else {

@@ -140,10 +140,11 @@ extension _DashboardSectionsPart on _DashboardScreenState {
       );
     }
 
-    // Only display accounts that have at least one production entry recorded
+    // Display accounts that have matching production records (respecting toolbar date/machine filters)
     var accountsWithEntries = accounts.where((account) {
-      final summary = provider.getAccountSummary(account.name);
-      return summary.totalEntries > 0;
+      return provider.allRecords.any(
+        (r) => r.accountName == account.name && provider.matchesDashboardToolbarFilters(r),
+      );
     }).toList();
 
     if (accountsWithEntries.isEmpty) {
