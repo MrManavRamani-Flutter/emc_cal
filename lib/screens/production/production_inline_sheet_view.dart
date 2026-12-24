@@ -172,6 +172,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     if (_activeKhata.isEmpty || (_activeKhata != 'All Khatas' && !khatas.contains(_activeKhata))) {
       _activeKhata = khatas.isNotEmpty ? khatas.first : '';
       _machineFilter = 'All Machines';
+      _operatorFilter = 'All Operators';
+      _currentPage = 1;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _notifyScope();
       });
@@ -181,13 +183,47 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = today.subtract(const Duration(days: 1));
+    final q = _searchCtrl.text.trim().toLowerCase();
     final dateKey =
         '${_dateScopeMode}_${_selectedDate != null ? "${_selectedDate!.year}-${_selectedDate!.month}-${_selectedDate!.day}" : (_dateScopeMode == 'range' ? "${_rangeStart?.millisecondsSinceEpoch}_${_rangeEnd?.millisecondsSinceEpoch}" : (_selectedMonthKey ?? "NONE"))}';
     final matchingRecords = provider.allRecords.where((r) {
       final khataOk = isAllKhatas ||
           (_activeKhata.isNotEmpty &&
               r.accountName.trim().toLowerCase() == _activeKhata.trim().toLowerCase());
-      return khataOk && _matchesDateScope(r.date, today, yesterday);
+      if (!khataOk || !_matchesDateScope(r.date, today, yesterday)) return false;
+
+      if (_machineFilter != 'All Machines') {
+        final pipeIdx = _machineFilter.indexOf('|');
+        if (pipeIdx > 0) {
+          final fKhata = _machineFilter.substring(0, pipeIdx).trim().toLowerCase();
+          final fMachine = _machineFilter.substring(pipeIdx + 1).trim().toLowerCase();
+          if (r.accountName.trim().toLowerCase() != fKhata ||
+              r.machineNo.trim().toLowerCase() != fMachine) {
+            return false;
+          }
+        } else if (r.machineNo != _machineFilter) {
+          return false;
+        }
+      }
+      if (_shiftFilter != 'All Shifts' && r.shift != _shiftFilter) return false;
+      if (_operatorFilter != 'All Operators' &&
+          r.operatorName.trim().toLowerCase() != _operatorFilter.trim().toLowerCase()) {
+        return false;
+      }
+      if (_sampleFilter == 'Real' && r.isSample) return false;
+      if (_sampleFilter == 'Sample' && !r.isSample) return false;
+      if (_unassignedOpOnly) {
+        final op = r.operatorName.trim().toUpperCase();
+        if (op.isNotEmpty && op != 'NONE') return false;
+      }
+      if (q.isNotEmpty) {
+        return r.machineNo.toLowerCase().contains(q) ||
+            r.operatorName.toLowerCase().contains(q) ||
+            r.designNo.toLowerCase().contains(q) ||
+            r.itemType.toLowerCase().contains(q) ||
+            r.notes.toLowerCase().contains(q);
+      }
+      return true;
     }).toList()
       ..sort((a, b) {
         final dA = DateTime(a.date.year, a.date.month, a.date.day);
@@ -214,7 +250,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       boundedRecords = start < _totalMatchingSavedCount ? matchingRecords.sublist(start, end) : const [];
     }
 
-    final sig = '${_activeKhata}_${dateKey}_${_rowsPerPage}_${_currentPage}_${matchingRecords.length}_${boundedRecords.map((e) => '${e.id}:${e.finalAmount}:${e.operatorName}').join(',')}';
+    final sig = '${_activeKhata}_${dateKey}_${_machineFilter}_${_shiftFilter}_${_operatorFilter}_${_sampleFilter}_${_unassignedOpOnly}_${q}_${_rowsPerPage}_${_currentPage}_${matchingRecords.length}_${boundedRecords.map((e) => '${e.id}:${e.finalAmount}:${e.operatorName}').join(',')}';
     if (sig == _lastSyncSignature) return;
     _lastSyncSignature = sig;
 
@@ -1569,6 +1605,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       if (_sampleFilter == 'Real' && d.isSample) return false;
       if (_sampleFilter == 'Sample' && !d.isSample) return false;
       if (_unassignedOpOnly) {
+        if (d.isPlaceholder) return false;
         final op = d.operatorCtrl.text.trim().toUpperCase();
         if (op.isNotEmpty && op != 'NONE') return false;
       }
@@ -1673,6 +1710,8 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
                     setState(() {
                       _activeKhata = val;
                       _machineFilter = 'All Machines';
+                      _operatorFilter = 'All Operators';
+                      _currentPage = 1;
                       _lastSyncSignature = '';
                     });
                     _notifyScope();

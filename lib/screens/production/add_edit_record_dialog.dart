@@ -1919,7 +1919,10 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                 return const SizedBox.shrink();
                               }
                               final hist = provider.allRecords
-                                  .where((r) => r.machineNo == _selectedMachine && r.totalStitch > 0)
+                                  .where((r) =>
+                                      r.accountName.trim().toLowerCase() == _selectedAccount.trim().toLowerCase() &&
+                                      r.machineNo == _selectedMachine &&
+                                      r.totalStitch > 0)
                                   .take(30)
                                   .toList();
                               if (hist.length < 2) return const SizedBox.shrink();

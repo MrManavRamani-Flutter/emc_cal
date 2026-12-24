@@ -1234,7 +1234,30 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_rounded),
             tooltip: 'Back to Production',
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () async {
+              final hasPending = _slots.any((s) => s.hasAnyEnteredData);
+              if (!hasPending) {
+                Navigator.of(context).pop();
+                return;
+              }
+              final nav = Navigator.of(context);
+              final discard = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Unsaved Entries'),
+                  content: const Text(
+                    'You have unsaved entries in the matrix. Leaving now will discard unsaved changes. Continue?',
+                  ),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Stay')),
+                    ElevatedButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Discard & Leave')),
+                  ],
+                ),
+              );
+              if (discard == true && mounted) {
+                nav.pop();
+              }
+            },
           ),
           title: Row(
             children: [

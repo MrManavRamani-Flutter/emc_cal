@@ -47,9 +47,12 @@ class EmployeeModel {
     if (assignedMachines.isEmpty) return false;
     final fullKey = machineKey(accountName, machineNo).toLowerCase();
     final bareNo = machineNo.trim().toLowerCase();
+    final hasScopedKeys = assignedMachines.any((e) => e.contains('|'));
     return assignedMachines.any((entry) {
       final norm = entry.trim().toLowerCase();
-      return norm == fullKey || (accountName.trim().isEmpty && norm == bareNo) || norm == bareNo;
+      if (norm == fullKey) return true;
+      if (!hasScopedKeys && norm == bareNo) return true;
+      return accountName.trim().isEmpty && norm == bareNo;
     });
   }
 

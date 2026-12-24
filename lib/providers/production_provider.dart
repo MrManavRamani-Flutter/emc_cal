@@ -303,10 +303,14 @@ class ProductionProvider extends ChangeNotifier {
   }
 
   /// Returns a single auto-fill operator name if [machineNo] has an active defaultOperator
-  /// or exactly 1 explicitly assigned active operator; otherwise null.
+  /// (allowed in [accountName]) or exactly 1 explicitly assigned active operator; otherwise null.
   String? singleAutoOperatorForMachine(String accountName, String machineNo, {String fallbackDefault = ''}) {
     final def = fallbackDefault.trim();
-    if (def.isNotEmpty && !isEmployeeInactive(def)) return def;
+    if (def.isNotEmpty && !isEmployeeInactive(def)) {
+      final allowedInKhata = operatorsForAccount(accountName)
+          .any((e) => e.name.trim().toLowerCase() == def.toLowerCase());
+      if (allowedInKhata) return def;
+    }
     final assigned = assignedOperatorsForMachine(accountName, machineNo);
     if (assigned.length == 1) return assigned.first.name;
     return null;

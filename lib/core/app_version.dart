@@ -2,12 +2,22 @@
 class AppVersion {
   AppVersion._();
 
-  static const String version = '1.5.0';
-  static const String buildNumber = '15';
+  static const String version = '1.6.0';
+  static const String buildNumber = '16';
   static const String display = 'v$version (Build $buildNumber)';
   static const String desktopLabel = '$version • Build $buildNumber (Release Desktop)';
 
   static const List<ReleaseNoteItem> releaseHistory = [
+    ReleaseNoteItem(
+      version: 'v1.6.0 (Build 16)',
+      date: '24-12-2026',
+      highlights: [
+        'Dedicated Production Batch Matrix Entry Screen: Opens from + Add Production with locked identity fields (Date, Khata, Machine, Shift), max 2 entries/machine (Day + Night), separate Khata & Day/Night Shift tables, live Grand/Shift/Khata totals, Swap/Replace across slots, Arrow-key navigation, and status-aware Date Picker (Complete/Partial/No Entry dots).',
+        'Read-Only Production Display Table: Saved rows lock cleanly with inline Edit/Update/Cancel actions, aligned Off/Smp columns, and compact single-row "No data of production" placeholders with dotted gap connectors for empty dates.',
+        'Strict Khata + Machine Operator Isolation: Fixed operator suggestions and Save & Add More across Add Production Record, Batch Matrix, and Daily Matrix so operators never leak across Khatas.',
+        'Full-Dataset Pagination Filtering & Stability: Applied Search, Machine, Shift, Operator, Sample, and Unassigned filters across all matching records before pagination, with automatic filter reset on Khata switch and unsaved-changes exit guard.',
+      ],
+    ),
     ReleaseNoteItem(
       version: 'v1.5.0 (Build 15)',
       date: '21-12-2026',
