@@ -419,10 +419,16 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
               ) ??
               '';
           if (nextOp.isEmpty) {
+            final allowedNames = provider
+                .operatorsForMachine(_selectedAccount, nextMachineObj.machineNo)
+                .map((e) => e.name.trim().toLowerCase())
+                .toSet();
             final prevOpRec = provider.allRecords.where((r) =>
+                r.accountName.trim().toLowerCase() == _selectedAccount.trim().toLowerCase() &&
                 r.machineNo == nextMachineObj.machineNo &&
                 r.shift.toLowerCase() == _selectedShift.toLowerCase() &&
-                r.operatorName.trim().isNotEmpty).firstOrNull;
+                r.operatorName.trim().isNotEmpty &&
+                allowedNames.contains(r.operatorName.trim().toLowerCase())).firstOrNull;
             nextOp = prevOpRec?.operatorName.trim() ?? '';
           }
           _selectedOperator = nextOp;
@@ -1263,6 +1269,7 @@ class _AddEditRecordDialogState extends State<AddEditRecordDialog> {
                                       displayStringForOption: (o) => o,
                                       optionsBuilder: (query) {
                                         final allOps = <String>{
+                                          'NONE',
                                           ...provider.operatorsForMachine(_selectedAccount, _selectedMachine ?? '').map((e) => e.name),
                                           if (isEdit && _selectedOperator.isNotEmpty) _selectedOperator,
                                         }.toList();

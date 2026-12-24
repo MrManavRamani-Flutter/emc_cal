@@ -1215,14 +1215,6 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     final highlight = AppTheme.boldHighlight(context);
     final visible = _visibleSlots;
     final khatas = ['All Khatas', ..._slots.map((s) => s.khata).toSet().toList()..sort()];
-    final activeOperators = provider.employees
-        .where((o) => o.isActive)
-        .map((o) => o.name.trim().toUpperCase())
-        .where((n) => n.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
-    final operatorOptions = ['NONE', ...activeOperators];
     final sortedItems = List<String>.from(provider.settings.designItems)
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     final itemOptions = ['None', ...sortedItems];
@@ -1322,7 +1314,6 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
                             context,
                             visible,
                             provider,
-                            operatorOptions,
                             itemOptions,
                             highlight,
                           ),
@@ -1603,7 +1594,6 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     BuildContext context,
     List<_MatrixSlotRow> visible,
     ProductionProvider provider,
-    List<String> operatorOptions,
     List<String> itemOptions,
     Color highlight,
   ) {
@@ -1732,7 +1722,6 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
                   visible,
                   rIdx,
                   provider,
-                  operatorOptions,
                   itemOptions,
                 ),
               ),
@@ -1822,11 +1811,18 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     List<_MatrixSlotRow> visible,
     int rowIdx,
     ProductionProvider provider,
-    List<String> operatorOptions,
     List<String> itemOptions,
   ) {
     final slot = visible[rowIdx];
     final machineDone = _isMachineFullyCompleted(slot.khata, slot.machineNo);
+    final machineOps = provider
+        .operatorsForMachine(slot.khata, slot.machineNo)
+        .map((e) => e.name.trim().toUpperCase())
+        .where((n) => n.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+    final operatorOptions = ['NONE', ...machineOps];
 
     return ValueListenableBuilder<int>(
       valueListenable: slot.rowTick,

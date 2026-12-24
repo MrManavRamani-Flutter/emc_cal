@@ -631,13 +631,20 @@ class _DailyBatchEntryMatrixDialogState extends State<DailyBatchEntryMatrixDialo
                         final rowKey = row.key;
                         if ((_designControllers[rowKey]?.text.trim() ?? '').isNotEmpty) continue;
                         final candidates = provider.allRecords.where((r) =>
+                            r.accountName.trim().toLowerCase() == _selectedAccount.trim().toLowerCase() &&
                             r.machineNo == mNo &&
                             r.shift.toLowerCase() == row.shift.toLowerCase() &&
                             DateTime(r.date.year, r.date.month, r.date.day).isBefore(targetDay)).toList();
                         if (candidates.isEmpty) continue;
                         candidates.sort((a, b) => b.date.compareTo(a.date));
-                        final prev = candidates.where((r) => r.accountName == _selectedAccount).firstOrNull ?? candidates.first;
-                        _operatorSelections[rowKey] = prev.operatorName;
+                        final prev = candidates.first;
+                        final allowedNames = provider
+                            .operatorsForMachine(_selectedAccount, mNo)
+                            .map((e) => e.name.trim().toLowerCase())
+                            .toSet();
+                        if (allowedNames.contains(prev.operatorName.trim().toLowerCase())) {
+                          _operatorSelections[rowKey] = prev.operatorName;
+                        }
                         _frameControllers[rowKey]?.text = prev.frame;
                         _designControllers[rowKey]?.text = prev.designNo;
                         _headsControllers[rowKey]?.text = prev.heads.toString();
