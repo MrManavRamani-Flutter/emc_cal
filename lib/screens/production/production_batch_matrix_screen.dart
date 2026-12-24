@@ -152,8 +152,7 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
         khataNames.add(m.accountName.trim());
       }
     }
-    final sortedKhatas = khataNames.toList()
-      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    final sortedKhatas = khataNames.toList()..sort(_compareKhata);
 
     for (final khata in sortedKhatas) {
       final seenMachines = <String>{};
@@ -617,13 +616,13 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
       list.sort((a, b) {
         final sCmp = a.shift == b.shift ? 0 : (a.shift == 'Day' ? -1 : 1);
         if (sCmp != 0) return sCmp;
-        final kCmp = a.khata.toLowerCase().compareTo(b.khata.toLowerCase());
+        final kCmp = _compareKhata(a.khata, b.khata);
         if (kCmp != 0) return kCmp;
         return _naturalCompare(a.machineNo, b.machineNo);
       });
     } else {
       list.sort((a, b) {
-        final kCmp = a.khata.toLowerCase().compareTo(b.khata.toLowerCase());
+        final kCmp = _compareKhata(a.khata, b.khata);
         if (kCmp != 0) return kCmp;
         final mCmp = _naturalCompare(a.machineNo, b.machineNo);
         if (mCmp != 0) return mCmp;
@@ -631,6 +630,22 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
       });
     }
     return list;
+  }
+
+  /// Orders Khatas consistently as: Beads -> 400 Area -> 250 Area -> others alphabetically.
+  int _compareKhata(String a, String b) {
+    int rank(String k) {
+      final low = k.trim().toLowerCase();
+      if (low.contains('beads')) return 0;
+      if (low.contains('400')) return 1;
+      if (low.contains('250')) return 2;
+      return 3;
+    }
+
+    final ra = rank(a);
+    final rb = rank(b);
+    if (ra != rb) return ra.compareTo(rb);
+    return a.toLowerCase().compareTo(b.toLowerCase());
   }
 
   bool _isMachineFullyCompleted(String khata, String machineNo) {
@@ -714,7 +729,8 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     final target = await showDialog<_MatrixSlotRow>(
       context: context,
       builder: (ctx) {
-        final khatas = ['All Khatas', ..._slots.map((s) => s.khata).toSet().toList()..sort()];
+        final sortedKhatas = _slots.map((s) => s.khata).toSet().toList()..sort(_compareKhata);
+        final khatas = ['All Khatas', ...sortedKhatas];
         return StatefulBuilder(
           builder: (ctx, setDialogState) {
             final filtered = candidates

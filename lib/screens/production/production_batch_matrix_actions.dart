@@ -290,7 +290,8 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
     final provider = context.watch<ProductionProvider>();
     final highlight = AppTheme.boldHighlight(context);
     final visible = _visibleSlots;
-    final khatas = ['All Khatas', ..._slots.map((s) => s.khata).toSet().toList()..sort()];
+    final sortedKhatas = _slots.map((s) => s.khata).toSet().toList()..sort(_compareKhata);
+    final khatas = ['All Khatas', ...sortedKhatas];
     final sortedItems = List<String>.from(provider.settings.designItems)
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     final itemOptions = ['None', ...sortedItems];
