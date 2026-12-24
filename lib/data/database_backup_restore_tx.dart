@@ -641,6 +641,8 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
             final msg = (row['message'] as String? ?? '').trim();
             if (empName.isEmpty && msg.isEmpty) continue;
             row['employee_name'] = empName.isEmpty ? 'Staff' : empName;
+            final oldLogEmpId = (row['employee_id'] as num?)?.toInt();
+            if (effectiveMerge && oldLogEmpId != null && empIdMap.containsKey(oldLogEmpId)) row['employee_id'] = empIdMap[oldLogEmpId];
             row.putIfAbsent('recipient_phone', () => '');
             row.putIfAbsent('sender_phone', () => '');
             row.putIfAbsent('message', () => msg);
@@ -759,7 +761,7 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
         }
       }
 
-      await _restoreTailTables(txn, data, effectiveMerge);
+      await _restoreTailTables(txn, data, effectiveMerge, custIdMap: custIdMap);
     });
   }
 

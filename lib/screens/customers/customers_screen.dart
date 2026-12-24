@@ -470,7 +470,12 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           if (num == null || num <= 0) return 'Invalid amount';
                           return null;
                         },
-                        onChanged: (_) => setDialogState(() {}),
+                        onChanged: (val) => setDialogState(() {
+                          if (paymentOption == 'FULL') {
+                            final nextTotal = double.tryParse(val.trim()) ?? 0.0;
+                            advanceController.text = nextTotal > 0 ? nextTotal.toStringAsFixed(2) : '';
+                          }
+                        }),
                       ),
                       const SizedBox(height: 14),
 

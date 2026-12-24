@@ -532,7 +532,12 @@ extension DatabaseBackupRestore on DatabaseHelper {
     return const JsonEncoder.withIndent('  ').convert(data);
   }
 
-  Future<void> _restoreTailTables(Transaction txn, Map<String, dynamic> data, bool effectiveMerge) async {
+  Future<void> _restoreTailTables(
+    Transaction txn,
+    Map<String, dynamic> data,
+    bool effectiveMerge, {
+    Map<int, int> custIdMap = const {},
+  }) async {
       // 16. Supplier Products Catalog
       final supplierProductsList = data['supplier_products'] ?? data['supplierProducts'];
       if (supplierProductsList is List) {
@@ -577,6 +582,8 @@ extension DatabaseBackupRestore on DatabaseHelper {
             if (cName.isEmpty || dNo.isEmpty) continue;
             row['customer_name'] = cName;
             row['design_no'] = dNo;
+            final oldCid = (row['customer_id'] as num?)?.toInt();
+            if (effectiveMerge && oldCid != null && custIdMap.containsKey(oldCid)) row['customer_id'] = custIdMap[oldCid];
             row.putIfAbsent('order_date', () => DateTime.now().toIso8601String().split('T').first);
             row.putIfAbsent('total_qty', () => 0.0);
             row.putIfAbsent('completed_qty', () => 0.0);
