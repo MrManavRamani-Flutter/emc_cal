@@ -79,7 +79,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                                 ? 'Performance & Trend (All Factory)'
                                 : '$_selectedTrendAccount Performance Trend',
                             style: TextStyle(
-                              fontSize: 14,
+                              fontSize: AppTheme.fontLg,
                               fontWeight: FontWeight.bold,
                               color: AppTheme.textPrimary(context),
                             ),
@@ -94,7 +94,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                             child: Text(
                               isPos ? 'PLUS (+)' : 'MINUS (-)',
                               style: const TextStyle(
-                                fontSize: 10.5,
+                                fontSize: AppTheme.fontXsPlus,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white,
                                 letterSpacing: 0.5,
@@ -108,7 +108,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                         _selectedTrendAccount == 'All'
                             ? 'Factory-wide Day-to-Day, Weekly, Monthly & Yearly financial trend'
                             : 'Dedicated financial trend & production graph for $_selectedTrendAccount',
-                        style: TextStyle(fontSize: 12, color: AppTheme.textSecondary(context)),
+                        style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textSecondary(context)),
                       ),
                     ],
                   ),
@@ -124,7 +124,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                   Container(
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                      color: isDark ? AppTheme.darkNavy : const Color(0xFFF1F5F9),
+                      color: isDark ? AppTheme.darkNavy : AppTheme.slateSurface,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: AppTheme.border(context)),
                     ),
@@ -148,7 +148,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                   Container(
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                      color: isDark ? AppTheme.darkNavy : const Color(0xFFF1F5F9),
+                      color: isDark ? AppTheme.darkNavy : AppTheme.slateSurface,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: AppTheme.border(context)),
                     ),
@@ -166,7 +166,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                     Container(
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
-                        color: isDark ? AppTheme.darkNavy : const Color(0xFFF1F5F9),
+                        color: isDark ? AppTheme.darkNavy : AppTheme.slateSurface,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: AppTheme.border(context)),
                       ),
@@ -183,7 +183,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                   Container(
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
-                      color: isDark ? AppTheme.darkNavy : const Color(0xFFF1F5F9),
+                      color: isDark ? AppTheme.darkNavy : AppTheme.slateSurface,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: AppTheme.border(context)),
                     ),
@@ -227,7 +227,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                         Text(
                           _countdownSeconds > 0 ? 'Live Sync (${_countdownSeconds}s)' : 'Manual Sync',
                           style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: AppTheme.fontSmPlus,
                             fontWeight: FontWeight.w600,
                             color: _countdownSeconds > 0
                                 ? (isDark ? const Color(0xFF34D399) : const Color(0xFF15803D))
@@ -307,10 +307,10 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Current Period: ', style: TextStyle(fontSize: 12.5, color: AppTheme.textSecondary(context))),
+                    Text('Current Period: ', style: TextStyle(fontSize: AppTheme.fontMdPlus, color: AppTheme.textSecondary(context))),
                     Text(
                       '$currency$currentFormatted',
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontLg, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                     ),
                   ],
                 ),
@@ -342,11 +342,11 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                             ? 'PLUS (+$currency$diffFormatted | +${summary.percentDiff.toStringAsFixed(1)}%)'
                             : 'MINUS (-$currency$diffFormatted | -${summary.percentDiff.toStringAsFixed(1)}%)',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: AppTheme.fontMd,
                           fontWeight: FontWeight.bold,
                           color: isPos
                               ? (isDark ? const Color(0xFF34D399) : AppTheme.successGreenDark)
-                              : (isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626)),
+                              : (isDark ? const Color(0xFFF87171) : AppTheme.dangerRedDark),
                         ),
                       ),
                     ],
@@ -360,7 +360,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                     const SizedBox(width: 5),
                     Text(
                       'Stitches: ${NumberFormat('#,##,###').format(summary.totalStitch)} (${summary.entryCount} Entries)',
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                      style: TextStyle(fontSize: AppTheme.fontMdPlus, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                     ),
                   ],
                 ),
@@ -375,12 +375,12 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                           color: AppTheme.successGreen.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: const Text('▲ HIGH', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF10B981))),
+                        child: const Text('▲ HIGH', style: TextStyle(fontSize: AppTheme.fontXxs, fontWeight: FontWeight.bold, color: AppTheme.successGreen)),
                       ),
                       const SizedBox(width: 5),
                       Text(
                         '$currency${NumberFormat('#,##,##0.00##').format(maxPt)}',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                        style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                       ),
                     ],
                   ),
@@ -393,12 +393,12 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                           color: AppTheme.dangerRed.withValues(alpha: 0.18),
                           borderRadius: BorderRadius.circular(4),
                         ),
-                        child: const Text('▼ LOW', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFFEF4444))),
+                        child: const Text('▼ LOW', style: TextStyle(fontSize: AppTheme.fontXxs, fontWeight: FontWeight.bold, color: AppTheme.dangerRed)),
                       ),
                       const SizedBox(width: 5),
                       Text(
                         '$currency${NumberFormat('#,##,##0.00##').format(minPt)}',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                        style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                       ),
                     ],
                   ),
@@ -414,7 +414,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               margin: const EdgeInsets.only(bottom: 12),
               decoration: BoxDecoration(
-                color: isDark ? AppTheme.slateDark : const Color(0xFFF1F5F9),
+                color: isDark ? AppTheme.slateDark : AppTheme.slateSurface,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: accent.withValues(alpha: 0.5)),
               ),
@@ -424,19 +424,19 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                   const SizedBox(width: 8),
                   Text(
                     'Selected Point: ${hoveredPoint.label} (${DateFormat('dd-MM-yyyy').format(hoveredPoint.date)})',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+                    style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                   ),
                   const Spacer(),
                   Text(
                     'Revenue: $currency${NumberFormat('#,##,##0.00##').format(hoveredPoint.finalAmount)}  •  Stitches: ${NumberFormat('#,##,###').format(hoveredPoint.totalStitch)}  •  Trend: ',
-                    style: TextStyle(fontSize: 11.5, color: AppTheme.textSecondary(context)),
+                    style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textSecondary(context)),
                   ),
                   Text(
                     hoveredPoint.percentChange >= 0
                         ? '+${hoveredPoint.percentChange.toStringAsFixed(1)}% Bullish'
                         : '${hoveredPoint.percentChange.toStringAsFixed(1)}% Bearish',
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: AppTheme.fontSmPlus,
                       fontWeight: FontWeight.bold,
                       color: hoveredPoint.isPositive ? AppTheme.successGreen : AppTheme.dangerRed,
                     ),
@@ -523,7 +523,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                 return Tooltip(
                   richMessage: TextSpan(
                     children: [
-                      TextSpan(text: '${pt.label}\n', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.white)),
+                      TextSpan(text: '${pt.label}\n', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontBody, color: Colors.white)),
                       TextSpan(text: 'Amount: $currency${NumberFormat('#,##,##0.00##').format(pt.finalAmount)}\n'),
                       TextSpan(text: 'Stitches: ${NumberFormat('#,##,###').format(pt.totalStitch)}\n'),
                       TextSpan(text: 'Entries: ${pt.entryCount}\n'),
@@ -568,11 +568,11 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                                     ? '+${pt.percentChange.toStringAsFixed(1)}%'
                                     : '${pt.percentChange.toStringAsFixed(1)}%'),
                             style: TextStyle(
-                              fontSize: 9.5,
+                              fontSize: AppTheme.fontXxs,
                               fontWeight: FontWeight.bold,
                               color: ptPos
                                   ? (isDark ? const Color(0xFF34D399) : AppTheme.successGreenDark)
-                                  : (isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626)),
+                                  : (isDark ? const Color(0xFFF87171) : AppTheme.dangerRedDark),
                             ),
                           ),
                         ),
@@ -606,7 +606,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                       Text(
                         pt.label,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: AppTheme.fontSm,
                           fontWeight: FontWeight.w600,
                           color: AppTheme.textPrimary(context),
                         ),
@@ -615,7 +615,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
                       Text(
                         '$currency${_formatCondensed(pt.finalAmount)}',
                         style: TextStyle(
-                          fontSize: 10,
+                          fontSize: AppTheme.fontXs,
                           color: AppTheme.textSecondary(context),
                         ),
                       ),
@@ -668,7 +668,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
             Text(
               title,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppTheme.fontMd,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 color: isSelected ? accent : AppTheme.textSecondary(context),
               ),
@@ -701,7 +701,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
         child: Text(
           title,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: AppTheme.fontSm,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
             color: isSelected ? accent : AppTheme.textSecondary(context),
           ),
@@ -757,7 +757,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
             Text(
               label,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppTheme.fontMd,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 color: isSelected ? accent : AppTheme.textSecondary(context),
               ),
@@ -798,7 +798,7 @@ extension _DashboardTrendCharts on _DashboardScreenState {
         child: Text(
           title,
           style: TextStyle(
-            fontSize: 12,
+            fontSize: AppTheme.fontMd,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
             color: isSelected ? accent : AppTheme.textSecondary(context),
           ),
@@ -873,12 +873,12 @@ class MarketChartPainter extends CustomPainter {
 
     // 1. Draw horizontal grid lines and price axis labels
     final gridPaint = Paint()
-      ..color = isDark ? const Color(0xFF334155).withValues(alpha: 0.5) : AppTheme.slateBorder
+      ..color = isDark ? AppTheme.slateMuted.withValues(alpha: 0.5) : AppTheme.slateBorder
       ..strokeWidth = 1.0
       ..style = PaintingStyle.stroke;
 
     final textStyle = TextStyle(
-      fontSize: 10,
+      fontSize: AppTheme.fontXs,
       fontWeight: FontWeight.w600,
       color: isDark ? AppTheme.darkTextMuted : AppTheme.slateLight,
     );
@@ -1091,9 +1091,9 @@ class MarketChartPainter extends CustomPainter {
 
     // 5. Draw X-axis date labels
     final labelStyle = TextStyle(
-      fontSize: 10.5,
+      fontSize: AppTheme.fontXsPlus,
       fontWeight: FontWeight.w600,
-      color: isDark ? const Color(0xFFCBD5E1) : AppTheme.slateMedium,
+      color: isDark ? AppTheme.darkTextSecondary : AppTheme.slateMedium,
     );
 
     for (int i = 0; i < count; i++) {

@@ -156,7 +156,8 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
         if (uri != null) {
           targetPath = uri.toFilePath();
         }
-      } catch (_) {
+      } catch (err) {
+      debugPrint('[excel_export_screen] $err');
         final docs = await getApplicationDocumentsDirectory();
         targetPath = '${docs.path}/$filename.xlsx';
         final file = File(targetPath);

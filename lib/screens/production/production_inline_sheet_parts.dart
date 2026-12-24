@@ -1466,6 +1466,266 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
       ),
     );
   }
+  void _syncDraftsIfNeeded(ProductionProvider provider) {
+    final khatas = provider.accounts.map((a) => a.name).toList();
+    if (_activeKhata.isEmpty || (_activeKhata != 'All Khatas' && !khatas.contains(_activeKhata))) {
+      _activeKhata = khatas.isNotEmpty ? khatas.first : '';
+      _machineFilter = 'All Machines';
+      _operatorFilter = 'All Operators';
+      _currentPage = 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _notifyScope();
+      });
+    }
+
+    final isAllKhatas = _activeKhata == 'All Khatas';
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final q = _searchCtrl.text.trim().toLowerCase();
+    final dateKey =
+        '${_dateScopeMode}_${_selectedDate != null ? "${_selectedDate!.year}-${_selectedDate!.month}-${_selectedDate!.day}" : (_dateScopeMode == 'range' ? "${_rangeStart?.millisecondsSinceEpoch}_${_rangeEnd?.millisecondsSinceEpoch}" : (_selectedMonthKey ?? "NONE"))}';
+    final matchingRecords = provider.allRecords.where((r) {
+      final khataOk = isAllKhatas ||
+          (_activeKhata.isNotEmpty &&
+              r.accountName.trim().toLowerCase() == _activeKhata.trim().toLowerCase());
+      if (!khataOk || !_matchesDateScope(r.date, today, yesterday)) return false;
+
+      if (_machineFilter != 'All Machines') {
+        final pipeIdx = _machineFilter.indexOf('|');
+        if (pipeIdx > 0) {
+          final fKhata = _machineFilter.substring(0, pipeIdx).trim().toLowerCase();
+          final fMachine = _machineFilter.substring(pipeIdx + 1).trim().toLowerCase();
+          if (r.accountName.trim().toLowerCase() != fKhata ||
+              r.machineNo.trim().toLowerCase() != fMachine) {
+            return false;
+          }
+        } else if (r.machineNo != _machineFilter) {
+          return false;
+        }
+      }
+      if (_shiftFilter != 'All Shifts' && r.shift != _shiftFilter) return false;
+      if (_operatorFilter != 'All Operators' &&
+          r.operatorName.trim().toLowerCase() != _operatorFilter.trim().toLowerCase()) {
+        return false;
+      }
+      if (_sampleFilter == 'Real' && r.isSample) return false;
+      if (_sampleFilter == 'Sample' && !r.isSample) return false;
+      if (_unassignedOpOnly) {
+        final op = r.operatorName.trim().toUpperCase();
+        if (op.isNotEmpty && op != 'NONE') return false;
+      }
+      if (q.isNotEmpty) {
+        return r.machineNo.toLowerCase().contains(q) ||
+            r.operatorName.toLowerCase().contains(q) ||
+            r.designNo.toLowerCase().contains(q) ||
+            r.itemType.toLowerCase().contains(q) ||
+            r.notes.toLowerCase().contains(q);
+      }
+      return true;
+    }).toList()
+      ..sort((a, b) {
+        final dA = DateTime(a.date.year, a.date.month, a.date.day);
+        final dB = DateTime(b.date.year, b.date.month, b.date.day);
+        final cmpDate = dB.compareTo(dA); // Newest date first (Current date + previous entries)
+        if (cmpDate != 0) return cmpDate;
+        final cmpMach = a.machineNo.compareTo(b.machineNo);
+        if (cmpMach != 0) return cmpMach;
+        if (a.shift != b.shift) return a.shift.toLowerCase() == 'day' ? -1 : 1;
+        return (b.id ?? 0).compareTo(a.id ?? 0);
+      });
+    _totalMatchingSavedCount = matchingRecords.length;
+    final totalPages = _rowsPerPage <= 0
+        ? 1
+        : (_totalMatchingSavedCount <= 0 ? 1 : ((_totalMatchingSavedCount - 1) ~/ _rowsPerPage) + 1);
+    if (_currentPage > totalPages) _currentPage = totalPages;
+    if (_currentPage < 1) _currentPage = 1;
+    final List<ProductionRecord> boundedRecords;
+    if (_rowsPerPage <= 0 || _totalMatchingSavedCount == 0) {
+      boundedRecords = matchingRecords;
+    } else {
+      final start = (_currentPage - 1) * _rowsPerPage;
+      final end = (start + _rowsPerPage).clamp(0, _totalMatchingSavedCount);
+      boundedRecords = start < _totalMatchingSavedCount ? matchingRecords.sublist(start, end) : const [];
+    }
+
+    final sig = '${_activeKhata}_${dateKey}_${_machineFilter}_${_shiftFilter}_${_operatorFilter}_${_sampleFilter}_${_unassignedOpOnly}_${q}_${_rowsPerPage}_${_currentPage}_${matchingRecords.length}_${boundedRecords.map((e) => '${e.id}:${e.finalAmount}:${e.operatorName}').join(',')}';
+    if (sig == _lastSyncSignature) return;
+    _lastSyncSignature = sig;
+
+    // Preserve any user-typed unsaved drafts (NEVER preserve auto-generated placeholders!)
+    final preservedUnsaved = <_InlineRowDraft>[];
+    for (final d in _drafts) {
+      if (d.existingId == null &&
+          !d.isPlaceholder &&
+          (isAllKhatas || d.khata.trim().toLowerCase() == _activeKhata.trim().toLowerCase()) &&
+          (d.isUserDraft || d.hasAnyUserData)) {
+        preservedUnsaved.add(d);
+      } else {
+        d.dispose();
+      }
+    }
+    _drafts = [
+      ...preservedUnsaved,
+      ...boundedRecords.map(_InlineRowDraft.fromRecord),
+    ];
+
+    // Add a single summary placeholder row for missing Day/Night slots on targetDate
+    if (_activeKhata.isNotEmpty && !isAllKhatas) {
+      final khataMachines = _uniqueMachinesForKhata(provider, _activeKhata);
+      final targetDate = _selectedDate ?? _defaultEntryDate;
+      final missingParts = <String>[];
+      int missingCount = 0;
+      for (final m in khataMachines) {
+        final missingShifts = <String>[];
+        for (final sh in const ['Day', 'Night']) {
+          final hasRow = _drafts.any(
+                (d) =>
+                    _ProductionInlineSheetViewState._isSameDay(d.date, targetDate) &&
+                    d.khata.trim().toLowerCase() == _activeKhata.trim().toLowerCase() &&
+                    d.machineNo.toLowerCase() == m.toLowerCase() &&
+                    d.shift.toLowerCase() == sh.toLowerCase(),
+              ) ||
+              provider.allRecords.any(
+                (r) =>
+                    _ProductionInlineSheetViewState._isSameDay(r.date, targetDate) &&
+                    r.accountName.trim().toLowerCase() == _activeKhata.trim().toLowerCase() &&
+                    r.machineNo.toLowerCase() == m.toLowerCase() &&
+                    r.shift.toLowerCase() == sh.toLowerCase(),
+              );
+          if (!hasRow) {
+            missingShifts.add(sh == 'Day' ? 'D' : 'N');
+            missingCount++;
+          }
+        }
+        if (missingShifts.isNotEmpty) {
+          missingParts.add('$m (${missingShifts.join('+')})');
+        }
+      }
+      if (missingCount > 0) {
+        _drafts.add(_InlineRowDraft(
+          khata: _activeKhata,
+          date: targetDate,
+          shift: 'D/N',
+          machineNo: '$missingCount Pending',
+          isPlaceholder: true,
+          notes: '$missingCount pending: ${missingParts.join(', ')}',
+        ));
+      }
+    }
+
+    // Add clean gap placeholders (1st missing day • dotted connector • last missing day)
+    final datesWithSaved = <DateTime>{};
+    for (final r in matchingRecords) {
+      datesWithSaved.add(DateTime(r.date.year, r.date.month, r.date.day));
+    }
+    final datesWithPlaceholder = <DateTime>{};
+    for (final d in _drafts) {
+      if (d.existingId == null) {
+        datesWithPlaceholder.add(DateTime(d.date.year, d.date.month, d.date.day));
+      }
+    }
+
+    DateTime? gapStart;
+    DateTime? gapEnd;
+    if (_dateScopeMode == 'single' && _selectedDate != null) {
+      gapStart = DateTime(_selectedDate!.year, _selectedDate!.month, _selectedDate!.day);
+      gapEnd = gapStart;
+    } else if (_dateScopeMode == 'range' && _rangeStart != null && _rangeEnd != null) {
+      gapStart = DateTime(_rangeStart!.year, _rangeStart!.month, _rangeStart!.day);
+      final endDay = DateTime(_rangeEnd!.year, _rangeEnd!.month, _rangeEnd!.day);
+      gapEnd = endDay.isAfter(today) ? today : endDay;
+    } else if (_dateScopeMode == 'month' && _selectedMonthKey != null) {
+      final parts = _selectedMonthKey!.split('-');
+      if (parts.length == 2) {
+        final y = int.tryParse(parts[0]);
+        final m = int.tryParse(parts[1]);
+        if (y != null && m != null) {
+          gapStart = DateTime(y, m, 1);
+          final monthEnd = DateTime(y, m + 1, 0);
+          gapEnd = monthEnd.isAfter(today) ? today : monthEnd;
+        }
+      }
+    } else {
+      if (boundedRecords.isNotEmpty) {
+        final oldest = boundedRecords
+            .map((r) => DateTime(r.date.year, r.date.month, r.date.day))
+            .reduce((a, b) => a.isBefore(b) ? a : b);
+        final newest = boundedRecords
+            .map((r) => DateTime(r.date.year, r.date.month, r.date.day))
+            .reduce((a, b) => a.isAfter(b) ? a : b);
+        gapEnd = (_currentPage == 1 && today.isAfter(newest)) ? today : newest;
+        gapStart = oldest;
+      } else {
+        gapStart = today;
+        gapEnd = today;
+      }
+    }
+
+    if (gapStart != null && gapEnd != null && !gapEnd.isBefore(gapStart)) {
+      final khataLabel = isAllKhatas ? 'All Khatas' : _activeKhata;
+      void addMissingDayRow(DateTime day) {
+        if (datesWithPlaceholder.contains(day)) return;
+        _drafts.add(_InlineRowDraft(
+          khata: khataLabel,
+          date: day,
+          shift: 'D/N',
+          machineNo: '0 Saved',
+          isPlaceholder: true,
+          notes: isAllKhatas
+              ? 'No entries on ${DateParseUtils.formatDmy(day)} (All Khatas)'
+              : 'No entries on ${DateParseUtils.formatDmy(day)} ($_activeKhata)',
+        ));
+        datesWithPlaceholder.add(day);
+      }
+
+      // Collect contiguous missing-date spans between gapEnd down to gapStart
+      DateTime? spanTop;
+      DateTime? spanBottom;
+      void flushSpan() {
+        if (spanTop == null || spanBottom == null) return;
+        final daysInSpan = spanTop!.difference(spanBottom!).inDays + 1;
+        if (daysInSpan == 1) {
+          addMissingDayRow(spanTop!);
+        } else if (daysInSpan == 2) {
+          addMissingDayRow(spanTop!);
+          addMissingDayRow(spanBottom!);
+        } else {
+          addMissingDayRow(spanTop!);
+          final midTop = spanTop!.subtract(const Duration(days: 1));
+          final midBot = spanBottom!.add(const Duration(days: 1));
+          final midCount = midTop.difference(midBot).inDays + 1;
+          _drafts.add(_InlineRowDraft(
+            khata: khataLabel,
+            date: midTop,
+            shift: 'D/N',
+            machineNo: 'Gap',
+            isPlaceholder: true,
+            isDottedGap: true,
+            notes: '$midCount ${midCount == 1 ? 'day' : 'days'} without entry (${DateParseUtils.formatDmy(midTop)} → ${DateParseUtils.formatDmy(midBot)})',
+          ));
+          addMissingDayRow(spanBottom!);
+        }
+        spanTop = null;
+        spanBottom = null;
+      }
+
+      for (DateTime cursor = gapEnd;
+          !cursor.isBefore(gapStart);
+          cursor = cursor.subtract(const Duration(days: 1))) {
+        if (datesWithSaved.contains(cursor)) {
+          flushSpan();
+        } else {
+          spanTop ??= cursor;
+          spanBottom = cursor;
+        }
+      }
+      flushSpan();
+    }
+
+    _sortDrafts();
+  }
+
 }
 
 class _TimeColonFormatter extends TextInputFormatter {

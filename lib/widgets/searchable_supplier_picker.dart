@@ -61,7 +61,8 @@ class _SearchableSupplierPickerState extends State<SearchableSupplierPicker> {
     String lang = 'en';
     try {
       lang = context.watch<ProductionProvider?>()?.settings.appLanguage ?? 'en';
-    } catch (_) {
+    } catch (err) {
+      debugPrint('[searchable_supplier_picker] $err');
       lang = 'en';
     }
     final hasSelection = widget.selectedSupplierName.trim().isNotEmpty && widget.selectedSupplierName.trim() != '-';
@@ -255,7 +256,8 @@ class _SupplierSearchDialogState extends State<_SupplierSearchDialog> {
     String lang = 'en';
     try {
       lang = context.read<ProductionProvider?>()?.settings.appLanguage ?? 'en';
-    } catch (_) {
+    } catch (err) {
+      debugPrint('[searchable_supplier_picker] $err');
       lang = 'en';
     }
 

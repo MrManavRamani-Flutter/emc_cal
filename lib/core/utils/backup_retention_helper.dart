@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:intl/intl.dart';
@@ -26,7 +27,8 @@ class BackupRetentionHelper {
     if (named != null) {
       try {
         return _dmyMon.parseStrict(named.group(1)!);
-      } catch (_) {
+      } catch (err) {
+      debugPrint('[backup_retention_helper] $err');
         return null;
       }
     }
@@ -53,7 +55,8 @@ class BackupRetentionHelper {
         final latestData = jsonEncode(latestDecoded['data'] ?? latestDecoded);
         return newData == latestData;
       }
-    } catch (_) {
+    } catch (err) {
+      debugPrint('[backup_retention_helper] $err');
       return false;
     }
     return false;
@@ -127,7 +130,8 @@ class BackupRetentionHelper {
           final check = jsonDecode(await weeklyFile.readAsString());
           verified = check is Map;
         }
-      } catch (_) {
+      } catch (err) {
+      debugPrint('[backup_retention_helper] $err');
         verified = false;
       }
 
@@ -186,7 +190,8 @@ class BackupRetentionHelper {
             tableMap[rowKey] = rowMap; // Newer snapshot updates existing key; unique keys stay preserved
           }
         }
-      } catch (_) {
+      } catch (err) {
+      debugPrint('[backup_retention_helper] $err');
         continue;
       }
     }

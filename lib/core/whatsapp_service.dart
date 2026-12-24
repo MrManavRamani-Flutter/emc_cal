@@ -359,7 +359,8 @@ $englishPart
         uri,
         mode: LaunchMode.externalApplication,
       );
-    } catch (_) {
+    } catch (err) {
+      debugPrint('[whatsapp_service] $err');
       return false;
     }
   }
@@ -383,7 +384,8 @@ $englishPart
 
     try {
       return await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (_) {
+    } catch (err) {
+      debugPrint('[whatsapp_service] $err');
       return false;
     }
   }
@@ -410,7 +412,8 @@ $englishPart
 
     try {
       return await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (_) {
+    } catch (err) {
+      debugPrint('[whatsapp_service] $err');
       return false;
     }
   }

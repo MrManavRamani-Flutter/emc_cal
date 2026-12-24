@@ -93,7 +93,8 @@ class AppUpdaterService {
         assetName: assetName,
         htmlUrl: (data['html_url'] ?? 'https://github.com/MrManavRamani-Flutter/emc_cal/releases').toString(),
       );
-    } catch (_) {
+    } catch (err) {
+      debugPrint('[app_updater_service] $err');
       return null;
     } finally {
       client.close(force: true);
@@ -138,7 +139,8 @@ class AppUpdaterService {
         await Process.run('cmd', ['/c', 'start', '', file.path]);
       }
       return file.path;
-    } catch (_) {
+    } catch (err) {
+      debugPrint('[app_updater_service] $err');
       return null;
     } finally {
       client.close(force: true);

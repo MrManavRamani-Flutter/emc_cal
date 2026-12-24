@@ -2,12 +2,22 @@
 class AppVersion {
   AppVersion._();
 
-  static const String version = '1.6.0';
-  static const String buildNumber = '16';
+  static const String version = '1.6.1';
+  static const String buildNumber = '17';
   static const String display = 'v$version (Build $buildNumber)';
   static const String desktopLabel = '$version • Build $buildNumber (Release Desktop)';
 
   static const List<ReleaseNoteItem> releaseHistory = [
+    ReleaseNoteItem(
+      version: 'v1.6.1 (Build 17)',
+      date: '24-12-2026',
+      highlights: [
+        'Codebase Modularization: Split all 2,000+ line screens, dialogs, providers, and PDF exporters into clean modular part files (0 files over 2,000 lines).',
+        'Zero shrinkWrap & Dead Code Cleanup: Replaced the final shrinkWrap GridView in Batch Matrix calendar with a fixed layout and removed the unused legacy DailyBatchEntryMatrixDialog.',
+        'Diagnostic Logging & Theme Tokenization: Replaced silent catch blocks with structured debugPrint diagnostics and tokenized remaining AppTheme font/color literals.',
+        'Quick Export Filter Sync: Synced Operator, Sample, and No-Operator filters from Production Filter Sidebar into Quick PDF & Excel exports and enforced strict cross-Khata Swap operator validation.',
+      ],
+    ),
     ReleaseNoteItem(
       version: 'v1.6.0 (Build 16)',
       date: '24-12-2026',

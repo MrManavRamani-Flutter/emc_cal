@@ -89,7 +89,8 @@ class AppSnackBar {
         default:
           return AppStrings.t(lang, en: 'Information', gu: 'માહિતી', hi: 'जानकारी');
       }
-    } catch (_) {
+    } catch (err) {
+      debugPrint('[app_snack_bar] $err');
       switch (type) {
         case 'success':
           return 'Success';
