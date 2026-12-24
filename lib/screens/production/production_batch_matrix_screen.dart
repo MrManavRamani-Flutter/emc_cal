@@ -252,8 +252,24 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
   }
 
   void _attachListeners(_MatrixSlotRow slot, ProductionProvider provider) {
+    void clearErr() {
+      if (slot.hasValidationError) {
+        slot.hasValidationError = false;
+        slot.missingFields.clear();
+        slot.rowTick.value++;
+      }
+    }
+
     void recalc() {
+      if (slot.isSuppressingListeners) return;
+      clearErr();
       slot.computeLiveAmount(provider);
+      _totalsTick.value++;
+    }
+
+    void touch() {
+      if (slot.isSuppressingListeners) return;
+      clearErr();
       _totalsTick.value++;
     }
 
@@ -261,11 +277,14 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     slot.meterCtrl.addListener(recalc);
     slot.headsCtrl.addListener(recalc);
     slot.rateCtrl.addListener(recalc);
-    slot.operatorCtrl.addListener(() => _totalsTick.value++);
-    slot.frameCtrl.addListener(() => _totalsTick.value++);
-    slot.tBreakCtrl.addListener(() => _totalsTick.value++);
-    slot.notesCtrl.addListener(() => _totalsTick.value++);
+    slot.operatorCtrl.addListener(touch);
+    slot.frameCtrl.addListener(touch);
+    slot.tBreakCtrl.addListener(touch);
+    slot.embTimeCtrl.addListener(touch);
+    slot.itemCtrl.addListener(touch);
+    slot.notesCtrl.addListener(touch);
     slot.designCtrl.addListener(() {
+      if (slot.isSuppressingListeners) return;
       final dno = slot.designCtrl.text.trim();
       if (dno.isNotEmpty) {
         final match = provider.latestRecordForDesign(
@@ -327,9 +346,14 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
 
   Future<void> _pickDate() async {
     final provider = context.read<ProductionProvider>();
-    final expectedTotal = _slots
-        .where((s) => _selectedKhata == 'All Khatas' || s.khata == _selectedKhata)
-        .length;
+    final activeMachines = provider.machines
+        .where((m) =>
+            m.isActive &&
+            (_selectedKhata == 'All Khatas' ||
+                m.accountName.trim().toLowerCase() == _selectedKhata.toLowerCase()))
+        .map((m) => '${m.accountName.trim().toLowerCase()}|${m.machineNo.trim().toUpperCase()}')
+        .toSet();
+    final expectedTotal = activeMachines.length * 2;
 
     // Precompute saved unique slot count per calendar day
     final daySlotSets = <DateTime, Set<String>>{};
@@ -699,17 +723,22 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     final provider = context.read<ProductionProvider>();
 
     // Ensure operators remain valid for their target Khata + Machine after cross-Khata swap
-    String sanitizeOp(_MatrixSlotRow slot, String opName) {
+    String sanitizeOp(_MatrixSlotRow slot, String opName, {required bool forDbRecord}) {
       final op = opName.trim();
-      if (op.isEmpty || op.toUpperCase() == 'NONE') return op;
+      if (op.isEmpty || op.toUpperCase() == 'NONE') {
+        return forDbRecord ? 'NONE' : op;
+      }
       final allowed = provider
           .operatorsForMachine(slot.khata, slot.machineNo)
           .any((e) => e.name.trim().toLowerCase() == op.toLowerCase());
-      return allowed ? op : slot.defaultOperator;
+      if (allowed) return op;
+      if (slot.defaultOperator.trim().isNotEmpty) return slot.defaultOperator.trim();
+      return forDbRecord ? 'NONE' : '';
     }
 
     Future<void> updateDbRecord(ProductionRecord base, _MatrixSlotRow dest, ProductionRecord dataFrom) async {
       if (base.id == null) return;
+      final destHeads = dest.defaultHeads > 0 ? dest.defaultHeads : dataFrom.heads;
       await provider.updateRecord(
         id: base.id!,
         date: _selectedDate,
@@ -718,11 +747,11 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
         machineNo: dest.machineNo,
         totalStitch: dataFrom.totalStitch,
         rate: dataFrom.rate,
-        heads: dataFrom.heads,
+        heads: destHeads,
         notes: dataFrom.notes,
         accountName: dest.khata,
         shift: dest.shift,
-        operatorName: sanitizeOp(dest, dataFrom.operatorName),
+        operatorName: sanitizeOp(dest, dataFrom.operatorName, forDbRecord: true),
         frame: dataFrom.frame,
         threadBreakingCount: dataFrom.threadBreakingCount,
         embDesignTime: dataFrom.embDesignTime,
@@ -758,7 +787,10 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
       if (!mounted) return;
       if (targetHadData) {
         targetSnap.applyTo(source);
-        source.operatorCtrl.text = sanitizeOp(source, source.operatorCtrl.text);
+        source.operatorCtrl.text = sanitizeOp(source, source.operatorCtrl.text, forDbRecord: false);
+        if (source.defaultHeads > 0 && (source.machineNo != target.machineNo || source.khata != target.khata)) {
+          source.headsCtrl.text = '${source.defaultHeads}';
+        }
       } else {
         source.clearEnteredData();
       }
@@ -779,7 +811,10 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
       if (!mounted) return;
       if (sourceHadData) {
         sourceSnap.applyTo(target);
-        target.operatorCtrl.text = sanitizeOp(target, target.operatorCtrl.text);
+        target.operatorCtrl.text = sanitizeOp(target, target.operatorCtrl.text, forDbRecord: false);
+        if (target.defaultHeads > 0 && (source.machineNo != target.machineNo || source.khata != target.khata)) {
+          target.headsCtrl.text = '${target.defaultHeads}';
+        }
       } else {
         target.clearEnteredData();
       }
@@ -813,8 +848,12 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
       tgtSnap.applyTo(source);
     }
 
-    source.operatorCtrl.text = sanitizeOp(source, source.operatorCtrl.text);
-    target.operatorCtrl.text = sanitizeOp(target, target.operatorCtrl.text);
+    source.operatorCtrl.text = sanitizeOp(source, source.operatorCtrl.text, forDbRecord: false);
+    target.operatorCtrl.text = sanitizeOp(target, target.operatorCtrl.text, forDbRecord: false);
+    if (source.machineNo != target.machineNo || source.khata != target.khata) {
+      if (source.defaultHeads > 0) source.headsCtrl.text = '${source.defaultHeads}';
+      if (target.defaultHeads > 0) target.headsCtrl.text = '${target.defaultHeads}';
+    }
 
     source.computeLiveAmount(provider);
     target.computeLiveAmount(provider);
@@ -943,23 +982,6 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     if (target != null) {
       await _swapSlotData(source, target);
     }
-  }
-
-  Set<String> _validateSlot(_MatrixSlotRow slot) {
-    final missing = <String>{};
-    if (slot.isBreakdown) {
-      if (slot.headsVal <= 0) missing.add('heads');
-      return missing;
-    }
-    if (slot.operatorCtrl.text.trim().isEmpty) missing.add('operator');
-    if (slot.isMeterMode) {
-      if (slot.meterVal <= 0) missing.add('meter');
-    } else {
-      if (slot.stitchVal <= 0) missing.add('stitch');
-    }
-    if (slot.headsVal <= 0) missing.add('heads');
-    if (slot.rateVal <= 0) missing.add('rate');
-    return missing;
   }
 
   @override

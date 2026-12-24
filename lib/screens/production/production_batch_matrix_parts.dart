@@ -15,6 +15,7 @@ class _MatrixSlotRow {
   bool isBreakdown = false;
   bool isSample = false;
   bool isEditingSaved = false;
+  bool isSuppressingListeners = false;
   bool hasValidationError = false;
   Set<String> missingFields = {};
 
@@ -75,6 +76,20 @@ class _MatrixSlotRow {
   double get rateVal => double.tryParse(rateCtrl.text.trim()) ?? defaultRate;
   int get tBreakVal => int.tryParse(tBreakCtrl.text.trim()) ?? 0;
 
+  bool isColEnabled(int colIdx) {
+    switch (colIdx) {
+      case 3: // Stitch
+        return !isBreakdown && !isMeterMode;
+      case 4: // Design No
+      case 5: // Time
+        return !isBreakdown;
+      case 7: // Meter
+        return !isBreakdown && isMeterMode;
+      default:
+        return true;
+    }
+  }
+
   bool get hasAnyEnteredData {
     if (isLockedSaved) return false;
     if (isEditingSaved) return true;
@@ -84,29 +99,41 @@ class _MatrixSlotRow {
     if (frameCtrl.text.trim().isNotEmpty) return true;
     if (tBreakVal > 0) return true;
     if (notesCtrl.text.trim().isNotEmpty) return true;
+    final item = itemCtrl.text.trim();
+    if (item.isNotEmpty && item != 'None') return true;
+    final embTime = embTimeCtrl.text.trim();
+    if (embTime.isNotEmpty && embTime != '00:00') return true;
+    final defHeadsStr = defaultHeads > 0 ? '$defaultHeads' : '';
+    if (headsCtrl.text.trim() != defHeadsStr) return true;
+    if (rateCtrl.text.trim() != CalculationEngine.formatRate(defaultRate)) return true;
     final op = operatorCtrl.text.trim();
     if (op.isNotEmpty && op != defaultOperator) return true;
     return false;
   }
 
   void populateFromSaved(ProductionRecord r) {
-    isMeterMode = r.calculationMethod == ProductionRecord.methodRateMeter;
-    isBreakdown = r.totalStitch == 0 && r.meter == 0;
-    isSample = r.isSample;
-    hasValidationError = false;
-    missingFields.clear();
-    operatorCtrl.text = r.operatorName.isEmpty ? 'NONE' : r.operatorName;
-    frameCtrl.text = r.frame;
-    tBreakCtrl.text = '${r.threadBreakingCount}';
-    stitchCtrl.text = r.totalStitch > 0 ? '${r.totalStitch}' : '';
-    designCtrl.text = r.designNo;
-    embTimeCtrl.text = r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime;
-    itemCtrl.text = r.itemType.isEmpty ? 'None' : r.itemType;
-    meterCtrl.text = r.meter > 0 ? DecimalUtils.formatInput(r.meter, blankIfZero: true) : '';
-    headsCtrl.text = '${r.heads}';
-    rateCtrl.text = CalculationEngine.formatRate(r.rate);
-    notesCtrl.text = r.notes;
-    amountNotifier.value = r.finalAmount;
+    isSuppressingListeners = true;
+    try {
+      isMeterMode = r.calculationMethod == ProductionRecord.methodRateMeter;
+      isBreakdown = r.totalStitch == 0 && r.meter == 0;
+      isSample = r.isSample;
+      hasValidationError = false;
+      missingFields.clear();
+      operatorCtrl.text = r.operatorName.isEmpty ? 'NONE' : r.operatorName;
+      frameCtrl.text = r.frame;
+      tBreakCtrl.text = '${r.threadBreakingCount}';
+      stitchCtrl.text = r.totalStitch > 0 ? '${r.totalStitch}' : '';
+      designCtrl.text = r.designNo;
+      embTimeCtrl.text = r.embDesignTime.isEmpty ? '00:00' : r.embDesignTime;
+      itemCtrl.text = r.itemType.isEmpty ? 'None' : r.itemType;
+      meterCtrl.text = r.meter > 0 ? DecimalUtils.formatInput(r.meter, blankIfZero: true) : '';
+      headsCtrl.text = '${r.heads}';
+      rateCtrl.text = CalculationEngine.formatRate(r.rate);
+      notesCtrl.text = r.notes;
+      amountNotifier.value = r.finalAmount;
+    } finally {
+      isSuppressingListeners = false;
+    }
   }
 
   double computeLiveAmount(ProductionProvider provider) {
@@ -130,23 +157,28 @@ class _MatrixSlotRow {
   double get effectiveAmount => isLockedSaved ? savedRecord!.finalAmount : amountNotifier.value;
 
   void clearEnteredData() {
-    isMeterMode = false;
-    isBreakdown = false;
-    isSample = false;
-    hasValidationError = false;
-    missingFields.clear();
-    operatorCtrl.text = defaultOperator;
-    frameCtrl.clear();
-    tBreakCtrl.clear();
-    stitchCtrl.clear();
-    designCtrl.clear();
-    embTimeCtrl.text = '00:00';
-    itemCtrl.text = 'None';
-    meterCtrl.clear();
-    headsCtrl.text = defaultHeads > 0 ? '$defaultHeads' : '';
-    rateCtrl.text = CalculationEngine.formatRate(defaultRate);
-    notesCtrl.clear();
-    amountNotifier.value = 0.0;
+    isSuppressingListeners = true;
+    try {
+      isMeterMode = false;
+      isBreakdown = false;
+      isSample = false;
+      hasValidationError = false;
+      missingFields.clear();
+      operatorCtrl.text = defaultOperator;
+      frameCtrl.clear();
+      tBreakCtrl.clear();
+      stitchCtrl.clear();
+      designCtrl.clear();
+      embTimeCtrl.text = '00:00';
+      itemCtrl.text = 'None';
+      meterCtrl.clear();
+      headsCtrl.text = defaultHeads > 0 ? '$defaultHeads' : '';
+      rateCtrl.text = CalculationEngine.formatRate(defaultRate);
+      notesCtrl.clear();
+      amountNotifier.value = 0.0;
+    } finally {
+      isSuppressingListeners = false;
+    }
     rowTick.value++;
   }
 
@@ -927,22 +959,27 @@ class _SlotPayload {
       );
 
   void applyTo(_MatrixSlotRow target) {
-    target.operatorCtrl.text = operatorText;
-    target.frameCtrl.text = frameText;
-    target.tBreakCtrl.text = tBreakText;
-    target.stitchCtrl.text = stitchText;
-    target.designCtrl.text = designText;
-    target.embTimeCtrl.text = embTimeText;
-    target.itemCtrl.text = itemText;
-    target.meterCtrl.text = meterText;
-    target.headsCtrl.text = headsText;
-    target.rateCtrl.text = rateText;
-    target.notesCtrl.text = notesText;
-    target.isMeterMode = isMeterMode;
-    target.isBreakdown = isBreakdown;
-    target.isSample = isSample;
-    target.hasValidationError = false;
-    target.missingFields.clear();
+    target.isSuppressingListeners = true;
+    try {
+      target.operatorCtrl.text = operatorText;
+      target.frameCtrl.text = frameText;
+      target.tBreakCtrl.text = tBreakText;
+      target.stitchCtrl.text = stitchText;
+      target.designCtrl.text = designText;
+      target.embTimeCtrl.text = embTimeText;
+      target.itemCtrl.text = itemText;
+      target.meterCtrl.text = meterText;
+      target.headsCtrl.text = headsText;
+      target.rateCtrl.text = rateText;
+      target.notesCtrl.text = notesText;
+      target.isMeterMode = isMeterMode;
+      target.isBreakdown = isBreakdown;
+      target.isSample = isSample;
+      target.hasValidationError = false;
+      target.missingFields.clear();
+    } finally {
+      target.isSuppressingListeners = false;
+    }
   }
 }
 

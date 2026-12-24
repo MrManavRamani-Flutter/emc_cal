@@ -1,6 +1,23 @@
 part of 'production_batch_matrix_screen.dart';
 
 extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
+  Set<String> _validateSlot(_MatrixSlotRow slot) {
+    final missing = <String>{};
+    if (slot.isBreakdown) {
+      if (slot.headsVal <= 0) missing.add('heads');
+      return missing;
+    }
+    if (slot.operatorCtrl.text.trim().isEmpty) missing.add('operator');
+    if (slot.isMeterMode) {
+      if (slot.meterVal <= 0) missing.add('meter');
+    } else {
+      if (slot.stitchVal <= 0) missing.add('stitch');
+    }
+    if (slot.headsVal <= 0) missing.add('heads');
+    if (slot.rateVal <= 0) missing.add('rate');
+    return missing;
+  }
+
   Future<bool> _checkDuplicates(_MatrixSlotRow slot, ProductionProvider provider) async {
     final sameSlot = provider.allRecords.where((r) {
       if (slot.savedRecord?.id != null && r.id == slot.savedRecord!.id) return false;
@@ -233,16 +250,24 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
     if (dCol != 0) {
       final rowNodes = visible[rowIdx].orderedFocusNodes;
       int nextCol = colIdx + dCol;
-      if (nextCol >= 0 && nextCol < rowNodes.length) {
-        rowNodes[nextCol].requestFocus();
-        return;
+      while (nextCol >= 0 && nextCol < rowNodes.length) {
+        if (visible[rowIdx].isColEnabled(nextCol)) {
+          rowNodes[nextCol].requestFocus();
+          return;
+        }
+        nextCol += dCol;
       }
       final stepRow = dCol > 0 ? 1 : -1;
       for (int r = rowIdx + stepRow; r >= 0 && r < visible.length; r += stepRow) {
         if (!visible[r].isLockedSaved) {
           final targetNodes = visible[r].orderedFocusNodes;
-          targetNodes[dCol > 0 ? 0 : targetNodes.length - 1].requestFocus();
-          return;
+          final startCol = dCol > 0 ? 0 : targetNodes.length - 1;
+          for (int c = startCol; c >= 0 && c < targetNodes.length; c += dCol) {
+            if (visible[r].isColEnabled(c)) {
+              targetNodes[c].requestFocus();
+              return;
+            }
+          }
         }
       }
       return;
@@ -251,8 +276,31 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
     if (dRow != 0) {
       for (int r = rowIdx + dRow; r >= 0 && r < visible.length; r += dRow) {
         if (!visible[r].isLockedSaved) {
-          visible[r].orderedFocusNodes[colIdx].requestFocus();
-          return;
+          final target = visible[r];
+          final nodes = target.orderedFocusNodes;
+          if (target.isColEnabled(colIdx)) {
+            nodes[colIdx].requestFocus();
+            return;
+          }
+          // If Stitch (3) / Meter (7) differ by mode, jump to the active one
+          if (colIdx == 3 && target.isColEnabled(7)) {
+            nodes[7].requestFocus();
+            return;
+          }
+          if (colIdx == 7 && target.isColEnabled(3)) {
+            nodes[3].requestFocus();
+            return;
+          }
+          for (int offset = 1; offset < nodes.length; offset++) {
+            if (colIdx - offset >= 0 && target.isColEnabled(colIdx - offset)) {
+              nodes[colIdx - offset].requestFocus();
+              return;
+            }
+            if (colIdx + offset < nodes.length && target.isColEnabled(colIdx + offset)) {
+              nodes[colIdx + offset].requestFocus();
+              return;
+            }
+          }
         }
       }
     }
@@ -586,7 +634,14 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
         final khataStats = <String, _KhataSummaryStat>{};
 
         for (final s in _slots) {
-          if (_selectedKhata != 'All Khatas' && s.khata != _selectedKhata) continue;
+          if (_selectedKhata != 'All Khatas' &&
+              s.khata.toLowerCase() != _selectedKhata.toLowerCase()) {
+            continue;
+          }
+          if (_shiftFilter != 'All' &&
+              s.shift.toLowerCase() != _shiftFilter.toLowerCase()) {
+            continue;
+          }
           final amt = s.effectiveAmount;
           final st = s.effectiveStitch;
           grandAmt += amt;
@@ -615,7 +670,11 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
         }
 
         final totalSlots = _slots
-            .where((s) => _selectedKhata == 'All Khatas' || s.khata == _selectedKhata)
+            .where((s) =>
+                (_selectedKhata == 'All Khatas' ||
+                    s.khata.toLowerCase() == _selectedKhata.toLowerCase()) &&
+                (_shiftFilter == 'All' ||
+                    s.shift.toLowerCase() == _shiftFilter.toLowerCase()))
             .length;
 
         return Container(
@@ -637,20 +696,22 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
                 sub: '${DecimalUtils.formatNumber(grandStitch.toDouble())} st',
                 color: highlight,
               ),
-              _summaryChip(
-                context,
-                title: 'Day ($dayDone)',
-                value: '₹${DecimalUtils.formatAmount(dayAmt)}',
-                sub: '${DecimalUtils.formatNumber(dayStitch.toDouble())} st',
-                color: AppTheme.amberAccent,
-              ),
-              _summaryChip(
-                context,
-                title: 'Night ($nightDone)',
-                value: '₹${DecimalUtils.formatAmount(nightAmt)}',
-                sub: '${DecimalUtils.formatNumber(nightStitch.toDouble())} st',
-                color: AppTheme.infoBlue,
-              ),
+              if (_shiftFilter != 'Night')
+                _summaryChip(
+                  context,
+                  title: 'Day ($dayDone)',
+                  value: '₹${DecimalUtils.formatAmount(dayAmt)}',
+                  sub: '${DecimalUtils.formatNumber(dayStitch.toDouble())} st',
+                  color: AppTheme.amberAccent,
+                ),
+              if (_shiftFilter != 'Day')
+                _summaryChip(
+                  context,
+                  title: 'Night ($nightDone)',
+                  value: '₹${DecimalUtils.formatAmount(nightAmt)}',
+                  sub: '${DecimalUtils.formatNumber(nightStitch.toDouble())} st',
+                  color: AppTheme.infoBlue,
+                ),
               ...khataStats.values.map(
                 (ks) => _summaryChip(
                   context,
@@ -716,13 +777,15 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
     }
     final groupKeys = grouped.keys.toList();
     if (!isShiftWise) {
-      groupKeys.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+      groupKeys.sort(_compareKhata);
     } else {
       groupKeys.sort((a, b) {
         final aIsDay = a.startsWith('Day');
         final bIsDay = b.startsWith('Day');
         if (aIsDay != bIsDay) return aIsDay ? -1 : 1;
-        return a.toLowerCase().compareTo(b.toLowerCase());
+        final aKhata = a.contains('•') ? a.split('•').last.trim() : a;
+        final bKhata = b.contains('•') ? b.split('•').last.trim() : b;
+        return _compareKhata(aKhata, bKhata);
       });
     }
 
