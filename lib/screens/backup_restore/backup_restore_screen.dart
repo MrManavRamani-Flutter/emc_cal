@@ -212,17 +212,30 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   Future<void> _chooseRestoreFile() async {
     try {
       final picked = await FilePicker.pickFile(
-        dialogTitle: 'Select Backup File (.json)',
+        dialogTitle: 'Select Backup File (.json or .db)',
         type: FileType.custom,
-        allowedExtensions: ['json', 'txt'],
+        allowedExtensions: ['json', 'txt', 'db'],
       );
 
       if (picked != null) {
         final bytes = await picked.readAsBytes();
-        if (picked.name.toLowerCase().endsWith('.db')) {
-          throw Exception('SQLite .db binary files are not supported here. Please select a .json backup file.');
+        final isSqliteHeader = bytes.length >= 15 &&
+            ascii.decode(bytes.sublist(0, 15), allowInvalid: true) == 'SQLite format 3';
+        final String content;
+        if (picked.name.toLowerCase().endsWith('.db') || isSqliteHeader) {
+          final tmpDir = await getTemporaryDirectory();
+          final tmpDb = File('${tmpDir.path}${Platform.pathSeparator}restore_preview_${DateTime.now().millisecondsSinceEpoch}.db');
+          try {
+            await tmpDb.writeAsBytes(bytes, flush: true);
+            content = await DatabaseHelper.instance.exportBackupJsonFromDbFile(tmpDb.path);
+          } finally {
+            if (await tmpDb.exists()) {
+              await tmpDb.delete();
+            }
+          }
+        } else {
+          content = utf8.decode(bytes);
         }
-        final content = utf8.decode(bytes);
 
         if (content.trim().isEmpty) {
           throw Exception('The selected file is empty.');

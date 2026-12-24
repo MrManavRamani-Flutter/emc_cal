@@ -92,6 +92,8 @@ const Map<String, Map<String, String>> _columnAliases = {
       'color': 'color_hex',
       'isActive': 'is_active',
       'active': 'is_active',
+      'allowedAccounts': 'allowed_accounts',
+      'assignedMachines': 'assigned_machines',
     },
     'machines': {
       'machineNo': 'machine_no',
@@ -105,6 +107,8 @@ const Map<String, Map<String, String>> _columnAliases = {
       'totalHeads': 'head_capacity',
       'isActive': 'is_active',
       'active': 'is_active',
+      'allowedAccounts': 'allowed_accounts',
+      'assignedMachines': 'assigned_machines',
     },
     'production_records': {
       'designNo': 'design_no',
@@ -126,6 +130,13 @@ const Map<String, Map<String, String>> _columnAliases = {
       'shiftName': 'shift',
       'head_count': 'heads',
       'headCount': 'heads',
+      'operatorName': 'operator_name',
+      'threadBreakingCount': 'thread_breaking_count',
+      'embDesignTime': 'emb_design_time',
+      'calculationMethod': 'calculation_method',
+      'itemType': 'item_type',
+      'isSample': 'is_sample',
+      'createdAt': 'created_at',
     },
     'material_items': {
       'challanNo': 'challan_no',
@@ -177,6 +188,8 @@ const Map<String, Map<String, String>> _columnAliases = {
       'size': 'default_mm',
       'isActive': 'is_active',
       'active': 'is_active',
+      'allowedAccounts': 'allowed_accounts',
+      'assignedMachines': 'assigned_machines',
     },
     'suppliers': {
       'supplier_name': 'name',
@@ -217,6 +230,8 @@ const Map<String, Map<String, String>> _columnAliases = {
       'salary': 'monthly_salary',
       'isActive': 'is_active',
       'active': 'is_active',
+      'allowedAccounts': 'allowed_accounts',
+      'assignedMachines': 'assigned_machines',
     },
     'employee_upads': {
       'employeeId': 'employee_id',
@@ -230,6 +245,39 @@ const Map<String, Map<String, String>> _columnAliases = {
       'recipientPhone': 'recipient_phone',
       'senderPhone': 'sender_phone',
       'messageType': 'message_type',
+      'createdAt': 'created_at',
+    },
+    'customers': {
+      'gstNo': 'gst_no',
+      'isActive': 'is_active',
+      'createdAt': 'created_at',
+    },
+    'customer_orders': {
+      'customerId': 'customer_id',
+      'customerName': 'customer_name',
+      'orderDate': 'order_date',
+      'deliveryDate': 'delivery_date',
+      'designNo': 'design_no',
+      'totalQty': 'total_qty',
+      'completedQty': 'completed_qty',
+      'createdAt': 'created_at',
+    },
+    'customer_bills': {
+      'billNo': 'bill_no',
+      'customerId': 'customer_id',
+      'customerName': 'customer_name',
+      'totalAmount': 'total_amount',
+      'paidAmount': 'paid_amount',
+      'paymentStatus': 'payment_status',
+      'paymentDate': 'payment_date',
+      'designDetails': 'design_details',
+      'createdAt': 'created_at',
+    },
+    'customer_payments': {
+      'billId': 'bill_id',
+      'customerId': 'customer_id',
+      'customerName': 'customer_name',
+      'paymentMode': 'payment_mode',
       'createdAt': 'created_at',
     },
     'settings': {
@@ -276,6 +324,7 @@ double _sanitizeDouble(dynamic val, [double fallback = 0.0]) {
 
 String _sanitizeString(dynamic val, [String fallback = '']) {
     if (val == null) return fallback;
+    if (val is List || val is Map) return jsonEncode(val);
     return val.toString().trim();
   }
 
@@ -477,6 +526,53 @@ extension DatabaseBackupRestore on DatabaseHelper {
     final matCount = await _tableCount(db, 'material_items');
     final upadCount = await _tableCount(db, 'employee_upads');
     return recCount == 0 && matCount == 0 && upadCount == 0;
+  }
+
+  Future<String> exportBackupJsonFromDbFile(String dbPath) async {
+    final db = await openDatabase(
+      dbPath,
+      options: OpenDatabaseOptions(readOnly: true),
+    );
+    try {
+      final tblRows = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata'",
+      );
+      final presentTables = tblRows
+          .map((r) => (r['name'] ?? '').toString().trim())
+          .where((n) => n.isNotEmpty)
+          .toSet();
+
+      final out = <String, dynamic>{
+        'app': 'All Over Task',
+        'version': 'Legacy SQLite (.db)',
+        'exported_at': DateTime.now().toIso8601String(),
+      };
+
+      const tableAliases = {
+        'records': 'production_records',
+        'materials': 'material_items',
+        'employee_upad': 'employee_upads',
+      };
+
+      for (final table in presentTables) {
+        final targetKey = tableAliases[table] ?? table;
+        final rows = await db.query(table);
+        if (targetKey == 'settings') {
+          if (rows.isNotEmpty && out['settings'] == null) {
+            out['settings'] = Map<String, dynamic>.from(rows.first);
+          }
+          continue;
+        }
+        if (out.containsKey(targetKey) && (out[targetKey] as List).isNotEmpty) {
+          continue;
+        }
+        out[targetKey] = rows.map((r) => Map<String, dynamic>.from(r)).toList();
+      }
+
+      return const JsonEncoder.withIndent('  ').convert(out);
+    } finally {
+      await db.close();
+    }
   }
 
   // --- Backup & Restore ---

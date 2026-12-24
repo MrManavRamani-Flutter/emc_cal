@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:emb_cal/core/utils/backup_retention_helper.dart';
+import 'package:emb_cal/data/database_helper.dart';
 
 void main() {
   late Directory tempDir;
@@ -113,6 +115,53 @@ void main() {
     // Current week daily + manual backup preserved
     expect(await currTue.exists(), isTrue);
     expect(await manual.exists(), isTrue);
+  });
+
+  test('exportBackupJsonFromDbFile converts legacy .db tables and passes integrity verification', () async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    final legacyDbPath = '${tempDir.path}/legacy_v1.db';
+    final legacyDb = await openDatabase(
+      legacyDbPath,
+      version: 1,
+      onCreate: (db, _) async {
+        await db.execute(
+          'CREATE TABLE records (id INTEGER PRIMARY KEY, date TEXT, design_no TEXT, machine_no TEXT, total_stitch INTEGER, rate REAL, heads INTEGER, account_name TEXT, shift TEXT)',
+        );
+        await db.execute(
+          'CREATE TABLE materials (id INTEGER PRIMARY KEY, challan_no TEXT, supplier_name TEXT, date TEXT, category TEXT, product_name TEXT, qty REAL, rate REAL, amount REAL)',
+        );
+        await db.insert('records', {
+          'id': 1,
+          'date': '2025-04-01',
+          'design_no': 'D-900',
+          'machine_no': 'M-01',
+          'total_stitch': 250000,
+          'rate': 1.25,
+          'heads': 23,
+          'account_name': 'Beads Khatu',
+          'shift': 'Day',
+        });
+        await db.insert('materials', {
+          'id': 1,
+          'challan_no': 'CH-55',
+          'supplier_name': 'Test Supplier',
+          'date': '2025-04-01',
+          'category': 'Dhaga',
+          'product_name': 'Jari',
+          'qty': 10,
+          'rate': 50,
+          'amount': 500,
+        });
+      },
+    );
+    await legacyDb.close();
+
+    final exportedJson = await DatabaseHelper.instance.exportBackupJsonFromDbFile(legacyDbPath);
+    final check = DatabaseHelper.verifyBackupIntegrity(exportedJson);
+    expect(check.isValid, isTrue, reason: check.error);
+    expect(check.tableCounts['production_records'], 1);
+    expect(check.tableCounts['material_items'], 1);
   });
 }
 

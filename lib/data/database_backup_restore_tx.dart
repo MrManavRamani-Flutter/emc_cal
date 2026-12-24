@@ -195,7 +195,13 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
             row.putIfAbsent('date', () => DateTime.now().toIso8601String().split('T').first);
 
             final isSampleRow = (row['is_sample'] as int? ?? 0) == 1;
-            final calcMethod = (row['calculation_method'] as String? ?? '').trim();
+            final rawCalcMethod = (row['calculation_method'] as String? ?? '').trim();
+            final calcMethod = rawCalcMethod.toLowerCase().contains('meter')
+                ? ProductionRecord.methodRateMeter
+                : (rawCalcMethod.toLowerCase().contains('piece')
+                    ? ProductionRecord.methodRatePieces
+                    : ProductionRecord.methodStitch);
+            row['calculation_method'] = calcMethod;
             final isCustomMethod = calcMethod == ProductionRecord.methodRateMeter ||
                 calcMethod == ProductionRecord.methodRatePieces;
 
