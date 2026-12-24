@@ -72,8 +72,8 @@ class _MatrixSlotRow {
 
   int get stitchVal => int.tryParse(stitchCtrl.text.trim()) ?? 0;
   double get meterVal => double.tryParse(meterCtrl.text.trim()) ?? 0.0;
-  int get headsVal => int.tryParse(headsCtrl.text.trim()) ?? defaultHeads;
-  double get rateVal => double.tryParse(rateCtrl.text.trim()) ?? defaultRate;
+  int get headsVal => headsCtrl.text.trim().isEmpty ? 0 : (int.tryParse(headsCtrl.text.trim()) ?? 0);
+  double get rateVal => rateCtrl.text.trim().isEmpty ? 0.0 : (double.tryParse(rateCtrl.text.trim()) ?? 0.0);
   int get tBreakVal => int.tryParse(tBreakCtrl.text.trim()) ?? 0;
 
   bool isColEnabled(int colIdx) {

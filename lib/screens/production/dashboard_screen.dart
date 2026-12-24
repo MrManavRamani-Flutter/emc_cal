@@ -31,6 +31,10 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> with SingleTickerProviderStateMixin {
+  void _updateState(VoidCallback fn) {
+    if (mounted) setState(fn);
+  }
+
   final TextEditingController _searchCtrl = TextEditingController();
   DateTime _fromDate = DateTime.now();
   DateTime _toDate = DateTime.now();

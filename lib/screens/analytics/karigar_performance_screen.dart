@@ -76,7 +76,8 @@ List<PerformanceStat> buildPerformanceRanking(
   final map = <String, PerformanceStat>{};
   final dayFmt = DateFormat('yyyyMMdd');
   for (final r in records) {
-    final raw = byMachine ? '${r.machineNo.trim()} (${r.accountName.trim()})' : r.operatorName;
+    final acc = r.accountName.trim();
+    final raw = byMachine ? (acc.isEmpty ? r.machineNo.trim() : '${r.machineNo.trim()} ($acc)') : r.operatorName;
     final key = _normKey(raw);
     if (_normKey(byMachine ? r.machineNo : raw).isEmpty || key == 'none') continue;
     final s = map.putIfAbsent(
@@ -323,13 +324,13 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                       'Export PDF',
                       false,
                       accent,
-                      visibleRanking.isEmpty ? () {} : () => _exportPdf(visibleRanking, low),
+                      visibleRanking.isEmpty ? () {} : () => _exportPdf(visibleRanking, low, rankIndex),
                     ),
                     _chip(
                       'Export Excel',
                       false,
                       accent,
-                      visibleRanking.isEmpty ? () {} : () => _exportExcel(visibleRanking, low),
+                      visibleRanking.isEmpty ? () {} : () => _exportExcel(visibleRanking, low, rankIndex),
                     ),
                   ],
                 ),
@@ -418,9 +419,15 @@ class _KarigarPerformanceScreenState extends State<KarigarPerformanceScreen> {
                                     style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
                                   ),
                                   if (!_byMachine)
-                                    Text(
-                                      'Present Today: $presentTodayCount / ${provider.employees.where((e) => e.isActive).length}',
-                                      style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: accent),
+                                    Builder(
+                                      builder: (_) {
+                                        final activeOps = provider.employees.where((e) => e.isActive && e.role.trim().toLowerCase() == 'operator').length;
+                                        final totalEmp = activeOps > 0 ? activeOps : provider.employees.where((e) => e.isActive).length;
+                                        return Text(
+                                          'Present Today: $presentTodayCount / $totalEmp',
+                                          style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600, color: accent),
+                                        );
+                                      },
                                     ),
                                   if (!_byMachine)
                                     Text(

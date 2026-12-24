@@ -59,15 +59,27 @@ class CustomerBillModel {
     String? notes,
     DateTime? createdAt,
   }) {
+    final nextTotal = totalAmount ?? this.totalAmount;
+    final nextPaid = (paidAmount ?? this.paidAmount).clamp(0.0, double.infinity);
+    final String nextStatus;
+    if (paymentStatus != null) {
+      nextStatus = paymentStatus;
+    } else if (paidAmount != null || totalAmount != null) {
+      nextStatus = nextPaid >= nextTotal && nextTotal > 0
+          ? 'Paid'
+          : (nextPaid > 0 ? 'Partial' : 'Unpaid');
+    } else {
+      nextStatus = this.paymentStatus;
+    }
     return CustomerBillModel(
       id: id ?? this.id,
       billNo: billNo ?? this.billNo,
       customerId: customerId ?? this.customerId,
       customerName: customerName ?? this.customerName,
       date: date ?? this.date,
-      totalAmount: totalAmount ?? this.totalAmount,
-      paidAmount: paidAmount ?? this.paidAmount,
-      paymentStatus: paymentStatus ?? this.paymentStatus,
+      totalAmount: nextTotal,
+      paidAmount: nextPaid,
+      paymentStatus: nextStatus,
       paymentDate: paymentDate ?? this.paymentDate,
       designDetails: designDetails ?? this.designDetails,
       notes: notes ?? this.notes,

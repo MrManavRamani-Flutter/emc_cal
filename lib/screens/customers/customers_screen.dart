@@ -470,7 +470,16 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           if (num == null || num <= 0) return 'Invalid amount';
                           return null;
                         },
-                        onChanged: (_) => setDialogState(() {}),
+                        onChanged: (val) => setDialogState(() {
+                          final entered = double.tryParse(val.trim()) ?? 0.0;
+                          if (entered <= 0) {
+                            paymentOption = 'UNPAID';
+                          } else if (totalAmt > 0 && entered >= totalAmt) {
+                            paymentOption = 'FULL';
+                          } else {
+                            paymentOption = 'PARTIAL';
+                          }
+                        }),
                       ),
                       const SizedBox(height: 14),
 
@@ -520,6 +529,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                               icon: const Icon(Icons.hourglass_bottom_rounded, size: 16),
                               onPressed: () => setDialogState(() {
                                 advanceController.clear();
+                                paymentOption = 'UNPAID';
                               }),
                               label: Text(
                                 AppStrings.t(lang, en: 'Unpaid (Full Due)', gu: 'પૂરું બાકી (Unpaid)', hi: 'पूरा बकाया (Unpaid)'),
@@ -547,6 +557,7 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                               onPressed: () => setDialogState(() {
                                 if (totalAmt > 0) {
                                   advanceController.text = totalAmt.toStringAsFixed(2);
+                                  paymentOption = 'FULL';
                                 }
                               }),
                               label: Text(
@@ -585,7 +596,16 @@ class _CustomersScreenState extends State<CustomersScreen> with SingleTickerProv
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                         ),
-                        onChanged: (_) => setDialogState(() {}),
+                        onChanged: (val) => setDialogState(() {
+                          final entered = double.tryParse(val.trim()) ?? 0.0;
+                          if (entered <= 0) {
+                            paymentOption = 'UNPAID';
+                          } else if (totalAmt > 0 && entered >= totalAmt) {
+                            paymentOption = 'FULL';
+                          } else {
+                            paymentOption = 'PARTIAL';
+                          }
+                        }),
                       ),
 
                       const SizedBox(height: 12),

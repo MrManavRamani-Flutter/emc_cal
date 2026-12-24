@@ -53,10 +53,13 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
     super.dispose();
   }
 
-  void _openAddRecord() {
+  void _openAddRecord({DateTime? initialDate}) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ProductionBatchMatrixScreen(initialKhata: widget.account.name),
+        builder: (_) => ProductionBatchMatrixScreen(
+          initialKhata: widget.account.name,
+          initialDate: initialDate,
+        ),
       ),
     ).then((_) => widget.onRecordChanged?.call());
   }
@@ -193,6 +196,9 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
           heads: record.heads,
           stitchDivider: provider.settings.stitchDivider,
           formulaMode: provider.settings.stitchFormulaMode,
+          calculationMethod: record.calculationMethod,
+          meter: record.meter,
+          pieces: record.pieces,
         );
         provider.updateRecordDirect(
           record.copyWith(
@@ -285,8 +291,8 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
     final pagedSlots = displaySlots.skip(startIndex).take(_rowsPerPage).toList();
     final pagedRecords = pagedSlots.map((s) => s.record).whereType<ProductionRecord>().toList();
 
-    // Track selections for this account's records
-    final selectedInAccount = pagedRecords.where((r) => r.id != null && provider.selectedIds.contains(r.id!)).toList();
+    // Track selections across all pages of this account's records
+    final selectedInAccount = allAccountRecords.where((r) => r.id != null && provider.selectedIds.contains(r.id!)).toList();
     final allPagedSelected = pagedRecords.isNotEmpty && pagedRecords.every((r) => r.id != null && provider.selectedIds.contains(r.id!));
     final singleSelectedRecord = selectedInAccount.length == 1 ? selectedInAccount.first : null;
 
@@ -584,7 +590,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
           // 3. TABLE BODY (100% Auto-fit Horizontal Width)
           LayoutBuilder(
             builder: (context, constraints) {
-              if (pagedRecords.isEmpty) {
+              if (pagedSlots.isEmpty) {
                 return AppEmptyState(
                   icon: Icons.inventory_2_outlined,
                   title: _searchCtrl.text.isNotEmpty
@@ -602,9 +608,12 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                 );
               }
 
-              return SizedBox(
-                width: constraints.maxWidth,
-                child: DataTable(
+              final minTableW = constraints.maxWidth < 920 ? 920.0 : constraints.maxWidth;
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: minTableW,
+                  child: DataTable(
                   showCheckboxColumn: false,
                   horizontalMargin: 6,
                   columnSpacing: 6,
@@ -700,7 +709,7 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                               IconButton(
                                 icon: Icon(Icons.add_circle_outline_rounded, size: 16, color: accountColor),
                                 tooltip: 'Add ${slot.shift} Entry',
-                                onPressed: _openAddRecord,
+                                onPressed: () => _openAddRecord(initialDate: slot.date),
                               ),
                             ),
                           ],
@@ -883,7 +892,8 @@ class _AccountProductionTableState extends State<AccountProductionTable> {
                             );
                           }).toList(),
                   ),
-                );
+                ),
+              );
             },
           ),
 

@@ -171,16 +171,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!hex.startsWith('#')) {
       hex = '#$hex';
     }
-    final parsed = AppTheme.parseColor(hex, const Color(0x00000000));
-    if (parsed == const Color(0x00000000) && hex.length < 7) {
+    if (!RegExp(r'^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$').hasMatch(hex)) {
       AppSnackBar.showError(context, message: 'Please enter a valid 6-character hex code (e.g. #2563EB)');
       return;
     }
 
     setState(() {
-      _themeColorHex = hex;
+      _themeColorHex = hex.toUpperCase();
     });
-    context.read<ProductionProvider>().setThemeColorHex(hex);
+    context.read<ProductionProvider>().setThemeColorHex(_themeColorHex);
   }
 
   void _showColorPickerDialog(BuildContext context, ProductionProvider provider) {

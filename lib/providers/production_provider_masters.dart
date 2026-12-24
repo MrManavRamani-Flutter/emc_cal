@@ -332,14 +332,18 @@ extension ProductionProviderMasters on ProductionProvider {
     final index = _customerBills.indexWhere((b) => b.id == bill.id);
     if (index != -1) {
       _customerBills[index] = bill;
-      _notify();
     }
+    if (bill.id != null && bill.paidAmount <= 0) {
+      _customerPayments.removeWhere((p) => p.billId == bill.id);
+    }
+    _notify();
   }
 
   Future<void> deleteCustomerBill(int id) async {
     final existing = _customerBills.firstWhere((b) => b.id == id, orElse: () => CustomerBillModel(billNo: '', customerName: '', date: DateTime.now(), totalAmount: 0.0));
     await _db.deleteCustomerBill(id);
     _customerBills.removeWhere((b) => b.id == id);
+    _customerPayments.removeWhere((p) => p.billId == id);
 
     if (existing.id != null) {
       final binItem = DeletedRecordItem(
@@ -410,7 +414,7 @@ extension ProductionProviderMasters on ProductionProvider {
   double get totalMaterialPaidAmount => totalMaterialPaidToSuppliers;
   double get totalMaterialPendingAmount => totalMaterialDueToSuppliers;
 
-  double get totalEmployeesMonthlySalary => _employees.fold(0.0, (sum, e) => sum + e.monthlySalary);
+  double get totalEmployeesMonthlySalary => _employees.where((e) => e.isActive).fold(0.0, (sum, e) => sum + e.monthlySalary);
   double get totalEmployeesPendingUpad => _employeeUpads.where((u) => !u.isSettled).fold(0.0, (sum, u) => sum + u.amount);
   double get totalFactoryOverheadExpenses => totalExpensesAmount;
 
@@ -437,6 +441,7 @@ extension ProductionProviderMasters on ProductionProvider {
     await _db.recordChallanPayment(
       challanNo: challanNo,
       paymentAmount: paymentAmount,
+      supplierName: supplierName,
       paymentDate: paymentDate,
       notes: effectiveNotes.isNotEmpty ? effectiveNotes : null,
     );
@@ -593,15 +598,23 @@ extension ProductionProviderMasters on ProductionProvider {
     // Reset filters to ensure restored records are immediately displayed on all screens
     _selectedAccountFilter = 'All Accounts';
     _selectedMachineFilter = 'All Machines';
-    _selectedShiftFilter = 'All Shifts';
+    _selectedShiftFilter = 'All';
     _searchQuery = '';
+    _fromDate = null;
+    _toDate = null;
+    _dashboardSelectedRecord = null;
+    _entrySelectedRecord = null;
+    _selectedIds.clear();
     _currentPage = 1;
     _materialSearchQuery = '';
     _materialDateFilter = 'All Time';
+    _materialCustomDateRange = null;
     _materialProductFilter = 'All Products';
     _materialSupplierFilter = 'All Suppliers';
     _selectedExpenseCategory = 'ALL';
     _expenseSearchQuery = '';
+    _expenseStartDate = null;
+    _expenseEndDate = null;
     _selectedBillStatusFilter = 'ALL';
     _billSearchQuery = '';
     _notify();

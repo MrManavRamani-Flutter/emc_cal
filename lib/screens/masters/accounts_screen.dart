@@ -217,7 +217,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                     (a) => a.name.toLowerCase() == accName.toLowerCase() && a.id != account?.id,
                                   );
                                   if (isDuplicate) {
-                                    AppSnackBar.showError(context, message: 'Account name "$accName" already exists!');
+                                    AppSnackBar.showError(ctx, message: 'Account name "$accName" already exists!');
                                     return;
                                   }
 
@@ -239,14 +239,14 @@ class _AccountsScreenState extends State<AccountsScreen> {
                                           area: areaCtrl.text.trim(),
                                           colorHex: selectedColor,
                                           isActive: isActive,
-                                          notes: '',
+                                          notes: account.notes,
                                         ),
                                       );
                                     }
                                     if (ctx.mounted) Navigator.pop(ctx);
                                   } catch (e) {
-                                    if (mounted) {
-                                      AppSnackBar.showError(context, message: 'Error saving account: $e');
+                                    if (ctx.mounted) {
+                                      AppSnackBar.showError(ctx, message: 'Error saving account: $e');
                                     }
                                   }
                                 }
@@ -264,7 +264,10 @@ class _AccountsScreenState extends State<AccountsScreen> {
           },
         ),
       ),
-    );
+    ).whenComplete(() {
+      nameCtrl.dispose();
+      areaCtrl.dispose();
+    });
   }
 
   Future<void> _confirmDeleteAccount(AccountModel account, int tiedRecordsCount) async {
@@ -380,24 +383,27 @@ class _AccountsScreenState extends State<AccountsScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    AppStrings.t(provider.settings.appLanguage, en: 'Accounts & Categories', gu: 'ખાતાવહી અને કેટેગરી', hi: 'खाता प्रबंधन एवं श्रेणियां'),
-                    style: TextStyle(
-                      fontSize: 16.5,
-                      fontWeight: FontWeight.bold,
-                      color: textPrimary,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppStrings.t(provider.settings.appLanguage, en: 'Accounts & Categories', gu: 'ખાતાવહી અને કેટેગરી', hi: 'खाता प्रबंधन एवं श्रेणियां'),
+                      style: TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.bold,
+                        color: textPrimary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Manage area-wise accounts (250 Area, 400 Area, Beads Khatu) and reorder tables on Dashboard',
-                    style: TextStyle(fontSize: AppTheme.fontSmPlus, color: textMuted),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      'Manage area-wise accounts (250 Area, 400 Area, Beads Khatu) and reorder tables on Dashboard',
+                      style: TextStyle(fontSize: AppTheme.fontSmPlus, color: textMuted),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 12),
               ElevatedButton.icon(
                 icon: const Icon(Icons.add_rounded, size: 16),
                 label: const Text('Add Account / Khatu', style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
@@ -483,14 +489,18 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        'Configured Accounts & Dashboard Order (${accounts.length})',
-                        style: TextStyle(
-                          fontSize: AppTheme.fontSubheading,
-                          fontWeight: FontWeight.bold,
-                          color: textPrimary,
+                      Expanded(
+                        child: Text(
+                          'Configured Accounts & Dashboard Order (${accounts.length})',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: AppTheme.fontSubheading,
+                            fontWeight: FontWeight.bold,
+                            color: textPrimary,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 12),
                       SizedBox(
                         width: 240,
                         height: 38,
@@ -514,12 +524,15 @@ class _AccountsScreenState extends State<AccountsScreen> {
                   ),
                 ),
 
-                // Table Data (Full-width, zero horizontal scroll)
+                // Table Data (Horizontal scroll on narrow viewports)
                 LayoutBuilder(
                   builder: (context, constraints) {
-                    return SizedBox(
-                      width: constraints.maxWidth,
-                      child: DataTable(
+                    final minTableW = constraints.maxWidth < 960 ? 960.0 : constraints.maxWidth;
+                    return SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: SizedBox(
+                        width: minTableW,
+                        child: DataTable(
                         columnSpacing: 10,
                         horizontalMargin: 12,
                         headingRowHeight: 36,
@@ -751,7 +764,8 @@ class _AccountsScreenState extends State<AccountsScreen> {
                             );
                           }).toList(),
                         ),
-                      );
+                      ),
+                    );
                   },
                 ),
               ],

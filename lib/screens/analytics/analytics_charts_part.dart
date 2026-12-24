@@ -12,46 +12,58 @@ extension _AnalyticsChartsPart on _AnalyticsScreenState {
       children: [
         SizedBox(
           height: 220,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: stats.map((stat) {
-              final ratio = (stat.totalStitches / safeMax).clamp(0.05, 1.0);
-              return Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        '${(stat.totalStitches / 1000).toStringAsFixed(0)}k',
-                        style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.bold, color: AppTheme.textSecondary(context)),
-                      ),
-                      const SizedBox(height: 4),
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 88),
-                        child: Container(
-                          height: (160 * ratio).toDouble(),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.bottomCenter,
-                              end: Alignment.topCenter,
-                              colors: [accent, accent.withValues(alpha: 0.7)],
+          child: LayoutBuilder(
+            builder: (context, bc) {
+              final minChartWidth = stats.length * 56.0;
+              final needsScroll = minChartWidth > bc.maxWidth;
+              final row = Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: stats.map((stat) {
+                  final ratio = (stat.totalStitches / safeMax).clamp(0.05, 1.0);
+                  final barItem = Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${(stat.totalStitches / 1000).toStringAsFixed(0)}k',
+                          style: TextStyle(fontSize: AppTheme.fontXs, fontWeight: FontWeight.bold, color: AppTheme.textSecondary(context)),
+                        ),
+                        const SizedBox(height: 4),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 88),
+                          child: Container(
+                            width: needsScroll ? 36 : null,
+                            height: (160 * ratio).toDouble(),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.bottomCenter,
+                                end: Alignment.topCenter,
+                                colors: [accent, accent.withValues(alpha: 0.7)],
+                              ),
+                              borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
                             ),
-                            borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        stat.dateLabel,
-                        style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
+                        const SizedBox(height: 6),
+                        Text(
+                          stat.dateLabel,
+                          style: TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context)),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  );
+                  return needsScroll ? SizedBox(width: 56, child: barItem) : Expanded(child: barItem);
+                }).toList(),
               );
-            }).toList(),
+              return needsScroll
+                  ? SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: SizedBox(width: minChartWidth, child: row),
+                    )
+                  : row;
+            },
           ),
         ),
         const SizedBox(height: 12),
@@ -657,7 +669,8 @@ class _ProgressLinePainter extends CustomPainter {
       canvas.drawLine(points[i - 1], points[i], segPaint);
     }
 
-    // Nodes, value labels, and date labels
+    // Nodes, value labels, and date labels (stride when crowded so labels never overlap)
+    final labelStride = (points.length / 8).ceil().clamp(1, points.length);
     for (int i = 0; i < points.length; i++) {
       final pt = points[i];
       final Color nodeColor = i == 0
@@ -668,6 +681,9 @@ class _ProgressLinePainter extends CustomPainter {
 
       canvas.drawCircle(pt, 5.5, Paint()..color = nodeColor);
       canvas.drawCircle(pt, 2.5, Paint()..color = Colors.white);
+
+      final showLabel = points.length <= 10 || i % labelStride == 0 || i == points.length - 1;
+      if (!showLabel) continue;
 
       final valTp = TextPainter(
         text: TextSpan(

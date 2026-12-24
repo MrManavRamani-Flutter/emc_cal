@@ -31,39 +31,69 @@ extension _AddEditRecordParts on _AddEditRecordDialogState {
         ? (_parsedHeads / _headMultiplier).round().clamp(1, 999)
         : _parsedHeads;
 
-    if (!isEdit) {
-      final hasDuplicate = provider.findDuplicateEntry(
-            date: entryDate,
-            shift: _selectedShift,
-            operatorName: _operatorController.text,
-            designNo: _designController.text,
-          ) !=
-          null;
-      if (hasDuplicate) {
-        await showDialog<void>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Duplicate Entry Blocked'),
-            content: Text(
-              'An entry for $_selectedMachine ($_selectedShift) under $_selectedAccount on ${DateFormat('dd-MM-yyyy').format(entryDate)} already exists.\n\nDuplicate entries are not allowed. Please update the existing entry instead.',
-            ),
-            actions: [
-              ElevatedButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('OK'),
-              ),
-            ],
+    final excludeId = widget.existingRecord?.id;
+    final sameSlotExists = provider.allRecords.any((r) {
+      if (excludeId != null && r.id == excludeId) return false;
+      return r.date.year == entryDate.year &&
+          r.date.month == entryDate.month &&
+          r.date.day == entryDate.day &&
+          r.accountName.trim().toLowerCase() == _selectedAccount.trim().toLowerCase() &&
+          r.machineNo.trim().toLowerCase() == (_selectedMachine?.trim().toLowerCase() ?? '') &&
+          r.shift.trim().toLowerCase() == _selectedShift.trim().toLowerCase();
+    });
+    if (sameSlotExists) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Duplicate Entry Blocked'),
+          content: Text(
+            'An entry for $_selectedMachine ($_selectedShift) under $_selectedAccount on ${DateFormat('dd-MM-yyyy').format(entryDate)} already exists.\n\nDuplicate entries are not allowed. Please update the existing entry instead.',
           ),
-        );
-        return;
-      }
-      final tbNow = int.tryParse(_threadBreakController.text.trim()) ?? 0;
-      final sameWork = provider.findSameWorkDuplicate(
-        threadBreakingCount: tbNow,
-        totalStitch: _parsedStitch,
-        frame: _frameController.text,
+          actions: [
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
       );
-      if (sameWork != null) {
+      return;
+    }
+
+    final dupOpDesign = provider.findDuplicateEntry(
+      excludeId: excludeId,
+      date: entryDate,
+      shift: _selectedShift,
+      operatorName: _operatorController.text,
+      designNo: _designController.text,
+    );
+    if (dupOpDesign != null) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Duplicate Operator + Design Blocked'),
+          content: Text(
+            'Same Date + Shift + Operator (${dupOpDesign.operatorName}) + Design No (${dupOpDesign.designNo}) already exists on ${dupOpDesign.accountName} / ${dupOpDesign.machineNo}.',
+          ),
+          actions: [
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    final tbNow = int.tryParse(_threadBreakController.text.trim()) ?? 0;
+    final sameWork = provider.findSameWorkDuplicate(
+      excludeId: excludeId,
+      threadBreakingCount: tbNow,
+      totalStitch: _parsedStitch,
+      frame: _frameController.text,
+    );
+    if (sameWork != null) {
         await showDialog<void>(
           context: context,
           builder: (ctx) => AlertDialog(
@@ -82,7 +112,6 @@ extension _AddEditRecordParts on _AddEditRecordDialogState {
           ),
         );
         return;
-      }
     }
 
     final effectiveDesignNo = (_designController.text.trim().isEmpty)

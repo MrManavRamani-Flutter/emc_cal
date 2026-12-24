@@ -42,6 +42,8 @@ const _integerColumns = {
     'default_heads',
     'whatsapp_auto_send',
     'is_sample',
+    'pieces',
+    'low_production_stitch_threshold',
   };
 
 const _doubleColumns = {
@@ -51,6 +53,8 @@ const _doubleColumns = {
     'final_amount',
     'mtr',
     'mm',
+    'meter',
+    'previous_rate',
     'qty',
     'default_qty',
     'used_qty',
@@ -385,7 +389,15 @@ extension _DatabaseBackupHelpers on DatabaseHelper {
                 first.containsKey('itemType'));
         data = isMat ? {'material_items': decoded} : {'production_records': decoded};
       } else if (decoded is Map) {
-        data = Map<String, dynamic>.from(decoded);
+        final rawMap = Map<String, dynamic>.from(decoded);
+        if (rawMap['data'] is Map &&
+            !rawMap.containsKey('production_records') &&
+            !rawMap.containsKey('records') &&
+            !rawMap.containsKey('material_items')) {
+          data = Map<String, dynamic>.from(rawMap['data'] as Map);
+        } else {
+          data = rawMap;
+        }
       } else {
         return (
           isValid: false,

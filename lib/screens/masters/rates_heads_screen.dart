@@ -310,9 +310,11 @@ class _RatesHeadsScreenState extends State<RatesHeadsScreen> {
             children: [
               Icon(Icons.info_outline_rounded, size: 16, color: AppTheme.textMuted(context)),
               const SizedBox(width: 8),
-              Text(
-                'You can manage default rates and head counts. Custom values can be added during entry.',
-                style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
+              Expanded(
+                child: Text(
+                  'You can manage default rates and head counts. Custom values can be added during entry.',
+                  style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textMuted(context)),
+                ),
               ),
             ],
           ),

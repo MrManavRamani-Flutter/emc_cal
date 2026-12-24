@@ -66,7 +66,9 @@ extension _ExpensesParts on _ExpensesScreenState {
     // Filter logic
     final searchQuery = _searchController.text.trim().toLowerCase();
     List<ExpenseModel> filtered = allExpenses.where((e) {
-      if (!activeCategories.contains(e.category.toUpperCase().trim())) return false;
+      if (_selectedCategories != null && !activeCategories.contains(e.category.toUpperCase().trim())) {
+        return false;
+      }
       if (_selectedPeriod == 'TODAY') {
         if (e.date.year != now.year || e.date.month != now.month || e.date.day != now.day) return false;
       } else if (_selectedPeriod == 'MONTH') {
@@ -595,7 +597,7 @@ extension _ExpensesParts on _ExpensesScreenState {
                                 _buildSortableHeader('Mode', 'paymentMode', flex: 2),
                                 _buildSortableHeader('Paid By / Notes', '', flex: 3),
                                 const SizedBox(
-                                  width: 70,
+                                  width: 92,
                                   child: Text('Actions', textAlign: TextAlign.right, style: TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.bold)),
                                 ),
                               ],

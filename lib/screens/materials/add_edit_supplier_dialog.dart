@@ -57,7 +57,7 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
   int? _editingCatalogIndex;
 
   static const List<String> _categories = ['Sequence', 'Beads', 'Thread'];
-  static const List<String> _units = ['piece', 'cd', 'firka', 'cone', 'packet', 'box', 'kg', 'meter', 'roll'];
+  static const List<String> _units = ['piece', 'pcs', 'cd', 'firka', 'cone', 'packet', 'box', 'kg', 'meter', 'roll'];
 
   String _formatRateTimestamp(DateTime? dt) {
     if (dt == null) return '-';
@@ -166,10 +166,16 @@ class _AddEditSupplierDialogState extends State<AddEditSupplierDialog> {
     if (!AppSnackBar.validateFormOrShowError(context, _formKey)) return;
 
     final provider = context.read<ProductionProvider>();
+    final trimmedName = _nameCtrl.text.trim();
+    if (widget.initialSupplier == null &&
+        provider.suppliers.any((s) => s.name.trim().toLowerCase() == trimmedName.toLowerCase())) {
+      AppSnackBar.showError(context, message: 'Supplier "$trimmedName" already exists!');
+      return;
+    }
 
     final supplier = Supplier(
       id: widget.initialSupplier?.id,
-      name: _nameCtrl.text.trim(),
+      name: trimmedName,
       phone: _phoneCtrl.text.trim(),
       city: widget.initialSupplier?.city ?? '',
       gstNo: widget.initialSupplier?.gstNo ?? '',

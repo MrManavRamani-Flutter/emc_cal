@@ -212,25 +212,28 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   Future<void> _chooseRestoreFile() async {
     try {
       final picked = await FilePicker.pickFile(
-        dialogTitle: 'Select Backup File (.json or .db)',
+        dialogTitle: 'Select Backup File (.json)',
         type: FileType.custom,
-        allowedExtensions: ['json', 'db', 'txt'],
+        allowedExtensions: ['json', 'txt'],
       );
 
       if (picked != null) {
         final bytes = await picked.readAsBytes();
+        if (picked.name.toLowerCase().endsWith('.db')) {
+          throw Exception('SQLite .db binary files are not supported here. Please select a .json backup file.');
+        }
         final content = utf8.decode(bytes);
 
         if (content.trim().isEmpty) {
           throw Exception('The selected file is empty.');
         }
 
-        // Validate JSON
-        final decoded = jsonDecode(content);
-        if (decoded is! Map && decoded is! List) {
-          throw Exception('Invalid backup format: root must be a JSON object or array.');
+        final check = DatabaseHelper.verifyBackupIntegrity(content);
+        if (!check.isValid) {
+          throw Exception(check.error.isNotEmpty ? check.error : 'Invalid or empty backup file.');
         }
 
+        final decoded = jsonDecode(content);
         final Map<String, dynamic> previewData;
         if (decoded is List) {
           if (decoded.isNotEmpty &&
@@ -243,8 +246,16 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           } else {
             previewData = {'production_records': decoded};
           }
+        } else if (decoded is Map) {
+          final rawMap = Map<String, dynamic>.from(decoded);
+          previewData = rawMap['data'] is Map &&
+                  !rawMap.containsKey('production_records') &&
+                  !rawMap.containsKey('records') &&
+                  !rawMap.containsKey('material_items')
+              ? Map<String, dynamic>.from(rawMap['data'] as Map)
+              : rawMap;
         } else {
-          previewData = Map<String, dynamic>.from(decoded as Map);
+          throw Exception('Invalid backup format: root must be a JSON object or array.');
         }
 
         setState(() {

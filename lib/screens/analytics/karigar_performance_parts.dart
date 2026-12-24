@@ -221,7 +221,7 @@ extension _KarigarPerformanceParts on _KarigarPerformanceScreenState {
   Widget _row(BuildContext context, int i, PerformanceStat s, int stitchWorkers, double maxVal,
       Color accent, bool isLow) {
     final fmt = NumberFormat.decimalPattern('en_IN');
-    final ranked = s.hasStitchWork;
+    final ranked = _sortMode == RankingSortMode.amount ? s.hasRealWork : s.hasStitchWork;
     final isTop = ranked && i < 3 && stitchWorkers > 3;
     final barColor = isLow
         ? AppTheme.dangerRed
@@ -329,7 +329,7 @@ extension _KarigarPerformanceParts on _KarigarPerformanceScreenState {
     );
   }
 
-  List<List<String>> _buildExportRows(List<PerformanceStat> ranking, Set<String> low) {
+  List<List<String>> _buildExportRows(List<PerformanceStat> ranking, Set<String> low, [Map<String, int>? rankIndex]) {
     final fmt = NumberFormat.decimalPattern('en_IN');
     final todayKey = DateFormat('yyyyMMdd').format(DateTime.now());
     final rows = <List<String>>[];
@@ -337,8 +337,11 @@ extension _KarigarPerformanceParts on _KarigarPerformanceScreenState {
     for (final s in ranking) {
       final isRanked = _sortMode == RankingSortMode.amount ? s.hasRealWork : s.hasStitchWork;
       if (isRanked) rank++;
+      final displayRank = rankIndex != null && rankIndex.containsKey(s.name)
+          ? rankIndex[s.name]! + 1
+          : rank;
       rows.add([
-        isRanked ? '$rank' : '-',
+        isRanked ? '$displayRank' : '-',
         s.name,
         fmt.format(s.dayStitches),
         fmt.format(s.nightStitches),
@@ -359,8 +362,8 @@ extension _KarigarPerformanceParts on _KarigarPerformanceScreenState {
       ? _Txt.byPerDay
       : (_sortMode == RankingSortMode.amount ? _Txt.byAmount : _Txt.byTotal);
 
-  Future<void> _exportPdf(List<PerformanceStat> ranking, Set<String> low) async {
-    final rows = _buildExportRows(ranking, low);
+  Future<void> _exportPdf(List<PerformanceStat> ranking, Set<String> low, [Map<String, int>? rankIndex]) async {
+    final rows = _buildExportRows(ranking, low, rankIndex);
     await PdfExporter.exportAndOpenRankingPdf(
       title: '${_byMachine ? _Txt.machine : _Txt.karigar} Ranking ($_sortLabel)',
       subtitle: '$_preset | $_khata | ${ProductionProvider.formatMachineFilterLabel(_machine)} | $_shift',
@@ -382,8 +385,8 @@ extension _KarigarPerformanceParts on _KarigarPerformanceScreenState {
     );
   }
 
-  Future<void> _exportExcel(List<PerformanceStat> ranking, Set<String> low) async {
-    final rows = _buildExportRows(ranking, low);
+  Future<void> _exportExcel(List<PerformanceStat> ranking, Set<String> low, [Map<String, int>? rankIndex]) async {
+    final rows = _buildExportRows(ranking, low, rankIndex);
     final path = await ExcelExporter.exportTableExcelAndOpen(
       filePrefix: _byMachine ? 'Machine_Ranking' : 'Operator_Ranking',
       title: '${_byMachine ? _Txt.machine : _Txt.karigar} Ranking ($_sortLabel)',

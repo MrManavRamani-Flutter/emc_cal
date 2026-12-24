@@ -4,7 +4,7 @@ import 'base_dao.dart';
 
 /// OOP DAO for Employee Upad (Advance) Table
 class UpadDao extends BaseDao<EmployeeUpadModel> {
-  UpadDao(Database db) : super(db, 'employee_upad');
+  UpadDao(Database db) : super(db, 'employee_upads');
 
   @override
   EmployeeUpadModel fromMap(Map<String, dynamic> map) => EmployeeUpadModel.fromMap(map);

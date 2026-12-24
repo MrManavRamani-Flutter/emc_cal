@@ -208,9 +208,13 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                     child: Column(
                       children: [
                         // Search + Active Only Toggle
-                        Row(
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Expanded(
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(minWidth: 240, maxWidth: 420),
                               child: SizedBox(
                                 height: 38,
                                 child: TextField(
@@ -247,7 +251,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                               ),
                             ),
                             const SizedBox(width: 12),
-                            for (final st in const ['All', 'Active', 'Inactive']) ...[
+                            for (final st in const ['All', 'Active', 'Inactive'])
                               ChoiceChip(
                                 label: Text(
                                   st,
@@ -262,8 +266,6 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                 checkmarkColor: Colors.white,
                                 onSelected: (_) => setState(() => _statusFilter = st),
                               ),
-                              const SizedBox(width: 6),
-                            ],
                             Container(
                               height: 36,
                               padding: const EdgeInsets.symmetric(horizontal: 10),

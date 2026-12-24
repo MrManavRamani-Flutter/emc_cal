@@ -321,12 +321,13 @@ class ProductionProvider extends ChangeNotifier {
 
   /// Machines filtered for a specific Khata/Account (shows Khata-specific + shared machines;
   /// if Khata-specific machines exist for [accountName], prioritizes them)
-  List<MachineModel> getMachinesForAccount(String accountName) {
+  List<MachineModel> getMachinesForAccount(String accountName, {bool includeInactive = false}) {
+    final pool = includeInactive ? _machines : _machines.where((m) => m.isActive).toList();
     final target = accountName.trim().toLowerCase();
-    if (target.isEmpty || target == 'all accounts') return _machines;
-    final specific = _machines.where((m) => m.accountName.trim().toLowerCase() == target).toList();
+    if (target.isEmpty || target == 'all accounts') return pool;
+    final specific = pool.where((m) => m.accountName.trim().toLowerCase() == target).toList();
     if (specific.isNotEmpty) return specific;
-    return _machines.where((m) => m.accountName.trim().isEmpty).toList();
+    return pool.where((m) => m.accountName.trim().isEmpty).toList();
   }
 
   /// Active employees sorted with Managers first (for Paid By / Handled By dropdowns)
@@ -610,11 +611,11 @@ class ProductionProvider extends ChangeNotifier {
   }
 
   double getSupplierPaidAmount(String supplierName) {
-    return getMaterialsForSupplier(supplierName).where((m) => m.isPaid).fold(0.0, (sum, m) => sum + m.amount);
+    return getMaterialsForSupplier(supplierName).fold(0.0, (sum, m) => sum + m.paidAmount);
   }
 
   double getSupplierPendingAmount(String supplierName) {
-    return getMaterialsForSupplier(supplierName).where((m) => !m.isPaid).fold(0.0, (sum, m) => sum + m.amount);
+    return getMaterialsForSupplier(supplierName).fold(0.0, (sum, m) => sum + m.remainingAmount);
   }
 
   Future<void> init() async {

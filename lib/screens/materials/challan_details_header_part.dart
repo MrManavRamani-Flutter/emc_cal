@@ -295,20 +295,24 @@ extension _ChallanDetailsHeaderPart on _ChallanDetailsDialogState {
                                   : AppTheme.dangerRed,
                         ),
                         const SizedBox(width: 5),
-                        Text(
-                          isPaid
-                              ? AppStrings.t(lang, en: 'Paid to Supplier', gu: 'સપ્લાયરને ચૂકતે', hi: 'सप्लायर को भुगतान')
-                              : isPartiallyPaid
-                                  ? AppStrings.t(lang, en: 'Partial Paid', gu: 'અંશતઃ ચૂકતે', hi: 'आंशिक भुगतान')
-                                  : AppStrings.t(lang, en: 'Payable to Supplier', gu: 'ચૂકવવાનું બાકી', hi: 'सप्लायर को देय बाकी'),
-                          style: TextStyle(
-                            fontSize: AppTheme.fontSm,
-                            fontWeight: FontWeight.w800,
-                            color: isPaid
-                                ? AppTheme.successGreen
+                        Flexible(
+                          child: Text(
+                            isPaid
+                                ? AppStrings.t(lang, en: 'Paid to Supplier', gu: 'સપ્લાયરને ચૂકતે', hi: 'सप्लायर को भुगतान')
                                 : isPartiallyPaid
-                                    ? Colors.amber[800]
-                                    : AppTheme.dangerRed,
+                                    ? AppStrings.t(lang, en: 'Partial Paid', gu: 'અંશતઃ ચૂકતે', hi: 'आंशिक भुगतान')
+                                    : AppStrings.t(lang, en: 'Payable to Supplier', gu: 'ચૂકવવાનું બાકી', hi: 'सप्लायर को देय बाकी'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: AppTheme.fontSm,
+                              fontWeight: FontWeight.w800,
+                              color: isPaid
+                                  ? AppTheme.successGreen
+                                  : isPartiallyPaid
+                                      ? Colors.amber[800]
+                                      : AppTheme.dangerRed,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 5),

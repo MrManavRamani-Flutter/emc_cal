@@ -102,7 +102,27 @@ extension DatabaseEntityOps on DatabaseHelper {
           await txn.insert('suppliers', _filterTableColumns('suppliers', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
           break;
         case 'employee':
-          await txn.insert('employees', _filterTableColumns('employees', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
+          if (dataMap.containsKey('employee') && dataMap['employee'] is Map) {
+            await txn.insert(
+              'employees',
+              _filterTableColumns('employees', Map<String, dynamic>.from(dataMap['employee'] as Map)),
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
+            final upadsRaw = dataMap['upads'];
+            if (upadsRaw is List) {
+              for (final u in upadsRaw) {
+                if (u is Map) {
+                  await txn.insert(
+                    'employee_upads',
+                    _filterTableColumns('employee_upads', Map<String, dynamic>.from(u)),
+                    conflictAlgorithm: ConflictAlgorithm.replace,
+                  );
+                }
+              }
+            }
+          } else {
+            await txn.insert('employees', _filterTableColumns('employees', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
+          }
           break;
         case 'employee_upad':
           await txn.insert('employee_upads', _filterTableColumns('employee_upads', dataMap), conflictAlgorithm: ConflictAlgorithm.replace);
@@ -249,44 +269,33 @@ extension DatabaseEntityOps on DatabaseHelper {
   Future<int> updateMaterialItemPaymentStatus(int id, String status, [DateTime? paymentDate]) async {
     final db = await database;
     await _ensureMigration(db);
-    return await db.update(
-      'material_items',
-      {
-        'payment_status': status,
-        'payment_date': (paymentDate ?? (status.toLowerCase() == 'paid' ? DateTime.now() : null))?.toIso8601String(),
-      },
-      where: 'id = ?',
-      whereArgs: [id],
+    final isPaid = status.trim().toLowerCase() == 'paid';
+    final pDate = isPaid ? (paymentDate ?? DateTime.now()).toIso8601String() : null;
+    return await db.rawUpdate(
+      'UPDATE material_items SET payment_status = ?, payment_date = ?, paid_amount = CASE WHEN LOWER(TRIM(?)) = \'paid\' THEN amount ELSE 0.0 END WHERE id = ?',
+      [isPaid ? 'Paid' : 'Pending', pDate, status, id],
     );
   }
 
   Future<int> updateChallanPaymentStatus(String challanNo, String supplierName, String status, [DateTime? paymentDate]) async {
     final db = await database;
     await _ensureMigration(db);
-    final paymentDateStr = (paymentDate ?? (status.toLowerCase() == 'paid' ? DateTime.now() : null))?.toIso8601String();
-    return await db.update(
-      'material_items',
-      {
-        'payment_status': status,
-        'payment_date': paymentDateStr,
-      },
-      where: 'challan_no = ? AND supplier_name = ?',
-      whereArgs: [challanNo, supplierName],
+    final isPaid = status.trim().toLowerCase() == 'paid';
+    final paymentDateStr = isPaid ? (paymentDate ?? DateTime.now()).toIso8601String() : null;
+    return await db.rawUpdate(
+      'UPDATE material_items SET payment_status = ?, payment_date = ?, paid_amount = CASE WHEN LOWER(TRIM(?)) = \'paid\' THEN amount ELSE 0.0 END WHERE challan_no = ? AND LOWER(TRIM(supplier_name)) = LOWER(TRIM(?))',
+      [isPaid ? 'Paid' : 'Pending', paymentDateStr, status, challanNo, supplierName],
     );
   }
 
   Future<int> updateSupplierAllPaymentStatus(String supplierName, String status, [DateTime? paymentDate]) async {
     final db = await database;
     await _ensureMigration(db);
-    final paymentDateStr = (paymentDate ?? (status.toLowerCase() == 'paid' ? DateTime.now() : null))?.toIso8601String();
-    return await db.update(
-      'material_items',
-      {
-        'payment_status': status,
-        'payment_date': paymentDateStr,
-      },
-      where: 'supplier_name = ?',
-      whereArgs: [supplierName],
+    final isPaid = status.trim().toLowerCase() == 'paid';
+    final paymentDateStr = isPaid ? (paymentDate ?? DateTime.now()).toIso8601String() : null;
+    return await db.rawUpdate(
+      'UPDATE material_items SET payment_status = ?, payment_date = ?, paid_amount = CASE WHEN LOWER(TRIM(?)) = \'paid\' THEN amount ELSE 0.0 END WHERE LOWER(TRIM(supplier_name)) = LOWER(TRIM(?))',
+      [isPaid ? 'Paid' : 'Pending', paymentDateStr, status, supplierName],
     );
   }
 
@@ -397,12 +406,32 @@ extension DatabaseEntityOps on DatabaseHelper {
   Future<int> updateSupplier(Supplier supplier) async {
     final db = await database;
     await _ensureMigration(db);
-    return await db.update(
-      'suppliers',
-      supplier.toMap(),
-      where: 'id = ?',
-      whereArgs: [supplier.id],
-    );
+    return await db.transaction((txn) async {
+      final existing = supplier.id != null
+          ? await txn.query('suppliers', where: 'id = ?', whereArgs: [supplier.id], limit: 1)
+          : const <Map<String, dynamic>>[];
+      final oldName = existing.isNotEmpty ? (existing.first['name'] as String? ?? '').trim() : '';
+      final newName = supplier.name.trim();
+
+      final count = await txn.update(
+        'suppliers',
+        supplier.toMap(),
+        where: 'id = ?',
+        whereArgs: [supplier.id],
+      );
+
+      if (oldName.isNotEmpty && newName.isNotEmpty && oldName.toLowerCase() != newName.toLowerCase()) {
+        await txn.rawUpdate(
+          'UPDATE material_items SET supplier_name = ? WHERE LOWER(TRIM(supplier_name)) = LOWER(?)',
+          [newName, oldName],
+        );
+        await txn.rawUpdate(
+          'UPDATE supplier_products SET supplier_name = ? WHERE LOWER(TRIM(supplier_name)) = LOWER(?)',
+          [newName, oldName],
+        );
+      }
+      return count;
+    });
   }
 
   Future<int> deleteSupplier(int id) async {
@@ -688,51 +717,83 @@ extension DatabaseEntityOps on DatabaseHelper {
   Future<void> recordChallanPayment({
     required String challanNo,
     required double paymentAmount,
+    String? supplierName,
     DateTime? paymentDate,
     String? notes,
   }) async {
+    if (paymentAmount < 0) return;
     final db = await database;
     await _ensureMigration(db);
     final date = paymentDate ?? DateTime.now();
     final dateStr = date.toIso8601String();
 
-    final List<Map<String, dynamic>> items = await db.query(
-      'material_items',
-      where: 'challan_no = ?',
-      whereArgs: [challanNo],
-      orderBy: 'id ASC',
-    );
-
-    if (items.isEmpty) return;
-
-    double remainingToAllocate = paymentAmount;
-
-    for (final map in items) {
-      final id = map['id'] as int;
-      final amount = (map['amount'] as num?)?.toDouble() ?? 0.0;
-      final currentPaid = (map['paid_amount'] as num?)?.toDouble() ?? 0.0;
-      final itemRemaining = (amount - currentPaid).clamp(0.0, double.infinity);
-
-      if (itemRemaining <= 0) continue;
-
-      final allocate = remainingToAllocate > itemRemaining ? itemRemaining : remainingToAllocate;
-      final newPaid = (currentPaid + allocate).clamp(0.0, amount);
-      final newStatus = newPaid >= amount ? 'Paid' : (newPaid > 0 ? 'Partial' : 'Pending');
-
-      await db.update(
+    await db.transaction((txn) async {
+      final hasSupplier = supplierName != null && supplierName.trim().isNotEmpty;
+      final List<Map<String, dynamic>> items = await txn.query(
         'material_items',
-        {
-          'paid_amount': newPaid,
-          'payment_status': newStatus,
-          'payment_date': dateStr,
-        },
-        where: 'id = ?',
-        whereArgs: [id],
+        where: hasSupplier
+            ? 'challan_no = ? AND LOWER(TRIM(supplier_name)) = LOWER(TRIM(?))'
+            : 'challan_no = ?',
+        whereArgs: hasSupplier ? [challanNo, supplierName] : [challanNo],
+        orderBy: 'id ASC',
       );
 
-      remainingToAllocate -= allocate;
-      if (remainingToAllocate <= 0) break;
-    }
+      if (items.isEmpty) return;
+
+      if (paymentAmount == 0) {
+        // Explicit Reset to ₹0
+        for (final map in items) {
+          final id = map['id'] as int;
+          await txn.update(
+            'material_items',
+            {
+              'paid_amount': 0.0,
+              'payment_status': 'Pending',
+              'payment_date': null,
+              if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+            },
+            where: 'id = ?',
+            whereArgs: [id],
+          );
+        }
+        return;
+      }
+
+      double remainingToAllocate = paymentAmount;
+
+      for (final map in items) {
+        final id = map['id'] as int;
+        final amount = (map['amount'] as num?)?.toDouble() ?? 0.0;
+        final currentPaid = (map['paid_amount'] as num?)?.toDouble() ?? 0.0;
+        final itemRemaining = (amount - currentPaid).clamp(0.0, double.infinity);
+
+        if (itemRemaining <= 0) continue;
+
+        final allocate = remainingToAllocate > itemRemaining ? itemRemaining : remainingToAllocate;
+        final newPaid = (currentPaid + allocate).clamp(0.0, amount);
+        final newStatus = newPaid >= amount ? 'Paid' : (newPaid > 0 ? 'Partial' : 'Pending');
+
+        final existingNotes = (map['notes'] as String? ?? '').trim();
+        final nextNotes = (notes != null && notes.trim().isNotEmpty)
+            ? (existingNotes.isEmpty ? notes.trim() : '$existingNotes | ${notes.trim()}')
+            : null;
+
+        await txn.update(
+          'material_items',
+          {
+            'paid_amount': newPaid,
+            'payment_status': newStatus,
+            'payment_date': dateStr,
+            if (nextNotes != null) 'notes': nextNotes,
+          },
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+
+        remainingToAllocate -= allocate;
+        if (remainingToAllocate <= 0) break;
+      }
+    });
   }
 
   // --- Expenses Operations ---

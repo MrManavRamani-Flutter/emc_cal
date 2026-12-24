@@ -212,7 +212,9 @@ extension _MaterialsTabsPart on _MaterialsScreenState {
                               child: Tooltip(
                                 message: isPaid
                                     ? 'Paid to Supplier ${item.supplierName} (સપ્લાયરને ચૂકવી દીધેલ)'
-                                    : 'Payable to Supplier ${item.supplierName} (સપ્લાયરને ચૂકવવાનું બાકી)',
+                                    : (item.isPartiallyPaid
+                                        ? 'Partially Paid: ₹${item.paidAmount.toStringAsFixed(0)} / ₹${item.amount.toStringAsFixed(0)}'
+                                        : 'Payable to Supplier ${item.supplierName} (સપ્લાયરને ચૂકવવાનું બાકી)'),
                                 child: InkWell(
                                   onTap: () => _showItemPaymentStatusToggleDialog(context, item),
                                   borderRadius: BorderRadius.circular(16),
@@ -221,34 +223,46 @@ extension _MaterialsTabsPart on _MaterialsScreenState {
                                     decoration: BoxDecoration(
                                       color: isPaid
                                           ? AppTheme.successGreen.withValues(alpha: 0.14)
-                                          : AppTheme.dangerRed.withValues(alpha: 0.14),
+                                          : (item.isPartiallyPaid
+                                              ? AppTheme.amberAccent.withValues(alpha: 0.14)
+                                              : AppTheme.dangerRed.withValues(alpha: 0.14)),
                                       borderRadius: BorderRadius.circular(16),
                                       border: Border.all(
                                         color: isPaid
                                             ? AppTheme.successGreen.withValues(alpha: 0.45)
-                                            : AppTheme.dangerRed.withValues(alpha: 0.45),
+                                            : (item.isPartiallyPaid
+                                                ? AppTheme.amberAccent.withValues(alpha: 0.45)
+                                                : AppTheme.dangerRed.withValues(alpha: 0.45)),
                                       ),
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Icon(
-                                          isPaid ? Icons.check_circle_rounded : Icons.pending_rounded,
+                                          isPaid
+                                              ? Icons.check_circle_rounded
+                                              : (item.isPartiallyPaid ? Icons.timelapse_rounded : Icons.pending_rounded),
                                           size: 11,
-                                          color: isPaid ? AppTheme.successGreen : AppTheme.dangerRed,
+                                          color: isPaid
+                                              ? AppTheme.successGreen
+                                              : (item.isPartiallyPaid ? AppTheme.amberAccent : AppTheme.dangerRed),
                                         ),
                                         const SizedBox(width: 4),
                                         Flexible(
                                           child: Text(
                                             isPaid
                                                 ? AppStrings.t(lang, en: 'Paid', gu: 'ચૂકતે', hi: 'भुगतान')
-                                                : AppStrings.t(lang, en: 'Pending', gu: 'બાકી', hi: 'लंबित'),
+                                                : (item.isPartiallyPaid
+                                                    ? 'Partial'
+                                                    : AppStrings.t(lang, en: 'Pending', gu: 'બાકી', hi: 'लंबित')),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               fontSize: AppTheme.fontXsPlus,
                                               fontWeight: FontWeight.bold,
-                                              color: item.isPaid ? AppTheme.successGreen : AppTheme.dangerRed,
+                                              color: isPaid
+                                                  ? AppTheme.successGreen
+                                                  : (item.isPartiallyPaid ? AppTheme.amberAccent : AppTheme.dangerRed),
                                             ),
                                           ),
                                         ),

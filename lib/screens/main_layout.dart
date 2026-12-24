@@ -167,7 +167,9 @@ class _MainLayoutState extends State<MainLayout> {
     final isDark = provider.settings.isDarkMode;
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
 
-    final todayRecords = provider.allRecords.where((r) => r.date.year == now.year && r.date.month == now.month && r.date.day == now.day).toList();
+    final todayRecords = provider.allRecords
+        .where((r) => !r.isSample && r.date.year == now.year && r.date.month == now.month && r.date.day == now.day)
+        .toList();
     final todayStitches = todayRecords.fold<int>(0, (s, r) => s + r.totalStitch);
     final todayAmount = todayRecords.fold<double>(0.0, (s, r) => s + r.finalAmount);
 

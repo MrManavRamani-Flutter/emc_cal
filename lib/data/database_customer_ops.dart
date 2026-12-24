@@ -47,13 +47,22 @@ extension DatabaseCustomerOps on DatabaseHelper {
   Future<int> updateCustomerBill(CustomerBillModel bill) async {
     final db = await database;
     await _ensureMigration(db);
-    return await db.update('customer_bills', bill.toMap(), where: 'id = ?', whereArgs: [bill.id]);
+    return await db.transaction((txn) async {
+      final count = await txn.update('customer_bills', bill.toMap(), where: 'id = ?', whereArgs: [bill.id]);
+      if (bill.id != null && bill.paidAmount <= 0) {
+        await txn.delete('customer_payments', where: 'bill_id = ?', whereArgs: [bill.id]);
+      }
+      return count;
+    });
   }
 
   Future<int> deleteCustomerBill(int id) async {
     final db = await database;
     await _ensureMigration(db);
-    return await db.delete('customer_bills', where: 'id = ?', whereArgs: [id]);
+    return await db.transaction((txn) async {
+      await txn.delete('customer_payments', where: 'bill_id = ?', whereArgs: [id]);
+      return await txn.delete('customer_bills', where: 'id = ?', whereArgs: [id]);
+    });
   }
 
   // --- Customer Orders / Design Tracking Operations ---

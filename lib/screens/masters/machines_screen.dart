@@ -112,10 +112,12 @@ class _MachinesScreenState extends State<MachinesScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Column(
-                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        SizedBox(
+                        Expanded(
+                          child: SingleChildScrollView(
+                            child: Center(
+                              child: SizedBox(
               width: 440,
               child: Form(
                 key: formKey,
@@ -166,7 +168,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
                         final prov = bCtx.watch<ProductionProvider>();
                         final accNames = <String>{
                           '',
-                          ...prov.accounts.map((a) => a.name),
+                          ...prov.accounts.where((a) => a.isActive).map((a) => a.name),
                           if (selectedAccount.isNotEmpty) selectedAccount,
                         }.toList();
                         final ops = (selectedAccount.isEmpty
@@ -231,6 +233,9 @@ class _MachinesScreenState extends State<MachinesScreen> {
                 ),
               ),
             ),
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: 16),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.end,
@@ -261,7 +266,11 @@ class _MachinesScreenState extends State<MachinesScreen> {
         },
       ),
       ),
-    );
+    ).whenComplete(() {
+      noCtrl.dispose();
+      nameCtrl.dispose();
+      headsCtrl.dispose();
+    });
   }
 
   @override
@@ -360,13 +369,21 @@ class _MachinesScreenState extends State<MachinesScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             // Top Bar: Machines Title + Search input + Add Machine button
-            Row(
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 Text(
                   'Machines (${machines.length})',
                   style: TextStyle(fontSize: AppTheme.fontHeading, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
                 ),
-                const Spacer(),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
                 Container(
                   height: 40,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -395,7 +412,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
                 OutlinedButton.icon(
                   onPressed: () async {
                     final added = await provider.seedKhataMachinesForAllAccounts();
@@ -415,7 +431,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
                 ),
-                const SizedBox(width: 10),
                 SizedBox(
                   width: 240,
                   height: 40,
@@ -445,8 +460,7 @@ class _MachinesScreenState extends State<MachinesScreen> {
                     ),
                   ),
                 ),
-                if (_selectedAccountFilter != 'All Khatas' || _searchFilter.isNotEmpty) ...[
-                  const SizedBox(width: 10),
+                if (_selectedAccountFilter != 'All Khatas' || _searchFilter.isNotEmpty)
                   OutlinedButton.icon(
                     onPressed: () {
                       _searchCtrl.clear();
@@ -464,8 +478,6 @@ class _MachinesScreenState extends State<MachinesScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                   ),
-                ],
-                const SizedBox(width: 10),
                 ElevatedButton.icon(
                   onPressed: () => _openAddEditMachineDialog(),
                   icon: const Icon(Icons.add, size: 16),
@@ -476,6 +488,8 @@ class _MachinesScreenState extends State<MachinesScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
+                ),
+                  ],
                 ),
               ],
             ),
@@ -701,7 +715,12 @@ class _MachinesScreenState extends State<MachinesScreen> {
                                             IconButton(
                                               icon: const Icon(Icons.delete_outline_rounded, size: 18, color: AppTheme.dangerRed),
                                               onPressed: () async {
-                                                final tiedCount = provider.allRecords.where((r) => r.machineNo == m.machineNo).length;
+                                                final tiedCount = provider.allRecords
+                                                    .where((r) =>
+                                                        r.machineNo.trim().toLowerCase() == m.machineNo.trim().toLowerCase() &&
+                                                        (m.accountName.trim().isEmpty ||
+                                                            r.accountName.trim().toLowerCase() == m.accountName.trim().toLowerCase()))
+                                                    .length;
                                                 final confirm = await ConfirmDeleteDialog.show(
                                                   context: context,
                                                   title: 'Move ${m.machineNo} to Recycle Bin',

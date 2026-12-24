@@ -51,7 +51,7 @@ class MaterialDao extends BaseDao<MaterialItem> {
 
   /// Total material spend summary
   Future<double> getTotalSpend({String? category}) async {
-    String query = 'SELECT COALESCE(SUM(total_amount), 0.0) as total FROM $tableName';
+    String query = 'SELECT COALESCE(SUM(amount), 0.0) as total FROM $tableName';
     List<dynamic> args = [];
     if (category != null && category != 'All') {
       query += ' WHERE category = ?';

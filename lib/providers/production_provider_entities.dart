@@ -13,6 +13,9 @@ extension ProductionProviderEntities on ProductionProvider {
   Future<void> updateAccount(AccountModel account) async {
     await _db.updateAccount(account);
     _accounts = await _db.getAccounts();
+    _machines = await _db.getMachines();
+    _records = await _db.getRecords();
+    _employees = await _db.getEmployees();
     _notify();
   }
 
@@ -65,7 +68,7 @@ extension ProductionProviderEntities on ProductionProvider {
   }
 
   AccountSummary getAccountSummary(String accountName) {
-    final recs = _records.where((r) => r.accountName == accountName).toList();
+    final recs = _records.where((r) => !r.isSample && r.accountName == accountName).toList();
     final totalEntries = recs.length;
     final totalStitch = recs.fold<int>(0, (s, r) => s + r.totalStitch);
     final totalAmount = recs.fold<double>(0.0, (s, r) => s + r.amount);
@@ -357,6 +360,8 @@ extension ProductionProviderEntities on ProductionProvider {
   Future<void> updateSupplier(Supplier supplier) async {
     await _db.updateSupplier(supplier);
     await loadSuppliers();
+    _materials = await _db.getMaterialItems();
+    await loadSupplierProducts();
   }
 
   Future<void> deleteSupplier(int id) async {
@@ -596,12 +601,16 @@ extension ProductionProviderEntities on ProductionProvider {
     final toDelete = _employees.where((e) => e.id == id).toList();
     if (toDelete.isNotEmpty) {
       final emp = toDelete.first;
+      final empUpads = _employeeUpads.where((u) => u.employeeId == emp.id).toList();
       await _db.insertDeletedRecord(DeletedRecordItem(
         recordType: 'employee',
         recordTitle: 'Employee: ${emp.name} (${emp.role})',
         recordSubtitle: 'Phone: ${emp.phone.isEmpty ? "None" : emp.phone} | Monthly Salary: ₹${emp.monthlySalary.toStringAsFixed(0)}',
         originalId: emp.id,
-        originalData: jsonEncode(emp.toMap()),
+        originalData: jsonEncode({
+          'employee': emp.toMap(),
+          'upads': empUpads.map((u) => u.toMap()).toList(),
+        }),
         deletedAt: DateTime.now(),
       ));
     }

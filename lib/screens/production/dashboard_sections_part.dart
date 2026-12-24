@@ -213,6 +213,8 @@ extension _DashboardSectionsPart on _DashboardScreenState {
                       _updateState(() {
                         _searchPage = 1;
                         _selectedDashboardSection = 'All';
+                        _fromDate = DateTime.now();
+                        _toDate = DateTime.now();
                       });
                     },
                     style: OutlinedButton.styleFrom(
@@ -232,8 +234,10 @@ extension _DashboardSectionsPart on _DashboardScreenState {
       );
     }
 
-    // Sort accounts so the section with highest production (stitches & revenue) comes FIRST (aage rakho)
+    // Sort accounts by explicit user displayOrder (tie-break by totalStitch desc) so Up/Down reordering works visibly
     accountsWithEntries.sort((a, b) {
+      final orderCmp = a.displayOrder.compareTo(b.displayOrder);
+      if (orderCmp != 0) return orderCmp;
       final sumA = provider.getAccountSummary(a.name);
       final sumB = provider.getAccountSummary(b.name);
       final stitchComparison = sumB.totalStitch.compareTo(sumA.totalStitch);
@@ -248,6 +252,17 @@ extension _DashboardSectionsPart on _DashboardScreenState {
     final displayedAccounts = _selectedDashboardSection == 'All'
         ? accountsWithEntries
         : accountsWithEntries.where((a) => a.name == _selectedDashboardSection).toList();
+
+    // Compute true top producer independently of displayOrder
+    AccountModel? topAccount;
+    int bestStitch = -1;
+    for (final acc in accountsWithEntries) {
+      final st = provider.getAccountSummary(acc.name).totalStitch;
+      if (st > bestStitch) {
+        bestStitch = st;
+        topAccount = acc;
+      }
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -347,15 +362,15 @@ extension _DashboardSectionsPart on _DashboardScreenState {
         ...displayedAccounts.asMap().entries.map((entry) {
           final idx = entry.key;
           final account = entry.value;
-          final isTop = accountsWithEntries.indexOf(account) == 0;
+          final isTop = topAccount != null && account.name == topAccount.name && bestStitch > 0;
           return AccountProductionTable(
             key: ValueKey(account.id ?? account.name),
             account: account,
             position: idx + 1,
             isTopProducer: isTop,
             totalAccounts: displayedAccounts.length,
-            onMoveUp: () => provider.moveAccountOrder(account.id!, true),
-            onMoveDown: () => provider.moveAccountOrder(account.id!, false),
+            onMoveUp: account.id != null ? () => provider.moveAccountOrder(account.id!, true) : () {},
+            onMoveDown: account.id != null ? () => provider.moveAccountOrder(account.id!, false) : () {},
             onRecordChanged: () => _updateState(() {}),
           );
         }),
@@ -465,6 +480,9 @@ extension _DashboardSectionsPart on _DashboardScreenState {
           heads: record.heads,
           stitchDivider: provider.settings.stitchDivider,
           formulaMode: provider.settings.stitchFormulaMode,
+          calculationMethod: record.calculationMethod,
+          meter: record.meter,
+          pieces: record.pieces,
         );
         provider.updateRecordDirect(
           record.copyWith(
@@ -522,6 +540,9 @@ extension _DashboardSectionsPart on _DashboardScreenState {
           heads: newHeads,
           stitchDivider: provider.settings.stitchDivider,
           formulaMode: provider.settings.stitchFormulaMode,
+          calculationMethod: record.calculationMethod,
+          meter: record.meter,
+          pieces: record.pieces,
         );
         provider.updateRecordDirect(
           record.copyWith(
@@ -768,6 +789,8 @@ extension _DashboardSectionsPart on _DashboardScreenState {
               _updateState(() {
                 _searchPage = 1;
                 _selectedDashboardSection = 'All';
+                _fromDate = DateTime.now();
+                _toDate = DateTime.now();
               });
             },
             borderRadius: BorderRadius.circular(8),
@@ -837,8 +860,4 @@ extension _DashboardSectionsPart on _DashboardScreenState {
       ),
     );
   }
-
-
-
-  void _updateState(VoidCallback fn) => _updateState(fn);
 }

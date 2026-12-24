@@ -447,10 +447,12 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Column(
-                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        SizedBox(
+                        Expanded(
+                          child: SingleChildScrollView(
+                            child: Center(
+                              child: SizedBox(
                 width: 480,
                 child: Form(
                   key: formKey,
@@ -528,6 +530,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen>
                   ),
                 ),
               ),
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: 16),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.end,

@@ -124,7 +124,27 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
         );
         return;
       }
-      if (prodProvider.machines.any((m) => m.isActive) && _assignedMachines.isEmpty) {
+      final hasActiveMachineInAllowedKhatas = prodProvider.machines.any(
+        (m) =>
+            m.isActive &&
+            (_allowedAccounts.isEmpty ||
+                _allowedAccounts.any((a) => a.trim().toLowerCase() == m.accountName.trim().toLowerCase())),
+      );
+      final cleanedMachines = _assignedMachines.where((k) {
+        if (!k.contains('::')) {
+          return prodProvider.machines.any((m) => m.isActive && m.machineNo.toLowerCase() == k.trim().toLowerCase());
+        }
+        final idx = k.indexOf('::');
+        final acc = k.substring(0, idx).trim().toLowerCase();
+        final mno = k.substring(idx + 2).trim().toLowerCase();
+        return _allowedAccounts.any((a) => a.trim().toLowerCase() == acc) &&
+            prodProvider.machines.any((m) =>
+                m.isActive &&
+                m.accountName.trim().toLowerCase() == acc &&
+                m.machineNo.trim().toLowerCase() == mno);
+      }).toList();
+      _assignedMachines = cleanedMachines;
+      if (hasActiveMachineInAllowedKhatas && _assignedMachines.isEmpty) {
         AppSnackBar.showError(
           context,
           message: 'Please assign at least 1 Machine for an Operator.',
@@ -143,9 +163,8 @@ class _AddEditEmployeeDialogState extends State<AddEditEmployeeDialog> {
       joiningDate: _selectedDate,
       monthlySalary: salary,
       isActive: _isActive,
-      notes: '',
-      allowedAccounts: _allowedAccounts,
-      assignedMachines: _assignedMachines,
+      allowedAccounts: isOperator ? _allowedAccounts : const [],
+      assignedMachines: isOperator ? _assignedMachines : const [],
     );
 
     Navigator.of(context).pop(emp);

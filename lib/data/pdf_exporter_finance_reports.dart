@@ -78,6 +78,7 @@ Future<Uint8List> _generateFinancialSummaryPdfImpl({
     required double materialPaid,
     required double payablesDue,
     required double staffUpadTotal,
+    double payrollTotal = 0.0,
     required List<Map<String, dynamic>> departmentBreakdown,
     required List<MapEntry<String, double>> receivableEntries,
     required List<MapEntry<String, double>> payableEntries,
@@ -91,11 +92,11 @@ Future<Uint8List> _generateFinancialSummaryPdfImpl({
     final totalIncome = avoidDoubleCountIncome && productionIncome > 0 && customerBilled > 0
         ? (productionIncome > customerBilled ? productionIncome : customerBilled)
         : (productionIncome + customerBilled);
-    final totalExpense = generalExpenses + materialPurchases + staffUpadTotal;
+    final totalExpense = generalExpenses + materialPurchases + staffUpadTotal + payrollTotal;
     final netProfit = totalIncome - totalExpense;
     final isProfit = netProfit >= 0;
     final marginPct = totalIncome > 0 ? ((netProfit / totalIncome) * 100.0) : 0.0;
-    final netCashFlow = customerReceived - (generalExpenses + materialPaid + staffUpadTotal);
+    final netCashFlow = customerReceived - (generalExpenses + materialPaid + staffUpadTotal + payrollTotal);
 
     pw.Widget kpiBox(String title, String value, String sub, PdfColor color, PdfColor bg) {
       return pw.Expanded(
@@ -401,6 +402,7 @@ Future<String?> _exportAndShareFinancialSummaryPdfImpl({
     required double materialPaid,
     required double payablesDue,
     required double staffUpadTotal,
+    double payrollTotal = 0.0,
     required List<Map<String, dynamic>> departmentBreakdown,
     required List<MapEntry<String, double>> receivableEntries,
     required List<MapEntry<String, double>> payableEntries,
@@ -419,6 +421,7 @@ Future<String?> _exportAndShareFinancialSummaryPdfImpl({
       materialPaid: materialPaid,
       payablesDue: payablesDue,
       staffUpadTotal: staffUpadTotal,
+      payrollTotal: payrollTotal,
       departmentBreakdown: departmentBreakdown,
       receivableEntries: receivableEntries,
       payableEntries: payableEntries,

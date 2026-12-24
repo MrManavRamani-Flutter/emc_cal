@@ -52,16 +52,23 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
     final isEdit = existing != null;
     final titleController = TextEditingController(text: existing?.title ?? '');
+    final rawExistingNotes = existing?.notes ?? '';
+    final paidByMatch = RegExp(r'\[PaidBy:\s*([^\]]+)\]').firstMatch(rawExistingNotes);
+    final extractedPaidBy = paidByMatch?.group(1)?.trim() ?? '';
+    final cleanedNotes = rawExistingNotes
+        .replaceAll(RegExp(r'\s*•?\s*\[PaidBy:\s*[^\]]+\]'), '')
+        .trim();
+
     final amountController = TextEditingController(
       text: existing != null ? DecimalUtils.formatInput(existing.amount, blankIfZero: false) : '',
     );
-    final notesController = TextEditingController(text: existing?.notes ?? '');
-    final paidByController = TextEditingController(text: existing?.paidBy ?? '');
+    final notesController = TextEditingController(text: cleanedNotes);
+    final paidByController = TextEditingController(text: extractedPaidBy);
     final customCategoryController = TextEditingController();
 
     final managers = provider.managerEmployees;
     final managerNames = managers.map((e) => e.name).toList();
-    final initialPaidBy = existing?.paidBy.trim() ?? '';
+    final initialPaidBy = extractedPaidBy;
     String selectedPaidByOption = initialPaidBy.isEmpty
         ? (managers.isNotEmpty ? managers.first.name : 'Owner')
         : (managerNames.contains(initialPaidBy) || initialPaidBy == 'Owner' || initialPaidBy == 'Cash in Hand'
@@ -90,15 +97,21 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             if (formKey.currentState?.validate() != true) return;
             final title = titleController.text.trim();
             final amount = double.tryParse(amountController.text.trim()) ?? 0.0;
-            final rawNotes = notesController.text.trim();
+            final rawNotes = notesController.text
+                .replaceAll(RegExp(r'\s*•?\s*Bank/UPI:\s*[^•\[]+'), '')
+                .replaceAll(RegExp(r'\s*•?\s*\[PaidBy:\s*[^\]]+\]'), '')
+                .trim();
             final selectedBank = activeBanks.where((b) => b.id == selectedBankId).firstOrNull;
             final useBank = (selectedMode == 'Bank / UPI' || selectedMode == 'Cheque') && selectedBank != null;
-            final notes = useBank
-                ? (rawNotes.isEmpty ? 'Bank/UPI: ${selectedBank.displayLabel}' : '$rawNotes • Bank/UPI: ${selectedBank.displayLabel}')
-                : rawNotes;
             final paidBy = selectedPaidByOption == '__OTHER__'
                 ? paidByController.text.trim()
                 : selectedPaidByOption;
+            final noteParts = <String>[
+              if (rawNotes.isNotEmpty) rawNotes,
+              if (useBank) 'Bank/UPI: ${selectedBank.displayLabel}',
+              if (paidBy.isNotEmpty) '[PaidBy: $paidBy]',
+            ];
+            final notes = noteParts.join(' • ');
 
             String finalCategory = selectedCategory;
             if (isCustomCategory) {
@@ -252,58 +265,69 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             flex: 6,
-                            child: DropdownButtonFormField<String>(
-                              isExpanded: true,
-                              // ignore: deprecated_member_use
-                              value: isCustomCategory
-                                  ? '__NEW__'
-                                  : (categoriesList.contains(selectedCategory) ? selectedCategory : 'OTHER'),
-                              decoration: InputDecoration(
-                                labelText: AppStrings.t(lang, en: 'Category', gu: 'કેટેગરી', hi: 'श्रेणी'),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              ),
-                              items: [
-                                ...categoriesList.map((cat) {
-                                  return DropdownMenuItem(
-                                    value: cat,
-                                    child: Text(
-                                      ExpenseCategories.getLabel(cat, lang),
-                                      style: const TextStyle(fontSize: AppTheme.fontBody),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  );
-                                }),
-                                DropdownMenuItem(
-                                  value: '__NEW__',
-                                  child: Row(
-                                    children: [
-                                      const Icon(Icons.add_circle_outline_rounded, size: 16, color: AppTheme.dangerRed),
-                                      const SizedBox(width: 6),
-                                      Flexible(
-                                        child: Text(
-                                          AppStrings.t(lang, en: '➕ Add Category...', gu: '➕ નવી કેટેગરી...', hi: '➕ नई श्रेणी...'),
-                                          style: const TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.bold, color: AppTheme.dangerRed),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                            child: Builder(builder: (context) {
+                              final dropdownCats = <String>[
+                                ...categoriesList,
+                                if (!isCustomCategory &&
+                                    selectedCategory.isNotEmpty &&
+                                    !categoriesList.contains(selectedCategory))
+                                  selectedCategory,
+                              ];
+                              return DropdownButtonFormField<String>(
+                                isExpanded: true,
+                                // ignore: deprecated_member_use
+                                value: isCustomCategory
+                                    ? '__NEW__'
+                                    : (dropdownCats.contains(selectedCategory)
+                                        ? selectedCategory
+                                        : (dropdownCats.isNotEmpty ? dropdownCats.first : '__NEW__')),
+                                decoration: InputDecoration(
+                                  labelText: AppStrings.t(lang, en: 'Category', gu: 'કેટેગરી', hi: 'श्रेणी'),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                 ),
-                              ],
-                              onChanged: (val) {
-                                if (val == '__NEW__') {
-                                  setDialogState(() {
-                                    isCustomCategory = true;
-                                  });
-                                } else if (val != null) {
-                                  setDialogState(() {
-                                    isCustomCategory = false;
-                                    selectedCategory = val;
-                                  });
-                                }
-                              },
-                            ),
+                                items: [
+                                  ...dropdownCats.map((cat) {
+                                    return DropdownMenuItem(
+                                      value: cat,
+                                      child: Text(
+                                        ExpenseCategories.getLabel(cat, lang),
+                                        style: const TextStyle(fontSize: AppTheme.fontBody),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    );
+                                  }),
+                                  DropdownMenuItem(
+                                    value: '__NEW__',
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.add_circle_outline_rounded, size: 16, color: AppTheme.dangerRed),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            AppStrings.t(lang, en: '➕ Add Category...', gu: '➕ નવી કેટેગરી...', hi: '➕ नई श्रेणी...'),
+                                            style: const TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.bold, color: AppTheme.dangerRed),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                                onChanged: (val) {
+                                  if (val == '__NEW__') {
+                                    setDialogState(() {
+                                      isCustomCategory = true;
+                                    });
+                                  } else if (val != null) {
+                                    setDialogState(() {
+                                      isCustomCategory = false;
+                                      selectedCategory = val;
+                                    });
+                                  }
+                                },
+                              );
+                            }),
                           ),
                         ],
                       ),
@@ -603,7 +627,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
   void _selectAllCategories(List<String> allCategories) {
     setState(() {
-      _selectedCategories = allCategories.toSet();
+      _selectedCategories = null;
       _currentPage = 1;
     });
   }
@@ -617,13 +641,13 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
 
   void _clearAllFilters(List<String> allCategories) {
     setState(() {
-      _selectedCategories = allCategories.toSet();
+      _selectedCategories = null;
       _selectedPeriod = 'ALL';
       _searchController.clear();
       _currentPage = 1;
     });
     if (mounted) {
-      AppSnackBar.showError(context, message: 'All filters cleared! Showing all records.');
+      AppSnackBar.showSuccess(context, message: 'All filters cleared! Showing all records.');
     }
   }
 

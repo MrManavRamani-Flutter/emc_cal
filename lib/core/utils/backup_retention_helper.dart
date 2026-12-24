@@ -51,8 +51,21 @@ class BackupRetentionHelper {
       final newDecoded = jsonDecode(newBackupJson);
       final latestDecoded = jsonDecode(await files.first.readAsString());
       if (newDecoded is Map && latestDecoded is Map) {
-        final newData = jsonEncode(newDecoded['data'] ?? newDecoded);
-        final latestData = jsonEncode(latestDecoded['data'] ?? latestDecoded);
+        Map<String, dynamic> normalizePayload(Map root) {
+          final inner = root['data'] is Map
+              ? Map<String, dynamic>.from(root['data'] as Map)
+              : Map<String, dynamic>.from(root);
+          inner.remove('exported_at');
+          inner.remove('backup_timestamp');
+          inner.remove('exportedAt');
+          inner.remove('mergedFromFiles');
+          inner.remove('version');
+          inner.remove('app');
+          return inner;
+        }
+
+        final newData = jsonEncode(normalizePayload(newDecoded));
+        final latestData = jsonEncode(normalizePayload(latestDecoded));
         return newData == latestData;
       }
     } catch (err) {
@@ -165,6 +178,8 @@ class BackupRetentionHelper {
   static Map<String, dynamic>? _smartMergeSnapshots(List<MapEntry<DateTime, File>> chronological) {
     Map<String, dynamic>? baseEnvelope;
     final Map<String, Map<String, Map<String, dynamic>>> mergedTables = {};
+    Map<String, dynamic>? latestSettings;
+    bool hasWrappedData = false;
 
     for (final item in chronological) {
       try {
@@ -174,16 +189,21 @@ class BackupRetentionHelper {
         final envelope = Map<String, dynamic>.from(decoded);
         baseEnvelope = envelope;
 
-        final rawData = envelope['data'];
-        if (rawData is! Map) continue;
+        final isWrapped = envelope['data'] is Map;
+        if (isWrapped) hasWrappedData = true;
+        final rawData = isWrapped ? (envelope['data'] as Map) : envelope;
 
         for (final tableEntry in rawData.entries) {
           final tableName = tableEntry.key.toString();
-          final tableRows = tableEntry.value;
-          if (tableRows is! List) continue;
+          final tableVal = tableEntry.value;
+          if (tableName == 'settings' && tableVal is Map) {
+            latestSettings = Map<String, dynamic>.from(tableVal);
+            continue;
+          }
+          if (tableVal is! List) continue;
 
           final tableMap = mergedTables.putIfAbsent(tableName, () => <String, Map<String, dynamic>>{});
-          for (final row in tableRows) {
+          for (final row in tableVal) {
             if (row is! Map) continue;
             final rowMap = Map<String, dynamic>.from(row);
             final rowKey = _rowUniqueKey(tableName, rowMap);
@@ -191,16 +211,27 @@ class BackupRetentionHelper {
           }
         }
       } catch (err) {
-      debugPrint('[backup_retention_helper] $err');
+        debugPrint('[backup_retention_helper] $err');
         continue;
       }
     }
 
     if (baseEnvelope == null) return null;
-    if (mergedTables.isNotEmpty) {
-      baseEnvelope['data'] = {
+    if (hasWrappedData) {
+      final mergedMap = <String, dynamic>{
         for (final entry in mergedTables.entries) entry.key: entry.value.values.toList(),
       };
+      if (latestSettings != null) mergedMap['settings'] = latestSettings;
+      if (mergedMap.isNotEmpty) {
+        baseEnvelope['data'] = mergedMap;
+      }
+    } else {
+      for (final entry in mergedTables.entries) {
+        baseEnvelope[entry.key] = entry.value.values.toList();
+      }
+      if (latestSettings != null) {
+        baseEnvelope['settings'] = latestSettings;
+      }
     }
     baseEnvelope['mergedFromFiles'] = chronological.length;
     return baseEnvelope;

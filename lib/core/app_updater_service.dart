@@ -119,19 +119,22 @@ class AppUpdaterService {
       final dir = await getDownloadsDirectory() ?? await getTemporaryDirectory();
       final safeName = info.assetName ?? 'AllOverTask_${info.version}.${Platform.isMacOS ? 'dmg' : 'exe'}';
       final file = File('${dir.path}${Platform.pathSeparator}$safeName');
-      final sink = file.openWrite();
-
-      final total = res.contentLength;
-      int received = 0;
-      await for (final chunk in res) {
-        sink.add(chunk);
-        received += chunk.length;
-        if (total > 0 && onProgress != null) {
-          onProgress((received / total).clamp(0.0, 1.0));
+      IOSink? sink;
+      try {
+        sink = file.openWrite();
+        final total = res.contentLength;
+        int received = 0;
+        await for (final chunk in res) {
+          sink.add(chunk);
+          received += chunk.length;
+          if (total > 0 && onProgress != null) {
+            onProgress((received / total).clamp(0.0, 1.0));
+          }
         }
+        await sink.flush();
+      } finally {
+        await sink?.close();
       }
-      await sink.flush();
-      await sink.close();
 
       if (Platform.isMacOS) {
         await Process.run('open', [file.path]);
@@ -159,7 +162,9 @@ class AppUpdaterService {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           final accent = Theme.of(ctx).colorScheme.primary;
-          return AlertDialog(
+          return PopScope(
+            canPop: !downloading,
+            child: AlertDialog(
             title: Row(
               children: [
                 Icon(Icons.system_update_alt_rounded, color: accent),
@@ -241,6 +246,7 @@ class AppUpdaterService {
                 label: Text(info.downloadUrl == null ? 'No Installer Asset' : 'Download & Install'),
               ),
             ],
+            ),
           );
         },
       ),

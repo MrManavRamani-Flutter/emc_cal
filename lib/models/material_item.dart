@@ -77,6 +77,20 @@ class MaterialItem {
     String? paymentStatus,
     DateTime? paymentDate,
   }) {
+    final nextQty = qty ?? this.qty;
+    final nextRate = rate ?? this.rate;
+    final nextAmount = amount ?? ((qty != null || rate != null) ? nextQty * nextRate : this.amount);
+    final nextPaidAmount = (paidAmount ?? this.paidAmount).clamp(0.0, double.infinity);
+    final String nextStatus;
+    if (paymentStatus != null) {
+      nextStatus = paymentStatus;
+    } else if (paidAmount != null || amount != null || qty != null || rate != null) {
+      nextStatus = nextPaidAmount >= nextAmount && nextAmount > 0
+          ? 'Paid'
+          : (nextPaidAmount > 0 ? 'Partial' : 'Pending');
+    } else {
+      nextStatus = this.paymentStatus;
+    }
     return MaterialItem(
       id: id ?? this.id,
       challanNo: challanNo ?? this.challanNo,
@@ -87,13 +101,13 @@ class MaterialItem {
       itemType: itemType ?? this.itemType,
       mtr: mtr ?? this.mtr,
       mm: mm ?? this.mm,
-      qty: qty ?? this.qty,
-      rate: rate ?? this.rate,
-      amount: amount ?? (qty != null && rate != null ? qty * rate : this.amount),
+      qty: nextQty,
+      rate: nextRate,
+      amount: nextAmount,
       usedQty: usedQty ?? this.usedQty,
       notes: notes ?? this.notes,
-      paidAmount: paidAmount ?? this.paidAmount,
-      paymentStatus: paymentStatus ?? this.paymentStatus,
+      paidAmount: nextPaidAmount,
+      paymentStatus: nextStatus,
       paymentDate: paymentDate ?? this.paymentDate,
     );
   }

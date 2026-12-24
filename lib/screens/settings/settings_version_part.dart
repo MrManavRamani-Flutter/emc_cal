@@ -675,6 +675,4 @@ extension _SettingsVersionPart on _SettingsScreenState {
       ),
     );
   }
-  // --- Appearance Tab ---
-  void _updateState(VoidCallback fn) => _updateState(fn);
 }

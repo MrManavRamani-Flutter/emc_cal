@@ -212,7 +212,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   }
 
   Future<void> _exportProductionExcel(ProductionProvider provider) async {
-    final targetRecords = _resolveInlineScopedRecords(provider, allKhatas: true);
+    final targetRecords = _resolveCustomFilteredRecords(provider);
     if (targetRecords.isEmpty) {
       AppSnackBar.showWarning(context, title: 'No Records', message: 'No production records to export.');
       return;
@@ -256,10 +256,7 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
     final currency = provider.settings.currencySymbol;
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
     final isDark = provider.settings.isDarkMode;
-    final scopedRecords = _resolveInlineScopedRecords(
-      provider,
-      allKhatas: _inlineKhata.isEmpty || _inlineKhata == 'All Khatas',
-    );
+    final scopedRecords = _resolveCustomFilteredRecords(provider);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),

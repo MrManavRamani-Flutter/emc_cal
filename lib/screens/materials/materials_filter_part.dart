@@ -110,9 +110,6 @@ extension _MaterialsFilterPart on _MaterialsScreenState {
             hi: 'धागा चालान #, उत्पाद, आपूर्तिकर्ता खोजें...');
         break;
       case 4:
-        searchHint = 'Search Product Name, Category, Unit...';
-        break;
-      case 5:
         searchHint = 'Search Supplier Name, Phone...';
         break;
       default:

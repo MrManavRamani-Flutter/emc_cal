@@ -404,11 +404,7 @@ $englishPart
     final cleanPhone = cleanPhoneNumber(recipientPhone);
     if (cleanPhone.isEmpty) return false;
 
-    final uri = Uri(
-      scheme: 'sms',
-      path: '+$cleanPhone',
-      queryParameters: {'body': message},
-    );
+    final uri = Uri.parse('sms:+$cleanPhone?body=${Uri.encodeComponent(message)}');
 
     try {
       return await launchUrl(uri, mode: LaunchMode.externalApplication);

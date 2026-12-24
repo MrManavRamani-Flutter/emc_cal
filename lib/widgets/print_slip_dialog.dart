@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -179,18 +180,18 @@ Worker Sign / Thumb        Authorized Manager
 <body>
   <div class="slip">
     <div class="center">
-      <div class="company">${d.companyName}</div>
-      <div class="subhead">${d.companyAddress}</div>
-      <div class="title-badge">${d.title}</div>
+      <div class="company">${const HtmlEscape(HtmlEscapeMode.element).convert(d.companyName)}</div>
+      <div class="subhead">${const HtmlEscape(HtmlEscapeMode.element).convert(d.companyAddress)}</div>
+      <div class="title-badge">${const HtmlEscape(HtmlEscapeMode.element).convert(d.title)}</div>
     </div>
     <div class="divider"></div>
-    <div class="row"><span>Voucher No:</span><span class="bold">${d.voucherNo}</span></div>
+    <div class="row"><span>Voucher No:</span><span class="bold">${const HtmlEscape(HtmlEscapeMode.element).convert(d.voucherNo)}</span></div>
     <div class="row"><span>Date & Time:</span><span>$dateStr</span></div>
     <div class="divider"></div>
-    <div class="row"><span>Worker:</span><span class="bold">${d.employeeName}</span></div>
-    <div class="row"><span>Role:</span><span>${d.role.trim().toUpperCase()}</span></div>
+    <div class="row"><span>Worker:</span><span class="bold">${const HtmlEscape(HtmlEscapeMode.element).convert(d.employeeName)}</span></div>
+    <div class="row"><span>Role:</span><span>${const HtmlEscape(HtmlEscapeMode.element).convert(d.role.trim().toUpperCase())}</span></div>
     <div class="row"><span>Employee ID:</span><span>#${d.employeeId ?? 100}</span></div>
-    ${d.phone.isNotEmpty ? '<div class="row"><span>Phone:</span><span>${d.phone}</span></div>' : ''}
+    ${d.phone.isNotEmpty ? '<div class="row"><span>Phone:</span><span>${const HtmlEscape(HtmlEscapeMode.element).convert(d.phone)}</span></div>' : ''}
     <div class="divider"></div>
     <div class="row"><span>Monthly Base Salary:</span><span class="bold">₹${currencyFmt.format(d.monthlySalary)}</span></div>
     <div class="row"><span>Current Amount:</span><span class="bold">₹${currencyFmt.format(d.currentAmount)}</span></div>
@@ -198,7 +199,7 @@ Worker Sign / Thumb        Authorized Manager
     <div class="highlight">
       <div class="row"><span class="bold">Net Hand Balance:</span><span class="bold" style="font-size:14px; color:#059669;">₹${currencyFmt.format(d.netPayable)}</span></div>
     </div>
-    ${d.notes.isNotEmpty ? '<div style="font-size:11px; margin:4px 0;"><strong>Notes:</strong> ${d.notes}</div>' : ''}
+    ${d.notes.isNotEmpty ? '<div style="font-size:11px; margin:4px 0;"><strong>Notes:</strong> ${const HtmlEscape(HtmlEscapeMode.element).convert(d.notes)}</div>' : ''}
     ${d.isOverdraft ? '<div style="font-size:10.5px; color:#dc2626; margin:4px 0; font-weight:bold;">* Advance exceeded salary. Remaining carry-forwarded to next month.</div>' : ''}
     <div class="sign-row">
       <div class="sign-box">${lang == 'gu' ? 'કારીગર સહી / અંગૂઠો' : (lang == 'hi' ? 'कारीगर हस्ताक्षर / अंगूठा' : 'Worker Sign / Thumb')}</div>

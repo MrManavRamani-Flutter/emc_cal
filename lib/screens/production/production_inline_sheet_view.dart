@@ -196,6 +196,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
         ? provider.machines
         : provider.getMachinesForAccount(khata);
     for (final m in source) {
+      if (!m.isActive) continue;
       final no = m.machineNo.trim().toUpperCase();
       if (no.isNotEmpty && seen.add(no)) {
         result.add(no);
@@ -350,16 +351,24 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
       for (int c = 0; c < cells.length; c++) {
         if (!cells[c].focus.hasFocus) continue;
         if (isUp && r > 0) {
-          final targetRow = _rowCellOrder(visibleDrafts[r - 1]);
-          if (targetRow[c].enabled) {
-            FocusScope.of(context).requestFocus(targetRow[c].focus);
-            return KeyEventResult.handled;
+          for (int prevRow = r - 1; prevRow >= 0; prevRow--) {
+            final targetDraft = visibleDrafts[prevRow];
+            if (targetDraft.isPlaceholder || (targetDraft.existingId != null && !targetDraft.isEditingSaved)) continue;
+            final targetRow = _rowCellOrder(targetDraft);
+            if (targetRow[c].enabled) {
+              FocusScope.of(context).requestFocus(targetRow[c].focus);
+              return KeyEventResult.handled;
+            }
           }
         } else if (isDown && r < visibleDrafts.length - 1) {
-          final targetRow = _rowCellOrder(visibleDrafts[r + 1]);
-          if (targetRow[c].enabled) {
-            FocusScope.of(context).requestFocus(targetRow[c].focus);
-            return KeyEventResult.handled;
+          for (int nextRow = r + 1; nextRow < visibleDrafts.length; nextRow++) {
+            final targetDraft = visibleDrafts[nextRow];
+            if (targetDraft.isPlaceholder || (targetDraft.existingId != null && !targetDraft.isEditingSaved)) continue;
+            final targetRow = _rowCellOrder(targetDraft);
+            if (targetRow[c].enabled) {
+              FocusScope.of(context).requestFocus(targetRow[c].focus);
+              return KeyEventResult.handled;
+            }
           }
         } else if (isLeft) {
           final ctrl = cells[c].ctrl;

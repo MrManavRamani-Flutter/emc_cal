@@ -59,7 +59,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
       if (_selectedEmployeeId != null && log.employeeId != _selectedEmployeeId) {
         return false;
       }
-      if (_selectedType != 'All' && log.messageType != _selectedType) {
+      if (_selectedType != 'All' && !log.messageType.startsWith(_selectedType)) {
         return false;
       }
       if (searchQuery.isNotEmpty) {
@@ -500,7 +500,7 @@ class _WhatsAppHistoryDialogState extends State<WhatsAppHistoryDialog> {
     bool isDark,
     String lang,
   ) {
-    final isUpad = log.messageType == 'upad_receipt';
+    final isUpad = log.messageType.startsWith('upad_receipt');
     final dateStr = DateFormat('dd/MM/yyyy • hh:mm a').format(log.createdAt);
     final cardBg = isDark ? AppTheme.darkSurfaceSubtle : Colors.white;
     final borderColor = isDark ? AppTheme.darkBorder : Colors.grey.shade200;

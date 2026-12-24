@@ -488,7 +488,13 @@ extension _CustomersDialogsPart on _CustomersScreenState {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       title: Row(
                         children: [
-                          Text(b.customerName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontLg)),
+                          Expanded(
+                            child: Text(
+                              b.customerName,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppTheme.fontLg),
+                            ),
+                          ),
                           const SizedBox(width: 8),
                           Text('#${b.billNo}', style: const TextStyle(fontFamily: 'monospace', fontSize: AppTheme.fontMd, color: AppTheme.skyBlue)),
                         ],
@@ -905,7 +911,4 @@ extension _CustomersDialogsPart on _CustomersScreenState {
       ),
     );
   }
-
-  // TAB 1: Customer Directory View (Virtualized Sliver)
-  void _updateState(VoidCallback fn) => _updateState(fn);
 }

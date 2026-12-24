@@ -46,6 +46,9 @@ extension _AccountProductionTableParts on _AccountProductionTableState {
           heads: newHeads,
           stitchDivider: provider.settings.stitchDivider,
           formulaMode: provider.settings.stitchFormulaMode,
+          calculationMethod: record.calculationMethod,
+          meter: record.meter,
+          pieces: record.pieces,
         );
         provider.updateRecordDirect(
           record.copyWith(

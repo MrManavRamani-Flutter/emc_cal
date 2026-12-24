@@ -356,16 +356,18 @@ class MaterialChallanParser {
       ).firstMatch(line);
       if (jariMatch != null) {
         final name = jariMatch.group(1)!.trim().toUpperCase();
-        final qty = double.tryParse(jariMatch.group(2)!) ?? 0.0;
-        final rate = jariMatch.group(3) != null ? (double.tryParse(jariMatch.group(3)!) ?? 0.0) : 0.0;
-        final defaultUnit = supUpper.contains('JARI') ? 'cone' : 'kg';
-        rows.add(ParsedMaterialRow(
-          category: _inferCategory(name, defaultUnit, supUpper, masterProducts),
-          productName: name,
-          itemType: defaultUnit,
-          qty: qty,
-          rate: rate,
-        ));
+        if (!_isNonProductHeaderOrMeta(name.toLowerCase())) {
+          final qty = _parseOcrDouble(jariMatch.group(2)!) ?? 0.0;
+          final rate = jariMatch.group(3) != null ? (_parseOcrDouble(jariMatch.group(3)!) ?? 0.0) : 0.0;
+          final defaultUnit = supUpper.contains('JARI') ? 'cone' : 'kg';
+          rows.add(ParsedMaterialRow(
+            category: _inferCategory(name, defaultUnit, supUpper, masterProducts),
+            productName: name,
+            itemType: defaultUnit,
+            qty: qty,
+            rate: rate,
+          ));
+        }
       }
     }
 
@@ -585,11 +587,17 @@ class MaterialChallanParser {
             qtys.add(nums[0]);
             rates.add(nums[1]);
           } else if (nums.length >= 3 && qtys.length < products.length) {
-            // e.g. "150.000 1 15" -> qty 150.0, rate 115
             qtys.add(nums[0]);
-            final rest = nums.skip(1).map((n) => n.toInt().toString()).join();
-            final combinedRate = double.tryParse(rest);
-            if (combinedRate != null) rates.add(combinedRate);
+            if (nums.length == 3 && (nums[0] * nums[1] - nums[2]).abs() <= nums[2] * 0.05 + 1.0) {
+              // Format is [Qty, Rate, Amount]
+              rates.add(nums[1]);
+              if (amounts.length < products.length) amounts.add(nums[2]);
+            } else {
+              // Split rate digits e.g. "150.000 1 15" -> qty 150.0, rate 115
+              final rest = nums.skip(1).map((n) => n.toInt().toString()).join();
+              final combinedRate = double.tryParse(rest);
+              if (combinedRate != null) rates.add(combinedRate);
+            }
           }
           break;
         case 'rate':

@@ -26,6 +26,14 @@ class _AnalyticsHubScreenState extends State<AnalyticsHubScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant AnalyticsHubScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialTab != widget.initialTab) {
+      _tabIndex = widget.initialTab;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final provider = context.watch<ProductionProvider>();
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);

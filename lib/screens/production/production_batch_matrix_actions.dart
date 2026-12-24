@@ -1,13 +1,26 @@
 part of 'production_batch_matrix_screen.dart';
 
 extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
-  Set<String> _validateSlot(_MatrixSlotRow slot) {
+  Set<String> _validateSlot(_MatrixSlotRow slot, {ProductionProvider? provider}) {
     final missing = <String>{};
     if (slot.isBreakdown) {
       if (slot.headsVal <= 0) missing.add('heads');
       return missing;
     }
-    if (slot.operatorCtrl.text.trim().isEmpty) missing.add('operator');
+    final opText = slot.operatorCtrl.text.trim();
+    if (opText.isEmpty) {
+      missing.add('operator');
+    } else if (provider != null && opText.toUpperCase() != 'NONE') {
+      final keptSavedOp = slot.savedRecord != null &&
+          slot.savedRecord!.operatorName.trim().toLowerCase() == opText.toLowerCase();
+      if (!keptSavedOp) {
+        final allowed = provider.operatorsForMachine(slot.khata, slot.machineNo);
+        if (allowed.isNotEmpty &&
+            !allowed.any((e) => e.name.trim().toLowerCase() == opText.toLowerCase())) {
+          missing.add('operator');
+        }
+      }
+    }
     if (slot.isMeterMode) {
       if (slot.meterVal <= 0) missing.add('meter');
     } else {
@@ -87,7 +100,7 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
     if (slot.isLockedSaved || slot.isSaving) return;
     final provider = context.read<ProductionProvider>();
 
-    final missing = _validateSlot(slot);
+    final missing = _validateSlot(slot, provider: provider);
     if (missing.isNotEmpty) {
       slot.hasValidationError = true;
       slot.missingFields = missing;
@@ -138,7 +151,7 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
 
     try {
       for (final slot in candidates) {
-        final missing = _validateSlot(slot);
+        final missing = _validateSlot(slot, provider: provider);
         if (missing.isNotEmpty) {
           slot.hasValidationError = true;
           slot.missingFields = missing;
@@ -216,7 +229,7 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
         calculationMethod: calcMethod,
         meter: slot.isMeterMode ? slot.meterVal : 0.0,
         pieces: 0,
-        itemType: slot.itemCtrl.text.trim() == 'None' ? '' : slot.itemCtrl.text.trim(),
+        itemType: slot.itemCtrl.text.trim().toLowerCase() == 'none' ? '' : slot.itemCtrl.text.trim(),
         isSample: slot.isSample,
       );
       slot.isEditingSaved = false;
@@ -240,7 +253,7 @@ extension _ProductionBatchMatrixActions on _ProductionBatchMatrixScreenState {
       calculationMethod: calcMethod,
       meter: slot.isMeterMode ? slot.meterVal : 0.0,
       pieces: 0,
-      itemType: slot.itemCtrl.text.trim() == 'None' ? '' : slot.itemCtrl.text.trim(),
+      itemType: slot.itemCtrl.text.trim().toLowerCase() == 'none' ? '' : slot.itemCtrl.text.trim(),
       isSample: slot.isSample,
     );
   }

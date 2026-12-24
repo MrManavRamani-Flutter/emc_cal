@@ -43,6 +43,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
   late TextEditingController _mmCtrl;
   late String _category;
   late String _unit;
+  late String _initialSupplier;
 
   final List<String> _categories = ['Sequence', 'Beads', 'Thread'];
   final List<String> _units = ['piece', 'pcs', 'cd', 'firka', 'cone', 'packet', 'box', 'kg', 'meter', 'roll'];
@@ -71,6 +72,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
         initialSupplier = linked.first.supplierName;
       }
     }
+    _initialSupplier = initialSupplier;
     _supplierCtrl = TextEditingController(text: initialSupplier);
     _rateCtrl = TextEditingController(text: p != null ? DecimalUtils.formatInput(p.defaultRate) : '');
     _mtrCtrl = TextEditingController(text: p != null ? DecimalUtils.formatInput(p.defaultMtr) : '');
@@ -131,6 +133,19 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
     final savedProd = provider.materialProducts.where(
       (p) => p.name.trim().toLowerCase() == product.name.trim().toLowerCase(),
     ).firstOrNull;
+    if (widget.initialProduct != null &&
+        _initialSupplier.isNotEmpty &&
+        _initialSupplier.toLowerCase() != supplierName.toLowerCase()) {
+      final oldLinks = provider.supplierProducts.where((sp) =>
+          sp.supplierName.trim().toLowerCase() == _initialSupplier.toLowerCase() &&
+          ((widget.initialProduct!.id != null && sp.productId == widget.initialProduct!.id) ||
+              sp.productName.trim().toLowerCase() == widget.initialProduct!.name.trim().toLowerCase())).toList();
+      for (final oldLink in oldLinks) {
+        if (oldLink.id != null) {
+          await provider.deleteSupplierProduct(oldLink.id!);
+        }
+      }
+    }
     await provider.upsertSupplierProduct(SupplierProduct(
       supplierName: supplierName,
       productId: savedProd?.id ?? product.id,
@@ -476,7 +491,7 @@ class _AddEditMaterialProductDialogState extends State<AddEditMaterialProductDia
                 AppAutocompleteField<String>(
                   controller: _supplierCtrl,
                   optionsBuilder: (query) {
-                    final all = context.read<ProductionProvider>().suppliers.map((s) => s.name).toList();
+                    final all = context.read<ProductionProvider>().activeSuppliers.map((s) => s.name).toList();
                     final q = query.trim().toLowerCase();
                     if (q.isEmpty) return all;
                     return all.where((s) => s.toLowerCase().contains(q)).toList();

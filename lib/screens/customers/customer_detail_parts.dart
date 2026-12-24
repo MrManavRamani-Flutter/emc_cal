@@ -2,7 +2,10 @@ part of 'customer_detail_screen.dart';
 
 extension _CustomerDetailParts on _CustomerDetailScreenState {
   void _openQuickProgressDialog(CustomerOrderModel order) {
-    final ctrl = TextEditingController(text: order.completedQty.toStringAsFixed(0));
+    final qtyText = order.completedQty == order.completedQty.roundToDouble()
+        ? order.completedQty.toStringAsFixed(0)
+        : order.completedQty.toStringAsFixed(2);
+    final ctrl = TextEditingController(text: qtyText);
     final formKey = GlobalKey<FormState>();
 
     showDialog(
@@ -179,6 +182,10 @@ extension _CustomerDetailParts on _CustomerDetailScreenState {
                           ],
                         ),
                       ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
                       OutlinedButton.icon(
                         onPressed: _openCreateBillDialog,
                         icon: const Icon(Icons.receipt_long_rounded, size: 16),
@@ -188,7 +195,6 @@ extension _CustomerDetailParts on _CustomerDetailScreenState {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                       ),
-                      const SizedBox(width: 8),
                       ElevatedButton.icon(
                         onPressed: () {
                           final pendingBill = bills.where((b) => !b.isPaid).firstOrNull ?? bills.firstOrNull;
@@ -207,7 +213,6 @@ extension _CustomerDetailParts on _CustomerDetailScreenState {
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                       ),
-                      const SizedBox(width: 8),
                       ElevatedButton.icon(
                         onPressed: () => _openAddEditOrderDialog(),
                         icon: const Icon(Icons.add_rounded, size: 17),
@@ -218,6 +223,8 @@ extension _CustomerDetailParts on _CustomerDetailScreenState {
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
+                      ),
+                        ],
                       ),
                     ],
                   ),

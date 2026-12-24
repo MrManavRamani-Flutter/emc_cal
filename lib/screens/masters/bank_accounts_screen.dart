@@ -202,7 +202,12 @@ class _BankAccountsScreenState extends State<BankAccountsScreen> {
         },
       ),
       ),
-    );
+    ).whenComplete(() {
+      bankNameCtrl.dispose();
+      holderNameCtrl.dispose();
+      accNoCtrl.dispose();
+      upiCtrl.dispose();
+    });
   }
 
   @override

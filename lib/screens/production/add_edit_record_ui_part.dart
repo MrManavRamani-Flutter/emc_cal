@@ -10,15 +10,17 @@ extension _AddEditRecordUiPart on _AddEditRecordDialogState {
     final inputFill = isDark ? AppTheme.darkNavy : AppTheme.slateBackground;
     final borderColor = isDark ? AppTheme.slateMuted : AppTheme.slateBorder;
 
+    final effectivePreviewHeads =
+        provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst && _headMultiplier > 1.0
+            ? (_parsedHeads / _headMultiplier).round().clamp(1, 999)
+            : _parsedHeads;
+
     final calc = CalculationEngine.calculate(
       totalStitch: _parsedStitch,
       rate: _parsedRate,
-      heads: _parsedHeads,
+      heads: effectivePreviewHeads,
       stitchDivider: provider.settings.stitchDivider,
       formulaMode: provider.settings.stitchFormulaMode,
-      headMultiplier: provider.settings.stitchFormulaMode == SettingsModel.formulaImageHeadFirst
-          ? _headMultiplier
-          : 1.0,
       calculationMethod: _calculationMethod,
       meter: _parsedMeter,
       pieces: _parsedPieces,
@@ -147,6 +149,7 @@ extension _AddEditRecordUiPart on _AddEditRecordDialogState {
                                 ),
                                 const SizedBox(height: 6),
                                 DropdownButtonFormField<String>(
+                                  key: ValueKey('acc_$_selectedAccount'),
                                   isExpanded: true,
                                   initialValue: provider.accounts.any((a) => a.name == _selectedAccount)
                                       ? _selectedAccount
@@ -583,6 +586,7 @@ extension _AddEditRecordUiPart on _AddEditRecordDialogState {
                           ),
                           child: Text('Cancel (Esc)', style: TextStyle(color: AppTheme.textSecondary(context), fontWeight: FontWeight.w600)),
                         ),
+                        const SizedBox(width: 12),
                         if (!isEdit) ...[
                           OutlinedButton.icon(
                             onPressed: () => _submitForm(addNext: true),

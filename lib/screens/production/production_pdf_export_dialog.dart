@@ -14,7 +14,15 @@ part 'production_pdf_export_parts.dart';
 class _PdfFilterMemory {
   static Set<String> khatas = {};
   static String dateMode = 'all';
+  static DateTime? particularDate;
+  static DateTime? rangeStart;
+  static DateTime? rangeEnd;
+  static String? singleMonth;
+  static Set<String> multiMonths = {};
+  static int year = DateTime.now().year;
   static String shift = 'All';
+  static String sampleFilter = 'All';
+  static String calcMethodFilter = 'All';
   static Set<String> operators = {};
   static Set<String> machineKeys = {};
   static bool includeRateAndAmount = true;
@@ -151,7 +159,17 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
     if (_PdfFilterMemory.hasSaved) {
       _selectedKhatas.addAll(_PdfFilterMemory.khatas.where((k) => _allKhatas.contains(k)));
       _dateMode = _PdfFilterMemory.dateMode;
+      if (_PdfFilterMemory.particularDate != null) _particularDate = _PdfFilterMemory.particularDate!;
+      if (_PdfFilterMemory.rangeStart != null) _rangeStart = _PdfFilterMemory.rangeStart!;
+      if (_PdfFilterMemory.rangeEnd != null) _rangeEnd = _PdfFilterMemory.rangeEnd!;
+      if (_PdfFilterMemory.singleMonth != null && _availableMonths.contains(_PdfFilterMemory.singleMonth)) {
+        _selectedSingleMonth = _PdfFilterMemory.singleMonth;
+      }
+      _selectedMultiMonths.addAll(_PdfFilterMemory.multiMonths.where((m) => _availableMonths.contains(m)));
+      if (_availableYears.contains(_PdfFilterMemory.year)) _selectedYear = _PdfFilterMemory.year;
       _shift = _PdfFilterMemory.shift;
+      _sampleFilter = _PdfFilterMemory.sampleFilter;
+      _calcMethodFilter = _PdfFilterMemory.calcMethodFilter;
       _selectedOperators.addAll(_PdfFilterMemory.operators.where((o) => _allOperators.contains(o)));
       _selectedMachineKeys.addAll(_PdfFilterMemory.machineKeys);
       _includeRateAndAmount = _PdfFilterMemory.includeRateAndAmount;
@@ -305,7 +323,15 @@ class _ProductionPdfExportDialogState extends State<ProductionPdfExportDialog> {
   void _saveMemory() {
     _PdfFilterMemory.khatas = Set<String>.from(_selectedKhatas);
     _PdfFilterMemory.dateMode = _dateMode;
+    _PdfFilterMemory.particularDate = _particularDate;
+    _PdfFilterMemory.rangeStart = _rangeStart;
+    _PdfFilterMemory.rangeEnd = _rangeEnd;
+    _PdfFilterMemory.singleMonth = _selectedSingleMonth;
+    _PdfFilterMemory.multiMonths = Set<String>.from(_selectedMultiMonths);
+    _PdfFilterMemory.year = _selectedYear;
     _PdfFilterMemory.shift = _shift;
+    _PdfFilterMemory.sampleFilter = _sampleFilter;
+    _PdfFilterMemory.calcMethodFilter = _calcMethodFilter;
     _PdfFilterMemory.operators = Set<String>.from(_selectedOperators);
     _PdfFilterMemory.machineKeys = Set<String>.from(_selectedMachineKeys);
     _PdfFilterMemory.includeRateAndAmount = _includeRateAndAmount;

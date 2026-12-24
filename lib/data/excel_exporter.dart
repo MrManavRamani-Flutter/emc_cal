@@ -109,6 +109,9 @@ class ExcelExporter {
 
     final int stitchColIndex = headers.indexWhere((h) => h is TextCellValue && h.value.toString() == 'Stitch');
 
+    final bool allSampleExport = sortedDepts.isNotEmpty &&
+        sortedDepts.every((d) => byDept[d]!.every((r) => r.isSample));
+
     int serialNo = 0;
     for (final dept in sortedDepts) {
       final deptList = byDept[dept]!;
@@ -120,7 +123,7 @@ class ExcelExporter {
 
       for (final r in deptList) {
         serialNo++;
-        if (!r.isSample) {
+        if (allSampleExport || !r.isSample) {
           grandTotalStitch += r.totalStitch;
           grandThreadBreak += r.threadBreakingCount;
           grandTotalAmount += r.amount;
@@ -239,8 +242,8 @@ class ExcelExporter {
 
     final totalAmount = items.fold(0.0, (sum, i) => sum + i.amount);
     final totalQty = items.fold(0.0, (sum, i) => sum + i.qty);
-    final paidAmount = items.where((i) => i.isPaid).fold(0.0, (sum, i) => sum + i.amount);
-    final pendingAmount = items.where((i) => !i.isPaid).fold(0.0, (sum, i) => sum + i.amount);
+    final paidAmount = items.fold(0.0, (sum, i) => sum + i.paidAmount);
+    final pendingAmount = items.fold(0.0, (sum, i) => sum + i.remainingAmount);
     final uniqueChallans = items.map((i) => i.challanNo).where((n) => n.isNotEmpty).toSet().length;
 
     // Title Row
@@ -296,7 +299,11 @@ class ExcelExporter {
         DoubleCellValue(double.parse(item.qty.toStringAsFixed(4))),
         DoubleCellValue(double.parse(item.rate.toStringAsFixed(4))),
         DoubleCellValue(double.parse(item.amount.toStringAsFixed(4))),
-        TextCellValue(item.isPaid ? 'PAID TO SUPPLIER' : 'PAYABLE / DUE'),
+        TextCellValue(
+          item.isPaid
+              ? 'PAID TO SUPPLIER'
+              : (item.isPartiallyPaid ? 'PARTIAL (${item.paidAmount.toStringAsFixed(0)}/${item.amount.toStringAsFixed(0)})' : 'PAYABLE / DUE'),
+        ),
         TextCellValue(item.formattedPaymentDate ?? '—'),
         TextCellValue(item.notes),
       ]);

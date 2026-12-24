@@ -2,10 +2,14 @@ part of 'add_edit_material_dialog.dart';
 
 extension _AddEditMaterialHeaderPart on _AddEditMaterialDialogState {
   Widget _buildTopHeaderBar(BuildContext context, Color accent, bool isDark, bool isEditing) {
-    return Row(
+    final lang = context.select<ProductionProvider, String>((p) => p.settings.appLanguage);
+    return Wrap(
+      spacing: 12,
+      runSpacing: 10,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Tooltip(
-          message: AppStrings.get('back', context.read<ProductionProvider>().settings.appLanguage),
+          message: AppStrings.get('back', lang),
           child: InkWell(
             onTap: _handleCancel,
             borderRadius: BorderRadius.circular(10),
@@ -20,7 +24,6 @@ extension _AddEditMaterialHeaderPart on _AddEditMaterialDialogState {
             ),
           ),
         ),
-        const SizedBox(width: 14),
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
@@ -34,15 +37,15 @@ extension _AddEditMaterialHeaderPart on _AddEditMaterialDialogState {
           ),
           child: Icon(Icons.receipt_long_rounded, size: 22, color: accent),
         ),
-        const SizedBox(width: 14),
-        Expanded(
+        ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 240, maxWidth: 460),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 isEditing
-                    ? AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Edit Purchase Material Entry', gu: 'ખરીદી મટીરીયલ એડિટ', hi: 'खरीद सामग्री प्रविष्टि संपादित करें')
-                    : AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'New Material Purchase Challan & Inward Bill', gu: 'નવું કાચો માલ ખરીદી ચલણ બિલ', hi: 'नया कच्चा माल खरीद चालान बिल'),
+                    ? AppStrings.t(lang, en: 'Edit Purchase Material Entry', gu: 'ખરીદી મટીરીયલ એડિટ', hi: 'खरीद सामग्री प्रविष्टि संपादित करें')
+                    : AppStrings.t(lang, en: 'New Material Purchase Challan & Inward Bill', gu: 'નવું કાચો માલ ખરીદી ચલણ બિલ', hi: 'नया कच्चा माल खरीद चालान बिल'),
                 style: TextStyle(
                   fontSize: AppTheme.fontDisplay,
                   fontWeight: FontWeight.w800,
@@ -53,7 +56,7 @@ extension _AddEditMaterialHeaderPart on _AddEditMaterialDialogState {
               ),
               const SizedBox(height: 2),
               Text(
-                AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage),
+                AppStrings.t(lang,
                   en: 'Raw materials purchased from supplier (Dhaga, Sequence, Beads) • Multi-product purchase bill payable to vendor',
                   gu: 'સપ્લાયર પાસેથી કાચા માલની ખરીદી (દોરા, સીક્વન્સ, મોતી) • વેપારીને ચૂકવવાપાત્ર ખરીદી બિલ',
                   hi: 'सप्लायर से कच्चा माल खरीद (धागा, सीक्वेंस, मोती) • सप्लायर को देय खरीद बिल'),
@@ -75,7 +78,7 @@ extension _AddEditMaterialHeaderPart on _AddEditMaterialDialogState {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage),
+                AppStrings.t(lang,
                   en: 'Purchase Bill: ',
                   gu: 'કુલ ખરીદી બિલ: ',
                   hi: 'कुल खरीद बिल: '),
@@ -88,9 +91,8 @@ extension _AddEditMaterialHeaderPart on _AddEditMaterialDialogState {
             ],
           ),
         ),
-        const SizedBox(width: 12),
 
-        if (MaterialOcrService.isSupported && !isEditing) ...[
+        if (MaterialOcrService.isSupported && !isEditing)
           OutlinedButton.icon(
             onPressed: _isScanning ? null : _onScanChallanPressed,
             icon: _isScanning
@@ -108,8 +110,6 @@ extension _AddEditMaterialHeaderPart on _AddEditMaterialDialogState {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
           ),
-          const SizedBox(width: 10),
-        ],
 
         OutlinedButton(
           onPressed: _handleCancel,
@@ -119,16 +119,15 @@ extension _AddEditMaterialHeaderPart on _AddEditMaterialDialogState {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
-          child: Text(AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
+          child: Text(AppStrings.t(lang, en: 'Cancel', gu: 'રદ કરો', hi: 'रद्द करें')),
         ),
-        const SizedBox(width: 10),
 
         ElevatedButton.icon(
           onPressed: _submit,
           icon: const Icon(Icons.check_circle_rounded, size: 18),
           label: Text(isEditing
-              ? AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Update Purchase Challan', gu: 'ખરીદી ચલણ અપડેટ', hi: 'खरीद चालान अपडेट करें')
-              : AppStrings.t(context.select<ProductionProvider, String>((p) => p.settings.appLanguage), en: 'Save Purchase Challan', gu: 'ખરીદી ચલણ સાચવો', hi: 'खरीद चालान सहेजें')),
+              ? AppStrings.t(lang, en: 'Update Purchase Challan', gu: 'ખરીદી ચલણ અપડેટ', hi: 'खरीद चालान अपडेट करें')
+              : AppStrings.t(lang, en: 'Save Purchase Challan', gu: 'ખરીદી ચલણ સાચવો', hi: 'खरीद चालान सहेजें')),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppTheme.successGreenDark,
             foregroundColor: Colors.white,
@@ -742,7 +741,7 @@ extension _AddEditMaterialHeaderPart on _AddEditMaterialDialogState {
                     ),
                     const SizedBox(height: 6),
                     SearchableSupplierPicker(
-                      suppliers: provider.suppliers,
+                      suppliers: provider.activeSuppliers,
                       selectedSupplierName: _supplierNameCtrl.text,
                       onSelected: (supplier) {
                         _updateState(() {

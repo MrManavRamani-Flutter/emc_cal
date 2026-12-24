@@ -63,6 +63,7 @@ extension _AddEditSupplierParts on _AddEditSupplierDialogState {
                   _updateState(() {
                     _draftCategory = cat;
                     _draftMasterProduct = null;
+                    _editingCatalogIndex = null;
                   });
                 },
                 visualDensity: VisualDensity.compact,
@@ -93,6 +94,7 @@ extension _AddEditSupplierParts on _AddEditSupplierDialogState {
                   onCleared: () {
                     _updateState(() {
                       _draftMasterProduct = null;
+                      _editingCatalogIndex = null;
                       _draftProductNameCtrl.clear();
                       _draftRateCtrl.clear();
                       _draftMtrCtrl.clear();

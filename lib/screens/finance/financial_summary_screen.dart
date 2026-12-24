@@ -223,6 +223,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                       bills: bills,
                       generalExpList: generalExpList,
                       materialList: materialList,
+                      upadList: upadList,
                       currency: currency,
                       fmt: fmt,
                       accent: accent,
@@ -358,6 +359,7 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
                               materialPaid: materialPaid,
                               payablesDue: payablesTotal,
                               staffUpadTotal: staffUpadTotal,
+                              payrollTotal: payrollTotal,
                               departmentBreakdown: deptBreakdown,
                               receivableEntries: receivableEntries,
                               payableEntries: payableEntries,
@@ -513,7 +515,11 @@ class _FinancialSummaryScreenState extends State<FinancialSummaryScreen> {
               final prevEnd = thisStart.subtract(const Duration(seconds: 1));
               double monthNet(DateTime s, DateTime e) {
                 final inc = provider.allRecords
-                    .where((r) => !r.isSample && !r.date.isBefore(s) && !r.date.isAfter(e))
+                    .where((r) =>
+                        !r.isSample &&
+                        (_selectedAccount == 'All Accounts' || r.accountName == _selectedAccount) &&
+                        !r.date.isBefore(s) &&
+                        !r.date.isAfter(e))
                     .fold<double>(0.0, (sum, r) => sum + r.finalAmount);
                 final gen = provider.expenses
                     .where((x) => !x.date.isBefore(s) && !x.date.isAfter(e))

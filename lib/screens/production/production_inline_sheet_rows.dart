@@ -664,8 +664,10 @@ extension _ProductionInlineSheetRows on _ProductionInlineSheetViewState {
       ...boundedRecords.map(_InlineRowDraft.fromRecord),
     ];
 
-    // Add a single summary placeholder row for missing Day/Night slots on targetDate
-    if (_activeKhata.isNotEmpty && !isAllKhatas) {
+    // Add a single summary placeholder row for missing Day/Night slots on targetDate (Page 1 only, not past month/range)
+    final bool showPendingBanner = _currentPage == 1 &&
+        (_dateScopeMode == 'all' || (_dateScopeMode == 'date' && _selectedDate != null));
+    if (showPendingBanner && _activeKhata.isNotEmpty && !isAllKhatas) {
       final khataMachines = _uniqueMachinesForKhata(provider, _activeKhata);
       final targetDate = _selectedDate ?? _defaultEntryDate;
       final missingParts = <String>[];
@@ -722,7 +724,7 @@ extension _ProductionInlineSheetRows on _ProductionInlineSheetViewState {
 
     DateTime? gapStart;
     DateTime? gapEnd;
-    if (_dateScopeMode == 'single' && _selectedDate != null) {
+    if (_dateScopeMode == 'date' && _selectedDate != null) {
       gapStart = DateTime(_selectedDate!.year, _selectedDate!.month, _selectedDate!.day);
       gapEnd = gapStart;
     } else if (_dateScopeMode == 'range' && _rangeStart != null && _rangeEnd != null) {

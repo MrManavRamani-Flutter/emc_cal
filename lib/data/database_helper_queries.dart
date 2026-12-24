@@ -18,12 +18,84 @@ extension DatabaseHelperQueries on DatabaseHelper {
   Future<int> updateAccount(AccountModel account) async {
     final db = await database;
     await _ensureMigration(db);
-    return await db.update(
-      'accounts',
-      account.toMap(),
-      where: 'id = ?',
-      whereArgs: [account.id],
-    );
+    return await db.transaction((txn) async {
+      final existingRows = account.id != null
+          ? await txn.query('accounts', where: 'id = ?', whereArgs: [account.id], limit: 1)
+          : const <Map<String, dynamic>>[];
+      final oldName = existingRows.isNotEmpty
+          ? (existingRows.first['name'] as String? ?? '').trim()
+          : '';
+      final newName = account.name.trim();
+
+      final updatedCount = await txn.update(
+        'accounts',
+        account.toMap(),
+        where: 'id = ?',
+        whereArgs: [account.id],
+      );
+
+      if (oldName.isNotEmpty && newName.isNotEmpty && oldName.toLowerCase() != newName.toLowerCase()) {
+        await txn.rawUpdate(
+          'UPDATE production_records SET account_name = ? WHERE LOWER(TRIM(account_name)) = LOWER(?)',
+          [newName, oldName],
+        );
+        await txn.rawUpdate(
+          'UPDATE machines SET account_name = ? WHERE LOWER(TRIM(account_name)) = LOWER(?)',
+          [newName, oldName],
+        );
+        final emps = await txn.query('employees');
+        for (final emp in emps) {
+          bool changed = false;
+          final rawAllowed = emp['allowed_accounts'] as String? ?? '[]';
+          List<String> allowedList = [];
+          try {
+            final dec = jsonDecode(rawAllowed);
+            if (dec is List) {
+              allowedList = dec.map((e) => e.toString()).toList();
+            }
+          } catch (_) {}
+          for (int i = 0; i < allowedList.length; i++) {
+            if (allowedList[i].trim().toLowerCase() == oldName.toLowerCase()) {
+              allowedList[i] = newName;
+              changed = true;
+            }
+          }
+
+          final rawAssigned = emp['assigned_machines'] as String? ?? '[]';
+          List<String> assignedList = [];
+          try {
+            final dec = jsonDecode(rawAssigned);
+            if (dec is List) {
+              assignedList = dec.map((e) => e.toString()).toList();
+            }
+          } catch (_) {}
+          for (int i = 0; i < assignedList.length; i++) {
+            final k = assignedList[i];
+            if (k.contains('::')) {
+              final idx = k.indexOf('::');
+              final kAcc = k.substring(0, idx).trim();
+              final kMach = k.substring(idx + 2);
+              if (kAcc.toLowerCase() == oldName.toLowerCase()) {
+                assignedList[i] = '$newName::$kMach';
+                changed = true;
+              }
+            }
+          }
+          if (changed && emp['id'] != null) {
+            await txn.update(
+              'employees',
+              {
+                'allowed_accounts': jsonEncode(allowedList),
+                'assigned_machines': jsonEncode(assignedList),
+              },
+              where: 'id = ?',
+              whereArgs: [emp['id']],
+            );
+          }
+        }
+      }
+      return updatedCount;
+    });
   }
 
   Future<int> deleteAccount(int id) async {
@@ -156,6 +228,7 @@ extension DatabaseHelperQueries on DatabaseHelper {
   }
 
   Future<int> deleteRecordsBatch(List<int> ids) async {
+    if (ids.isEmpty) return 0;
     final db = await database;
     return await db.delete(
       'production_records',

@@ -126,6 +126,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         _datePreset = 'Custom';
         _startDate = picked.start;
         _endDate = DateTime(picked.end.year, picked.end.month, picked.end.day, 23, 59, 59);
+        _recordsPage = 1;
       });
     }
   }
@@ -167,12 +168,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     final avgStitchesPerBatch = totalBatches > 0 ? (totalStitches / totalBatches).round() : 0;
     final stitchesInLakhs = (totalStitches / 100000.0).toStringAsFixed(2);
 
-    // Grouping by Date for Date-wise Chart
+    // Grouping by Date for Date-wise Chart (year-safe key so multi-year ranges never collide)
     final Map<String, _DateStat> dateMap = {};
     for (final r in records) {
-      final key = DateFormat('dd MMM').format(r.date);
+      final key = DateFormat('yyyy-MM-dd').format(r.date);
       if (!dateMap.containsKey(key)) {
-        dateMap[key] = _DateStat(dateLabel: key, date: r.date);
+        dateMap[key] = _DateStat(dateLabel: DateFormat('dd MMM yy').format(r.date), date: r.date);
       }
       dateMap[key]!.totalStitches += r.totalStitch;
       dateMap[key]!.totalAmount += r.finalAmount;
@@ -180,16 +181,30 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     }
     final sortedDateStats = dateMap.values.toList()..sort((a, b) => a.date.compareTo(b.date));
 
-    // Grouping by Machine for Machine Comparison
+    // Grouping by Machine for Machine Comparison (Khata-scoped so identical M.No across Khatas don't merge)
     final Map<String, _MachineStat> machineMap = {};
+    final showKhataPrefix = _selectedAccount == 'All Accounts';
     for (final m in provider.machines) {
-      machineMap[m.machineNo] = _MachineStat(machineNo: m.machineNo, machineName: m.name);
+      if (!showKhataPrefix && m.accountName.trim().toLowerCase() != _selectedAccount.trim().toLowerCase()) {
+        continue;
+      }
+      final key = showKhataPrefix
+          ? '${m.accountName.trim().toLowerCase()}|${m.machineNo.trim()}'
+          : m.machineNo.trim();
+      final label = showKhataPrefix ? '${m.machineNo} (${m.accountName})' : m.machineNo;
+      machineMap[key] = _MachineStat(machineNo: label, machineName: m.name);
     }
     for (final r in records) {
-      machineMap.putIfAbsent(r.machineNo, () => _MachineStat(machineNo: r.machineNo, machineName: r.machineNo));
-      machineMap[r.machineNo]!.totalStitches += r.totalStitch;
-      machineMap[r.machineNo]!.totalAmount += r.finalAmount;
-      machineMap[r.machineNo]!.batchesCount++;
+      final key = showKhataPrefix
+          ? '${r.accountName.trim().toLowerCase()}|${r.machineNo.trim()}'
+          : r.machineNo.trim();
+      final label = showKhataPrefix && r.accountName.trim().isNotEmpty
+          ? '${r.machineNo} (${r.accountName})'
+          : r.machineNo;
+      machineMap.putIfAbsent(key, () => _MachineStat(machineNo: label, machineName: label));
+      machineMap[key]!.totalStitches += r.totalStitch;
+      machineMap[key]!.totalAmount += r.finalAmount;
+      machineMap[key]!.batchesCount++;
     }
     final activeMachineStats = machineMap.values.where((m) => m.totalStitches > 0).toList()
       ..sort((a, b) => b.totalStitches.compareTo(a.totalStitches));
@@ -362,7 +377,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           icon: Icons.account_balance_wallet_outlined,
                           value: _selectedAccount,
                           items: ['All Accounts', ...provider.accounts.map((a) => a.name)],
-                          onChanged: (val) => setState(() => _selectedAccount = val!),
+                          onChanged: (val) => setState(() {
+                            _selectedAccount = val!;
+                            _selectedMachine = 'All Machines';
+                            _recordsPage = 1;
+                          }),
                           context: context,
                         ),
                       ),
@@ -377,13 +396,19 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                               (value: 'All Machines', label: 'All Machines'),
                               ...provider.machineFilterOptions(_selectedAccount),
                             ];
+                            final safeMachine = machineOpts.any((o) => o.value == _selectedMachine)
+                                ? _selectedMachine
+                                : 'All Machines';
                             return _dropdownField(
                               label: AppStrings.t(lang, en: 'Machine No.', gu: 'મશીન નંબર', hi: 'मशीन नंबर'),
                               icon: Icons.precision_manufacturing_outlined,
-                              value: _selectedMachine,
+                              value: safeMachine,
                               items: machineOpts.map((o) => o.value).toList(),
                               itemLabels: {for (final o in machineOpts) o.value: o.label},
-                              onChanged: (val) => setState(() => _selectedMachine = val!),
+                              onChanged: (val) => setState(() {
+                                _selectedMachine = val!;
+                                _recordsPage = 1;
+                              }),
                               context: context,
                             );
                           },
@@ -399,7 +424,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           icon: Icons.wb_twilight_rounded,
                           value: _selectedShift,
                           items: const ['All Shifts', 'Day', 'Night'],
-                          onChanged: (val) => setState(() => _selectedShift = val!),
+                          onChanged: (val) => setState(() {
+                            _selectedShift = val!;
+                            _recordsPage = 1;
+                          }),
                           context: context,
                         ),
                       ),
@@ -742,9 +770,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
                             return Column(
                               children: [
-                                SizedBox(
-                                  width: constraints.maxWidth,
-                                  child: DataTable(
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: SizedBox(
+                                    width: constraints.maxWidth < 980 ? 980.0 : constraints.maxWidth,
+                                    child: DataTable(
                                 sortColumnIndex: _tableSortColumnIndex,
                                 sortAscending: _tableSortAscending,
                                 headingRowHeight: 36,
@@ -902,6 +932,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                                     }).toList();
                                   })(),
                                 ),
+                                  ),
                               ),
                               if (tableRecords.isNotEmpty) ...[
                                 const SizedBox(height: 12),

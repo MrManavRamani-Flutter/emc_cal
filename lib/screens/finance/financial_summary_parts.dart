@@ -8,6 +8,7 @@ extension _FinancialSummaryParts on _FinancialSummaryScreenState {
     required List<dynamic> bills,
     required List<dynamic> generalExpList,
     required List<dynamic> materialList,
+    required List<dynamic> upadList,
     required String currency,
     required NumberFormat fmt,
     required Color accent,
@@ -51,6 +52,16 @@ extension _FinancialSummaryParts on _FinancialSummaryScreenState {
         'party': e.paidTo.isEmpty ? e.title : e.paidTo,
         'detail': e.notes.isEmpty ? e.paymentMode : '${e.paymentMode} • ${e.notes}',
         'amount': e.amount as double,
+      });
+    }
+    for (final u in upadList) {
+      entries.add({
+        'date': u.date as DateTime,
+        'type': 'Expense',
+        'source': 'Staff Upad',
+        'party': u.employeeName.toString(),
+        'detail': u.notes.toString().isEmpty ? 'Advance / Upad' : u.notes.toString(),
+        'amount': u.amount as double,
       });
     }
 

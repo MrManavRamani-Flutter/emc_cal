@@ -12,7 +12,14 @@ extension _AddEditRecordFieldsPart on _AddEditRecordDialogState {
     required String currency,
     required CalculationResult calc,
   }) {
-    return Row(
+    return LayoutBuilder(
+      builder: (context, rowConstraints) {
+        final minRowW = rowConstraints.maxWidth < 1080 ? 1080.0 : rowConstraints.maxWidth;
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(
+            width: minRowW,
+            child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               // 0. Machine No. (M.No only, e.g., M-01 / M-001)
@@ -57,6 +64,7 @@ extension _AddEditRecordFieldsPart on _AddEditRecordDialogState {
                                         builder: (context) {
                                           final khataMachines = provider.getMachinesForAccount(_selectedAccount);
                                           return DropdownButtonFormField<String>(
+                                            key: ValueKey('machine_${_selectedAccount}_$_selectedMachine'),
                                             focusNode: _machineFocus,
                                             autofocus: !isEdit,
                                             initialValue: khataMachines.any((m) => m.machineNo == _selectedMachine)
@@ -565,6 +573,7 @@ extension _AddEditRecordFieldsPart on _AddEditRecordDialogState {
                                       }.toList()
                                         ..sort((a, b) => a.trim().toLowerCase().compareTo(b.trim().toLowerCase()));
                                       return DropdownButtonFormField<String>(
+                                        key: ValueKey('item_$_selectedItemType'),
                                         initialValue: configuredItems.contains(_selectedItemType) ? _selectedItemType : '',
                                         isExpanded: true,
                                         isDense: true,
@@ -786,6 +795,10 @@ extension _AddEditRecordFieldsPart on _AddEditRecordDialogState {
                                 ),
                               ),
                             ],
-                          );
+                          ),
+          ),
+        );
+      },
+    );
   }
 }

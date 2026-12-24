@@ -754,7 +754,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
     final success = await provider.restoreDeletedRecord(item.id!);
     if (context.mounted) {
       if (success) {
-        AppSnackBar.showError(context, message: '"${item.recordTitle}" successfully restored back!');
+        AppSnackBar.showSuccess(context, message: '"${item.recordTitle}" successfully restored back!');
       } else {
         AppSnackBar.showError(context, message: 'Failed to restore record.');
       }
@@ -849,7 +849,7 @@ class _RecycleBinScreenState extends State<RecycleBinScreen> {
     if (confirm == true) {
       final restored = await provider.restoreAllDeletedRecords();
       if (context.mounted) {
-        AppSnackBar.showError(context, message: 'Successfully restored $restored records back to active data!');
+        AppSnackBar.showSuccess(context, message: 'Successfully restored $restored records back to active data!');
       }
     }
   }

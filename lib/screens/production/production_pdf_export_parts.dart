@@ -256,6 +256,12 @@ extension _ProductionPdfExportParts on _ProductionPdfExportDialogState {
                               ),
                             ),
                           ),
+                          onChanged: (v) {
+                            final parsed = DateParseUtils.parseFlexibleDmy(v);
+                            if (parsed != null) {
+                              _updateState(() => _particularDate = parsed);
+                            }
+                          },
                           onSubmitted: (v) {
                             final parsed = DateParseUtils.parseFlexibleDmy(v);
                             if (parsed != null) {
@@ -294,6 +300,12 @@ extension _ProductionPdfExportParts on _ProductionPdfExportDialogState {
                                   ),
                                 ),
                               ),
+                              onChanged: (v) {
+                                final parsed = DateParseUtils.parseFlexibleDmy(v);
+                                if (parsed != null) {
+                                  _updateState(() => _rangeStart = parsed);
+                                }
+                              },
                               onSubmitted: (v) {
                                 final parsed = DateParseUtils.parseFlexibleDmy(v);
                                 if (parsed != null) {
@@ -325,6 +337,12 @@ extension _ProductionPdfExportParts on _ProductionPdfExportDialogState {
                                   ),
                                 ),
                               ),
+                              onChanged: (v) {
+                                final parsed = DateParseUtils.parseFlexibleDmy(v);
+                                if (parsed != null) {
+                                  _updateState(() => _rangeEnd = parsed);
+                                }
+                              },
                               onSubmitted: (v) {
                                 final parsed = DateParseUtils.parseFlexibleDmy(v);
                                 if (parsed != null) {

@@ -8,6 +8,7 @@ import '../../core/app_theme.dart';
 import '../../core/calculation_engine.dart';
 import '../../core/utils/date_parse_utils.dart';
 import '../../core/utils/decimal_utils.dart';
+import '../../models/machine_model.dart';
 import '../../models/production_record.dart';
 import '../../providers/production_provider.dart';
 import '../../widgets/app_autocomplete_field.dart';
@@ -143,21 +144,23 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     }
     _slots.clear();
 
-    final khataNames = <String>{};
+    final khataMap = <String, String>{};
+    void addKhataName(String raw) {
+      final clean = raw.trim();
+      if (clean.isEmpty) return;
+      khataMap.putIfAbsent(clean.toLowerCase(), () => clean);
+    }
+
     for (final acc in provider.accounts) {
-      khataNames.add(acc.name);
+      addKhataName(acc.name);
     }
     for (final m in provider.machines) {
-      if (m.isActive && m.accountName.trim().isNotEmpty) {
-        khataNames.add(m.accountName.trim());
-      }
+      if (m.isActive) addKhataName(m.accountName);
     }
     for (final r in provider.allRecords) {
-      if (_isSameDay(r.date, _selectedDate) && r.accountName.trim().isNotEmpty) {
-        khataNames.add(r.accountName.trim());
-      }
+      if (_isSameDay(r.date, _selectedDate)) addKhataName(r.accountName);
     }
-    final sortedKhatas = khataNames.toList()..sort(_compareKhata);
+    final sortedKhatas = khataMap.values.toList()..sort(_compareKhata);
 
     for (final khata in sortedKhatas) {
       final seenMachines = <String>{};
@@ -167,6 +170,14 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
               m.accountName.trim().toLowerCase() == khata.toLowerCase() &&
               seenMachines.add(m.machineNo.trim().toUpperCase()))
           .toList();
+      if (machines.isEmpty) {
+        machines.addAll(
+          provider.machines.where((m) =>
+              m.isActive &&
+              m.accountName.trim().isEmpty &&
+              seenMachines.add(m.machineNo.trim().toUpperCase())),
+        );
+      }
 
       // Include inactive/legacy machines that have saved records on _selectedDate
       for (final r in provider.allRecords) {
@@ -179,21 +190,17 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
                 m.accountName.trim().toLowerCase() == khata.toLowerCase() &&
                 m.machineNo.trim().toUpperCase() == mKey)
             .firstOrNull;
-        if (existingMachine != null) {
-          machines.add(existingMachine);
-        } else if (provider.machines.isNotEmpty) {
-          machines.add(
-            // Fallback machine descriptor for archived/historical machine records
-            provider.machines.first.copyWith(
-              id: null,
-              machineNo: r.machineNo.trim(),
-              accountName: khata,
-              headCapacity: r.heads,
-              defaultOperator: r.operatorName,
-              isActive: false,
-            ),
-          );
-        }
+        machines.add(
+          existingMachine ??
+              MachineModel(
+                name: r.machineNo.trim(),
+                machineNo: r.machineNo.trim(),
+                accountName: khata,
+                headCapacity: r.heads,
+                defaultOperator: r.operatorName,
+                isActive: false,
+              ),
+        );
       }
       machines.sort((a, b) => _naturalCompare(a.machineNo, b.machineNo));
 
@@ -286,11 +293,15 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
     slot.designCtrl.addListener(() {
       if (slot.isSuppressingListeners) return;
       final dno = slot.designCtrl.text.trim();
-      if (dno.isNotEmpty) {
+      final isSameAsSaved = slot.savedRecord != null &&
+          dno.toLowerCase() == slot.savedRecord!.designNo.trim().toLowerCase();
+      if (dno.isNotEmpty && !isSameAsSaved) {
+        final itemRaw = slot.itemCtrl.text.trim();
         final match = provider.latestRecordForDesign(
           dno,
           accountName: slot.khata,
           machineNo: slot.machineNo,
+          itemType: itemRaw.toLowerCase() == 'none' ? null : itemRaw,
         );
         if (match != null) {
           final nextRate = CalculationEngine.formatRate(match.rate);

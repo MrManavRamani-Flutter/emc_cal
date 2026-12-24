@@ -570,6 +570,7 @@ class PdfExporter {
     required double materialPaid,
     required double payablesDue,
     required double staffUpadTotal,
+    double payrollTotal = 0.0,
     required List<Map<String, dynamic>> departmentBreakdown,
     required List<MapEntry<String, double>> receivableEntries,
     required List<MapEntry<String, double>> payableEntries,
@@ -588,6 +589,7 @@ class PdfExporter {
         materialPaid: materialPaid,
         payablesDue: payablesDue,
         staffUpadTotal: staffUpadTotal,
+        payrollTotal: payrollTotal,
         departmentBreakdown: departmentBreakdown,
         receivableEntries: receivableEntries,
         payableEntries: payableEntries,
@@ -607,6 +609,7 @@ class PdfExporter {
     required double materialPaid,
     required double payablesDue,
     required double staffUpadTotal,
+    double payrollTotal = 0.0,
     required List<Map<String, dynamic>> departmentBreakdown,
     required List<MapEntry<String, double>> receivableEntries,
     required List<MapEntry<String, double>> payableEntries,
@@ -625,6 +628,7 @@ class PdfExporter {
         materialPaid: materialPaid,
         payablesDue: payablesDue,
         staffUpadTotal: staffUpadTotal,
+        payrollTotal: payrollTotal,
         departmentBreakdown: departmentBreakdown,
         receivableEntries: receivableEntries,
         payableEntries: payableEntries,
@@ -690,7 +694,11 @@ class PdfExporter {
     required List<List<String>> rows,
   }) async {
     final doc = pw.Document();
-    String safe(String s) => s.replaceAll(RegExp(r'[^\x20-\x7E]'), '-');
+    String safe(String s) => s
+        .replaceAll('₹', 'Rs. ')
+        .replaceAll('•', '|')
+        .replaceAll('→', '->')
+        .replaceAll(RegExp(r'[^\x20-\x7E]'), '-');
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,

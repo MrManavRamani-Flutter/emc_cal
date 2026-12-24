@@ -166,6 +166,7 @@ extension _SettingsGeneralPart on _SettingsScreenState {
                     Text('Default Rate', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelTextColor)),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<double>(
+                      key: ValueKey('default_rate_$_defaultRate'),
                       initialValue: _defaultRate,
                       dropdownColor: dropdownBg,
                       style: TextStyle(color: primaryTextColor, fontSize: AppTheme.fontBody, fontWeight: FontWeight.w500),
@@ -186,6 +187,7 @@ extension _SettingsGeneralPart on _SettingsScreenState {
                     Text('Default Heads', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelTextColor)),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<int>(
+                      key: ValueKey('default_heads_$_defaultHeads'),
                       initialValue: _defaultHeads,
                       dropdownColor: dropdownBg,
                       style: TextStyle(color: primaryTextColor, fontSize: AppTheme.fontBody, fontWeight: FontWeight.w500),
@@ -206,6 +208,7 @@ extension _SettingsGeneralPart on _SettingsScreenState {
                     Text('Dates Format', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelTextColor)),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
+                      key: ValueKey('date_format_$_dateFormat'),
                       initialValue: _dateFormat,
                       dropdownColor: dropdownBg,
                       style: TextStyle(color: primaryTextColor, fontSize: AppTheme.fontBody, fontWeight: FontWeight.w500),
@@ -228,6 +231,7 @@ extension _SettingsGeneralPart on _SettingsScreenState {
                     ),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
+                      key: ValueKey('currency_symbol_$_currencySymbol'),
                       initialValue: _currencySymbol,
                       dropdownColor: dropdownBg,
                       style: TextStyle(color: primaryTextColor, fontSize: AppTheme.fontBody, fontWeight: FontWeight.w500),
@@ -302,6 +306,7 @@ extension _SettingsGeneralPart on _SettingsScreenState {
                     Text('Number Format', style: TextStyle(fontWeight: FontWeight.w600, fontSize: AppTheme.fontBody, color: labelTextColor)),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<String>(
+                      key: ValueKey('number_format_$_numberFormat'),
                       initialValue: _numberFormat,
                       dropdownColor: dropdownBg,
                       style: TextStyle(color: primaryTextColor, fontSize: AppTheme.fontBody, fontWeight: FontWeight.w500),
@@ -326,6 +331,7 @@ extension _SettingsGeneralPart on _SettingsScreenState {
                     ),
                     const SizedBox(height: 6),
                     DropdownButtonFormField<int>(
+                      key: ValueKey('auto_refresh_$_autoRefreshSeconds'),
                       isExpanded: true,
                       initialValue: [0, 10, 15, 30, 60, 120].contains(_autoRefreshSeconds) ? _autoRefreshSeconds : 120,
                       dropdownColor: dropdownBg,

@@ -155,9 +155,15 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
     });
   }
 
-  void _openChallanByNo(String challanNo) {
+  void _openChallanByNo(String challanNo, [String? supplierName]) {
     final provider = context.read<ProductionProvider>();
-    final matches = provider.materials.where((m) => m.challanNo == challanNo).toList();
+    final matches = provider.materials
+        .where((m) =>
+            m.challanNo == challanNo &&
+            (supplierName == null ||
+                supplierName.trim().isEmpty ||
+                m.supplierName.trim().toLowerCase() == supplierName.trim().toLowerCase()))
+        .toList();
     if (matches.isNotEmpty) {
       final summary = ChallanSummary(
         challanNo: challanNo,
@@ -271,7 +277,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
       await file.writeAsBytes(bytes);
     }
 
-    if (context.mounted) {
+    if (targetPath != null && context.mounted) {
       AppSnackBar.showSuccess(context, message: 'Excel Report exported for $supplierName.');
     }
   }
@@ -632,8 +638,17 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
           defaultSupplier: _activeChallan?.supplierName,
           defaultDate: _activeChallan?.date,
           onSaved: (savedCat, savedChallanNo) {
+            final prov = context.read<ProductionProvider>();
             setState(() {
               if (_activeChallan != null) {
+                final updatedChallan = prov.challanSummaries.where((c) =>
+                    c.challanNo == savedChallanNo &&
+                    (_activeItem == null ||
+                        c.supplierName.trim().toLowerCase() == _activeChallan!.supplierName.trim().toLowerCase() ||
+                        c.items.any((i) => i.id == _activeItem!.id))).firstOrNull;
+                if (updatedChallan != null) {
+                  _activeChallan = updatedChallan;
+                }
                 _currentView = MaterialScreenView.challanDetails;
                 _activeItem = null;
               } else {
@@ -733,8 +748,8 @@ class _MaterialsScreenState extends State<MaterialsScreen> with SingleTickerProv
                 : provider.getFilteredMaterialsForCategory('Dhaga')));
 
     final totalAmount = activeTabItems.fold<double>(0.0, (s, m) => s + m.amount);
-    final paidAmount = activeTabItems.where((m) => m.isPaid).fold<double>(0.0, (s, m) => s + m.amount);
-    final pendingAmount = activeTabItems.where((m) => !m.isPaid).fold<double>(0.0, (s, m) => s + m.amount);
+    final paidAmount = activeTabItems.fold<double>(0.0, (s, m) => s + m.paidAmount);
+    final pendingAmount = activeTabItems.fold<double>(0.0, (s, m) => s + m.remainingAmount);
     final totalQty = activeTabItems.fold<double>(0.0, (s, m) => s + m.qty);
     final activeChallansCount = activeTabItems.map((m) => '${m.formattedDate}_${m.challanNo}').toSet().length;
 

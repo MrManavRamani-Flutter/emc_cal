@@ -270,12 +270,15 @@ extension _DashboardSearchParts on _DashboardScreenState {
               }),
             ),
 
-            // DataTable for Search Results (Full-width, zero horizontal scroll)
+            // DataTable for Search Results (Horizontal scroll on narrow viewports)
             LayoutBuilder(
               builder: (context, constraints) {
-                return SizedBox(
-                  width: constraints.maxWidth,
-                  child: DataTable(
+                final minTableW = constraints.maxWidth < 1280 ? 1280.0 : constraints.maxWidth;
+                return SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                    width: minTableW,
+                    child: DataTable(
                     showCheckboxColumn: false,
                     sortColumnIndex: _searchSortColumnIndex,
                     sortAscending: _searchSortAscending,
@@ -600,7 +603,8 @@ extension _DashboardSearchParts on _DashboardScreenState {
                         );
                       }).toList(),
                     ),
-                  );
+                  ),
+                );
               },
             ),
 

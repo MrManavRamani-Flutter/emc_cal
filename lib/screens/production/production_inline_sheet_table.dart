@@ -492,7 +492,7 @@ extension _ProductionInlineSheetTable on _ProductionInlineSheetViewState {
                         final isReadOnlySaved = d.existingId != null && !d.isEditingSaved;
                         final isModifiedExisting = d.existingId != null && d.isDirty;
                         final isIncompleteHighlight = d.hasValidationError && d.missingFields.isNotEmpty;
-                        if (d.existingId == null) {
+                        if (d.isPlaceholder) {
                           return _buildEmptySlotPlaceholderRow(
                             context: context,
                             d: d,

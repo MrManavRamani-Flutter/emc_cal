@@ -18,7 +18,7 @@ class ProductDao extends BaseDao<MaterialProduct> {
       tableName,
       where: 'category = ? AND is_active = 1',
       whereArgs: [category],
-      orderBy: 'product_name ASC',
+      orderBy: 'name ASC',
     );
     return results.map((m) => fromMap(m)).toList();
   }

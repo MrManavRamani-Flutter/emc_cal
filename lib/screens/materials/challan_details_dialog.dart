@@ -101,11 +101,20 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
             ),
             ElevatedButton(
               onPressed: () async {
+                final remainingCount = prov.materials
+                    .where((m) =>
+                        m.challanNo == challan.challanNo &&
+                        (challan.supplierName.isEmpty ||
+                            m.supplierName.trim().toLowerCase() == challan.supplierName.trim().toLowerCase()) &&
+                        m.date.year == challan.date.year &&
+                        m.date.month == challan.date.month &&
+                        m.date.day == challan.date.day)
+                    .length;
                 if (item.id != null) {
                   await prov.deleteMaterialItem(item.id!);
                 }
                 if (ctx.mounted) Navigator.of(ctx).pop();
-                if (context.mounted && challan.items.length <= 1) {
+                if (context.mounted && remainingCount <= 1) {
                   _handleBack(context);
                 }
                 if (context.mounted) {
@@ -460,7 +469,7 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
           );
         },
       ),
-    );
+    ).whenComplete(payAmountController.dispose);
   }
 
   void _toggleItemPaymentStatus(BuildContext context, MaterialItem item) async {
@@ -477,11 +486,15 @@ class _ChallanDetailsDialogState extends State<ChallanDetailsDialog> {
     final isDark = AppTheme.isDark(context);
     final accent = AppTheme.parseColor(provider.settings.themeColorHex);
 
-    // Get live items for this challan from provider
+    // Get live items for this challan from provider (scoped by challanNo + supplier + date)
     final liveItems = provider.materials
         .where((m) =>
             m.challanNo == challan.challanNo &&
-            (challan.supplierName.isEmpty || m.supplierName == challan.supplierName))
+            (challan.supplierName.isEmpty ||
+                m.supplierName.trim().toLowerCase() == challan.supplierName.trim().toLowerCase()) &&
+            m.date.year == challan.date.year &&
+            m.date.month == challan.date.month &&
+            m.date.day == challan.date.day)
         .toList();
     final totalAmount = liveItems.fold<double>(0.0, (sum, m) => sum + m.amount);
     final totalQty = liveItems.fold<double>(0.0, (sum, m) => sum + m.qty);

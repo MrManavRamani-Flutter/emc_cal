@@ -133,7 +133,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
 
   final List<ChallanItemDraft> _items = [];
   final List<String> _categories = ['Sequence', 'Beads', 'Thread'];
-  final List<String> _units = ['piece', 'cd', 'firka', 'cone', 'packet', 'box', 'kg', 'meter', 'roll'];
+  final List<String> _units = ['piece', 'pcs', 'cd', 'firka', 'cone', 'packet', 'box', 'kg', 'meter', 'roll'];
   bool _isScanning = false;
   double _scanProgress = 0.0;
   String _scanStageLabel = '';
@@ -164,6 +164,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
         qty: item.qty,
         rate: item.rate,
         notes: item.notes,
+        isPerMeterRate: false,
         onUpdate: () => setState(() {}),
       ));
     } else {
@@ -604,10 +605,16 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
 
     if (widget.initialItem != null) {
       final first = _items.first;
+      final prev = widget.initialItem!;
+      final nextAmount = first.amount;
+      final prevPaid = prev.paidAmount.clamp(0.0, double.infinity);
+      final nextStatus = nextAmount > 0 && prevPaid >= nextAmount
+          ? 'Paid'
+          : (prevPaid > 0 ? 'Partial' : 'Pending');
       final updated = MaterialItem(
-        id: widget.initialItem!.id,
+        id: prev.id,
         challanNo: challanNo,
-        supplierName: supplierName,
+        supplierName: resolvedSupplierName,
         date: _selectedDate,
         category: first.category,
         productName: first.productNameCtrl.text.trim().toUpperCase(),
@@ -616,9 +623,12 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
         mm: first.mm,
         qty: first.qty,
         rate: first.effectiveUnitRate,
-        amount: first.amount,
-        usedQty: widget.initialItem!.usedQty,
-        notes: '',
+        amount: nextAmount,
+        usedQty: prev.usedQty,
+        notes: prev.notes,
+        paidAmount: prevPaid,
+        paymentStatus: nextStatus,
+        paymentDate: prev.paymentDate,
       );
       await provider.updateMaterialItem(updated);
 
@@ -626,7 +636,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
         final additionalItems = _items.sublist(1).map((it) {
           return MaterialItem(
             challanNo: challanNo,
-            supplierName: supplierName,
+            supplierName: resolvedSupplierName,
             date: _selectedDate,
             category: it.category,
             productName: it.productNameCtrl.text.trim().toUpperCase(),
@@ -645,7 +655,7 @@ class _AddEditMaterialDialogState extends State<AddEditMaterialDialog> {
       final newItems = _items.map((it) {
         return MaterialItem(
           challanNo: challanNo,
-          supplierName: supplierName,
+          supplierName: resolvedSupplierName,
           date: _selectedDate,
           category: it.category,
           productName: it.productNameCtrl.text.trim().toUpperCase(),

@@ -164,17 +164,19 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
         await file.writeAsBytes(excelBytes);
       }
 
-      targetPath ??= '${(await getApplicationDocumentsDirectory()).path}/$filename.xlsx';
-
-      setState(() {
-        _exportSuccessPath = targetPath;
-      });
+      if (targetPath != null && mounted) {
+        setState(() {
+          _exportSuccessPath = targetPath;
+        });
+      }
     } catch (e) {
       if (mounted) {
         AppSnackBar.showError(context, message: 'Export failed: $e');
       }
     } finally {
-      setState(() => _isExporting = false);
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
     }
   }
 
@@ -199,7 +201,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
           focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: accent, width: 2)),
         );
 
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
       child: Container(
         padding: const EdgeInsets.all(24),
@@ -209,6 +211,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
           border: Border.all(color: AppTheme.border(context)),
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
@@ -502,7 +505,7 @@ class _ExcelExportScreenState extends State<ExcelExportScreen> {
                 ),
               ],
             ),
-            const Spacer(),
+            const SizedBox(height: 16),
 
             // Export Button (Bottom Right)
             Row(

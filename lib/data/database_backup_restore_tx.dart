@@ -24,7 +24,15 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
         data = {'production_records': decoded};
       }
     } else if (decoded is Map) {
-      data = Map<String, dynamic>.from(decoded);
+      final rawMap = Map<String, dynamic>.from(decoded);
+      if (rawMap['data'] is Map &&
+          !rawMap.containsKey('production_records') &&
+          !rawMap.containsKey('records') &&
+          !rawMap.containsKey('material_items')) {
+        data = Map<String, dynamic>.from(rawMap['data'] as Map);
+      } else {
+        data = rawMap;
+      }
     } else {
       throw const FormatException('Invalid backup file format: JSON root must be an Object or Array.');
     }
@@ -186,23 +194,46 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
             row['machine_no'] = mNo.isEmpty ? 'M-01' : mNo;
             row.putIfAbsent('date', () => DateTime.now().toIso8601String().split('T').first);
 
-            final heads = (row['heads'] as int? ?? 0) <= 0 ? 12 : (row['heads'] as int);
+            final isSampleRow = (row['is_sample'] as int? ?? 0) == 1;
+            final calcMethod = (row['calculation_method'] as String? ?? '').trim();
+            final isCustomMethod = calcMethod == ProductionRecord.methodRateMeter ||
+                calcMethod == ProductionRecord.methodRatePieces;
+
+            final rawHeads = row['heads'] as int? ?? 0;
+            final heads = (!isSampleRow && !isCustomMethod && rawHeads <= 0) ? 12 : rawHeads;
             row['heads'] = heads;
 
-            final rate = (row['rate'] as double? ?? 0.0) <= 0.0 ? 1.25 : (row['rate'] as double);
+            final rawRate = row['rate'] as double? ?? 0.0;
+            final rate = (!isSampleRow && rawRate <= 0.0) ? 1.25 : rawRate;
             row['rate'] = rate;
 
             row.putIfAbsent('total_stitch', () => totalStitch);
 
-            // Recompute derived fields if missing or zero
+            // Recompute derived fields only when missing/zero and not an intentionally zero sample
             final curTotal = row['total_stitch'] as int? ?? 0;
-            final curFinalStitch = (row['final_stitch'] as double? ?? 0.0) <= 0.0 ? (curTotal / 1000.0) : (row['final_stitch'] as double);
+            final curFinalStitch = (row['final_stitch'] as double? ?? 0.0) <= 0.0 && curTotal > 0
+                ? (curTotal / 1000.0)
+                : (row['final_stitch'] as double? ?? 0.0);
             row['final_stitch'] = curFinalStitch;
 
-            final curAmount = (row['amount'] as double? ?? 0.0) <= 0.0 ? (curFinalStitch * rate) : (row['amount'] as double);
+            final meterVal = row['meter'] as double? ?? 0.0;
+            final piecesVal = row['pieces'] as int? ?? 0;
+            double curAmount = row['amount'] as double? ?? 0.0;
+            if (curAmount <= 0.0 && rate > 0.0) {
+              if (calcMethod == ProductionRecord.methodRateMeter && meterVal > 0) {
+                curAmount = meterVal * rate;
+              } else if (calcMethod == ProductionRecord.methodRatePieces && piecesVal > 0) {
+                curAmount = piecesVal * rate;
+              } else if (curTotal > 0 && !isSampleRow) {
+                curAmount = curFinalStitch * rate;
+              }
+            }
             row['amount'] = curAmount;
 
-            final curFinalAmount = (row['final_amount'] as double? ?? 0.0) <= 0.0 ? (curAmount * heads) : (row['final_amount'] as double);
+            double curFinalAmount = row['final_amount'] as double? ?? 0.0;
+            if (curFinalAmount <= 0.0 && curAmount > 0.0) {
+              curFinalAmount = isCustomMethod ? curAmount : (heads > 0 ? curAmount * heads : curAmount);
+            }
             row['final_amount'] = curFinalAmount;
 
             // Normalize account_name
@@ -225,20 +256,21 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
             row.putIfAbsent('thread_breaking_count', () => 0);
             row.putIfAbsent('emb_design_time', () => '00:00');
 
-            // Enforce max 1 Day + 1 Night per machine per Khata per date (prevent restoring/merging duplicates)
+            // Enforce max 1 Day + 1 Night per machine per Khata per date (distinguishing Sample vs Real)
             final dateOnly = (row['date'] as String? ?? '').split('T').first.trim();
-            final slotKey = '$dateOnly|${acc.toLowerCase()}|${(row['machine_no'] as String).toLowerCase()}|${shift.toLowerCase()}';
+            final slotType = isSampleRow ? 'S' : 'R';
+            final slotKey = '$dateOnly|${acc.toLowerCase()}|${(row['machine_no'] as String).toLowerCase()}|${shift.toLowerCase()}|$slotType';
             if (seenSlots.contains(slotKey)) {
               continue;
             }
             seenSlots.add(slotKey);
 
             if (effectiveMerge) {
-              // Smart merge: match by Date + Khata + Machine + Shift (max 1 entry per slot)
+              // Smart merge: match by Date + Khata + Machine + Shift + Sample flag
               final existing = await txn.query(
                 'production_records',
-                where: 'date = ? AND LOWER(account_name) = ? AND LOWER(machine_no) = ? AND LOWER(shift) = ?',
-                whereArgs: [dateOnly, acc.toLowerCase(), (row['machine_no'] as String).toLowerCase(), shift.toLowerCase()],
+                where: 'date = ? AND LOWER(account_name) = ? AND LOWER(machine_no) = ? AND LOWER(shift) = ? AND COALESCE(is_sample, 0) = ?',
+                whereArgs: [dateOnly, acc.toLowerCase(), (row['machine_no'] as String).toLowerCase(), shift.toLowerCase(), isSampleRow ? 1 : 0],
               );
               if (existing.isNotEmpty) {
                 final existingId = existing.first['id'];
@@ -318,18 +350,27 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
             row.putIfAbsent('used_qty', () => 0.0);
             row.putIfAbsent('notes', () => '');
 
-            // Backward Compatibility: normalize payment_status for old backups
+            // Backward Compatibility: normalize payment_status while preserving Partial
             var pStatus = (row['payment_status'] as String? ?? '').trim();
             final pDate = (row['payment_date'] as String? ?? '').trim();
+            final finalAmt = row['amount'] as double? ?? 0.0;
+            final paidAmt = row['paid_amount'] as double? ?? 0.0;
             if (pStatus.isEmpty) {
-              pStatus = pDate.isNotEmpty ? 'Paid' : 'Pending';
+              if (paidAmt >= finalAmt && finalAmt > 0) {
+                pStatus = 'Paid';
+              } else if (paidAmt > 0 && paidAmt < finalAmt) {
+                pStatus = 'Partial';
+              } else {
+                pStatus = pDate.isNotEmpty ? 'Paid' : 'Pending';
+              }
             } else if (pStatus.toLowerCase() == 'paid') {
               pStatus = 'Paid';
+            } else if (pStatus.toLowerCase() == 'partial') {
+              pStatus = 'Partial';
             } else {
-              pStatus = 'Pending';
+              pStatus = (paidAmt > 0 && paidAmt < finalAmt) ? 'Partial' : 'Pending';
             }
             row['payment_status'] = pStatus;
-            final finalAmt = row['amount'] as double? ?? 0.0;
             if (!row.containsKey('paid_amount') || row['paid_amount'] == null) {
               row['paid_amount'] = pStatus == 'Paid' ? finalAmt : 0.0;
             }
@@ -473,36 +514,38 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
         }
       }
 
-      // 8. Settings
-      final defaultSettingsMap = SettingsModel().toMap();
-      final mergedSettings = Map<String, dynamic>.from(defaultSettingsMap);
-
+      // 8. Settings (preserve existing user settings during merge if backup lacks a settings object)
       final settingsObj = data['settings'] ?? data['Settings'];
-      if (settingsObj is Map) {
-        final smap = _filterTableColumns('settings', settingsObj);
-        mergedSettings.addAll(smap);
-      }
+      if (!effectiveMerge || settingsObj is Map) {
+        final defaultSettingsMap = SettingsModel().toMap();
+        final mergedSettings = Map<String, dynamic>.from(defaultSettingsMap);
 
-      // Modernize company name if default legacy
-      final compName = mergedSettings['company_name'] as String? ?? '';
-      if (compName == 'Embroidery Production Calculator' || compName == 'Om Mavtar Group' || compName == 'OM MAVTAR GROUP' || compName == 'OM MAVTAR GROUP EMBROIDERY' || compName.isEmpty) {
-        mergedSettings['company_name'] = 'All Over Task';
-      }
-      mergedSettings['id'] = 1;
-      if (mergedSettings['app_language'] == null ||
-          (mergedSettings['app_language'] as String).isEmpty ||
-          mergedSettings['app_language'] == 'en_gu' ||
-          mergedSettings['app_language'] == 'en_hi') {
-        mergedSettings['app_language'] = 'en';
-      }
-      if (mergedSettings['font_scale'] == null || (mergedSettings['font_scale'] as num) <= 0) {
-        mergedSettings['font_scale'] = 1.0;
-      }
+        if (settingsObj is Map) {
+          final smap = _filterTableColumns('settings', settingsObj);
+          mergedSettings.addAll(smap);
+        }
 
-      if (!effectiveMerge) {
-        await txn.insert('settings', mergedSettings, conflictAlgorithm: ConflictAlgorithm.replace);
-      } else {
-        await txn.update('settings', mergedSettings, where: 'id = 1');
+        // Modernize company name if default legacy
+        final compName = mergedSettings['company_name'] as String? ?? '';
+        if (compName == 'Embroidery Production Calculator' || compName == 'Om Mavtar Group' || compName == 'OM MAVTAR GROUP' || compName == 'OM MAVTAR GROUP EMBROIDERY' || compName.isEmpty) {
+          mergedSettings['company_name'] = 'All Over Task';
+        }
+        mergedSettings['id'] = 1;
+        if (mergedSettings['app_language'] == null ||
+            (mergedSettings['app_language'] as String).isEmpty ||
+            mergedSettings['app_language'] == 'en_gu' ||
+            mergedSettings['app_language'] == 'en_hi') {
+          mergedSettings['app_language'] = 'en';
+        }
+        if (mergedSettings['font_scale'] == null || (mergedSettings['font_scale'] as num) <= 0) {
+          mergedSettings['font_scale'] = 1.0;
+        }
+
+        if (!effectiveMerge) {
+          await txn.insert('settings', mergedSettings, conflictAlgorithm: ConflictAlgorithm.replace);
+        } else {
+          await txn.update('settings', mergedSettings, where: 'id = 1');
+        }
       }
 
       // 9. Employees
@@ -683,8 +726,10 @@ extension DatabaseBackupRestoreTx on DatabaseHelper {
               'customer_bills',
               row,
               effectiveMerge: effectiveMerge,
-              where: 'LOWER(TRIM(customer_name)) = LOWER(?) AND bill_no = ? AND date = ?',
-              whereArgs: [cName, billNo, row['date']],
+              where: billNo.isNotEmpty
+                  ? 'bill_no = ?'
+                  : 'LOWER(TRIM(customer_name)) = LOWER(?) AND bill_no = ? AND date = ?',
+              whereArgs: billNo.isNotEmpty ? [billNo] : [cName, billNo, row['date']],
             );
           }
         }

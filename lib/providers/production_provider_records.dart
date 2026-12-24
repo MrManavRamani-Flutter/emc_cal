@@ -968,7 +968,11 @@ extension ProductionProviderRecords on ProductionProvider {
     final index = _machines.indexWhere((m) => m.id == machine.id);
     if (index != -1) {
       _machines[index] = machine;
-      _machines.sort((a, b) => a.machineNo.compareTo(b.machineNo));
+      _machines.sort((a, b) {
+        final cmpAcc = a.accountName.compareTo(b.accountName);
+        if (cmpAcc != 0) return cmpAcc;
+        return a.machineNo.compareTo(b.machineNo);
+      });
       _notify();
     }
   }

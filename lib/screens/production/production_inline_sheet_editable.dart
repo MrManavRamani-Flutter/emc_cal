@@ -488,12 +488,14 @@ extension _ProductionInlineSheetEditable on _ProductionInlineSheetViewState {
                                       if (it.toUpperCase() == 'NONE') {
                                         _updateState(() {
                                           d.itemCtrl.clear();
-                                          d.meterCtrl.clear();
                                           d.piecesCtrl.clear();
-                                          d.calculationMethod = ProductionRecord.methodStitch;
                                           d.isDirty = true;
                                         });
-                                        FocusScope.of(context).requestFocus(d.headsFocus);
+                                        FocusScope.of(context).requestFocus(
+                                          d.calculationMethod == ProductionRecord.methodRateMeter
+                                              ? d.meterFocus
+                                              : d.headsFocus,
+                                        );
                                         return;
                                       }
                                       _updateState(() {
@@ -508,15 +510,7 @@ extension _ProductionInlineSheetEditable on _ProductionInlineSheetViewState {
                                       );
                                     },
                                     onChanged: (val) {
-                                      final clean = val.trim().toUpperCase();
-                                      final shouldClear = clean.isEmpty || clean == 'NONE';
-                                      final methodChanged = shouldClear && d.calculationMethod != ProductionRecord.methodStitch;
-                                      if (shouldClear) {
-                                        d.meterCtrl.clear();
-                                        d.piecesCtrl.clear();
-                                        d.calculationMethod = ProductionRecord.methodStitch;
-                                      }
-                                      if (!d.isDirty || methodChanged) {
+                                      if (!d.isDirty) {
                                         _updateState(() => d.isDirty = true);
                                       }
                                     },

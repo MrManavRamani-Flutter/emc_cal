@@ -70,10 +70,14 @@ extension _CustomersTabsPart on _CustomersScreenState {
           separatorBuilder: (_, __) => Divider(height: 1, color: borderColor.withValues(alpha: 0.6)),
           itemBuilder: (ctx, idx) {
             final cust = customers[idx];
-            final custBills = bills.where((b) => b.customerId == cust.id).toList();
+            final custBills = bills
+                .where((b) =>
+                    (cust.id != null && b.customerId == cust.id) ||
+                    b.customerName.trim().toLowerCase() == cust.name.trim().toLowerCase())
+                .toList();
             final totalBilled = custBills.fold<double>(0.0, (s, b) => s + b.totalAmount);
             final totalPaid = custBills.fold<double>(0.0, (s, b) => s + b.paidAmount);
-            final pendingDue = (totalBilled - totalPaid).clamp(0.0, double.infinity);
+            final pendingDue = custBills.fold<double>(0.0, (s, b) => s + b.remainingAmount);
             final custOrders = context.read<ProductionProvider>().getOrdersForCustomer(cust.id, cust.name);
             final doneOrders = custOrders.where((o) => o.isCompleted).length;
 
@@ -665,7 +669,14 @@ extension _CustomersTabsPart on _CustomersScreenState {
                   children: [
                     Expanded(flex: 1, child: Text('${idx + 1}', style: TextStyle(fontSize: AppTheme.fontMd, color: isDark ? AppTheme.darkTextMuted : AppTheme.darkTextMuted))),
                     Expanded(flex: 2, child: Text(DateFormat('dd-MM-yyyy').format(p.date), style: const TextStyle(fontSize: AppTheme.fontMd, fontWeight: FontWeight.w600))),
-                    Expanded(flex: 4, child: Text(bill?.customerName ?? 'Party #${p.customerId}', style: const TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.bold))),
+                    Expanded(
+                      flex: 4,
+                      child: Text(
+                        bill?.customerName ??
+                            (p.customerName.trim().isNotEmpty ? p.customerName : 'Party #${p.customerId}'),
+                        style: const TextStyle(fontSize: AppTheme.fontBody, fontWeight: FontWeight.bold),
+                      ),
+                    ),
                     Expanded(flex: 3, child: Text(bill != null ? 'Bill #${bill.billNo}' : 'Bill ID #${p.billId}', style: const TextStyle(fontSize: AppTheme.fontMd, fontFamily: 'monospace', color: AppTheme.skyBlue))),
                     Expanded(
                       flex: 3,
