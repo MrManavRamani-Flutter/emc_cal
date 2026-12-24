@@ -31,6 +31,9 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
   String _inlineMachine = 'All Machines';
   String _inlineShift = 'All Shifts';
   String _inlineSearch = '';
+  String _inlineOperator = 'All Operators';
+  String _inlineSample = 'All';
+  bool _inlineUnassignedOnly = false;
 
   List<ProductionRecord> _resolveInlineScopedRecords(
     ProductionProvider provider, {
@@ -86,6 +89,16 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
       if (_inlineShift != 'All Shifts' && r.shift.toLowerCase() != _inlineShift.toLowerCase()) {
         return false;
       }
+      if (_inlineOperator != 'All Operators' &&
+          r.operatorName.trim().toLowerCase() != _inlineOperator.trim().toLowerCase()) {
+        return false;
+      }
+      if (_inlineSample == 'Real' && r.isSample) return false;
+      if (_inlineSample == 'Sample' && !r.isSample) return false;
+      if (_inlineUnassignedOnly) {
+        final op = r.operatorName.trim().toUpperCase();
+        if (op.isNotEmpty && op != 'NONE') return false;
+      }
       if (q.isNotEmpty) {
         final match = r.machineNo.toLowerCase().contains(q) ||
             r.operatorName.toLowerCase().contains(q) ||
@@ -105,6 +118,9 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
       _inlinePeriodLabel(),
       if (_inlineMachine != 'All Machines') ProductionProvider.formatMachineFilterLabel(_inlineMachine),
       if (_inlineShift != 'All Shifts') _inlineShift,
+      if (_inlineOperator != 'All Operators') _inlineOperator,
+      if (_inlineSample != 'All') _inlineSample,
+      if (_inlineUnassignedOnly) 'No Operator',
       if (_inlineSearch.trim().isNotEmpty) 'Search: ${_inlineSearch.trim()}',
     ];
     return parts.join(' | ');
@@ -461,6 +477,14 @@ class _ProductionEntryScreenState extends State<ProductionEntryScreen> {
                       _inlineMachine = machine;
                       _inlineShift = shift;
                       _inlineSearch = search;
+                    });
+                  },
+                  onExtraFiltersChanged: (opFilter, sampleFilter, unassignedOnly) {
+                    if (!mounted) return;
+                    setState(() {
+                      _inlineOperator = opFilter;
+                      _inlineSample = sampleFilter;
+                      _inlineUnassignedOnly = unassignedOnly;
                     });
                   },
                   onDateScopeModeChanged: (mode) {

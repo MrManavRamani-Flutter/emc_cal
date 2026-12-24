@@ -21,6 +21,7 @@ part 'production_inline_sheet_parts.dart';
 class ProductionInlineSheetView extends StatefulWidget {
   final void Function(String activeKhata, String? selectedMonthKey, DateTime? selectedDate)? onScopeChanged;
   final void Function(String machineFilter, String shiftFilter, String searchQuery)? onFiltersChanged;
+  final void Function(String operatorFilter, String sampleFilter, bool unassignedOpOnly)? onExtraFiltersChanged;
   final void Function(String dateScopeMode)? onDateScopeModeChanged;
   final void Function(DateTime? rangeStart, DateTime? rangeEnd)? onDateRangeChanged;
   final List<Widget> leadingTopActions;
@@ -31,6 +32,7 @@ class ProductionInlineSheetView extends StatefulWidget {
     super.key,
     this.onScopeChanged,
     this.onFiltersChanged,
+    this.onExtraFiltersChanged,
     this.onDateScopeModeChanged,
     this.onDateRangeChanged,
     this.leadingTopActions = const [],
@@ -102,6 +104,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
   void _notifyScope() {
     widget.onScopeChanged?.call(_activeKhata, _selectedMonthKey, _selectedDate);
     widget.onFiltersChanged?.call(_machineFilter, _shiftFilter, _searchCtrl.text.trim());
+    widget.onExtraFiltersChanged?.call(_operatorFilter, _sampleFilter, _unassignedOpOnly);
     widget.onDateScopeModeChanged?.call(_dateScopeMode);
     widget.onDateRangeChanged?.call(_rangeStart, _rangeEnd);
   }
@@ -1727,7 +1730,7 @@ class _ProductionInlineSheetViewState extends State<ProductionInlineSheetView> {
               child: TextField(
                 controller: _searchCtrl,
                 onChanged: (_) {
-                  setState(() {});
+                  setState(() => _currentPage = 1);
                   _notifyScope();
                 },
                 style: TextStyle(fontSize: AppTheme.fontMd, color: AppTheme.textPrimary(context)),

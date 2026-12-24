@@ -817,6 +817,21 @@ class _ProductionBatchMatrixScreenState extends State<ProductionBatchMatrixScree
       tgtSnap.applyTo(source);
     }
 
+    // Ensure operators remain valid for their target Khata + Machine after cross-Khata swap
+    void sanitizeOp(_MatrixSlotRow slot) {
+      final op = slot.operatorCtrl.text.trim();
+      if (op.isEmpty || op.toUpperCase() == 'NONE') return;
+      final allowed = provider
+          .operatorsForMachine(slot.khata, slot.machineNo)
+          .any((e) => e.name.trim().toLowerCase() == op.toLowerCase());
+      if (!allowed) {
+        slot.operatorCtrl.text = slot.defaultOperator;
+      }
+    }
+
+    sanitizeOp(source);
+    sanitizeOp(target);
+
     source.computeLiveAmount(provider);
     target.computeLiveAmount(provider);
     source.rowTick.value++;

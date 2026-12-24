@@ -239,6 +239,7 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
                     _operatorFilter = 'All Operators';
                     _sampleFilter = 'All';
                     _unassignedOpOnly = false;
+                    _currentPage = 1;
                     _dateScopeMode = 'all';
                     _rangeStart = null;
                     _rangeEnd = null;
@@ -486,7 +487,10 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
                     .toList(),
                 onChanged: (v) {
                   if (v != null) {
-                    _updateState(() => _machineFilter = v);
+                    _updateState(() {
+                      _machineFilter = v;
+                      _currentPage = 1;
+                    });
                     _notifyScope();
                   }
                 },
@@ -519,7 +523,10 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
                     checkmarkColor: AppTheme.contrastText(highlight),
                     side: BorderSide(color: sel ? highlight : AppTheme.border(context)),
                     onSelected: (_) {
-                      _updateState(() => _shiftFilter = sh);
+                      _updateState(() {
+                        _shiftFilter = sh;
+                        _currentPage = 1;
+                      });
                       _notifyScope();
                     },
                   ),
@@ -540,7 +547,11 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
                 checkmarkColor: Colors.white,
                 side: BorderSide(color: _unassignedOpOnly ? AppTheme.dangerRed : AppTheme.border(context)),
                 onSelected: (v) {
-                  _updateState(() => _unassignedOpOnly = v);
+                  _updateState(() {
+                    _unassignedOpOnly = v;
+                    _currentPage = 1;
+                  });
+                  _notifyScope();
                 },
               ),
             ],
@@ -548,9 +559,19 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
           const SizedBox(height: 8),
           Builder(
             builder: (context) {
+              final isAllKhatas = _activeKhata.isEmpty || _activeKhata == 'All Khatas';
               final opNames = <String>{
-                ...provider.employees.map((e) => e.name.trim()).where((n) => n.isNotEmpty),
-                ...provider.allRecords.map((r) => r.operatorName.trim()).where((n) => n.isNotEmpty),
+                ...(isAllKhatas
+                        ? provider.operatorEmployees
+                        : provider.operatorsForAccount(_activeKhata))
+                    .map((e) => e.name.trim())
+                    .where((n) => n.isNotEmpty),
+                ...provider.allRecords
+                    .where((r) =>
+                        isAllKhatas ||
+                        r.accountName.trim().toLowerCase() == _activeKhata.trim().toLowerCase())
+                    .map((r) => r.operatorName.trim())
+                    .where((n) => n.isNotEmpty),
               }.toList()
                 ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
               final safeOp = opNames.contains(_operatorFilter) ? _operatorFilter : 'All Operators';
@@ -574,7 +595,13 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
                       ...opNames.map((n) => DropdownMenuItem(value: n, child: Text(n, style: const TextStyle(fontSize: AppTheme.fontMd)))),
                     ],
                     onChanged: (v) {
-                      if (v != null) _updateState(() => _operatorFilter = v);
+                      if (v != null) {
+                        _updateState(() {
+                          _operatorFilter = v;
+                          _currentPage = 1;
+                        });
+                        _notifyScope();
+                      }
                     },
                   ),
                 ),
@@ -607,7 +634,13 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
                   selectedColor: highlight,
                   checkmarkColor: AppTheme.contrastText(highlight),
                   side: BorderSide(color: _sampleFilter == sOpt.id ? highlight : AppTheme.border(context)),
-                  onSelected: (_) => _updateState(() => _sampleFilter = sOpt.id),
+                  onSelected: (_) {
+                    _updateState(() {
+                      _sampleFilter = sOpt.id;
+                      _currentPage = 1;
+                    });
+                    _notifyScope();
+                  },
                 ),
             ],
           ),
