@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
@@ -11,15 +12,20 @@ import '../widgets/app_snack_bar.dart';
 import 'mobile_production_analytics.dart';
 
 /// Mobile Reports & Export Tab (Read-Only):
-/// Allows exporting/sharing Production PDF (With/Without Amount) and Excel.
+/// - Interactive report view switcher (Summary, Khata-Wise, Idle/Shortfall)
+/// - One-tap export/share for Production PDF (With/Without Amount) & Excel (.xlsx)
 class MobileReportsTab extends StatefulWidget {
   final MobilePeriodSummary summary;
   final String activeKhata;
+  final String currencySymbol;
+  final Future<void> Function()? onRefresh;
 
   const MobileReportsTab({
     super.key,
     required this.summary,
     required this.activeKhata,
+    this.currencySymbol = '₹',
+    this.onRefresh,
   });
 
   @override
@@ -28,6 +34,7 @@ class MobileReportsTab extends StatefulWidget {
 
 class _MobileReportsTabState extends State<MobileReportsTab> {
   bool _exporting = false;
+  String _reportView = 'Summary'; // Summary, Khata, Shortfall
 
   Future<void> _exportPdf({required bool includeAmount}) async {
     final recs = widget.summary.currentRecords;
@@ -112,7 +119,7 @@ class _MobileReportsTabState extends State<MobileReportsTab> {
       if (mounted) {
         AppSnackBar.showSuccess(
           context,
-          message: savedPath != null ? 'Excel exported: $savedPath' : 'Excel exported successfully.',
+          message: savedPath != null ? 'Excel ready to share' : 'Excel exported successfully.',
         );
       }
     } catch (e) {
@@ -125,9 +132,15 @@ class _MobileReportsTabState extends State<MobileReportsTab> {
   @override
   Widget build(BuildContext context) {
     final accent = AppTheme.boldHighlight(context);
-    return ListView(
+    final s = widget.summary;
+    final fmtAmt = NumberFormat('#,##,##0');
+    final fmtNum = NumberFormat('#,##,##0');
+
+    final list = ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(14),
       children: [
+        // 1. In-App Report View Mode Switcher
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -139,7 +152,81 @@ class _MobileReportsTabState extends State<MobileReportsTab> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Export Filtered Production Report',
+                'Interactive Report View',
+                style: TextStyle(fontSize: AppTheme.fontLg, fontWeight: FontWeight.w800, color: AppTheme.textPrimary(context)),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: const [
+                  (id: 'Summary', label: 'Period Summary'),
+                  (id: 'Khata', label: 'Khata Breakdown'),
+                  (id: 'Shortfall', label: 'Idle & Shortfall'),
+                ].map((opt) {
+                  return ChoiceChip(
+                    label: Text(opt.label, style: const TextStyle(fontSize: AppTheme.fontXsPlus, fontWeight: FontWeight.w700)),
+                    selected: _reportView == opt.id,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => setState(() => _reportView = opt.id),
+                  );
+                }).toList(),
+              ),
+              const Divider(height: 18),
+              if (_reportView == 'Summary') ...[
+                _kv('Period', s.currentLabel),
+                _kv('Baseline', s.baselineLabel),
+                _kv('Total Amount', '${widget.currencySymbol}${fmtAmt.format(s.totalAmount.round())}'),
+                _kv('Previous Amount', '${widget.currencySymbol}${fmtAmt.format(s.prevAmount.round())}'),
+                _kv('Difference', '${s.deltaAmount >= 0 ? '+' : '-'}${widget.currencySymbol}${fmtAmt.format(s.deltaAmount.abs().round())}${s.deltaAmount < 0 ? ' (Kam)' : ''}'),
+                _kv('Total Stitch', fmtNum.format(s.totalStitch)),
+                _kv('Slots Filled', '${s.filledSlots} / ${s.expectedSlots}'),
+              ] else if (_reportView == 'Khata') ...[
+                if (s.khataStats.isEmpty)
+                  Text('No Khata data for this period.', style: TextStyle(color: AppTheme.textMuted(context)))
+                else
+                  ...s.khataStats.map(
+                    (k) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${k.khataName} (${k.filledSlots}/${k.expectedSlots})',
+                              style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+                            ),
+                          ),
+                          Text(
+                            '${widget.currencySymbol}${fmtAmt.format(k.totalAmount.round())}',
+                            style: TextStyle(fontWeight: FontWeight.w800, color: AppTheme.successGreen),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ] else ...[
+                _kv('Unfilled Slots', '${s.missingSlots.length}'),
+                _kv('Idle (NO WORK / NO OP / OFF)', '${s.idleRecords.length}'),
+                _kv('Low Stitch Entries', '${s.lowOutputRecords.length}'),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // 2. Export & Share Card
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppTheme.cardBg(context),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.border(context)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Export & Share Production Report',
                 style: TextStyle(fontSize: AppTheme.fontLg, fontWeight: FontWeight.w800, color: AppTheme.textPrimary(context)),
               ),
               const SizedBox(height: 4),
@@ -165,13 +252,30 @@ class _MobileReportsTabState extends State<MobileReportsTab> {
               OutlinedButton.icon(
                 onPressed: _exporting ? null : _exportExcel,
                 icon: const Icon(Icons.table_view_rounded, color: AppTheme.successGreen),
-                label: const Text('Export Excel (.xlsx)'),
+                label: const Text('Export & Share Excel (.xlsx)'),
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
               ),
             ],
           ),
         ),
       ],
+    );
+
+    if (widget.onRefresh == null) return list;
+    return RefreshIndicator(onRefresh: widget.onRefresh!, child: list);
+  }
+
+  Widget _kv(String k, String v) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Text(k, style: TextStyle(fontSize: AppTheme.fontSmPlus, color: AppTheme.textMuted(context)))),
+          const SizedBox(width: 8),
+          Text(v, style: TextStyle(fontSize: AppTheme.fontSmPlus, fontWeight: FontWeight.w800, color: AppTheme.textPrimary(context))),
+        ],
+      ),
     );
   }
 }

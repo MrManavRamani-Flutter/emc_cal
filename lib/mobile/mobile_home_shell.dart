@@ -14,10 +14,9 @@ import 'mobile_overview_tab.dart';
 import 'mobile_production_analytics.dart';
 import 'mobile_reports_tab.dart';
 
-/// Root Mobile Read-Only Shell implementing the exact startup & sync state machine:
-/// 1. Drive NOT connected -> Opens Dashboard directly with "Connect Google Drive" banner.
-///    Once connected -> Auto-restores latest Desktop backup -> Redirects to Login Screen.
-/// 2. Drive connected -> Auto-restores latest backup on app open -> Requires Login before Dashboard.
+/// Root Mobile Read-Only Shell:
+/// - Zero horizontal scrolling (all date & Khata filters use Wrap).
+/// - Zero text ellipsis (all labels wrap cleanly on small screens).
 class MobileHomeShell extends StatefulWidget {
   const MobileHomeShell({super.key});
 
@@ -29,6 +28,7 @@ class _MobileHomeShellState extends State<MobileHomeShell> {
   bool _bootstrapping = true;
   bool _driveConnected = false;
   bool _requiresLogin = false;
+  bool _filtersExpanded = true;
 
   int _tabIndex = 0;
   MobileDateFilterMode _dateMode = MobileDateFilterMode.today;
@@ -49,7 +49,6 @@ class _MobileHomeShellState extends State<MobileHomeShell> {
 
     if (!mounted) return;
     if (!hasDrive) {
-      // Drive NOT connected -> open Dashboard directly with Connect Drive banner.
       setState(() {
         _driveConnected = false;
         _requiresLogin = false;
@@ -58,7 +57,6 @@ class _MobileHomeShellState extends State<MobileHomeShell> {
       return;
     }
 
-    // Drive IS connected -> auto-restore on open, then require Login.
     setState(() {
       _driveConnected = true;
       _requiresLogin = true;
@@ -81,7 +79,7 @@ class _MobileHomeShellState extends State<MobileHomeShell> {
       if (!mounted) return;
       setState(() {
         _driveConnected = true;
-        _requiresLogin = true; // Redirect to Login Screen right after Drive connects
+        _requiresLogin = true;
       });
       AppSnackBar.showSuccess(context, message: 'Google Drive connected & synced. Please login.');
     } catch (e) {
@@ -154,50 +152,50 @@ class _MobileHomeShellState extends State<MobileHomeShell> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    if (_driveConnected && _requiresLogin && !AuthService.instance.isLoggedIn) {
-      return MobileLoginScreen(
-        onLoginSuccess: () => setState(() => _requiresLogin = false),
-        onReconnectDrive: () async {
-          await _autoRestoreAndRefreshProvider(force: true);
-        },
-      );
-    }
-
-    final provider = context.watch<ProductionProvider>();
-    final user = AuthService.instance.currentUser;
-    final accent = AppTheme.boldHighlight(context);
-
-    final allowedAccounts = provider.accounts
-        .where((a) => user == null || user.canViewKhata(a.name))
-        .toList();
-    final khataOptions = [
-      if (user == null || user.hasAllKhatas) 'All Khatas',
-      ...allowedAccounts.map((a) => a.name),
-    ];
-    final safeKhata = khataOptions.contains(_activeKhata)
-        ? _activeKhata
-        : (khataOptions.isNotEmpty ? khataOptions.first : 'All Khatas');
-
-    final summary = MobileProductionAnalytics.compute(
-      allRecords: provider.allRecords,
-      accounts: provider.accounts,
-      machines: provider.machines,
-      mode: _dateMode,
-      selectedDate: _selectedDate,
-      selectedMonth: _selectedMonth,
-      khataFilter: safeKhata,
-      lowThreshold: provider.settings.lowProductionStitchThreshold,
-      activeUser: user,
-    );
-
     return AnimatedBuilder(
-      animation: DriveSyncManager.instance,
+      animation: Listenable.merge([AuthService.instance, DriveSyncManager.instance]),
       builder: (context, _) {
+        if (_driveConnected && (_requiresLogin || !AuthService.instance.isLoggedIn)) {
+          return MobileLoginScreen(
+            onLoginSuccess: () => setState(() => _requiresLogin = false),
+            onReconnectDrive: () async {
+              await _autoRestoreAndRefreshProvider(force: true);
+            },
+          );
+        }
+
+        final provider = context.watch<ProductionProvider>();
+        final user = AuthService.instance.currentUser;
+        final accent = AppTheme.boldHighlight(context);
+
+        final allowedAccounts = provider.accounts
+            .where((a) => user == null || user.canViewKhata(a.name))
+            .toList();
+        final khataOptions = [
+          if (user == null || user.hasAllKhatas) 'All Khatas',
+          ...allowedAccounts.map((a) => a.name),
+        ];
+        final safeKhata = khataOptions.contains(_activeKhata)
+            ? _activeKhata
+            : (khataOptions.isNotEmpty ? khataOptions.first : 'All Khatas');
+
+        final summary = MobileProductionAnalytics.compute(
+          allRecords: provider.allRecords,
+          accounts: provider.accounts,
+          machines: provider.machines,
+          mode: _dateMode,
+          selectedDate: _selectedDate,
+          selectedMonth: _selectedMonth,
+          khataFilter: safeKhata,
+          lowThreshold: provider.settings.lowProductionStitchThreshold,
+          activeUser: user,
+        );
+
         final sync = DriveSyncManager.instance.status;
         return Scaffold(
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           appBar: AppBar(
-            toolbarHeight: 52,
+            toolbarHeight: 56,
             titleSpacing: 12,
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,19 +217,11 @@ class _MobileHomeShellState extends State<MobileHomeShell> {
               ],
             ),
             actions: [
-              if (khataOptions.length > 1)
-                DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: safeKhata,
-                    isDense: true,
-                    items: khataOptions
-                        .map((k) => DropdownMenuItem(value: k, child: Text(k, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700))))
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setState(() => _activeKhata = v);
-                    },
-                  ),
-                ),
+              IconButton(
+                tooltip: _filtersExpanded ? 'Hide Filters' : 'Show Filters',
+                icon: Icon(_filtersExpanded ? Icons.filter_alt_rounded : Icons.filter_alt_outlined, size: 20),
+                onPressed: () => setState(() => _filtersExpanded = !_filtersExpanded),
+              ),
               IconButton(
                 tooltip: 'Sync Drive',
                 icon: sync.isSyncing
@@ -269,6 +259,7 @@ class _MobileHomeShellState extends State<MobileHomeShell> {
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       ElevatedButton(
                         onPressed: _connectDriveFlow,
                         style: ElevatedButton.styleFrom(
@@ -280,52 +271,94 @@ class _MobileHomeShellState extends State<MobileHomeShell> {
                     ],
                   ),
                 ),
-              // Date Filter Chips Strip
-              Container(
-                height: 42,
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  children: MobileDateFilterMode.values.map((m) {
-                    final sel = _dateMode == m;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: ChoiceChip(
-                        label: Text(m.label, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
-                        selected: sel,
-                        visualDensity: VisualDensity.compact,
-                        onSelected: (_) {
-                          if (m == MobileDateFilterMode.selectDate) {
-                            _pickDate();
-                          } else if (m == MobileDateFilterMode.pickMonth) {
-                            _pickMonth();
-                          } else {
-                            setState(() => _dateMode = m);
-                          }
-                        },
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-              Expanded(
-                child: RefreshIndicator(
-                  onRefresh: () => _driveConnected
-                      ? _autoRestoreAndRefreshProvider(force: true)
-                      : _connectDriveFlow(),
-                  child: IndexedStack(
-                    index: _tabIndex,
+              if (_filtersExpanded)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.cardBg(context),
+                    border: Border(bottom: BorderSide(color: AppTheme.border(context))),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      MobileOverviewTab(summary: summary, currencySymbol: provider.settings.currencySymbol),
-                      MobileMachinesTab(
-                        records: summary.currentRecords,
-                        lowThreshold: provider.settings.lowProductionStitchThreshold,
-                        currencySymbol: provider.settings.currencySymbol,
+                      // Wrapped Date Filter Chips (No horizontal scroll)
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: MobileDateFilterMode.values.map((m) {
+                          final sel = _dateMode == m;
+                          return ChoiceChip(
+                            label: Text(
+                              m == MobileDateFilterMode.selectDate && sel
+                                  ? DateFormat('dd-MM-yyyy').format(_selectedDate)
+                                  : (m == MobileDateFilterMode.pickMonth && sel
+                                      ? DateFormat('MMM yyyy').format(_selectedMonth)
+                                      : m.label),
+                              style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                            ),
+                            selected: sel,
+                            visualDensity: VisualDensity.compact,
+                            onSelected: (_) {
+                              if (m == MobileDateFilterMode.selectDate) {
+                                _pickDate();
+                              } else if (m == MobileDateFilterMode.pickMonth) {
+                                _pickMonth();
+                              } else {
+                                setState(() => _dateMode = m);
+                              }
+                            },
+                          );
+                        }).toList(),
                       ),
-                      MobileReportsTab(summary: summary, activeKhata: safeKhata),
+                      if (khataOptions.length > 1) ...[
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: khataOptions.map((k) {
+                            final sel = safeKhata == k;
+                            return ChoiceChip(
+                              label: Text(k, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                              selected: sel,
+                              visualDensity: VisualDensity.compact,
+                              selectedColor: accent.withValues(alpha: 0.2),
+                              onSelected: (_) => setState(() => _activeKhata = k),
+                            );
+                          }).toList(),
+                        ),
+                      ],
                     ],
                   ),
+                ),
+              Expanded(
+                child: IndexedStack(
+                  index: _tabIndex,
+                  children: [
+                    MobileOverviewTab(
+                      summary: summary,
+                      currencySymbol: provider.settings.currencySymbol,
+                      onRefresh: () => _driveConnected
+                          ? _autoRestoreAndRefreshProvider(force: true)
+                          : _connectDriveFlow(),
+                    ),
+                    MobileMachinesTab(
+                      records: summary.currentRecords,
+                      lowThreshold: provider.settings.lowProductionStitchThreshold,
+                      currencySymbol: provider.settings.currencySymbol,
+                      onRefresh: () => _driveConnected
+                          ? _autoRestoreAndRefreshProvider(force: true)
+                          : _connectDriveFlow(),
+                    ),
+                    MobileReportsTab(
+                      summary: summary,
+                      activeKhata: safeKhata,
+                      currencySymbol: provider.settings.currencySymbol,
+                      onRefresh: () => _driveConnected
+                          ? _autoRestoreAndRefreshProvider(force: true)
+                          : _connectDriveFlow(),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -336,7 +369,7 @@ class _MobileHomeShellState extends State<MobileHomeShell> {
             items: const [
               BottomNavigationBarItem(icon: Icon(Icons.dashboard_rounded), label: 'Overview'),
               BottomNavigationBarItem(icon: Icon(Icons.precision_manufacturing_rounded), label: 'Machines'),
-              BottomNavigationBarItem(icon: Icon(Icons.picture_as_pdf_rounded), label: 'Reports'),
+              BottomNavigationBarItem(icon: Icon(Icons.bar_chart_rounded), label: 'Reports'),
             ],
           ),
         );

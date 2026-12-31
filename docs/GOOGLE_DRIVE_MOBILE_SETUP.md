@@ -42,3 +42,4 @@ In GitHub **`Settings → Secrets and variables → Actions`**, add:
    - Open app → tap **Connect** on the Dashboard banner → sign in with the same Drive account.
    - Mobile automatically restores the latest backup & user list and redirects to the **Login Screen**.
    - On every future app open, Mobile stays connected to Drive, auto-restores any newer Desktop backup, and requires User Login before showing the Dashboard.
+

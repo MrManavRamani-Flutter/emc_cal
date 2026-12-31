@@ -17,6 +17,18 @@ enum MobileDateFilterMode {
   const MobileDateFilterMode(this.label);
 }
 
+class DailyTrendPoint {
+  final DateTime date;
+  final double amount;
+  final int stitch;
+
+  const DailyTrendPoint({
+    required this.date,
+    required this.amount,
+    required this.stitch,
+  });
+}
+
 class KhataMobileStat {
   final String khataName;
   final String colorHex;
@@ -66,6 +78,7 @@ class MobilePeriodSummary {
   final double prevNightAmount;
 
   final List<KhataMobileStat> khataStats;
+  final List<DailyTrendPoint> dailyTrend;
   final List<String> missingSlots;
   final List<ProductionRecord> idleRecords;
   final List<ProductionRecord> lowOutputRecords;
@@ -91,6 +104,7 @@ class MobilePeriodSummary {
     required this.nightFilled,
     required this.prevNightAmount,
     required this.khataStats,
+    required this.dailyTrend,
     required this.missingSlots,
     required this.idleRecords,
     required this.lowOutputRecords,
@@ -295,6 +309,21 @@ class MobileProductionAnalytics {
         .toList()
       ..sort((a, b) => a.totalStitch.compareTo(b.totalStitch));
 
+    // Daily trend for multi-day views (or 7-day context on single-day views)
+    final trendMap = <DateTime, ({double amt, int st})>{};
+    for (final r in realCur) {
+      final d = _dayOnly(r.date);
+      final prev = trendMap[d];
+      trendMap[d] = (
+        amt: (prev?.amt ?? 0.0) + r.finalAmount,
+        st: (prev?.st ?? 0) + r.totalStitch,
+      );
+    }
+    final dailyTrend = trendMap.entries
+        .map((e) => DailyTrendPoint(date: e.key, amount: e.value.amt, stitch: e.value.st))
+        .toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+
     return MobilePeriodSummary(
       currentRange: ranges.current,
       baselineRange: ranges.baseline,
@@ -316,6 +345,7 @@ class MobileProductionAnalytics {
       nightFilled: nightCur.length,
       prevNightAmount: nightPrev.fold<double>(0.0, (s, r) => s + r.finalAmount),
       khataStats: khataStats,
+      dailyTrend: dailyTrend,
       missingSlots: missingSlots,
       idleRecords: idleRecords,
       lowOutputRecords: lowOutputRecords,

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:excel/excel.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
+import 'package:share_plus/share_plus.dart';
 import '../core/utils/decimal_utils.dart';
 import '../models/material_item.dart';
 import '../models/production_record.dart';
@@ -392,6 +393,10 @@ class ExcelExporter {
       await Process.run('open', [file.path]);
     } else if (Platform.isWindows) {
       await Process.run('cmd', ['/c', 'start', '', file.path]);
+    } else if (Platform.isAndroid || Platform.isIOS) {
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path)], subject: title),
+      );
     }
     return file.path;
   }

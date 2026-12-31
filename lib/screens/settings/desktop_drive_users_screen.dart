@@ -221,20 +221,24 @@ class _DesktopDriveUsersScreenState extends State<DesktopDriveUsersScreen> {
     );
 
     if (saved == true) {
-      await AuthService.instance.upsertUser(
-        existingUserId: existing?.userId,
-        username: userCtrl.text.trim(),
-        displayName: nameCtrl.text.trim(),
-        newPassword: passCtrl.text.trim(),
-        role: role,
-        allowedKhatas: (role == UserRole.mobileKhataViewer && !allKhataAccess && selectedKhatas.isNotEmpty)
-            ? selectedKhatas.toList()
-            : const ['ALL'],
-        isActive: isActive,
-        clearBoundDevice: clearDevice,
-      );
-      if (_driveConnected) {
-        await _runBackup(mergeRemoteFirst: false);
+      try {
+        await AuthService.instance.upsertUser(
+          existingUserId: existing?.userId,
+          username: userCtrl.text.trim(),
+          displayName: nameCtrl.text.trim(),
+          newPassword: passCtrl.text.trim(),
+          role: role,
+          allowedKhatas: (role == UserRole.mobileKhataViewer && !allKhataAccess && selectedKhatas.isNotEmpty)
+              ? selectedKhatas.toList()
+              : const ['ALL'],
+          isActive: isActive,
+          clearBoundDevice: clearDevice,
+        );
+        if (_driveConnected) {
+          await _runBackup(mergeRemoteFirst: false);
+        }
+      } catch (e) {
+        if (mounted) AppSnackBar.showError(context, message: e.toString());
       }
     }
   }

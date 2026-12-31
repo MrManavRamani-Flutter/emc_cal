@@ -29,6 +29,7 @@ class UserActivityLog {
   final DateTime loginAt;
   final DateTime lastActiveAt;
   final String deviceName;
+  final String deviceId;
   final String platform;
   final String note;
 
@@ -41,6 +42,7 @@ class UserActivityLog {
     required this.loginAt,
     required this.lastActiveAt,
     required this.deviceName,
+    this.deviceId = '',
     required this.platform,
     this.note = '',
   });
@@ -60,6 +62,7 @@ class UserActivityLog {
       'loginAt': loginAt.toIso8601String(),
       'lastActiveAt': lastActiveAt.toIso8601String(),
       'deviceName': deviceName,
+      'deviceId': deviceId,
       'platform': platform,
       'note': note,
     };
@@ -77,6 +80,7 @@ class UserActivityLog {
       loginAt: login,
       lastActiveAt: active,
       deviceName: (map['deviceName'] ?? '').toString(),
+      deviceId: (map['deviceId'] ?? '').toString(),
       platform: (map['platform'] ?? '').toString(),
       note: (map['note'] ?? '').toString(),
     );

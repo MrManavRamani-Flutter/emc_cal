@@ -41,6 +41,12 @@ class DatabaseHelper {
   /// (only Drive sync restore is permitted to refresh the local cache).
   bool isReadOnlyMode = false;
 
+  void _assertWritable() {
+    if (isReadOnlyMode) {
+      throw StateError('Read-only mode: data modifications are disabled on Mobile.');
+    }
+  }
+
   DatabaseHelper._internal();
 
   Future<Database> get database async {

@@ -193,6 +193,7 @@ extension DatabaseHelperQueries on DatabaseHelper {
   }
 
   Future<int> insertRecord(ProductionRecord record) async {
+    _assertWritable();
     final db = await database;
     await _ensureMigration(db);
     final map = record.toMap()..remove('id');
@@ -200,6 +201,7 @@ extension DatabaseHelperQueries on DatabaseHelper {
   }
 
   Future<void> insertRecordsBatch(List<ProductionRecord> records) async {
+    _assertWritable();
     if (records.isEmpty) return;
     final db = await database;
     await _ensureMigration(db);
@@ -212,6 +214,7 @@ extension DatabaseHelperQueries on DatabaseHelper {
   }
 
   Future<int> updateRecord(ProductionRecord record) async {
+    _assertWritable();
     final db = await database;
     await _ensureMigration(db);
     return await db.update(
@@ -223,11 +226,13 @@ extension DatabaseHelperQueries on DatabaseHelper {
   }
 
   Future<int> deleteRecord(int id) async {
+    _assertWritable();
     final db = await database;
     return await db.delete('production_records', where: 'id = ?', whereArgs: [id]);
   }
 
   Future<int> deleteRecordsBatch(List<int> ids) async {
+    _assertWritable();
     if (ids.isEmpty) return 0;
     final db = await database;
     return await db.delete(

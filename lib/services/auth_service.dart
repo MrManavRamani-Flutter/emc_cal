@@ -143,8 +143,22 @@ class AuthService extends ChangeNotifier {
     final byId = <String, UserActivityLog>{
       for (final l in _activityLogs) l.id: l,
     };
+    var usersUpdated = false;
     for (final l in remoteLogs) {
       byId[l.id] = l;
+      if (l.eventType == ActivityEventType.loginSuccess && l.deviceId.isNotEmpty) {
+        final uIdx = _users.indexWhere((u) => u.userId == l.userId);
+        if (uIdx >= 0) {
+          final u = _users[uIdx];
+          if (u.boundDeviceId == null || u.boundDeviceId!.isEmpty) {
+            _users[uIdx] = u.copyWith(boundDeviceId: l.deviceId, updatedAt: DateTime.now());
+            usersUpdated = true;
+          }
+        }
+      }
+    }
+    if (usersUpdated) {
+      _saveUsersCache();
     }
     final sorted = byId.values.toList()
       ..sort((a, b) => b.lastActiveAt.compareTo(a.lastActiveAt));
@@ -165,6 +179,17 @@ class AuthService extends ChangeNotifier {
     bool isActive = true,
     bool clearBoundDevice = false,
   }) async {
+    final normalizedUser = username.trim().toLowerCase();
+    if (normalizedUser.isEmpty) {
+      throw ArgumentError('Username cannot be empty.');
+    }
+    final duplicate = _users.any(
+      (u) => u.userId != existingUserId && u.username.trim().toLowerCase() == normalizedUser,
+    );
+    if (duplicate) {
+      throw ArgumentError('Username "$username" already exists.');
+    }
+
     final now = DateTime.now();
     final idx = existingUserId == null
         ? -1
@@ -344,6 +369,7 @@ class AuthService extends ChangeNotifier {
       loginAt: loginAt,
       lastActiveAt: now,
       deviceName: currentDeviceLabel,
+      deviceId: _localDeviceId ?? '',
       platform: Platform.operatingSystem,
       note: note,
     );
