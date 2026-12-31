@@ -1,0 +1,97 @@
+name: Build Mobile & macOS Releases
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Restore fixed Android debug keystore (keeps SHA-1 matching Google Cloud)
+        env:
+          ANDROID_DEBUG_KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$ANDROID_DEBUG_KEYSTORE_B64" ]; then
+            mkdir -p "$HOME/.android"
+            python3 - <<'EOF'
+          import base64, os
+          raw = "".join(os.environ["ANDROID_DEBUG_KEYSTORE_B64"].split()).strip('"').strip("'")
+          raw += "=" * ((4 - len(raw) % 4) % 4)
+          with open(os.path.expanduser("~/.android/debug.keystore"), "wb") as f:
+              f.write(base64.b64decode(raw))
+          EOF
+          else
+            echo "::warning::ANDROID_DEBUG_KEYSTORE_B64 secret missing — Google Sign-In may fail with Error 10!"
+          fi
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AllOverTask_Android_APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Build macOS Release
+        env:
+          GOOGLE_DESKTOP_CLIENT_ID: ${{ secrets.GOOGLE_DESKTOP_CLIENT_ID }}
+          GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
+        run: |
+          if [ -z "$GOOGLE_DESKTOP_CLIENT_ID" ] || [ -z "$GOOGLE_DESKTOP_CLIENT_SECRET" ]; then
+            echo "::error::Missing GitHub Secrets: GOOGLE_DESKTOP_CLIENT_ID and/or GOOGLE_DESKTOP_CLIENT_SECRET"
+            exit 1
+          fi
+          flutter build macos --release \
+            --dart-define=GOOGLE_DESKTOP_CLIENT_ID="$GOOGLE_DESKTOP_CLIENT_ID" \
+            --dart-define=GOOGLE_DESKTOP_CLIENT_SECRET="$GOOGLE_DESKTOP_CLIENT_SECRET"
+      - run: |
+          cd build/macos/Build/Products/Release
+          zip -r AllOverTask_macOS.zip emb_cal.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AllOverTask_macOS
+          path: build/macos/Build/Products/Release/AllOverTask_macOS.zip
+
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Update CocoaPods & Build iOS (unsigned)
+        run: |
+          flutter precache --ios
+          cd ios
+          rm -f Podfile.lock
+          pod install --repo-update
+          cd ..
+          flutter build ios --release --no-codesign
+      - run: |
+          cd build/ios/iphoneos
+          zip -r AllOverTask_iOS_unsigned.zip Runner.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AllOverTask_iOS
+          path: build/ios/iphoneos/AllOverTask_iOS_unsigned.zip

@@ -24,17 +24,20 @@ All code for Desktop-to-Drive backup, Mobile auto-restore, user login/roles, and
    - Download `client_secret_*.json` and save it outside the repo.
 2. **Android App**:
    - Application type: `Android`
-   - Enter `emb_cal`'s Android `applicationId` + Debug/Release SHA-1 fingerprint.
-3. **iOS App** *(when iOS target is added)*:
+   - Package name (`applicationId`): **`com.embcal.emb_cal`**
+   - Add Debug/Release SHA-1 fingerprint (`keytool -list -v -keystore ~/.android/debug.keystore ...`).
+3. **iOS App**:
    - Application type: `iOS`
-   - Enter `emb_cal`'s iOS `Bundle ID`, then add `GIDClientID` & reversed URL scheme to `ios/Runner/Info.plist`.
+   - Bundle ID: **`com.embcal.embCal`**
+   - Replace `YOUR_IOS_CLIENT_ID` in [ios/Runner/Info.plist](file:///Users/manavramani/Desktop/Projects/emb_cal/ios/Runner/Info.plist) (`GIDClientID` & `CFBundleURLSchemes`).
 
-## 4. Add GitHub Actions Secrets (for Windows/macOS CI Builds)
+## 4. Add GitHub Actions Secrets (for 4-Platform CI Builds)
 In GitHub **`Settings → Secrets and variables → Actions`**, add:
 - `GOOGLE_DESKTOP_CLIENT_ID`
 - `GOOGLE_DESKTOP_CLIENT_SECRET`
+- `ANDROID_DEBUG_KEYSTORE_B64` *(optional base64 of `~/.android/debug.keystore` so CI Android APKs keep matching your Google Cloud SHA-1)*
 
-[build_windows_exe.yml](file:///Users/manavramani/Desktop/Projects/emb_cal/.github/workflows/build_windows_exe.yml) is already configured to inject both via `--dart-define`.
+[build_windows_exe.yml](file:///Users/manavramani/Desktop/Projects/emb_cal/.github/workflows/build_windows_exe.yml) (Windows) and [build_mobile_macos_releases.yml](file:///Users/manavramani/Desktop/Projects/emb_cal/.github/workflows/build_mobile_macos_releases.yml) (Android, iOS, macOS) are ready.
 
 ## 5. First-Time Activation on Desktop & Mobile
 1. **On Desktop**: Open **Settings → Drive & Mobile Users** → click **Connect Google Drive** and sign in with your new dedicated Gmail → add your Mobile Users & Roles → click **Backup Now (All Tiers)**.
