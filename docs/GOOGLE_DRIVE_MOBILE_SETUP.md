@@ -1,162 +1,216 @@
-# `emb_cal` (All Over Task) — Complete Step-by-Step Google Drive, Mobile & 4-Platform Setup Guide
+# `emb_cal` (All Over Task) — Complete Screen-by-Screen Setup Guide (Gmail → Cloud → GitHub → 4 Platforms)
 
-Yeh guide **Step-by-Step** batati hai ki **naya dedicated Gmail account** banane se lekar **Google Cloud Project**, **4 platforms (Windows, macOS, Android, iOS)** ke OAuth setup, **GitHub Actions Secrets**, **2-hour Smart Auto-Backup**, aur **Mobile Read-Only Login + Auto-Restore** tak sab kuch kaise configure aur use karna hai.
+Yeh guide **har ek screen aur har ek click** ko detail mein explain karti hai — naye Gmail account banane se lekar **Google Cloud**, **3 OAuth Clients**, **GitHub Secrets**, **Desktop Master Setup**, aur **Mobile Read-Only Login & Sync** tak.
 
-> **Security Rule (Bahut Important):**
-> `Client Secret`, downloaded `client_secret_*.json`, `.plist`, aur 2FA backup codes ko **kabhi bhi** GitHub repo (`emb_cal/`), public chat, ya is doc mein paste/commit mat karna. Inhe repo ke **bahar** ek safe folder (jaise `/Users/manavramani/Desktop/emb_cal_secrets/`) mein rakhein.
+> **Golden Security Rule:**
+> Downloaded `client_secret_*.json`, `.plist`, aur `Backup-codes-*.txt` ko **kabhi bhi** `emb_cal/` Git folder ke andar mat rakhein aur **kabhi bhi** GitHub/chat mein paste mat karein. Inhe ek alag local folder mein save karein:
+> **`/Users/manavramani/Desktop/emb_cal_secrets/`**
 
 ---
 
-## Overview — `emb_cal` Mein Kya Setup Hai?
+## Reference Sheet (`emb_cal` Exact IDs)
 
-| Item | Value |
+| Setting | Exact Value for `emb_cal` |
 |---|---|
-| **App Name** | All Over Task (`emb_cal`) |
-| **Supported Platforms** | Windows, macOS (Desktop Master) • Android, iOS (Mobile Read-Only Viewer) |
-| **Android `applicationId`** | `com.embcal.emb_cal` |
-| **iOS `Bundle ID`** | `com.embcal.embCal` |
-| **Dedicated Gmail** | *(Aapka naya Gmail — e.g. `embcal.backup@gmail.com`)* |
-| **Enabled API** | Google Drive API (`drive.googleapis.com`) |
-| **OAuth Scope** | `https://www.googleapis.com/auth/drive.file` *(non-sensitive — sirf app ki banayi backup files access hoti hain)* |
-| **Drive Folder Structure** | `EmbCal_Backups/` → `LiveSync/`, `Daily/YYYY/MM/`, `Weekly/YYYY/`, `Monthly/YYYY/`, `Yearly/`, `ActivityLogs/` |
+| **App Display Name** | `All Over Task` |
+| **Android Package Name (`applicationId`)** | `com.embcal.emb_cal` |
+| **iOS Bundle ID** | `com.embcal.embCal` |
+| **OAuth Scope** | `https://www.googleapis.com/auth/drive.file` |
+| **Drive Root Folder** | `EmbCal_Backups/` (`LiveSync/`, `Daily/`, `Weekly/`, `Monthly/`, `Yearly/`, `ActivityLogs/`) |
+| **Windows CI Workflow** | `.github/workflows/build_windows_exe.yml` |
+| **Android / macOS / iOS CI Workflow** | `.github/workflows/build_mobile_macos_releases.yml` |
 
 ---
 
-## Phase 1: Naya Dedicated Gmail Account Banana
+## Part 1: Dedicated Gmail Account Banana (Screens 1–3)
 
-1. **https://accounts.google.com/signup** open karke `emb_cal` ke liye ek **naya alag Gmail account** banayein (e.g. `embcal.backup@gmail.com`).
-2. **Account Security Settings** mein jaakar:
-   - **Recovery Email** add aur verify karein.
-   - **Recovery Phone** add karein.
-   - **2-Step Verification (2FA)** ON karein aur **Backup Recovery Codes** download karke repo ke bahar safe folder mein save karein.
-3. *Kyun alag Gmail?* Taaki aapka personal/P&L email mix na ho aur sirf `emb_cal` ka encrypted production data is Drive mein rahe.
+### Screen 1: Create Google Account
+1. Browser mein **https://accounts.google.com/signup** open karein.
+2. **First name / Last name** daalein (e.g. `EmbCal` / `Backup`).
+3. **Username** choose karein (e.g. `embcal.backup@gmail.com`) aur ek **strong password** set karein → **Next**.
+4. **Phone number** verify karein (OTP daal kar).
 
----
+### Screen 2: Recovery & Security (`myaccount.google.com/security`)
+1. Login hone ke baad **https://myaccount.google.com/security** open karein.
+2. **"How you sign in to Google"** section mein:
+   - **Recovery phone** check/add karein.
+   - **Recovery email** (apna personal email) add karke OTP se verify karein.
 
-## Phase 2: Google Cloud Project Banana
-
-1. **https://console.cloud.google.com** open karke apne **naye Gmail** se login karein.
-2. Top bar mein **Select a project → New Project** par click karein.
-3. Details bharein:
-   - **Project name:** `EmbCal-Backup`
-   - **Create** par click karke project select karein.
-
----
-
-## Phase 3: Google Drive API Enable Karna
-
-1. Left menu → **APIs & Services → Library** open karein.
-2. Search karein: **`Google Drive API`** (`drive.googleapis.com`).
-3. **Enable** button par click karein.
+### Screen 3: 2-Step Verification & Backup Codes
+1. Usi Security page par **2-Step Verification** par click karein → **Get Started** → Phone/Authenticator verify karke **Turn On** karein.
+2. **2-Step Verification** page par neeche **Backup codes** par click karein → **Download codes** (`Backup-codes-embcal.txt`).
+3. Is file ko **`/Users/manavramani/Desktop/emb_cal_secrets/`** mein save karein.
 
 ---
 
-## Phase 4: Google Auth Platform (OAuth Consent Screen)
+## Part 2: Google Cloud Project & Drive API (Screens 4–5)
 
-1. Left menu → **Google Auth Platform** (ya **APIs & Services → OAuth consent screen**) open karein.
-2. **Branding / App Information:**
-   - **App name:** `All Over Task`
-   - **User support email:** *(aapka naya Gmail)*
-   - **Developer contact email:** *(aapka naya Gmail)*
-3. **Audience:**
-   - User Type: **External**
-   - **Test Users:** Apna naya Gmail add karein.
-4. **Data Access (Scopes):**
-   - Sirf ek safe non-sensitive scope add karein:
-     ```text
-     https://www.googleapis.com/auth/drive.file
-     ```
-5. **7-Day Token Expiry Fix (Important):**
-   - **Audience → Publish App** par click karein taaki refresh token 7 din mein expire na ho aur Desktop/Mobile permanently connected rahe.
+### Screen 4: New Project Create Karna
+1. **https://console.cloud.google.com** open karein (confirm karein top-right mein aapka **naya Gmail** hi logged in hai).
+2. Top-left dropdown **Select a project** → **New Project** par click karein.
+3. **Project name:** `EmbCal-Backup` → **Create** par click karein.
+4. Top notification bell mein `Create Project: EmbCal-Backup` complete hone ke baad **Select Project** par click karein.
+
+### Screen 5: Google Drive API Enable Karna
+1. Left hamburger menu (`☰`) → **APIs & Services → Library** par click karein.
+2. Search bar mein type karein: `Google Drive API` → Enter.
+3. **Google Drive API** card open karein → blue **Enable** button par click karein.
+4. Confirm karein status **`API Enabled`** dikhe.
 
 ---
 
-## Phase 5: 3 OAuth 2.0 Client IDs Banana (All 4 Platforms)
+## Part 3: Google Auth Platform / OAuth Consent Screen (Screens 6–9)
 
-**Google Auth Platform → Clients → + Create client** se 3 clients banayein:
+### Screen 6: Overview / Get Started
+1. Left menu (`☰`) → **APIs & Services → OAuth consent screen** (ya **Google Auth Platform**) par click karein.
+2. Agar **Get Started** dikhe to click karein.
 
-### 1. Desktop App (Windows + macOS dono ke liye)
-- **Application type:** `Desktop app`
-- **Name:** `EmbCal-Desktop`
-- **Create** → **Download JSON** karke repo ke bahar save karein (e.g. `/Users/manavramani/Desktop/emb_cal_secrets/client_secret_desktop.json`).
+### Screen 7: App Information (Branding)
+1. **App name:** `All Over Task`
+2. **User support email:** Dropdown se apna **naya Gmail** select karein.
+3. **Developer contact information → Email addresses:** Apna **naya Gmail** type karein → **Save and Continue**.
 
-### 2. Android App
-- **Application type:** `Android`
-- **Name:** `EmbCal-Android`
-- **Package name:** `com.embcal.emb_cal`
-- **SHA-1 certificate fingerprint (Debug):**
-  Mac par command run karke SHA-1 nikaalein:
-  ```bash
-  "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool" \
-    -list -v -keystore ~/.android/debug.keystore \
-    -alias androiddebugkey -storepass android -keypass android
-  ```
-- *(Play Store / release keystore banate waqt uska release SHA-1 bhi add karein.)*
+### Screen 8: Audience (External + Publish App)
+1. **User Type:** **External** select karein → **Create / Save**.
+2. **Test users** section mein **+ Add Users** → apna **naya Gmail** add karein.
+3. **7-Day Expiry Rokne Ke Liye (Bahut Zaroori):**
+   - **Audience** tab par **Publish App** button par click karein → **Confirm**.
+   - Status **`In production`** hona chahiye taaki Desktop/Mobile Drive login har 7 din mein disconnect na ho.
 
-### 3. iOS App
-- **Application type:** `iOS`
-- **Name:** `EmbCal-iOS`
-- **Bundle ID:** `com.embcal.embCal`
-- **Create** ke baad jo **Client ID** aur **Reversed URL Scheme** mile, use [ios/Runner/Info.plist](file:///Users/manavramani/Desktop/Projects/emb_cal/ios/Runner/Info.plist) mein replace karein:
-  - `YOUR_IOS_CLIENT_ID.apps.googleusercontent.com` → aapka actual iOS Client ID
-  - `com.googleusercontent.apps.YOUR_IOS_CLIENT_ID` → aapka actual Reversed Client ID
-
----
-
-## Phase 6: GitHub Actions Secrets Setup (CI/CD Builds Ke Liye)
-
-Apne GitHub repo **`Settings → Secrets and variables → Actions → New repository secret`** mein yeh secrets add karein:
-
-1. **`GOOGLE_DESKTOP_CLIENT_ID`** — Downloaded Desktop JSON se `"client_id"` paste karein.
-2. **`GOOGLE_DESKTOP_CLIENT_SECRET`** — Downloaded Desktop JSON se `"client_secret"` paste karein.
-3. **`ANDROID_DEBUG_KEYSTORE_B64`** *(Optional, Android CI ke liye)* — Taaki CI se bana APK bhi Google Cloud ke SHA-1 se match kare:
-   ```bash
-   base64 -i ~/.android/debug.keystore | pbcopy
+### Screen 9: Data Access (Scopes)
+1. **Data Access** (ya **Scopes**) tab par jaayein → **Add or Remove Scopes**.
+2. Filter box mein paste karein:
+   ```text
+   https://www.googleapis.com/auth/drive.file
    ```
-   *(Phir GitHub Secret mein paste karein.)*
-
-Workflows already configured hain:
-- Windows: [build_windows_exe.yml](file:///Users/manavramani/Desktop/Projects/emb_cal/.github/workflows/build_windows_exe.yml)
-- Android, macOS, iOS: [build_mobile_macos_releases.yml](file:///Users/manavramani/Desktop/Projects/emb_cal/.github/workflows/build_mobile_macos_releases.yml)
+3. Checkbox tick karein → **Update** → **Save and Continue**.
 
 ---
 
-## Phase 7: Local macOS Build Command (Secrets Print Kiye Bina)
+## Part 4: 3 OAuth 2.0 Client IDs Banana (Screens 10–13)
 
-Local Mac par Desktop release build karte waqt keys JSON file se inject karein:
+Left menu → **Clients** (ya **Credentials → + Create Credentials → OAuth client ID**) par jaayein:
 
-```bash
-python3 - <<'EOF'
-import json, subprocess
+### Screen 10: Client #1 — Desktop App (Windows + macOS)
+1. **Application type:** `Desktop app`
+2. **Name:** `EmbCal-Desktop`
+3. **Create** par click karein.
+4. Popup mein **Download JSON** par click karein → file ko `/Users/manavramani/Desktop/emb_cal_secrets/client_secret_desktop.json` ke naam se save karein.
+5. Popup se **Client ID** aur **Client Secret** note/copy karne ke liye ready rakhein (Step 14 mein kaam aayega).
 
-path = "/Users/manavramani/Desktop/emb_cal_secrets/client_secret_desktop.json"
-data = json.load(open(path))["installed"]
-cmd = [
-    "flutter", "build", "macos", "--release",
-    f"--dart-define=GOOGLE_DESKTOP_CLIENT_ID={data['client_id']}",
-    f"--dart-define=GOOGLE_DESKTOP_CLIENT_SECRET={data['client_secret']}",
-]
-subprocess.run(cmd, check=True)
-EOF
-```
+### Screen 11: Client #2 — Android App (`com.embcal.emb_cal`)
+1. Mac Terminal mein apna **Debug SHA-1** fingerprint nikaalein:
+   ```bash
+   "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool" \
+     -list -v -keystore ~/.android/debug.keystore \
+     -alias androiddebugkey -storepass android -keypass android
+   ```
+   *(Output mein `SHA1:` ke aage wali line copy karein, e.g. `78:3E:B8:...`)*
+2. Google Cloud → **+ Create client**:
+   - **Application type:** `Android`
+   - **Name:** `EmbCal-Android`
+   - **Package name:** `com.embcal.emb_cal`
+   - **SHA-1 certificate fingerprint:** Copy kiya hua `SHA1` paste karein.
+3. **Create** → Download JSON karke `emb_cal_secrets/` mein save karein.
+   > *Note:* Jab future mein Play Store release keystore banayein, uska release SHA-1 bhi ek aur Android client mein add kar dein.
+
+### Screen 12: Client #3 — iOS App (`com.embcal.embCal`)
+1. Google Cloud → **+ Create client**:
+   - **Application type:** `iOS`
+   - **Name:** `EmbCal-iOS`
+   - **Bundle ID:** `com.embcal.embCal`
+2. **Create** → Popup se **Client ID** aur **iOS URL scheme** (`com.googleusercontent.apps.<ID>`) copy karein (aur `.plist` download karke `emb_cal_secrets/` mein save karein).
+
+### Screen 13: `ios/Runner/Info.plist` Update Karna
+[ios/Runner/Info.plist](file:///Users/manavramani/Desktop/Projects/emb_cal/ios/Runner/Info.plist) open karein aur lines **40** aur **48** par apne actual iOS values daalein:
+- Line 40: `YOUR_IOS_CLIENT_ID.apps.googleusercontent.com` → aapka actual iOS Client ID
+- Line 48: `com.googleusercontent.apps.YOUR_IOS_CLIENT_ID` → aapka actual iOS Reversed URL Scheme
 
 ---
 
-## Phase 8: First-Time Activation (Desktop Master → Mobile Read-Only)
+## Part 5: GitHub Secrets & CI Builds Setup (Screens 14–15)
 
-### Step A — Desktop Par Setup
-1. App open karein → **Settings → Drive & Mobile Users** tab open karein.
-2. **Connect Google Drive** par click karke apne **naye Gmail** se sign in karein.
-3. **Add User** par click karke apne Mobile Users register karein:
-   - Username / Phone, Display Name, PIN/Password, aur Role (`MOBILE_VIEWER` ya `MOBILE_KHATA_VIEWER` with allowed Khatas) set karein.
+### Screen 14: GitHub Secrets Add Karna
+1. GitHub par apna `emb_cal` repository open karein → **Settings** tab.
+2. Left sidebar → **Secrets and variables → Actions** → **New repository secret**.
+3. Yeh **3 secrets** add karein (values direct copy karein, bina quotes ya extra space ke):
+   - **`GOOGLE_DESKTOP_CLIENT_ID`**: `client_secret_desktop.json` ke `"client_id"` ki exact value.
+   - **`GOOGLE_DESKTOP_CLIENT_SECRET`**: `client_secret_desktop.json` ke `"client_secret"` ki exact value.
+   - **`ANDROID_DEBUG_KEYSTORE_B64`** *(Android CI ke liye)*: Mac Terminal mein run karein aur clipboard se paste karein:
+     ```bash
+     base64 -i ~/.android/debug.keystore | pbcopy
+     ```
+
+### Screen 15: GitHub Actions Run Karna
+1. GitHub → **Actions** tab:
+   - **Windows `.exe` Installer**: `Build Windows Installer` workflow (`build_windows_exe.yml`).
+   - **Android APK / macOS / iOS**: `Build Mobile & macOS Releases` workflow (`build_mobile_macos_releases.yml`) → **Run workflow** button par click karein.
+2. Build complete hone par **Artifacts** section se `.exe`, `.apk`, `.zip` download karein.
+
+---
+
+## Part 6: Desktop App First-Time Setup (Screens 16–18)
+
+### Screen 16: Desktop par Google Drive Connect Karna
+1. Desktop app (`Windows` ya `macOS`) open karein.
+2. Left sidebar → **Settings** → top tab **Drive & Mobile Users** par click karein.
+3. **Connect Google Drive** button par click karein → Browser open hoga → apne **naye Gmail** se Sign In karke **Allow** karein.
+4. Status badge green ho jayega: **`2h Smart Auto-Backup ON`**.
+
+### Screen 17: Registered Users & Roles Banana
+1. Usi **Drive & Mobile Users** screen par **Add User** button par click karein.
+2. Dialog mein details bharein:
+   - **Username or Phone:** e.g. `9876543210` (unique hona chahiye; duplicate blocked hai).
+   - **Display Name:** e.g. `Rameshbhai`.
+   - **PIN / Password:** e.g. `4321`.
+   - **Role:**
+     - `OWNER_ADMIN` (Desktop Full)
+     - `DESKTOP_OPERATOR` (Desktop Entry)
+     - `MOBILE_VIEWER` (Mobile Read-Only — All Khatas)
+     - `MOBILE_KHATA_VIEWER` (Mobile Read-Only — sirf selected Khatas, e.g. `Beads`, `250`)
+   - **Account Active:** ON rakhein (kisi bhi user ko block karne ke liye ise OFF kar sakte hain).
+3. **Save User** par click karein.
 4. **Backup Now (All Tiers)** par click karein:
-   - Encrypted data Drive par upload hoga: `LiveSync/`, `Daily/YYYY/MM/`, `Weekly/YYYY/`, `Monthly/YYYY/`, `Yearly/`.
-   - **2-hour Smart Auto-Backup** automatically chalta rahega (agar data change nahi hua to duplicate upload skip hoga).
+   - Drive mein `EmbCal_Backups/LiveSync/` (`emb_cal_latest.enc`, `emb_cal_meta.json`, `emb_cal_users.enc`) aur `Daily/`, `Weekly/`, `Monthly/`, `Yearly/` folders create aur sync ho jayenge.
+   - *Note:* Agar doosre Desktop PC ka data merge karna ho to **Merge Remote & Backup** button use karein.
 
-### Step B — Mobile Par Setup & Daily Flow
-1. Mobile par app open karein (agar Drive connected nahi hai to Dashboard par **Connect Google Drive** banner dikhega).
-2. **Connect** par tap karke usi Drive account se connect karein → App automatically latest Desktop backup & user list restore karegi aur **Login Screen** par redirect karegi.
-3. Registered Username/Phone + PIN daal kar login karein:
-   - Dashboard strictly **Read-Only** rahega (sirf **Overview**, **Machines**, aur **Reports** PDF/Excel export).
-   - Har baar jab user Mobile app close karke dubara open karega, Drive connected rahega, latest backup **auto-restore** hoga, aur **Login** karne ke baad hi Dashboard open hoga.
-4. **Desktop-Only Audit**: Desktop par **Settings → Drive & Mobile Users → Refresh Logs** se aap dekh sakte hain ki kaunsa user kab login hua, kaunse phone se, aur kab active tha.
+### Screen 18: Desktop-Only Login & Activity Audit Dekhna
+- **Drive & Mobile Users** ke neeche **Mobile Login & Active User Audit (Desktop Only)** section hai.
+- **Refresh Logs** par click karne par dikhega:
+  - Kaunsa user **Active** hai (green dot = last 15 min mein active),
+  - Kis time **Login** hua, kaunse **Phone** se hua, aur koi **Blocked** attempt hua ya nahi.
+  - Yahi sync first-time user ka `boundDeviceId` (1-phone lock) bhi Desktop par lock kar deta hai.
+
+---
+
+## Part 7: Mobile App Flow & Troubleshooting (Screens 19–22)
+
+### Screen 19: First Time Open (Drive Not Connected)
+1. Mobile par app open karne par direct **Mobile Dashboard** khulega with **"Connect Google Drive"** banner.
+2. **Connect** par tap karke usi Drive account se Sign In karein.
+3. App automatically Drive se latest Desktop backup & user list **auto-restore** karegi aur **Login Screen** par redirect karegi.
+
+### Screen 20: Login Screen (Har App Reopen Par)
+1. App close karke dubara open karne par Google Drive connected hi rahega, latest Desktop backup **auto-restore** hoga, aur **Login Screen** aayegi.
+2. Registered **Username/Phone** + **PIN** daal kar **Login to Dashboard** par tap karein.
+
+### Screen 21: Mobile Dashboard (3 Read-Only Tabs)
+- **Top Filter Bar** (Filter icon se show/hide karein, bina horizontal scroll):
+  - **Date Chips**: `Today` | `Yesterday` | `This Month` | `Prev Month` | `Pick Month` | `Select Date`
+  - **Khata Chips**: `All Khatas` ya user ke allowed Khatas.
+- **Tab 1 — Overview**: Total Amount, Total Stitch, Slot Capacity Progress Bar, **"Kitna Huva & Kitna Kam Hai"** Delta Badge, Day vs Night Bar Chart, Daily Trend Chart, Khata Progress Bars, aur Shortfall/Idle (`NO WORK` / `NO OPERATOR`) list.
+- **Tab 2 — Machines**: Search + Filter (`All`, `Day`, `Night`, `Low`, `Idle`) + Sort (`M.No`, `Amt ↓`, `Stitch ↓`, `Low ↑`); kisi bhi card par tap karke full read-only details dekhein.
+- **Tab 3 — Reports**: Interactive Report View (`Period Summary`, `Khata Breakdown`, `Idle & Shortfall`) + **Export PDF (With/Without Amount)** aur **Export & Share Excel (.xlsx)**.
+
+---
+
+## Troubleshooting Checklist
+
+| Error / Situation | Reason | Solution |
+| :--- | :--- | :--- |
+| **`Error 10: Developer Error` on Android Google Sign-In** | APK ka SHA-1 Google Cloud Android Client se match nahi kar raha | `keytool` se exact SHA-1 check karein aur GitHub mein `ANDROID_DEBUG_KEYSTORE_B64` secret add karein |
+| **Har 7 din mein Drive disconnect ho jata hai** | OAuth Consent Screen abhi `Testing` mode mein hai | Google Cloud → Audience → **Publish App** karein |
+| **`Google Desktop OAuth Client ID is not configured`** | Build mein `--dart-define` keys pass nahi hui | GitHub Secrets (`GOOGLE_DESKTOP_CLIENT_ID` / `SECRET`) set karein ya Phase 7 script se build karein |
+| **`User not registered` on Mobile** | Desktop par user add karke Drive backup nahi hua | Desktop → Settings → Drive & Mobile Users → Add User → **Backup Now** karein |
+| **`Account is locked to another phone`** | User ne pehle kisi aur phone se login kiya tha | Desktop → Edit User → **Unbind Locked Phone** tick karke Save & Backup Now karein |
+| **`Account is disabled by Admin`** | Desktop Admin ne user ko disable kiya hai | Desktop → Edit User → **Account Active** ON karke Save & Backup Now karein |
