@@ -827,6 +827,7 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
     VoidCallback? onBeforeNextFocus,
     List<TextInputFormatter>? inputFormatters,
     String? fieldKey,
+    Widget? suffixIcon,
   }) {
     final warnColor = AppTheme.dangerRed;
     final accent = Theme.of(context).colorScheme.primary;
@@ -877,6 +878,10 @@ extension _ProductionInlineSheetParts on _ProductionInlineSheetViewState {
                     : (hasFocus ? accent.withValues(alpha: 0.10) : AppTheme.surfaceSubtle(context)),
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6.5),
+                suffixIcon: suffixIcon,
+                suffixIconConstraints: suffixIcon != null
+                    ? const BoxConstraints(minWidth: 18, maxWidth: 22, minHeight: 24, maxHeight: 28)
+                    : null,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(5),
                   borderSide: BorderSide(color: isWarning ? warnColor.withValues(alpha: 0.7) : AppTheme.border(context)),

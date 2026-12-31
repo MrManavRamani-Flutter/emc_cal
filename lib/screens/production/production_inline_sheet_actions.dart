@@ -112,6 +112,9 @@ extension _ProductionInlineSheetActions on _ProductionInlineSheetViewState {
       draft.dateCtrl.text = DateParseUtils.formatDmy(parsedRowDate);
     }
 
+    final isIdleNote = ProductionRecord.quickNoteOptions.contains(
+      draft.notesCtrl.text.trim().toUpperCase(),
+    );
     if (!draft.isBreakdown) {
       // Design No., Total Stitch, and Time are optional; when provided they must be valid.
       if (draft.heads <= 0 || draft.heads > 100) {
@@ -129,11 +132,11 @@ extension _ProductionInlineSheetActions on _ProductionInlineSheetViewState {
         missing.add('totalStitch');
       }
       if (draft.calculationMethod == ProductionRecord.methodRateMeter) {
-        if (draft.meter <= 0) missing.add('meter');
+        if (draft.meter <= 0 && !isIdleNote) missing.add('meter');
       } else if (draft.calculationMethod == ProductionRecord.methodRatePieces) {
-        if (draft.pieces <= 0) missing.add('pieces');
+        if (draft.pieces <= 0 && !isIdleNote) missing.add('pieces');
       }
-      if (draft.rate <= 0) {
+      if (draft.rate <= 0 && !isIdleNote) {
         missing.add('rate');
       }
     }

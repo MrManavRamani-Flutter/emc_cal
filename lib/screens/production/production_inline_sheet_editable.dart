@@ -708,6 +708,38 @@ extension _ProductionInlineSheetEditable on _ProductionInlineSheetViewState {
                                     hint: 'Notes',
                                     focusNode: d.notesFocus,
                                     nextFocus: d.saveBtnFocus,
+                                    suffixIcon: ExcludeFocus(
+                                      child: PopupMenuButton<String>(
+                                        tooltip: 'Quick Note (NO WORK / NO OPERATOR)',
+                                        padding: EdgeInsets.zero,
+                                        iconSize: 16,
+                                        icon: Icon(
+                                          Icons.arrow_drop_down_rounded,
+                                          size: 16,
+                                          color: AppTheme.textMuted(context),
+                                        ),
+                                        onSelected: (opt) => _updateState(() {
+                                          d.notesCtrl.text = opt;
+                                          d.isDirty = true;
+                                          d.missingFields.removeAll(const ['rate', 'meter', 'pieces']);
+                                        }),
+                                        itemBuilder: (_) => ProductionRecord.quickNoteOptions
+                                            .map(
+                                              (opt) => PopupMenuItem<String>(
+                                                value: opt,
+                                                height: 34,
+                                                child: Text(
+                                                  opt,
+                                                  style: const TextStyle(
+                                                    fontSize: AppTheme.fontSmPlus,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                            )
+                                            .toList(),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),

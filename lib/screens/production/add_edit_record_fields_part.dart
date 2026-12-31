@@ -493,6 +493,39 @@ extension _AddEditRecordFieldsPart on _AddEditRecordDialogState {
                                         contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
                                         filled: true,
                                         fillColor: inputFill,
+                                        suffixIcon: ExcludeFocus(
+                                          child: PopupMenuButton<String>(
+                                            tooltip: 'Quick Note (NO WORK / NO OPERATOR)',
+                                            padding: EdgeInsets.zero,
+                                            iconSize: 18,
+                                            icon: Icon(
+                                              Icons.arrow_drop_down_rounded,
+                                              size: 18,
+                                              color: AppTheme.textMuted(context),
+                                            ),
+                                            onSelected: (opt) {
+                                              _updateState(() {
+                                                _notesController.text = opt;
+                                              });
+                                            },
+                                            itemBuilder: (_) => ProductionRecord.quickNoteOptions
+                                                .map(
+                                                  (opt) => PopupMenuItem<String>(
+                                                    value: opt,
+                                                    height: 36,
+                                                    child: Text(
+                                                      opt,
+                                                      style: const TextStyle(
+                                                        fontSize: AppTheme.fontSmPlus,
+                                                        fontWeight: FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                )
+                                                .toList(),
+                                          ),
+                                        ),
+                                        suffixIconConstraints: const BoxConstraints(minWidth: 24, maxWidth: 28, minHeight: 28, maxHeight: 34),
                                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
                                         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: borderColor)),
                                         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(7), borderSide: BorderSide(color: accent, width: 2)),

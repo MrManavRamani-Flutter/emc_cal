@@ -282,11 +282,15 @@ extension _ProductionBatchMatrixParts on _ProductionBatchMatrixScreenState {
     );
   }
 
-  InputDecoration _compactInputDec(BuildContext ctx, String hint, {bool error = false}) {
+  InputDecoration _compactInputDec(BuildContext ctx, String hint, {bool error = false, Widget? suffixIcon}) {
     return InputDecoration(
       hintText: hint,
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+      suffixIcon: suffixIcon,
+      suffixIconConstraints: suffixIcon != null
+          ? const BoxConstraints(minWidth: 18, maxWidth: 22, minHeight: 24, maxHeight: 28)
+          : null,
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(6),
         borderSide: BorderSide(color: error ? AppTheme.dangerRed : AppTheme.border(ctx)),
@@ -698,6 +702,37 @@ extension _ProductionBatchMatrixParts on _ProductionBatchMatrixScreenState {
                 _ProductionBatchMatrixScreenState._wNotes,
                 'Notes',
                 onSubmitted: () => _moveFocusByGrid(visible, rowIdx, 10, 1, 0),
+                suffixIcon: ExcludeFocus(
+                  child: PopupMenuButton<String>(
+                    tooltip: 'Quick Note (NO WORK / NO OPERATOR)',
+                    padding: EdgeInsets.zero,
+                    iconSize: 16,
+                    icon: Icon(
+                      Icons.arrow_drop_down_rounded,
+                      size: 16,
+                      color: AppTheme.textMuted(ctx),
+                    ),
+                    onSelected: (opt) {
+                      slot.notesCtrl.text = opt;
+                      slot.rowTick.value++;
+                    },
+                    itemBuilder: (_) => ProductionRecord.quickNoteOptions
+                        .map(
+                          (opt) => PopupMenuItem<String>(
+                            value: opt,
+                            height: 34,
+                            child: Text(
+                              opt,
+                              style: const TextStyle(
+                                fontSize: AppTheme.fontSmPlus,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
               ),
               // Action / Swap
               SizedBox(
@@ -793,6 +828,7 @@ extension _ProductionBatchMatrixParts on _ProductionBatchMatrixScreenState {
     bool enabled = true,
     bool error = false,
     VoidCallback? onSubmitted,
+    Widget? suffixIcon,
   }) {
     return SizedBox(
       width: width,
@@ -817,7 +853,7 @@ extension _ProductionBatchMatrixParts on _ProductionBatchMatrixScreenState {
               inputFormatters: digitsOnly
                   ? [FilteringTextInputFormatter.digitsOnly]
                   : (decimal ? [FilteringTextInputFormatter.allow(RegExp(r'[\d.]'))] : null),
-              decoration: _compactInputDec(ctx, hint, error: error),
+              decoration: _compactInputDec(ctx, hint, error: error, suffixIcon: suffixIcon),
               onSubmitted: (_) {
                 if (onSubmitted != null) {
                   onSubmitted();

@@ -5,6 +5,12 @@ class ProductionRecord {
   static const String methodRateMeter = 'rate_meter';
   static const String methodRatePieces = 'rate_pieces';
   static const List<String> itemTypes = ['TOP', 'SLEEV', 'KALI', 'LACE'];
+  static const List<String> quickNoteOptions = [
+    'NO WORK',
+    'NO OPERATOR',
+    'MAAL NATHI',
+    'MACHINE BANDH',
+  ];
 
   final int? id;
   final DateTime date;
