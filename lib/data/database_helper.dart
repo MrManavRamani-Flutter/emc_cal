@@ -37,6 +37,10 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._internal();
   static Database? _database;
 
+  /// Set `true` on Mobile Read-Only Viewer so local edits/deletes are blocked
+  /// (only Drive sync restore is permitted to refresh the local cache).
+  bool isReadOnlyMode = false;
+
   DatabaseHelper._internal();
 
   Future<Database> get database async {

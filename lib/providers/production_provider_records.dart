@@ -818,6 +818,7 @@ extension ProductionProviderRecords on ProductionProvider {
   }
 
   Future<void> deleteRecord(int id) async {
+    if (DatabaseHelper.instance.isReadOnlyMode) return;
     final toDelete = _records.where((r) => r.id == id).toList();
     if (toDelete.isNotEmpty) {
       final rec = toDelete.first;

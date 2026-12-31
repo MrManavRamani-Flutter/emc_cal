@@ -5,17 +5,24 @@ import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'core/app_theme.dart';
+import 'data/database_helper.dart';
+import 'mobile/mobile_home_shell.dart';
 import 'providers/production_provider.dart';
 import 'screens/main_layout.dart';
 import 'screens/splash_screen.dart';
+import 'services/backup/auto_backup_scheduler.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize SQLite FFI for Windows desktop
-  if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+  final isMobile = !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+  if (isMobile) {
+    DatabaseHelper.instance.isReadOnlyMode = true;
+  } else if (!kIsWeb && (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
+    // Initialize SQLite FFI for Windows/macOS/Linux desktop
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+    AutoBackupScheduler.instance.start();
   }
 
   runApp(const EmbroideryCalculatorApp());
@@ -53,9 +60,11 @@ class EmbroideryCalculatorApp extends StatelessWidget {
                     textScaler: TextScaler.linear(provider.settings.fontScale * 0.94),
                   ),
                   child: child ?? const SizedBox.shrink(),
-                );
+                 );
               },
-              home: skipSplash ? const MainLayout() : const SplashScreen(),
+              home: (!kIsWeb && (Platform.isAndroid || Platform.isIOS))
+                  ? const MobileHomeShell()
+                  : (skipSplash ? const MainLayout() : const SplashScreen()),
             );
         },
       ),

@@ -120,6 +120,8 @@ class ProductionProvider extends ChangeNotifier {
   // Active Screen Navigation (0 to 10)
   int _activeNavIndex = 0;
 
+  bool get isReadOnlyMode => DatabaseHelper.instance.isReadOnlyMode;
+
   // Material & Stock Management State
   List<MaterialItem> _materials = [];
   List<MaterialProduct> _materialProducts = [];

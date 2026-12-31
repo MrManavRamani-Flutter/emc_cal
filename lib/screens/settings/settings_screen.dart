@@ -15,6 +15,7 @@ import '../../widgets/app_snack_bar.dart';
 import '../backup_restore/backup_restore_screen.dart';
 import '../recycle_bin/recycle_bin_screen.dart';
 import '../splash_screen.dart';
+import 'desktop_drive_users_screen.dart';
 part 'settings_version_part.dart';
 
 part 'settings_tabs_part.dart';
@@ -454,6 +455,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _tabItem(AppStrings.get('recycleBin', _appLanguage), 4, accent),
                   _tabItem('Activity Log', 5, accent),
                   _tabItem('Version History', 6, accent),
+                  _tabItem('Drive & Mobile Users', 7, accent),
                 ],
               ),
             ),
@@ -544,6 +546,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return _buildActivityLogTab(context, provider, accent, isDark);
       case 6:
         return _buildVersionHistoryTab(context, accent, isDark);
+      case 7:
+        return const DesktopDriveUsersScreen(isEmbedded: true);
       default:
         return _buildGeneralTab(context, settings, accent, isDark);
     }
